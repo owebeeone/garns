@@ -1,0 +1,8 @@
+module Arithmetic {
+    public predicate Within(value: Integer) = value >= 0 and value < 100
+    public predicate Label() = "invented café" != ""
+    public operation change(value: Integer) {
+        authority { permitted }
+        effects { if value > 0 { set item { count=value } } else { remove item } }
+    }
+}

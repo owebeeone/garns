@@ -1,0 +1,684 @@
+// GARNS parser grammar. Syntax only; semantic admission is separate.
+start: top_item*
+?top_item: import_decl
+    | export_decl
+    | exported_decl
+    | module_decl
+    | assembly_decl
+    | instance_decl
+    | world_decl
+    | build_decl
+    | deployment_decl
+    | representation_catalogue
+    | specialization_decl
+exported_decl: KW_EXPORT (module_decl | world_decl | build_decl | deployment_decl)
+import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
+selection: [KW_EXPORT] name [KW_AS name]
+export_decl: KW_EXPORT export_item ("," export_item)*
+export_item: [KW_BUILTIN] export_path [KW_AS name]
+module_decl: KW_MODULE name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (module_body | ";")
+specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref [KW_INHERITS base_spec ("," base_spec)*] module_body
+base_spec: type_ref
+module_body: "{" (module_member ";"?)* "}"
+?module_member: declaration | shared_inherit | adopt_decl | context_use | host_requirement | instance_decl | module_requirement
+?declaration: DOC* visibility? declaration_modifier* definition
+visibility: KW_PUBLIC | KW_PROTECTED | KW_PRIVATE
+declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
+?definition: primitive_decl
+    | alias_decl
+    | intent_decl
+    | enum_decl
+    | value_decl
+    | format_decl
+    | record_decl
+    | resource_decl
+    | source_decl
+    | view_decl
+    | trait_decl
+    | context_decl
+    | policy_decl
+    | predicate_decl
+    | contextual_decl
+    | derived_decl
+    | member_decl
+    | signature_decl
+    | recipe_decl
+    | profile_decl
+    | operation_decl
+    | query_decl
+    | question_decl
+    | workflow_decl
+    | coordination_decl
+primitive_decl: KW_PRIMITIVE name "{" (primitive_property ";"?)* "}"
+primitive_property: (KW_EPOCH | KW_UNIT | KW_ZONE | KW_PRECISION | KW_BASE | KW_ORDER) path | (KW_MINIMUM | KW_MAXIMUM) signed_number
+alias_decl: KW_TYPE name "=" type_expr [KW_REQUIRES expr]
+intent_decl: KW_INTENT name [template_parameters] (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
+existence_block: "{" KW_EXISTENCE (KW_GOVERNED | KW_EXTERNAL) "}"
+enum_decl: KW_ENUM name "{" enum_name ("," enum_name)* "}"
+enum_name: name ("-" name)*
+value_decl: KW_VALUE name [template_parameters] ("=" type_expr | record_body)
+format_decl: KW_FORMAT name ":" type_expr "{" (format_property ";"?)* "}"
+format_property: KW_UNIQUE_TEXT_KEYS
+    | KW_PRESERVE_UNKNOWN
+    | KW_MISSING_DISTINCT_FROM_NULL
+    | KW_CANONICAL path
+    | (KW_MAX_DEPTH | KW_MAX_BYTES | KW_MAX_NUMBER_DIGITS | KW_MAX_ABS_EXPONENT) NUMBER
+    | KW_OPERATIONS name_list
+record_decl: KW_RECORD name [template_parameters] [conformance] record_body
+trait_decl: KW_TRAIT name [template_parameters] record_body
+context_decl: KW_CONTEXT name [KW_INHERITS type_ref] record_body
+record_body: "{" (record_member ";"?)* "}"
+?record_member: DOC* (field_decl | use_field | relationship_decl | conformance | derived_decl | rule_decl | change_handler)
+field_decl: name ":" type_expr field_modifier*
+use_field: KW_USE type_expr KW_AS name [field_block] [KW_REQUIRES expr]
+relationship_decl: KW_IDENTITY name ":" type_expr [field_block]
+field_block: "{" (field_modifier ";"?)* "}"
+?field_modifier: KW_OPTIONAL
+    | KW_KEY
+    | KW_IMMUTABLE
+    | KW_DEFAULT expr
+    | KW_DELETION path
+    | KW_REPAIR object_literal
+    | KW_INVERSE path
+    | KW_LINK name field_block
+    | assignment_policy
+assignment_policy: KW_ASSIGNED expr KW_ON name_list
+conformance: KW_CONFORMS type_ref [field_block]
+rule_decl: [KW_FINAL] KW_RULE [KW_TIMING path] (":" expr | condition_block)
+change_handler: KW_ON event_list effects_block
+event_list: event_spec ("," event_spec)*
+event_spec: name ["(" name_list ")"]
+resource_decl: KW_RESOURCE name [KW_OF type_ref] [conformance] "{" (resource_member ";"?)* "}"
+// Read-only keyed relations. Providers and realization are host/lowering contracts.
+source_decl: KW_SOURCE name KW_OF type_ref "{" collection_key ";"? "}"
+view_decl: [KW_CONTEXTUAL] KW_VIEW name KW_OF type_ref "{" collection_key ";"? [depends_clause ";"?] (authority_section ";"?)* KW_SELECT query_block "}"
+collection_key: KW_KEY "(" path_list ")"
+depends_clause: KW_DEPENDS "{" path (";" path)* ";"? "}"
+?resource_member: identity_clause | unique_clause | catalogue_decl | rule_decl | relationship_decl | use_field
+identity_clause: KW_IDENTITY ("(" path_list ")" allocation_mode | type_ref)
+allocation_mode: KW_GENERATED | KW_SUPPLIED | KW_NATURAL
+unique_clause: KW_UNIQUE [name] "(" path_list ")" [KW_WHEN expr] [KW_ABSENCE KW_EQUAL]
+catalogue_decl: KW_CATALOGUE name "{" (catalogue_property ";"?)* "}"
+catalogue_property: KW_DOMAIN "(" path_list ")" | KW_VALUE expr | KW_MEMBERSHIP KW_ALL | KW_CARDINALITY KW_PARTIAL_FUNCTION
+policy_decl: KW_POLICY name [parameters] ":" expr
+predicate_decl: KW_PREDICATE name parameters "=" expr
+contextual_decl: KW_CONTEXTUAL name parameters "=" expr
+derived_decl: KW_DERIVED (type_ref KW_AS name | path [":" type_expr]) "=" expr
+member_decl: KW_MEMBER name ":" type_expr
+context_use: KW_USE KW_CONTEXT path KW_AS name
+module_requirement: KW_REQUIRE KW_MODULE path "==" path
+host_requirement: KW_REQUIRES (KW_PURE (KW_FUNCTION name parameters KW_RETURNS type_expr | KW_GRAMMAR name "(" type_expr ")" KW_VERSION path) | KW_CONTEXT name ":" type_expr | KW_VALUE name ":" type_expr | KW_TASK name parameters [KW_UNIQUE_ACTIVE "(" path_list ")"])
+signature_decl: KW_SIGNATURE name "{" (signature_member ";"?)* "}"
+signature_member: KW_ASSOCIATED KW_TARGET name ":" type_expr | KW_METHOD name parameters KW_RETURNS type_expr [KW_THROWS type_expr] | field_decl
+shared_inherit: visibility? KW_SHARED KW_INHERIT type_ref KW_AS name KW_USING path
+adopt_decl: KW_ADOPT name KW_USING type_ref "{" (adopt_property ";"?)* "}"
+adopt_property: KW_CONTEXT name "=" path | KW_MUTABLE name_list | KW_EXPORT name_list
+recipe_decl: KW_RECIPE (KW_READ | KW_MUTATE) name template_parameters operation_body
+profile_decl: KW_PROFILE name template_parameters "{" (profile_member ";"?)* "}"
+?profile_member: rule_decl | KW_DERIVE name KW_USING type_ref | change_handler
+operation_decl: KW_OPERATION name parameters operation_body
+query_decl: KW_QUERY name parameters read_body
+question_decl: KW_QUESTION name parameters read_body
+parameters: "(" [parameter ("," parameter)*] ")"
+parameter: name ":" type_expr [field_block] [KW_DEFAULT expr] [KW_BOUNDED NUMBER]
+template_parameters: "<" template_parameter ("," template_parameter)* ">"
+template_parameter: parameter_kind name [":" type_expr] ["=" expr]
+                  | KW_MODULE name template_parameters [":" type_expr]
+parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_MODULE | KW_VALUE | KW_RECORD | KW_ROLE | KW_PROJECTION | KW_ORDER | KW_FIELDS | KW_ASSIGNMENTS
+?type_expr: type_union
+?type_union: type_atom ("|" type_atom)* | prefix_optional
+prefix_optional: KW_OPTIONAL (type_atom | prefix_optional)
+?type_atom: KW_OPTIONAL "<" type_expr ">" -> optional_generic
+          | type_ref [KW_WITHOUT "{" name_list "}"]
+          | "{" (field_decl ";"?)* "}" -> structural_type
+          | KW_NULL -> null_type
+          | KW_EXTERNAL KW_RESOURCE -> external_resource_type
+type_ref: type_segment ("." type_segment)* ["(" [type_expr ("," type_expr)*] ")"]
+type_segment: TYPE_NAME [type_arguments]
+type_arguments: "<" type_expr ("," type_expr)* ">"
+operation_body: "{" (operation_section ";"?)* "}"
+?operation_section: input_section
+    | authority_section
+    | require_section
+    | KW_EFFECTS effects_block
+    | KW_AFTER_COMMIT effects_block
+    | KW_RETURNS result_block
+    | KW_TIMING "{" KW_STATE_RULES path "}"
+    | KW_QUERY query_block
+input_section: KW_INPUT ("{" (parameter ";"?)* "}" | path)
+authority_section: [KW_FINAL] KW_AUTHORITY condition_block
+require_section: KW_REQUIRE condition_block
+condition_block: "{" expr (";" expr)* ";"? "}"
+result_block: "{" expr [(KW_BY expr | KW_WITH projections)] "}"
+read_body: "{" (authority_section ";"?)* [depends_clause ";"?] (filter_section ";"?)* (KW_SELECT query_block | KW_QUERY query_block | query_clauses | KW_SHOW expr) "}"
+query_block: "{" (KW_FIRST_OF "{" query_selection (";" query_selection)* "}" | query_selection | query_clauses | query_map [KW_ORDER ordering] [KW_BOUNDED NUMBER] | query_union [KW_ORDER ordering]) "}"
+query_map: "{" name "=" query_filtered ("," name "=" query_filtered)* "}"
+query_filtered: expr KW_WHERE expr
+query_union: KW_UNION "{" query_selection (";" query_selection)+ "}"
+query_selection: expr [KW_AS name] ";"? [KW_WHERE expr ";"?] [KW_ELSE expr] [KW_WITH projections] [KW_SHOW projections ";"?] [KW_ORDER ordering ";"?] [paging] [KW_BOUNDED NUMBER] [KW_TOTAL]
+
+query_clauses: KW_FROM path [KW_AS name] ";"? (join_clause ";"?)* [KW_WHERE expr ";"?] [KW_SHOW projections ";"?] [KW_ORDER ordering ";"?] [paging ";"?] [KW_BOUNDED NUMBER]
+join_clause: KW_JOIN path KW_AS name KW_ON expr
+projections: projection_item ("," projection_item)*
+projection_item: path ["=" expr]
+ordering: ordered_expr (("," | KW_THEN) ordered_expr)*
+ordered_expr: expr [KW_ASCENDING | KW_DESCENDING]
+paging: KW_PAGE expr KW_LIMIT expr
+?expr: conditional
+?conditional: implication ["?" expr ":" expr]
+?implication: logical [KW_IMPLIES implication]
+?logical: plain_or | open_or
+?plain_or: plain_and (KW_OR plain_and)*
+?plain_and: negation (KW_AND negation)*
+?open_or: open_and | plain_and KW_OR open_or
+?open_and: exists_expr | negation KW_AND open_and
+?negation: KW_NOT negation -> not_expr
+         | comparison
+?comparison: concatenation (COMP_OP concatenation | KW_IN concatenation | KW_IS KW_IMMUTABLE)*
+?concatenation: sum ("++" sum)*
+?sum: product (("+" | "-") product)*
+?product: unary (("*" | DIV | "%") unary)*
+?unary: keyed_selector | selector_expr
+      | "-" unary -> negate
+      | postfix
+?postfix: atom postfix_part*
+postfix_part: "." name | "[" expr "]" | "(" [argument ("," argument)*] ")"
+argument: [name "="] expr
+?atom: NUMBER -> number
+     | STRING -> string
+     | KW_TRUE -> true
+     | KW_FALSE -> false
+     | KW_NULL -> null
+     | VALUE_NAME -> identifier
+     | "(" expr ")" -> grouped
+     | "(" ordered_expr "," ordered_expr ("," ordered_expr)* ")" -> tuple_expr
+     | list_literal | set_literal | object_literal | every_expr
+exists_expr: [KW_NOT] KW_EXISTS path name KW_WHERE implication
+every_expr: KW_EVERY name KW_IN expr condition_block
+list_literal: "[" [expr ("," expr)*] "]"
+set_literal: "{" expr ("," expr)* "}"
+object_literal: "{" [binding ("," binding)*] "}"
+binding: path "=" expr
+?effects_block: "{" (effect ";"?)* "}"
+?effect: let_effect
+    | new_effect
+    | set_effect
+    | remove_effect
+    | upsert_effect
+    | ensure_effect
+    | patch_effect
+    | replace_effect
+    | KW_ASSERT expr
+    | KW_EMIT path object_literal
+    | enqueue_effect
+    | queue_effect
+    | KW_ADVANCE path KW_WITH expr
+    | if_effect
+    | for_effect
+    | once_effect
+    | object_effect
+    | expr_call
+let_effect: KW_LET name "=" (new_effect | upsert_effect | ensure_effect | enqueue_effect | queue_effect | once_effect | filtered_expr)
+enqueue_effect: KW_ENQUEUE path object_literal
+queue_effect: (KW_CANCEL | KW_SUBMIT) path object_literal
+once_effect: KW_ONCE "(" expr ("," expr)* ")" effects_block
+new_effect: KW_NEW type_ref (object_literal | KW_FROM expr [KW_SELECTING path] [KW_WITH (path | object_literal)])
+set_effect: KW_SET expr_list [KW_WHERE expr] (object_literal | "=" expr)
+remove_effect: KW_REMOVE expr_list [KW_WHERE expr] [KW_PRESERVING path]
+upsert_effect: KW_UPSERT path KW_BY ("(" path_list ")" | path) (object_literal | KW_FROM expr) [KW_ON_CREATE_ONLY | KW_ON_CREATE object_literal | KW_PRESERVE "{" name_list "}"]
+ensure_effect: KW_ENSURE path KW_BY "(" path_list ")" object_literal
+patch_effect: KW_PATCH (expr object_literal | expr KW_FROM expr KW_SELECTING path | object_literal)
+replace_effect: KW_REPLACE path KW_WHERE expr KW_WITH expr KW_MAPPED object_literal
+if_effect: KW_IF expr effects_block [KW_ELSE effects_block]
+for_effect: KW_FOR KW_EACH name KW_IN filtered_expr effects_block
+object_effect: (KW_RETAIN_OBJECT | KW_RELEASE_OBJECT | KW_RELEASE_OBJECTS | KW_RELEASE_OBJECTS_FOR_REMOVED_ROWS) object_literal
+expr_call: callable_path "(" [argument ("," argument)*] ")"
+expr_list: expr ("," expr)*
+assembly_decl: KW_ASSEMBLY name [template_parameters] "{" (assembly_member ";"?)* "}"
+?assembly_member: instance_decl | context_use | declaration
+instance_decl: KW_INSTANCE name "=" type_ref
+world_decl: KW_WORLD name "{" (world_property ";"?)* "}"
+world_property: (KW_ASSEMBLY | KW_INSTANCES) path | KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
+build_decl: KW_BUILD name "{" (build_property ";"?)* "}"
+build_property: KW_WORLD path | KW_LANGUAGE (KW_RUST | KW_PYTHON) | KW_API KW_ASYNC | KW_CONTRACT KW_VERSION NUMBER
+deployment_decl: KW_DEPLOYMENT name [KW_EXTENDS path] "{" (deployment_property ";"?)* "}"
+?deployment_property: KW_WORLD path
+    | KW_REPRESENTATIONS path
+    | store_decl
+    | placement
+    | publication
+    | projection_decl
+    | replica_decl
+    | KW_BINDING path KW_WITH name_list
+    | KW_TRANSACTIONS path
+    | KW_DOCUMENT_CODEC path
+    | representation_overlay
+store_decl: KW_STORE name "=" path [NUMBER] [KW_REPLICA_SET | KW_PROJECTION_ONLY]
+placement: KW_AUTHORITY path KW_FOR placement_path ("," placement_path)*
+placement_path: path ["." "*"]
+publication: KW_PUBLICATION (KW_GATE path KW_FOR path | KW_LOCAL_ATOMIC)
+projection_decl: KW_PROJECTION name KW_OF path KW_ON path copy_body
+replica_decl: KW_REPLICA name KW_OF path KW_ON path copy_body
+copy_body: "{" (copy_property ";"?)* "}"
+copy_property: KW_SOURCE path
+    | KW_FIELDS name_list
+    | KW_ORDER name_list
+    | KW_DELIVERY KW_AT_LEAST_ONCE
+    | KW_APPLY KW_IDEMPOTENT_VERSIONED
+    | KW_READ (KW_EVENTUAL | KW_AT_LEAST_RECEIPT KW_FALLBACK KW_AUTHORITY)
+    | KW_AUTHORIZE KW_AUTHORITY
+representation_catalogue: KW_REPRESENTATION_CATALOGUE name "{" backend_decl* "}"
+backend_decl: KW_BACKEND path "{" (representation_default ";"?)* "}"
+representation_default: KW_DEFAULT KW_REPRESENTATION KW_FOR type_ref "=" path | KW_LAYOUT type_ref "=" expr_call
+representation_overlay: KW_ON path [KW_AT path] "{" (KW_REPRESENT [(KW_PRIMITIVE | KW_INTENT) type_ref] KW_USING path ";"?)* "}"
+workflow_decl: KW_WORKFLOW name parameters "{" (workflow_member ";"?)* "}"
+?workflow_member: KW_UNIQUE_ACTIVE "(" path_list ")"
+    | KW_REQUEST_DIGEST expr_call
+    | KW_STEP name ":" type_expr "=" expr_call
+    | KW_COMPLETE workflow_complete
+    | KW_RECOVER workflow_recovery
+workflow_complete: "{" (workflow_completion ";"?)* "}"
+?workflow_completion: KW_REQUIRE expr | let_effect | KW_PUBLISH expr KW_ATOMICALLY | KW_RELEASE KW_ACTIVE KW_KEY
+workflow_recovery: "{" (recovery_instruction ";"?)* "}"
+recovery_instruction: KW_RECONCILE KW_EACH KW_STABLE KW_EFFECT_KEY KW_BEFORE KW_RETRY
+    | KW_RETAIN KW_PARTIAL KW_SUCCESS KW_AND KW_UNKNOWN KW_OUTCOMES
+    | KW_NEVER KW_START KW_DUPLICATE KW_PROVIDER KW_EFFECTS
+coordination_decl: KW_COORDINATION name KW_FOR path "{" (coordination_property ";"?)* "}"
+?coordination_property: KW_AUTHORITY KW_SINGLE KW_PER path
+    | KW_REQUEST_IDENTITY "(" path_list ")"
+    | KW_REQUEST_DIGEST expr_call
+    | KW_DELIVERY KW_AT_LEAST_ONCE
+    | KW_COMPLETION KW_FENCED_BY path
+    | KW_ACTIVE_UNIQUE "(" path_list ")" KW_WHEN expr
+    | KW_CAPACITY KW_PER "(" path_list ")" KW_FROM path
+    | serialization_contract
+    | queue_transition
+    | retention_contract
+serialization_contract: KW_SERIALIZATION "{" KW_CLAIM "," KW_RENEW "," KW_PROGRESS "," KW_RETRY "," KW_RECLAIM "," KW_COMPLETE "," KW_FAIL KW_AND KW_CANCEL KW_LOCK KW_THE KW_SAME KW_JOB KW_STATE ";" KW_VALIDATE KW_ALL KW_GUARDS KW_ATOMICALLY KW_WITH KW_EFFECTS ";" KW_TERMINAL KW_STATES KW_NEVER KW_BECOME KW_ACTIVE "}"
+queue_transition: transition_name "{" (queue_instruction ";"?)* "}"
+transition_name: KW_CLAIM | KW_RENEW | KW_PROGRESS | KW_RETRY | KW_RECLAIM | KW_COMPLETE | KW_FAIL | KW_CANCEL
+?queue_instruction: KW_ELIGIBLE KW_QUEUED KW_OR KW_RETRY_WAIT KW_DUE
+    | KW_RESERVE KW_CAPACITY
+    | KW_SET queue_assignment_list [KW_WHEN KW_PERMANENT KW_OR KW_EXHAUSTED]
+    | KW_ALLOCATE KW_MONOTONIC KW_ATTEMPT_TOKEN
+    | KW_LEASE NUMBER KW_SECONDS
+    | KW_REQUIRE queue_condition
+    | KW_EXTEND KW_LEASE
+    | KW_PROGRESS KW_MONOTONIC KW_WITHIN KW_ATTEMPT
+    | KW_REJECT KW_TERMINAL KW_TRANSITION
+    | KW_INCREMENT KW_ATTEMPT_TOKEN
+    | KW_CLEAR KW_LEASE
+    | KW_RETAIN KW_ACTIVE KW_KEY KW_AND KW_ATTEMPT KW_HISTORY
+    | KW_RELEASE KW_HELD KW_CAPACITY KW_EXACTLY KW_ONCE
+    | KW_BACKOFF KW_EXPONENTIAL KW_CAPPED NUMBER KW_SECONDS
+    | KW_MAX_ATTEMPTS NUMBER
+    | KW_DETERMINISTIC KW_JITTER KW_FROM KW_JOB KW_IDENTITY
+    | KW_IF expr "{" (queue_instruction ";"?)* "}" [KW_ELSE "{" (queue_instruction ";"?)* "}"]
+    | KW_STALE KW_TOKENS KW_CANNOT KW_UPDATE
+    | KW_VALIDATE KW_RESULT KW_AND KW_BUSINESS KW_EFFECT KW_RECEIPT
+    | KW_ATOMICALLY KW_SET name_list
+    | KW_RELEASE KW_ACTIVE KW_KEY [KW_AND KW_HELD KW_CAPACITY KW_EXACTLY KW_ONCE]
+    | KW_SERIALIZE KW_WITH KW_CLAIM "," KW_RETRY "," KW_RECLAIM "," KW_COMPLETE KW_AND KW_FAIL
+    | KW_RECORD KW_DURABLE KW_CANCELLATION KW_RECEIPT
+    | queue_state_list "->" path
+    | KW_PRESERVE KW_ACCEPTED KW_EXTERNAL KW_EFFECTS KW_AND KW_RECONCILIATION KW_OBLIGATIONS
+queue_assignment_list: queue_assignment (("," | KW_AND) queue_assignment)*
+queue_assignment: name ["=" expr]
+queue_state_list: name (KW_OR name)*
+queue_condition: queue_condition_atom (KW_AND queue_condition_atom)*
+?queue_condition_atom: KW_CURRENT KW_ATTEMPT_TOKEN | KW_UNEXPIRED KW_LEASE | KW_EXPIRED KW_LEASE | comparison
+retention_contract: KW_RETENTION "{" KW_KEEP KW_DEDUP KW_RECEIPTS KW_BEYOND KW_PAYLOAD KW_CLEANUP KW_FOR KW_DECLARED KW_RETRY KW_HORIZON "}"
+name_list: name ("," name)*
+path_list: path ("," path)*
+path: name ("." name)*
+name: NAME
+signed_number: ["-"] NUMBER
+COMP_OP: "==" | "!=" | "<=" | ">=" | "<" | ">"
+NAME: /[A-Za-z_][A-Za-z0-9_]*/
+TYPE_NAME: /(?!null\b|optional\b|external\b)[A-Za-z_][A-Za-z0-9_]*/
+VALUE_NAME: /(?!true\b|false\b|null\b|not\b|exists\b|every\b|new\b|first_of\b)[A-Za-z_][A-Za-z0-9_]*/
+NUMBER: /(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/
+STRING: /"(?:[^"\\\n]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
+DOC: /\/\/\/[^\n]*/
+%ignore /\/\/(?!\/)[^\n]*/
+%ignore /[ \t\f\r\n]+/
+
+filter_section: KW_FINAL KW_FILTER condition_block
+
+DIV: /\/(?!\/)/
+
+selector_expr: path KW_FOR path
+             | path KW_FOR "(" expr ("," expr)* ")" postfix_part*
+
+filtered_expr: expr [KW_WHERE expr]
+
+callable_path: CALL_NAME ("." name)*
+CALL_NAME: /(?!for\b|let\b|new\b|set\b|remove\b|upsert\b|ensure\b|patch\b|replace\b|if\b|else\b|once\b|assert\b|emit\b|enqueue\b|cancel\b|submit\b|advance\b)[A-Za-z_][A-Za-z0-9_]*/
+
+keyed_selector: path KW_BY "(" binding ("," binding)* ")" postfix_part*
+
+// Keyword boundaries prevent publicmoduleX being split into keyword/name tokens.
+KW_ABSENCE: /absence(?![A-Za-z0-9_])/
+KW_ACCEPTED: /accepted(?![A-Za-z0-9_])/
+KW_ACTIVE: /active(?![A-Za-z0-9_])/
+KW_ACTIVE_UNIQUE: /active_unique(?![A-Za-z0-9_])/
+KW_ADOPT: /adopt(?![A-Za-z0-9_])/
+KW_ADVANCE: /advance(?![A-Za-z0-9_])/
+KW_AFTER_COMMIT: /after_commit(?![A-Za-z0-9_])/
+KW_ALL: /all(?![A-Za-z0-9_])/
+KW_ALLOCATE: /allocate(?![A-Za-z0-9_])/
+KW_AND: /and(?![A-Za-z0-9_])/
+KW_API: /api(?![A-Za-z0-9_])/
+KW_APPLY: /apply(?![A-Za-z0-9_])/
+KW_AS: /as(?![A-Za-z0-9_])/
+KW_ASCENDING: /ascending(?![A-Za-z0-9_])/
+KW_ASSEMBLY: /assembly(?![A-Za-z0-9_])/
+KW_ASSERT: /assert(?![A-Za-z0-9_])/
+KW_ASSIGNED: /assigned(?![A-Za-z0-9_])/
+KW_ASSIGNMENTS: /assignments(?![A-Za-z0-9_])/
+KW_ASSOCIATED: /associated(?![A-Za-z0-9_])/
+KW_ASYNC: /async(?![A-Za-z0-9_])/
+KW_AT: /at(?![A-Za-z0-9_])/
+KW_AT_LEAST_ONCE: /at_least_once(?![A-Za-z0-9_])/
+KW_AT_LEAST_RECEIPT: /at_least_receipt(?![A-Za-z0-9_])/
+KW_ATOMICALLY: /atomically(?![A-Za-z0-9_])/
+KW_ATTEMPT: /attempt(?![A-Za-z0-9_])/
+KW_ATTEMPT_TOKEN: /attempt_token(?![A-Za-z0-9_])/
+KW_AUTHORITY: /authority(?![A-Za-z0-9_])/
+KW_AUTHORIZE: /authorize(?![A-Za-z0-9_])/
+KW_BACKEND: /backend(?![A-Za-z0-9_])/
+KW_BACKOFF: /backoff(?![A-Za-z0-9_])/
+KW_BASE: /base(?![A-Za-z0-9_])/
+KW_BECOME: /become(?![A-Za-z0-9_])/
+KW_BEFORE: /before(?![A-Za-z0-9_])/
+KW_BEYOND: /beyond(?![A-Za-z0-9_])/
+KW_BINDING: /binding(?![A-Za-z0-9_])/
+KW_BOUNDED: /bounded(?![A-Za-z0-9_])/
+KW_BUILD: /build(?![A-Za-z0-9_])/
+KW_BUILTIN: /builtin(?![A-Za-z0-9_])/
+KW_BUSINESS: /business(?![A-Za-z0-9_])/
+KW_BY: /by(?![A-Za-z0-9_])/
+KW_CANCEL: /cancel(?![A-Za-z0-9_])/
+KW_CANCELLATION: /cancellation(?![A-Za-z0-9_])/
+KW_CANNOT: /cannot(?![A-Za-z0-9_])/
+KW_CANONICAL: /canonical(?![A-Za-z0-9_])/
+KW_CAPACITY: /capacity(?![A-Za-z0-9_])/
+KW_CAPPED: /capped(?![A-Za-z0-9_])/
+KW_CARDINALITY: /cardinality(?![A-Za-z0-9_])/
+KW_CATALOGUE: /catalogue(?![A-Za-z0-9_])/
+KW_CLAIM: /claim(?![A-Za-z0-9_])/
+KW_CLEANUP: /cleanup(?![A-Za-z0-9_])/
+KW_CLEAR: /clear(?![A-Za-z0-9_])/
+KW_COMPLETE: /complete(?![A-Za-z0-9_])/
+KW_COMPLETION: /completion(?![A-Za-z0-9_])/
+KW_CONFORMS: /conforms(?![A-Za-z0-9_])/
+KW_CONTEXT: /context(?![A-Za-z0-9_])/
+KW_CONTEXTUAL: /contextual(?![A-Za-z0-9_])/
+KW_CONTRACT: /contract(?![A-Za-z0-9_])/
+KW_COORDINATION: /coordination(?![A-Za-z0-9_])/
+KW_CURRENT: /current(?![A-Za-z0-9_])/
+KW_DECLARED: /declared(?![A-Za-z0-9_])/
+KW_DEDUP: /dedup(?![A-Za-z0-9_])/
+KW_DEFAULT: /default(?![A-Za-z0-9_])/
+KW_DELETION: /deletion(?![A-Za-z0-9_])/
+KW_DELIVERY: /delivery(?![A-Za-z0-9_])/
+KW_DEPLOYMENT: /deployment(?![A-Za-z0-9_])/
+KW_DEPENDS: /depends(?![A-Za-z0-9_])/
+KW_DERIVE: /derive(?![A-Za-z0-9_])/
+KW_DERIVED: /derived(?![A-Za-z0-9_])/
+KW_DESCENDING: /descending(?![A-Za-z0-9_])/
+KW_DETERMINISTIC: /deterministic(?![A-Za-z0-9_])/
+KW_DOCUMENT_CODEC: /document_codec(?![A-Za-z0-9_])/
+KW_DOMAIN: /domain(?![A-Za-z0-9_])/
+KW_DUE: /due(?![A-Za-z0-9_])/
+KW_DUPLICATE: /duplicate(?![A-Za-z0-9_])/
+KW_DURABILITY: /durability(?![A-Za-z0-9_])/
+KW_DURABLE: /durable(?![A-Za-z0-9_])/
+KW_EACH: /each(?![A-Za-z0-9_])/
+KW_EFFECT: /effect(?![A-Za-z0-9_])/
+KW_EFFECT_KEY: /effect_key(?![A-Za-z0-9_])/
+KW_EFFECTS: /effects(?![A-Za-z0-9_])/
+KW_ELIGIBLE: /eligible(?![A-Za-z0-9_])/
+KW_ELSE: /else(?![A-Za-z0-9_])/
+KW_EMIT: /emit(?![A-Za-z0-9_])/
+KW_ENQUEUE: /enqueue(?![A-Za-z0-9_])/
+KW_ENSURE: /ensure(?![A-Za-z0-9_])/
+KW_ENUM: /enum(?![A-Za-z0-9_])/
+KW_EPOCH: /epoch(?![A-Za-z0-9_])/
+KW_EQUAL: /equal(?![A-Za-z0-9_])/
+KW_EVENTUAL: /eventual(?![A-Za-z0-9_])/
+KW_EVERY: /every(?![A-Za-z0-9_])/
+KW_EXACTLY: /exactly(?![A-Za-z0-9_])/
+KW_EXHAUSTED: /exhausted(?![A-Za-z0-9_])/
+KW_EXISTENCE: /existence(?![A-Za-z0-9_])/
+KW_EXISTS: /exists(?![A-Za-z0-9_])/
+KW_EXPIRED: /expired(?![A-Za-z0-9_])/
+KW_EXPONENTIAL: /exponential(?![A-Za-z0-9_])/
+KW_EXPORT: /export(?![A-Za-z0-9_])/
+KW_EXTEND: /extend(?![A-Za-z0-9_])/
+KW_EXTENDS: /extends(?![A-Za-z0-9_])/
+KW_EXTERN: /extern(?![A-Za-z0-9_])/
+KW_EXTERNAL: /external(?![A-Za-z0-9_])/
+KW_FAIL: /fail(?![A-Za-z0-9_])/
+KW_FALLBACK: /fallback(?![A-Za-z0-9_])/
+KW_FALSE: /false(?![A-Za-z0-9_])/
+KW_FENCED_BY: /fenced_by(?![A-Za-z0-9_])/
+KW_FIELDS: /fields(?![A-Za-z0-9_])/
+KW_FILTER: /filter(?![A-Za-z0-9_])/
+KW_FINAL: /final(?![A-Za-z0-9_])/
+KW_FIRST_OF: /first_of(?![A-Za-z0-9_])/
+KW_FOR: /for(?![A-Za-z0-9_])/
+KW_FORMAT: /format(?![A-Za-z0-9_])/
+KW_FROM: /from(?![A-Za-z0-9_])/
+KW_FUNCTION: /function(?![A-Za-z0-9_])/
+KW_GATE: /gate(?![A-Za-z0-9_])/
+KW_GENERATED: /generated(?![A-Za-z0-9_])/
+KW_GOVERNED: /governed(?![A-Za-z0-9_])/
+KW_GRAMMAR: /grammar(?![A-Za-z0-9_])/
+KW_GUARDS: /guards(?![A-Za-z0-9_])/
+KW_HELD: /held(?![A-Za-z0-9_])/
+KW_HISTORY: /history(?![A-Za-z0-9_])/
+KW_HORIZON: /horizon(?![A-Za-z0-9_])/
+KW_IDEMPOTENT_VERSIONED: /idempotent_versioned(?![A-Za-z0-9_])/
+KW_IDENTITY: /identity(?![A-Za-z0-9_])/
+KW_IF: /if(?![A-Za-z0-9_])/
+KW_IMMUTABLE: /immutable(?![A-Za-z0-9_])/
+KW_IMPLIES: /implies(?![A-Za-z0-9_])/
+KW_IMPORT: /import(?![A-Za-z0-9_])/
+KW_IN: /in(?![A-Za-z0-9_])/
+KW_INCREMENT: /increment(?![A-Za-z0-9_])/
+KW_INHERIT: /inherit(?![A-Za-z0-9_])/
+KW_INHERITS: /inherits(?![A-Za-z0-9_])/
+KW_INPUT: /input(?![A-Za-z0-9_])/
+KW_INSTANCE: /instance(?![A-Za-z0-9_])/
+KW_INSTANCES: /instances(?![A-Za-z0-9_])/
+KW_INTENT: /intent(?![A-Za-z0-9_])/
+KW_INVERSE: /inverse(?![A-Za-z0-9_])/
+KW_IS: /is(?![A-Za-z0-9_])/
+KW_JITTER: /jitter(?![A-Za-z0-9_])/
+KW_JOB: /job(?![A-Za-z0-9_])/
+KW_KEEP: /keep(?![A-Za-z0-9_])/
+KW_KEY: /key(?![A-Za-z0-9_])/
+KW_LANGUAGE: /language(?![A-Za-z0-9_])/
+KW_LAYOUT: /layout(?![A-Za-z0-9_])/
+KW_LEASE: /lease(?![A-Za-z0-9_])/
+KW_LET: /let(?![A-Za-z0-9_])/
+KW_LIMIT: /limit(?![A-Za-z0-9_])/
+KW_LINK: /link(?![A-Za-z0-9_])/
+KW_LOCAL_ATOMIC: /local_atomic(?![A-Za-z0-9_])/
+KW_LOCK: /lock(?![A-Za-z0-9_])/
+KW_MAPPED: /mapped(?![A-Za-z0-9_])/
+KW_MAX_ABS_EXPONENT: /max_abs_exponent(?![A-Za-z0-9_])/
+KW_MAX_ATTEMPTS: /max_attempts(?![A-Za-z0-9_])/
+KW_MAX_BYTES: /max_bytes(?![A-Za-z0-9_])/
+KW_MAX_DEPTH: /max_depth(?![A-Za-z0-9_])/
+KW_MAX_NUMBER_DIGITS: /max_number_digits(?![A-Za-z0-9_])/
+KW_MAXIMUM: /maximum(?![A-Za-z0-9_])/
+KW_MEMBER: /member(?![A-Za-z0-9_])/
+KW_MEMBERSHIP: /membership(?![A-Za-z0-9_])/
+KW_METHOD: /method(?![A-Za-z0-9_])/
+KW_MINIMUM: /minimum(?![A-Za-z0-9_])/
+KW_MISSING_DISTINCT_FROM_NULL: /missing_distinct_from_null(?![A-Za-z0-9_])/
+KW_MODULE: /module(?![A-Za-z0-9_])/
+KW_MONOTONIC: /monotonic(?![A-Za-z0-9_])/
+KW_MUTABLE: /mutable(?![A-Za-z0-9_])/
+KW_MUTATE: /mutate(?![A-Za-z0-9_])/
+KW_NATURAL: /natural(?![A-Za-z0-9_])/
+KW_NEVER: /never(?![A-Za-z0-9_])/
+KW_NEW: /new(?![A-Za-z0-9_])/
+KW_NOT: /not(?![A-Za-z0-9_])/
+KW_NULL: /null(?![A-Za-z0-9_])/
+KW_OBLIGATIONS: /obligations(?![A-Za-z0-9_])/
+KW_OF: /of(?![A-Za-z0-9_])/
+KW_ON: /on(?![A-Za-z0-9_])/
+KW_ON_CREATE: /on_create(?![A-Za-z0-9_])/
+KW_ON_CREATE_ONLY: /on_create_only(?![A-Za-z0-9_])/
+KW_ONCE: /once(?![A-Za-z0-9_])/
+KW_OPERATION: /operation(?![A-Za-z0-9_])/
+KW_OPERATIONS: /operations(?![A-Za-z0-9_])/
+KW_OPTIONAL: /optional(?![A-Za-z0-9_])/
+KW_OR: /or(?![A-Za-z0-9_])/
+KW_ORDER: /order(?![A-Za-z0-9_])/
+KW_OUTCOMES: /outcomes(?![A-Za-z0-9_])/
+KW_OVERRIDE: /override(?![A-Za-z0-9_])/
+KW_PAGE: /page(?![A-Za-z0-9_])/
+KW_PARTIAL: /partial(?![A-Za-z0-9_])/
+KW_PARTIAL_FUNCTION: /partial_function(?![A-Za-z0-9_])/
+KW_PATCH: /patch(?![A-Za-z0-9_])/
+KW_PAYLOAD: /payload(?![A-Za-z0-9_])/
+KW_PER: /per(?![A-Za-z0-9_])/
+KW_PERMANENT: /permanent(?![A-Za-z0-9_])/
+KW_POLICY: /policy(?![A-Za-z0-9_])/
+KW_PRECISION: /precision(?![A-Za-z0-9_])/
+KW_PREDICATE: /predicate(?![A-Za-z0-9_])/
+KW_PRESERVE: /preserve(?![A-Za-z0-9_])/
+KW_PRESERVE_UNKNOWN: /preserve_unknown(?![A-Za-z0-9_])/
+KW_PRESERVING: /preserving(?![A-Za-z0-9_])/
+KW_PRIMITIVE: /primitive(?![A-Za-z0-9_])/
+KW_PRIVATE: /private(?![A-Za-z0-9_])/
+KW_PROFILE: /profile(?![A-Za-z0-9_])/
+KW_PROGRESS: /progress(?![A-Za-z0-9_])/
+KW_PROJECTION: /projection(?![A-Za-z0-9_])/
+KW_PROJECTION_ONLY: /projection_only(?![A-Za-z0-9_])/
+KW_PROTECTED: /protected(?![A-Za-z0-9_])/
+KW_PROVIDER: /provider(?![A-Za-z0-9_])/
+KW_PUBLIC: /public(?![A-Za-z0-9_])/
+KW_PUBLICATION: /publication(?![A-Za-z0-9_])/
+KW_PUBLISH: /publish(?![A-Za-z0-9_])/
+KW_PURE: /pure(?![A-Za-z0-9_])/
+KW_PYTHON: /python(?![A-Za-z0-9_])/
+KW_QUERY: /query(?![A-Za-z0-9_])/
+KW_QUESTION: /question(?![A-Za-z0-9_])/
+KW_QUEUED: /queued(?![A-Za-z0-9_])/
+KW_READ: /read(?![A-Za-z0-9_])/
+KW_RECEIPT: /receipt(?![A-Za-z0-9_])/
+KW_RECEIPTS: /receipts(?![A-Za-z0-9_])/
+KW_RECIPE: /recipe(?![A-Za-z0-9_])/
+KW_RECLAIM: /reclaim(?![A-Za-z0-9_])/
+KW_RECONCILE: /reconcile(?![A-Za-z0-9_])/
+KW_RECONCILIATION: /reconciliation(?![A-Za-z0-9_])/
+KW_RECORD: /record(?![A-Za-z0-9_])/
+KW_RECOVER: /recover(?![A-Za-z0-9_])/
+KW_REJECT: /reject(?![A-Za-z0-9_])/
+KW_RELEASE: /release(?![A-Za-z0-9_])/
+KW_RELEASE_OBJECT: /release_object(?![A-Za-z0-9_])/
+KW_RELEASE_OBJECTS: /release_objects(?![A-Za-z0-9_])/
+KW_RELEASE_OBJECTS_FOR_REMOVED_ROWS: /release_objects_for_removed_rows(?![A-Za-z0-9_])/
+KW_REMOVE: /remove(?![A-Za-z0-9_])/
+KW_RENEW: /renew(?![A-Za-z0-9_])/
+KW_REPAIR: /repair(?![A-Za-z0-9_])/
+KW_REPLACE: /replace(?![A-Za-z0-9_])/
+KW_REPLACEABLE: /replaceable(?![A-Za-z0-9_])/
+KW_REPLICA: /replica(?![A-Za-z0-9_])/
+KW_REPLICA_SET: /replica_set(?![A-Za-z0-9_])/
+KW_REPRESENT: /represent(?![A-Za-z0-9_])/
+KW_REPRESENTATION: /representation(?![A-Za-z0-9_])/
+KW_REPRESENTATION_CATALOGUE: /representation_catalogue(?![A-Za-z0-9_])/
+KW_REPRESENTATIONS: /representations(?![A-Za-z0-9_])/
+KW_REQUEST_DIGEST: /request_digest(?![A-Za-z0-9_])/
+KW_REQUEST_IDENTITY: /request_identity(?![A-Za-z0-9_])/
+KW_REQUIRE: /require(?![A-Za-z0-9_])/
+KW_REQUIRES: /requires(?![A-Za-z0-9_])/
+KW_RESERVE: /reserve(?![A-Za-z0-9_])/
+KW_RESOURCE: /resource(?![A-Za-z0-9_])/
+KW_RESULT: /result(?![A-Za-z0-9_])/
+KW_RETAIN: /retain(?![A-Za-z0-9_])/
+KW_RETAIN_OBJECT: /retain_object(?![A-Za-z0-9_])/
+KW_RETENTION: /retention(?![A-Za-z0-9_])/
+KW_RETRY: /retry(?![A-Za-z0-9_])/
+KW_RETRY_WAIT: /retry_wait(?![A-Za-z0-9_])/
+KW_RETURNS: /returns(?![A-Za-z0-9_])/
+KW_ROLE: /role(?![A-Za-z0-9_])/
+KW_RULE: /rule(?![A-Za-z0-9_])/
+KW_RUST: /rust(?![A-Za-z0-9_])/
+KW_SAME: /same(?![A-Za-z0-9_])/
+KW_SECONDS: /seconds(?![A-Za-z0-9_])/
+KW_SELECT: /select(?![A-Za-z0-9_])/
+KW_SELECTING: /selecting(?![A-Za-z0-9_])/
+KW_SERIALIZATION: /serialization(?![A-Za-z0-9_])/
+KW_SERIALIZE: /serialize(?![A-Za-z0-9_])/
+KW_SET: /set(?![A-Za-z0-9_])/
+KW_SHARED: /shared(?![A-Za-z0-9_])/
+KW_SHOW: /show(?![A-Za-z0-9_])/
+KW_SIGNATURE: /signature(?![A-Za-z0-9_])/
+KW_SINGLE: /single(?![A-Za-z0-9_])/
+KW_SOURCE: /source(?![A-Za-z0-9_])/
+KW_STABLE: /stable(?![A-Za-z0-9_])/
+KW_STALE: /stale(?![A-Za-z0-9_])/
+KW_START: /start(?![A-Za-z0-9_])/
+KW_STATE: /state(?![A-Za-z0-9_])/
+KW_STATE_RULES: /state_rules(?![A-Za-z0-9_])/
+KW_STATES: /states(?![A-Za-z0-9_])/
+KW_STEP: /step(?![A-Za-z0-9_])/
+KW_STORE: /store(?![A-Za-z0-9_])/
+KW_STRONG: /strong(?![A-Za-z0-9_])/
+KW_SUBMIT: /submit(?![A-Za-z0-9_])/
+KW_SUBSET: /subset(?![A-Za-z0-9_])/
+KW_SUCCESS: /success(?![A-Za-z0-9_])/
+KW_SUPPLIED: /supplied(?![A-Za-z0-9_])/
+KW_TARGET: /target(?![A-Za-z0-9_])/
+KW_TERMINAL: /terminal(?![A-Za-z0-9_])/
+KW_THE: /the(?![A-Za-z0-9_])/
+KW_THEN: /then(?![A-Za-z0-9_])/
+KW_THROWS: /throws(?![A-Za-z0-9_])/
+KW_TIMING: /timing(?![A-Za-z0-9_])/
+KW_TOKENS: /tokens(?![A-Za-z0-9_])/
+KW_TOTAL: /total(?![A-Za-z0-9_])/
+KW_TRAIT: /trait(?![A-Za-z0-9_])/
+KW_TRANSACTIONS: /transactions(?![A-Za-z0-9_])/
+KW_TRANSITION: /transition(?![A-Za-z0-9_])/
+KW_TRUE: /true(?![A-Za-z0-9_])/
+KW_TYPE: /type(?![A-Za-z0-9_])/
+KW_UNEXPIRED: /unexpired(?![A-Za-z0-9_])/
+KW_UNION: /union(?![A-Za-z0-9_])/
+KW_UNIQUE: /unique(?![A-Za-z0-9_])/
+KW_UNIQUE_ACTIVE: /unique_active(?![A-Za-z0-9_])/
+KW_UNIQUE_TEXT_KEYS: /unique_text_keys(?![A-Za-z0-9_])/
+KW_UNIT: /unit(?![A-Za-z0-9_])/
+KW_UNKNOWN: /unknown(?![A-Za-z0-9_])/
+KW_UPDATE: /update(?![A-Za-z0-9_])/
+KW_UPSERT: /upsert(?![A-Za-z0-9_])/
+KW_USE: /use(?![A-Za-z0-9_])/
+KW_USING: /using(?![A-Za-z0-9_])/
+KW_VALIDATE: /validate(?![A-Za-z0-9_])/
+KW_VALUE: /value(?![A-Za-z0-9_])/
+KW_VERSION: /version(?![A-Za-z0-9_])/
+KW_VIEW: /view(?![A-Za-z0-9_])/
+KW_WHEN: /when(?![A-Za-z0-9_])/
+KW_WHERE: /where(?![A-Za-z0-9_])/
+KW_WITH: /with(?![A-Za-z0-9_])/
+KW_WITHIN: /within(?![A-Za-z0-9_])/
+KW_WITHOUT: /without(?![A-Za-z0-9_])/
+KW_WORKFLOW: /workflow(?![A-Za-z0-9_])/
+KW_WORLD: /world(?![A-Za-z0-9_])/
+KW_WRITERS: /writers(?![A-Za-z0-9_])/
+KW_ZONE: /zone(?![A-Za-z0-9_])/
+
+export_path: EXPORT_NAME ("." name)*
+EXPORT_NAME: /(?!module\b|world\b|build\b|deployment\b)[A-Za-z_][A-Za-z0-9_]*/
+
+KW_SPECIALIZE: /specialize(?![A-Za-z0-9_])/
+
+KW_TASK: /task(?![A-Za-z0-9_])/
+
+KW_JOIN: /join(?![A-Za-z0-9_])/

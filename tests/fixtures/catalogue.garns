@@ -1,0 +1,8 @@
+export module Catalogue {
+    /// Invented service catalogue; no application data.
+    public record Entry { id: Integer label: Text }
+    public source Entries of Entry { key(id) }
+    public query find(id: Integer) {
+        select { from Entries as item where item.id == id show id=item.id,label=item.label }
+    }
+}
