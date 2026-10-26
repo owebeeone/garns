@@ -1,0 +1,1 @@
+Read `../AGENTS.md` and `../AGENTS_GWZ.md` before work. This is a fresh parser repository; historical implementation freezes and version-specific release gates are not inherited. See `../docs/ParserStartingBrief.md` for the next implementation boundary. Runtime architecture sketches do not imply implemented syntax or backend support.
