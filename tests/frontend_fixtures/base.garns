@@ -1,0 +1,4 @@
+export module Base<type T> {
+    public type Item = T
+    protected type LocalItem = T
+}

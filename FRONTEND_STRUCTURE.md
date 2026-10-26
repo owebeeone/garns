@@ -1,0 +1,67 @@
+# GARNS frontend structure
+
+The supported frontend includes syntax, names/scopes, template instantiation and inherited-module checks. They are distinct stages of one validation path, not independent definitions of the language. The canonical grammar is `garns/grammar.lark`.
+
+```mermaid
+flowchart TD
+    Files[Authored files] --> Parser[Syntax parser and positioned CST]
+    Parser --> Loader[Import closure and source documents]
+    Loader --> Collect[Declarations and lexical scopes]
+    Collect --> Link[Import/export linking and specialization registration]
+    Link --> Resolve[Resolve selected instances and template bindings]
+    Resolve --> Inherit[Substitute inherited bases and resolve members]
+    Inherit --> Check[Type, surface, override and collection contract checks]
+    Check --> Report[Diagnostics, template applications and dependent obligations]
+```
+
+Some operations recur during lookup: inheritance can require resolving a template, and a member constraint can require looking up another declaration. The arrows describe responsibilities, not a claim that each stage runs only once.
+
+## Three different objects
+
+- `Scope` owns a name table, lexical parent and declaration owner. It determines where a name may be found.
+- `Symbol` represents an authored declaration and its origin, members, template formals, visibility and modifiers. Two instances can refer to the same declaration without being the same instance.
+- `Ref` combines a symbol with its substitution environment, selected instance identity, actual arguments and provenance. Inherited lookup carries this context; it does not resolve a base as an unparameterized global definition.
+
+Diagnostic symbol IDs use source paths/positions. They are not stable migration or wire identities.
+
+## Template application
+
+`templates.apply` resolves the selected module, checks required/defaulted argument count, argument kinds and declared constraints, and binds actuals to formal identities in an environment. Dependent constraints are checked in that environment. Family arguments and full/partial specializations are handled through `specialization.py`; selection records retain evidence of the chosen declaration.
+
+A generic definition may legitimately mention a member whose concrete module argument is not supplied yet. The frontend records a dependent obligation rather than inventing a member. Instantiation with a concrete argument must resolve the relevant obligation or emit a diagnostic. `passed` and `complete` are separate report fields: no diagnostics does not prove that all generic obligations have been discharged.
+
+## Inherited template modules
+
+The checked-in example imports `Base<T>`, defines `Child<U> inherits Base<list<U>>`, then `Grand<V> inherits Child<V>`. Instantiating `Grand<Text>` and `Grand<Integer>` gives inherited `Item` types `list<Text>` and `list<Integer>` respectively. An integration test inspects both resolved results, not just acceptance.
+
+`Resolver.bases` resolves base expressions using the derived reference's actual environment. Member lookup traverses those bound bases while preserving selected instance context and declaration provenance. Inherited members retain visibility rules; a private implementation can remain usable by its defining base without becoming directly accessible in a child. Protected members are available only through the admitted inheritance/access rules.
+
+Inheritance validation rejects cycles, unresolved/non-module bases, missing arguments and ambiguous inherited members. Replacing an inherited member needs the explicit allowed override contract; final or non-replaceable members cannot be silently replaced. Template-module arguments, surfaces, forwarding and selected resource identities remain distinct from copying or allocating runtime data.
+
+## Source ownership
+
+| Component | Responsibility |
+| --- | --- |
+| `parser.py`, `grammar.lark` | Syntax, unambiguous CST, tokens and source locations |
+| `frontend/loader.py` | Import closure, parser invocation and content-addressed CST cache |
+| `frontend/model.py` | Scopes, symbols, references and diagnostics |
+| `frontend/resolver.py` | Collection, imports/exports, lookup, visibility, bound bases and report |
+| `frontend/templates.py` | Argument binding, defaults, substitution, kinds and compatibility |
+| `frontend/specialization.py` | Owner-scoped families, pattern selection and ambiguity |
+| `frontend/semantics.py` | Expressions, declarations, inheritance and override contracts |
+| Other frontend modules | Supporting static collection, relation, representation and protocol checks called by those stages |
+| `validator.py` | Supported check command and report/exit semantics |
+
+These semantic modules are interconnected. Removing collection/type support from the promoted resolver would change the checks it performs; they are included as static frontend support, not runtime/database implementations.
+
+## Run and inspect
+
+From the implementation repository root:
+
+```sh
+python -m garns check tests/frontend_fixtures --json --require-complete
+python -m garns parse tests/frontend_fixtures --dump-tree
+python -m unittest discover -s tests -v
+```
+
+Library callers can load documents with `garns.frontend.load`, construct `garns.frontend.Resolver(documents)`, call `run()` and inspect the report plus selected references. No archived parser or filesystem layout is required. See [promotion evidence and limits](FRONTEND_PROMOTION.md).

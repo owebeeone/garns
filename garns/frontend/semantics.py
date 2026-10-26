@@ -1,0 +1,1006 @@
+"""Reference-bearing CST traversal. Unknown/dependent constructs are explicit diagnostics/obligations."""
+from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, Ref, Scope, Symbol, children,
+                    first, spelling, tokens)
+from .templates import canonical, compatible, resolve_type
+
+TYPE_NODES = {'type_ref', 'type_union', 'type_atom', 'prefix_optional', 'optional_generic',
+              'structural_type', 'null_type', 'external_resource_type'}
+
+
+def local(scope, name, node, alias=None, declared_type=None):
+    owner = scope.owner
+    symbol = Symbol(name, 'local', node, owner.file, scope, alias=alias,
+                    declared_type=declared_type)
+    scope.names[name] = Ref(symbol)
+    return Ref(symbol)
+
+
+def value(r, ref, scope, node):
+    if ref is None:
+        return None
+    if ref.symbol.kind in {'field', 'local', 'member', 'method', 'host', 'derived', 'value'}:
+        return r.value_type(ref, scope, node)
+    return ref
+
+
+def enum_expected(r, expected, scope, node):
+    expected = value(r, expected, scope, node)
+    if not expected:
+        return None
+    expected = canonical(r, expected)
+    if expected.symbol.kind == 'type_expression':
+        enums = [canonical(r, x) for x in expected.args]
+        enums = [x for x in enums if x.symbol.kind == 'enum']
+        return enums[0] if len(enums) == 1 else None
+    return expected if expected.symbol.kind == 'enum' else None
+
+
+def field_bindings(r, node, target, scope, env):
+    for binding in children(node, 'binding'):
+        path = first(binding, 'path')
+        parts = tokens(path)[::2]
+        member = target
+        if not member:
+            # Object-value field labels introduce names; only their RHSs are references.
+            expression(r, children(binding)[-1], scope, env)
+            continue
+        for part in parts:
+            member = r.member(member, part, scope, path)
+        expression(r, children(binding)[-1], scope, env, expected=member)
+    return target
+
+
+def expression(r, node, scope, env, expected=None):
+    result = _expression(r, node, scope, env, expected)
+    if r.dependency_captures and result:
+        from .collections import observe
+        observe(r, result, scope, node)
+    return result
+
+
+def _expression(r, node, scope, env, expected=None):
+    kind = node.get('node')
+    parts = children(node)
+    if kind == 'identifier':
+        identifier = tokens(node)[0]
+        enum = enum_expected(r, expected, scope, node)
+        if enum and enum.symbol.members and identifier in enum.symbol.members.names:
+            return r.member(enum, identifier, scope, node)
+        return r.lookup(identifier, scope, env, node)
+    if kind in {'number', 'true', 'false', 'string'}:
+        return r.builtins.names[{'number': 'Integer', 'true': 'Boolean', 'false': 'Boolean',
+                                'string': 'Text'}[kind]]
+    if kind == 'null':
+        return Ref(Symbol('null', 'null', node, scope.owner.file, scope))
+    if kind in TYPE_NODES:
+        return resolve_type(r, node, scope, env, 'type')
+    if kind in {'path', 'callable_path'}:
+        return r.resolve_path(tokens(node)[::2], scope, env, node)
+    if kind in {'postfix', 'expr_call'}:
+        ref = expression(r, parts[0], scope, env)
+        if kind == 'expr_call':
+            call_arguments(r, ref, parts[1:], scope, env)
+            return call_result(r, ref, scope, env, node)
+        for part in parts[1:]:
+            mark = part['children'][0].get('text')
+            if mark == '.':
+                ref = r.member(ref, spelling(part), scope, part)
+            elif mark == '[':
+                for child in children(part):
+                    expression(r, child, scope, env)
+                element = element_type(r, ref, scope, part)
+                if not element:
+                    r.error('E_INDEX_TYPE', 'index target has no resolved element type', part,
+                            scope, [ref])
+                ref = element
+            elif mark == '(':
+                call_arguments(r, ref, children(part), scope, env)
+                ref = call_result(r, ref, scope, env, part)
+        return ref
+    if kind == 'argument':
+        return expression(r, parts[-1], scope, env, expected)
+    if kind == 'comparison':
+        left = expression(r, parts[0], scope, env)
+        for right in parts[1:]:
+            expression(r, right, scope, env, expected=left)
+        return r.builtins.names['Boolean']
+    if kind == 'conditional':
+        expression(r, parts[0], scope, env)
+        for child in parts[1:]:
+            expression(r, child, scope, env, expected)
+        return expression(r, parts[1], scope, env, expected) if len(parts) > 1 else None
+    if kind in {'exists_expr', 'every_expr'}:
+        inner = Scope(scope, scope.owner)
+        binder = spelling(node)
+        if kind == 'exists_expr':
+            target = expression(r, first(node, 'path'), scope, env)
+        else:
+            iterable = parts[1]
+            target = element_type(r, expression(r, iterable, scope, env), scope, iterable)
+        if target:
+            local(inner, binder, node, target)
+        else:
+            r.error('E_BINDER_TYPE', 'cannot determine iteration binding '+binder, node, scope)
+        expression(r, parts[-1], inner, env)
+        return r.builtins.names['Boolean']
+    if kind in {'selector_expr', 'keyed_selector'}:
+        ref = expression(r, parts[0], scope, env)
+        for child in parts[1:]:
+            if child['node'] == 'binding':
+                field_bindings(r, {'children': [child]}, ref, scope, env)
+            elif child['node'] == 'postfix_part':
+                ref = r.member(ref, spelling(child), scope, child)
+            else:
+                expression(r, child, scope, env)
+        return ref
+    if kind == 'object_literal':
+        target = value(r, expected, scope, node)
+        if target:
+            target = canonical(r, target)
+            if target.symbol.kind not in {'record', 'value_type', 'context', 'signature',
+                                           'target', 'parameter', 'dependent'}:
+                target = None
+        return field_bindings(r, node, target, scope, env)
+    if kind in {'list_literal', 'set_literal'}:
+        values = [expression(r, n, scope, env, expected) for n in parts]
+        symbol = r.builtins.names['list' if kind == 'list_literal' else 'set'].symbol
+        return Ref(symbol, args=tuple(values[:1]))
+    if kind in {'query_selection', 'query_clauses', 'query_filtered'}:
+        if kind == 'query_clauses' and children(node, 'join_clause'):
+            from .collections import query_expression
+            return query_expression(r, node, scope, env)[0]
+        inner = Scope(scope, scope.owner)
+        candidates = [n for n in parts if n['node'] != 'name']
+        target = expression(r, candidates[0], inner, env)
+        row = element_type(r, target, inner, node) or value(r, target, inner, node)
+        if row:
+            inner.implicit_row = local(inner, 'row', node, row)
+            alias = spelling(node)
+            if alias:
+                local(inner, alias, node, row)
+        for child in candidates[1:]:
+            expression(r, child, inner, env)
+        projected = [n for n in descendants(node) if n.get('node') == 'projection_item'
+                     and '=' in tokens(n)]
+        if projected:
+            view = Symbol('<projection>', 'projection_row', node, scope.owner.file, scope,
+                          alias=target)
+            view.members = Scope(scope, view)
+            for binding in projected:
+                name = '.'.join(tokens(first(binding, 'path'))[::2])
+                typed = expression(r, children(binding)[-1], inner, env)
+                view.members.names[name] = Ref(Symbol(name, 'field', binding,
+                    scope.owner.file, view.members, alias=typed))
+            return Ref(view)
+        return target
+    if kind == 'projection_item':
+        # With '=', the path introduces a projected output label.
+        if '=' in tokens(node):
+            return expression(r, parts[-1], scope, env)
+        return expression(r, parts[0], scope, env)
+    if kind in {'new_effect', 'upsert_effect', 'ensure_effect'}:
+        target_node = parts[0]
+        target = expression(r, target_node, scope, env)
+        from .collections import writable
+        writable(r, target, scope, node)
+        for child in parts[1:]:
+            if child['node'] == 'object_literal':
+                field_bindings(r, child, target, scope, env)
+            elif child['node'] == 'path_list':
+                for path in children(child):
+                    member_path(r, target, path, scope)
+            else:
+                expression(r, child, scope, env)
+        return target
+    if kind == 'effect' and tokens(node)[:1] == ['emit']:
+        event = canonical(r, expression(r, parts[0], scope, env))
+        if event.symbol.kind not in {'value_type', 'record', 'parameter', 'dependent'}:
+            r.error('E_EVENT_KIND', 'emit needs a declared event value contract', node, scope, [event])
+        return field_bindings(r, parts[1], event, scope, env)
+    if kind == 'enqueue_effect':
+        target = expression(r, parts[0], scope, env)
+        target = r.dereference(target, scope, node)
+        if target.symbol.kind in {'parameter', 'dependent'}:
+            return r.deferred(target, '<enqueue receipt>', node, scope)
+        if target.symbol.kind not in {'workflow', 'task'}:
+            r.error('E_ENQUEUE_KIND', 'enqueue needs a declared workflow or required task', node, scope, [target])
+        payload = callable_scope(r, target).names['input']
+        field_bindings(r, parts[1], payload, scope, env)
+        from .protocols import protocol_value
+        receipt = protocol_value(r, Scope(scope, scope.owner), '<workflow receipt>', node)
+        receipt.symbol.flags.add('workflow_receipt')
+        return receipt
+    if kind == 'once_effect':
+        for child in parts:
+            expression(r, child, scope, env)
+        from .protocols import protocol_receipt
+        return protocol_receipt(r, scope, node, 'operation')
+    if kind == 'queue_effect':
+        target = r.dereference(expression(r, parts[0], scope, env), scope, node)
+        if target.symbol.kind != 'coordination':
+            r.error('E_QUEUE_EFFECT_KIND', 'queue effect needs coordination', node, scope, [target])
+        resource = expression(r, first(target.symbol.node, 'path'),
+                              target.symbol.members, target.env)
+        field_bindings(r, parts[1], resource, scope, env)
+        from .protocols import protocol_receipt
+        return protocol_receipt(r, scope, node, 'job')
+    if kind == 'result_block':
+        result = expression(r, parts[0], scope, env)
+        inner = Scope(scope, scope.owner)
+        inner.implicit_row = value(r, result, scope, node) or result
+        for child in parts[1:]:
+            expression(r, child, inner, env)
+        return result
+    if kind == 'set_effect':
+        target = expression(r, parts[0], scope, env)
+        from .collections import writable
+        writable(r, target, scope, node)
+        if parts[0]['node'] == 'expr_list':
+            for selected in children(parts[0]):
+                writable(r, expression(r, selected, scope, env), scope, selected)
+        inner = Scope(scope, scope.owner)
+        if target:
+            local(inner, 'row', node, value(r, target, scope, node))
+        for child in parts[1:]:
+            if child['node'] == 'object_literal':
+                field_bindings(r, child, value(r, target, scope, node), inner, env)
+            else:
+                expression(r, child, inner, env, target)
+        return target
+    if kind == 'replace_effect':
+        target = expression(r, parts[0], scope, env)
+        from .collections import writable
+        writable(r, target, scope, node)
+        inner = Scope(scope, scope.owner)
+        local(inner, 'row', node, target)
+        expression(r, parts[1], inner, env)
+        source = expression(r, parts[2], scope, env)
+        element = element_type(r, source, scope, node)
+        if not element:
+            r.error('E_BINDER_TYPE', 'mapped replacement needs a collection', node, scope)
+        local(inner, 'item', node, element)
+        return field_bindings(r, parts[3], target, inner, env)
+    if kind == 'filtered_expr':
+        target = expression(r, parts[0], scope, env)
+        inner = Scope(scope, scope.owner)
+        if target:
+            inner.implicit_row = local(inner, 'row', node, target)
+        for child in parts[1:]:
+            expression(r, child, inner, env)
+        return target
+    if kind == 'remove_effect':
+        target = expression(r, parts[0], scope, env)
+        from .collections import writable
+        writable(r, target, scope, node)
+        if parts[0]['node'] == 'expr_list':
+            for selected in children(parts[0]):
+                writable(r, expression(r, selected, scope, env), scope, selected)
+        inner = Scope(scope, scope.owner)
+        if target:
+            local(inner, 'row', node, value(r, target, scope, node))
+        for child in parts[1:]:
+            if child['node'] == 'path' and 'preserving' in tokens(node):
+                from .protocols import preserved_receipt
+                preserved_receipt(r, target, child, inner, env)
+            else:
+                expression(r, child, inner, env)
+        return target
+    if kind in {'effects_block', 'operation_body', 'read_body', 'workflow_complete'}:
+        inner = scope if kind == 'effects_block' else Scope(scope, scope.owner)
+        if kind == 'read_body':
+            selected = [n for n in descendants(node) if n.get('node') == 'query_selection']
+            if len(selected) == 1:
+                target_node = next(n for n in children(selected[0]) if n['node'] != 'name')
+                target = r.attempt(expression, r, target_node, inner, env)
+                if target:
+                    inner.implicit_row = local(inner, 'row', node, target)
+        result = None
+        for child in parts:
+            result = r.attempt(expression, r, child, inner, env)
+        return result
+    if kind == 'let_effect':
+        bound = expression(r, parts[-1], scope, env)
+        name = spelling(node)
+        if name in scope.names:
+            r.error('E_DUPLICATE_LOCAL', 'duplicate local '+name, node, scope)
+        if bound is None:
+            r.error('E_INFERENCE', 'local '+name+' has no resolvable value contract', node, scope)
+        return local(scope, name, node, value(r, bound, scope, node) or bound)
+    if kind == 'for_effect':
+        iterable = expression(r, parts[1], scope, env)
+        target = element_type(r, iterable, scope, node)
+        if not target:
+            r.error('E_BINDER_TYPE', 'cannot resolve loop element', node, scope)
+        inner = Scope(scope, scope.owner)
+        local(inner, spelling(node), node, target)
+        return expression(r, parts[-1], inner, env)
+    if kind in {'if_effect'}:
+        expression(r, parts[0], scope, env)
+        for child in parts[1:]:
+            expression(r, child, Scope(scope, scope.owner), env)
+        return None
+    if kind == 'object_effect':
+        literal = first(node, 'object_literal')
+        bindings = children(literal, 'binding')
+        row = next((b for b in bindings if tokens(first(b, 'path')) == ['row']), None)
+        target = expression(r, children(row)[-1], scope, env) if row else None
+        from .collections import writable
+        writable(r, target, scope, node)
+        for binding in bindings:
+            label = tokens(first(binding, 'path'))
+            rhs = children(binding)[-1]
+            if label == ['roles'] and tokens(rhs) == ['all_registered']:
+                continue
+            if label in (['role'], ['roles']) and target:
+                roles = children(rhs) if rhs['node'] in {'set_literal', 'list_literal'} else [rhs]
+                for role in roles:
+                    object_role(r, value(r, target, scope, node) or target, role, scope)
+            elif binding is not row:
+                expression(r, rhs, scope, env)
+        return None
+    if kind == 'binding':
+        return expression(r, parts[-1], scope, env)
+    if kind == 'depends_clause':
+        # Assertions are compared against inferred dependencies after read evaluation.
+        return None
+    if kind == 'patch_effect':
+        from .collections import writable
+        for child in parts:
+            target = expression(r, child, scope, env)
+            writable(r, target, scope, node)
+        return target
+    if kind in {'parameter', 'template_parameters', 'name', 'name_list', 'visibility',
+                'declaration_modifier', 'enum_name', 'allocation_mode', 'parameter_kind'}:
+        return None
+    if kind == 'field_modifier' and tokens(node)[0] == 'repair':
+        owner = Ref(expected.symbol.scope.owner, expected.env, expected.instance)
+        return field_bindings(r, first(node, 'object_literal'), owner, scope, env)
+    if kind == 'field_modifier' and tokens(node)[0] == 'inverse':
+        # The inverse clause declares an association-end name; it is not a reference.
+        return None
+    if kind == 'field_modifier' and tokens(node)[0] == 'deletion':
+        policy = tokens(node)[1]
+        if policy not in {'cascade', 'restrict', 'detach'}:
+            r.error('E_DELETE_POLICY', 'unregistered deletion policy '+policy, node, scope)
+        return None
+    if kind in {'field_modifier', 'field_block', 'assignment_policy'}:
+        result = None
+        for child in parts:
+            if child['node'] != 'name_list':
+                result = expression(r, child, scope, env, expected)
+        return result
+    if kind == 'operation_section' and tokens(node)[:1] == ['timing']:
+        if tokens(first(node, 'path')) != ['before_commit']:
+            r.error('E_TIMING_POLICY', 'unregistered operation timing', node, scope)
+        return None
+    if kind == 'profile_member':
+        target = resolve_type(r, first(node, 'type_ref'), scope, env, 'type')
+        if target.symbol.kind != 'recipe':
+            r.error('E_DERIVATION_KIND', 'derive requires a recipe', node, scope, [target])
+        return target
+    if kind == 'rule_decl':
+        for child in parts:
+            if child['node'] == 'path' and 'timing' in tokens(node):
+                if tokens(child) != ['before_commit']:
+                    r.error('E_TIMING_POLICY', 'unregistered rule timing', child, scope)
+            else:
+                expression(r, child, scope, env)
+        return r.builtins.names['Boolean']
+    if kind == 'change_handler':
+        for event in children(first(node, 'event_list'), 'event_spec'):
+            names = children(event, 'name')
+            if tokens(names[0])[0] not in {'create', 'change', 'delete'}:
+                r.lookup(tokens(names[0])[0], scope, env, event)
+            for arguments in children(event, 'name_list'):
+                for argument in children(arguments, 'name'):
+                    r.lookup(tokens(argument)[0], scope, env, argument)
+        return expression(r, parts[-1], scope, env)
+    if kind == 'input_section':
+        input_value = r.lookup('input', scope, env, node)
+        for parameter in children(node, 'parameter'):
+            parameter_ref = declare_parameter(r, parameter, scope, env)
+            input_value.symbol.members.names[parameter_ref.symbol.name] = parameter_ref
+        return None
+    if kind in {'query_map', 'query_union'}:
+        rows = [expression(r, child, scope, env) for child in parts if child['node'] != 'name']
+        rows = [row for row in rows if row]
+        union = Ref(Symbol('type_union', 'type_expression', node, scope.owner.file, scope),
+                    args=tuple(rows))
+        if kind == 'query_map':
+            local(scope, 'each', node, union)
+        else:
+            scope.implicit_row = local(scope, 'row', node, union)
+        return union
+    if kind in {'negation', 'not_expr', 'plain_and', 'plain_or', 'open_and', 'open_or',
+                'implication', 'condition_block', 'authority_section', 'require_section',
+                'filter_section', 'rule_decl'}:
+        for child in parts:
+            expression(r, child, scope, env, expected)
+        return r.builtins.names['Boolean']
+    # Explicit structural wrappers: their children retain ordinary reference semantics.
+    if kind in {'sum', 'product', 'concatenation', 'negate', 'grouped', 'tuple_expr',
+                'expr_list', 'filtered_expr', 'result_block', 'projections', 'ordering',
+                'ordered_expr', 'paging', 'query_block', 'query_union', 'operation_section', 'enqueue_effect',
+                'effect', 'argument', 'patch_effect', 'replace_effect', 'object_effect'}:
+        result = None
+        for child in parts:
+            result = expression(r, child, scope, env, expected)
+        return result
+    r.error('E_UNSUPPORTED_REFERENCE_CONTEXT', 'reference semantics not implemented for '+str(kind),
+            node, scope)
+
+
+def object_role(r, target, node, scope):
+    member = member_path(r, target, node, scope)
+    if member.symbol.kind in {'parameter', 'dependent'}:
+        return r.deferred(member, '<object role>', node, scope)
+    typed = r.value_type(member, scope, node)
+    typed = canonical(r, typed) if typed else None
+    while typed and typed.symbol.name == 'optional' and len(typed.args) == 1:
+        typed = canonical(r, typed.args[0])
+    if typed and typed.symbol.kind in {'parameter', 'dependent'}:
+        return r.deferred(typed, '<object role>', node, scope)
+    if not (typed and typed.symbol.name == 'identity' and len(typed.args) == 1 and
+            typed.args[0].symbol.kind == 'target' and 'extern' in typed.args[0].symbol.flags):
+        r.error('E_OBJECT_ROLE', 'object registry role needs an external identity reference',
+                node, scope, [member])
+    return member
+
+
+def member_path(r, target, node, scope):
+    for part in tokens(node)[::2]:
+        target = r.member(target, part, scope, node)
+    return target
+
+
+def element_type(r, ref, scope, node):
+    ref = value(r, ref, scope, node)
+    if not ref:
+        return None
+    ref = canonical(r, ref)
+    if ref.symbol.kind == 'catalogue':
+        return Ref(ref.symbol.scope.owner, ref.env, ref.instance)
+    if ref.symbol.kind in {'target', 'source', 'view'}:
+        return ref
+    if ref.symbol.kind in {'parameter', 'dependent'}:
+        return r.deferred(ref, '<element>', node, scope)
+    if ref.symbol.name in {'list', 'set', 'optional', 'identity'} and ref.args:
+        return ref.args[0]
+    return None
+
+
+def call_arguments(r, ref, arguments, scope, env):
+    ref = r.dereference(ref, scope, arguments[0] if arguments else ref.symbol.node)
+    params = first(ref.symbol.node, 'parameters')
+    formals = children(params, 'parameter') if params else []
+    for index, argument in enumerate(arguments):
+        expected = None
+        if index < len(formals):
+            typed = next(n for n in children(formals[index]) if n['node'] in TYPE_NODES)
+            expected = r.declaration_type(ref, typed)
+        expression(r, argument, scope, env, expected)
+
+
+def call_result(r, ref, scope, env, node):
+    ref = r.dereference(ref, scope, node)
+    symbol = ref.symbol
+    if symbol.kind == 'protocol_function':
+        return symbol.alias
+    if symbol.kind == 'builtin_function':
+        name = 'Boolean' if symbol.name in {'present', 'absent', 'matches'} else (
+            'Text' if symbol.name == 'trim' else 'Integer')
+        return r.builtins.names[name]
+    if symbol.kind == 'dependent':
+        return ref
+    if symbol.kind in {'signature', 'context'}:
+        r.error('E_HOST_CONSTRUCTION', 'interfaces and contexts require a supplied binding',
+                node, scope, [ref])
+    if symbol.kind in TYPE_KINDS:
+        return ref
+    if symbol.kind == 'parameter' and 'policy' in symbol.flags:
+        return r.builtins.names['Boolean']
+    if symbol.kind not in CALLABLE_KINDS:
+        r.error('E_CALL_KIND', symbol.name+' is not callable', node, scope, [symbol])
+    declared = r.value_type(ref, scope, node)
+    if declared:
+        return declared
+    if symbol.kind in {'policy', 'predicate'}:
+        return r.builtins.names['Boolean']
+    if symbol.kind in {'function', 'derived', 'query', 'question', 'operation'}:
+        inner = callable_scope(r, ref)
+        expressions = [n for n in children(symbol.node)
+                       if n['node'] not in {'name', 'parameters', 'type_ref', 'path'}]
+        if symbol.kind in {'query', 'question'}:
+            body = first(symbol.node, 'read_body')
+            result = expression(r, body, inner, ref.env)
+            if result:
+                return Ref(r.builtins.names['list'].symbol, args=(result,))
+        if symbol.kind == 'operation':
+            body = first(symbol.node, 'operation_body')
+            return expression(r, body, inner, ref.env)
+        if expressions:
+            key = ('return', symbol.uid)
+            if key in r.checking:
+                r.error('E_RECURSIVE_INFERENCE', 'recursive inferred return '+symbol.name,
+                        node, scope, [symbol])
+            r.checking.add(key)
+            try:
+                return expression(r, expressions[-1], inner, ref.env)
+            finally:
+                r.checking.discard(key)
+    r.error('E_RETURN_CONTRACT', 'return contract is not resolved for '+symbol.name,
+            node, scope, [symbol])
+
+
+def host_only_type(r, ref, scope, node, seen=None):
+    seen = set() if seen is None else seen
+    ref = canonical(r, ref)
+    if ref.symbol.uid in seen:
+        return False
+    seen = seen | {ref.symbol.uid}
+    if ref.symbol.kind in {'signature', 'context'} and 'extern' in ref.symbol.flags:
+        return True
+    if any(host_only_type(r, arg, scope, node, seen) for arg in ref.args):
+        return True
+    if ref.symbol.kind in {'record', 'value_type', 'context', 'trait'} and ref.symbol.members:
+        for member in ref.symbol.members.names.values():
+            if member.symbol.kind == 'field':
+                typed = r.value_type(Ref(member.symbol, ref.env), scope, node)
+                if typed and host_only_type(r, typed, scope, node, seen):
+                    return True
+        body = first(ref.symbol.node, 'record_body')
+        conformances = children(ref.symbol.node, 'conformance')
+        if body:
+            conformances += children(body, 'conformance')
+        for conformance in conformances:
+            parent = r.declaration_type(ref, first(conformance, 'type_ref'))
+            if host_only_type(r, parent, scope, node, seen):
+                return True
+    return False
+
+
+def declare_parameter(r, node, scope, env):
+    type_node = next(n for n in children(node) if n['node'] in TYPE_NODES)
+    resolved = resolve_type(r, type_node, scope, env, 'type')
+    if scope.owner.kind in {'operation', 'query', 'question', 'recipe'} and host_only_type(
+            r, resolved, scope, node):
+        r.error('E_HOST_EVIDENCE_INPUT', 'host-only evidence/context cannot be ordinary input',
+                node, scope, [resolved])
+    for child in children(node):
+        if child['node'] not in TYPE_NODES | {'name'}:
+            expression(r, child, scope, env, expected=resolve_type(
+                r, type_node, scope, env, 'type'))
+    return local(scope, spelling(node), node, declared_type=type_node)
+
+
+def callable_scope(r, ref):
+    symbol = ref.symbol
+    scope = Scope(symbol.members or symbol.scope, symbol)
+    record = Symbol('input', 'record', symbol.node, symbol.file, scope)
+    record.members = Scope(scope, record)
+    params = first(symbol.node, 'parameters')
+    if params:
+        for parameter in children(params, 'parameter'):
+            declaration = declare_parameter(r, parameter, scope, ref.env)
+            record.members.names[declaration.symbol.name] = declaration
+    if symbol.kind in {'operation', 'query', 'question', 'recipe', 'workflow', 'task'}:
+        scope.names['input'] = Ref(record, ref.env)
+    targets = [f for f in symbol.formals if 'target' in f.flags]
+    if symbol.kind in {'recipe', 'profile'} and len(targets) == 1:
+        local(scope, 'row', symbol.node, Ref(targets[0], ref.env))
+    return scope
+
+
+def validate_inheritance(r, ref, active=()):
+    if ref.symbol.uid in active:
+        r.error('E_INHERITANCE_CYCLE', 'inheritance cycle at '+ref.symbol.name,
+                ref.symbol.node, ref.symbol.members, [ref])
+    bases = r.bases(ref, ref.symbol.members, ref.symbol.node)
+    for base in bases:
+        validate_inheritance(r, base, active+(ref.symbol.uid,))
+    own = ref.symbol.members.names if ref.symbol.members else {}
+    for name, declaration in own.items():
+        if '.' in name and 'override' in declaration.symbol.flags:
+            target = r.attempt(r.resolve_path, name.split('.'), ref.symbol.members, ref.env,
+                               declaration.symbol.node)
+            if target:
+                override_check(r, declaration.symbol, target, ref.env)
+    inherited_names = set()
+    for base in bases:
+        if base.symbol.members:
+            inherited_names.update(name for name, member in base.symbol.members.names.items()
+                                   if member.symbol.visibility != 'private')
+    for name in inherited_names | set(own):
+        if name not in inherited_names and name in own and 'override' not in own[name].symbol.flags:
+            continue
+        target = r.attempt(r.members, ref, name, ref.symbol.members, ref.symbol.node,
+                           include_own=False)
+        declaration = own.get(name)
+        if declaration and declaration.symbol.kind == 'parameter':
+            continue
+        if declaration and target:
+            symbol = declaration.symbol
+            if 'override' not in symbol.flags:
+                r.attempt(r.error, 'E_OVERRIDE_REQUIRED', 'inherited '+name+' requires override',
+                          symbol.node, symbol.scope, [target])
+            elif 'final' in target.symbol.flags or 'replaceable' not in target.symbol.flags:
+                r.attempt(r.error, 'E_OVERRIDE_FORBIDDEN', name+' is not replaceable',
+                          symbol.node, symbol.scope, [target])
+            elif symbol.kind != target.symbol.kind:
+                r.attempt(r.error, 'E_OVERRIDE_KIND', 'override changes declaration kind '+name,
+                          symbol.node, symbol.scope, [target])
+            elif not same_contract(r, Ref(symbol, ref.env), target, symbol.scope, symbol.node):
+                r.attempt(r.error, 'E_OVERRIDE_CONTRACT', 'override contract is incompatible '+name,
+                          symbol.node, symbol.scope, [target])
+        elif declaration and 'override' in declaration.symbol.flags and '.' not in name:
+            dependent = any(f.uid not in ref.env and f.name in tokens(base)
+                            for f in ref.symbol.formals
+                            for base in children(ref.symbol.node, 'base_spec'))
+            if dependent:
+                r.deferred(ref, '<override '+name+'>', declaration.symbol.node,
+                           declaration.symbol.scope)
+                continue
+            r.attempt(r.error, 'E_OVERRIDE_MISSING', 'no override target '+name,
+                      declaration.symbol.node, declaration.symbol.scope)
+
+
+def check_symbol(r, ref):
+    symbol = ref.symbol
+    key = ref.identity()
+    if key in r.checked or key in r.checking:
+        return
+    r.checking.add(key)
+    scope = symbol.members or symbol.scope
+    r.stack.append(symbol)
+    r.active_refs.append(ref)
+    try:
+        for formal in symbol.formals:
+            if formal.constraint:
+                r.attempt(resolve_type, r, formal.constraint, formal.constraint_scope,
+                          ref.env, 'constraint')
+            if formal.default:
+                r.attempt(expression, r, formal.default, formal.constraint_scope, ref.env)
+        if symbol.kind == 'instance':
+            actual = r.dereference(ref, scope, symbol.node)
+            r.attempt(check_symbol, r, actual)
+            return
+        if symbol.kind in {'source', 'view'}:
+            from .collections import check_collection
+            check_collection(r, ref)
+            return
+        if symbol.kind in {'module', 'context'}:
+            validate_inheritance(r, ref)
+            for base in r.bases(ref, scope, symbol.node):
+                r.attempt(check_symbol, r, base)
+        for typed in children(symbol.node):
+            if typed['node'] in TYPE_NODES and symbol.kind not in {'shared'}:
+                r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
+        if symbol.kind in {'module', 'assembly', 'context', 'record', 'trait', 'value_type',
+                           'target', 'signature'}:
+            for child in list(scope.names.values()):
+                if child.symbol.kind != 'parameter':
+                    r.attempt(check_symbol, r, Ref(child.symbol, ref.env, ref.instance,
+                                                 provenance=ref.provenance))
+        if symbol.kind in {'context_alias', 'shared'}:
+            r.dereference(ref, scope, symbol.node)
+        if symbol.kind == 'shared':
+            declaration = resolve_type(r, first(symbol.node, 'type_ref'), symbol.scope,
+                                       ref.env, 'inherit')
+            selected = r.dereference(ref, scope, symbol.node)
+            if selected.symbol.kind in {'parameter', 'dependent'}:
+                r.deferred(selected, '<shared instance>', symbol.node, scope)
+                return
+            if declaration.symbol is not selected.symbol or any(
+                    v.identity() != selected.env.get(k, v).identity()
+                    for k, v in declaration.env.items()):
+                r.error('E_SHARED_INSTANCE', 'shared inheritance does not match selected instance',
+                        symbol.node, scope, [selected])
+        if symbol.kind in {'target', 'record', 'trait', 'value_type', 'context'}:
+            body = first(symbol.node, 'record_body') or symbol.node
+            for rule in children(body):
+                if rule['node'] in {'rule_decl', 'change_handler'}:
+                    row_scope = Scope(scope, symbol)
+                    local(row_scope, 'row', rule, ref)
+                    r.attempt(expression, r, rule, row_scope, ref.env)
+        if symbol.kind in {'target', 'record'}:
+            conformance_nodes = children(symbol.node, 'conformance')
+            body = first(symbol.node, 'record_body')
+            if body:
+                conformance_nodes += children(body, 'conformance')
+            for conformance in conformance_nodes:
+                expected = resolve_type(r, first(conformance, 'type_ref'), symbol.scope,
+                                        ref.env, 'type')
+                if expected.symbol.kind == 'signature' and not compatible(
+                        r, ref, expected, scope, conformance):
+                    r.attempt(r.error, 'E_CONFORMANCE', 'unsatisfied declared conformance',
+                              conformance, scope, [expected])
+        if symbol.kind == 'target':
+            for clause in children(symbol.node):
+                if clause['node'] in {'identity_clause', 'unique_clause'}:
+                    for typed in children(clause, 'type_ref'):
+                        r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
+                    row_scope = Scope(scope, symbol)
+                    local(row_scope, 'row', clause, ref)
+                    for child in children(clause):
+                        if child['node'] not in {'path_list', 'type_ref', 'allocation_mode', 'name'}:
+                            r.attempt(expression, r, child, row_scope, ref.env)
+                    for paths in children(clause, 'path_list'):
+                        for path in children(paths):
+                            r.attempt(member_path, r, ref, path, scope)
+        if (symbol.node.get('node') == 'host_requirement' or
+                symbol.kind in {'signature', 'context'} and 'extern' in symbol.flags):
+            binding = dict(kind='typed host requirement', name=symbol.name,
+                           contract_kind=symbol.kind, file=str(symbol.file),
+                           line=symbol.node['span']['line'])
+            if binding not in r.external_bindings:
+                r.external_bindings.append(binding)
+        if symbol.kind == 'task':
+            inner = callable_scope(r, ref)
+            for listed in children(symbol.node, 'path_list'):
+                for path in children(listed):
+                    r.attempt(expression, r, path, inner, ref.env)
+        elif symbol.kind == 'workflow':
+            from .protocols import workflow
+            workflow(r, ref)
+        elif symbol.kind in {'query', 'question'}:
+            from .collections import check_read
+            check_read(r, ref)
+        elif symbol.kind in CALLABLE_KINDS | {'derived', 'recipe', 'profile'}:
+            inner = callable_scope(r, ref)
+            for child in children(symbol.node):
+                if child['node'] in {'name', 'parameters', 'template_parameters', 'path'} | TYPE_NODES:
+                    continue
+                expected = r.value_type(ref, inner, child) if symbol.declared_type else None
+                r.attempt(expression, r, child, inner, ref.env, expected)
+        elif symbol.kind in {'type', 'intent'}:
+            inner = Scope(scope, symbol)
+            if symbol.declared_type:
+                underlying = r.attempt(resolve_type, r, symbol.declared_type, scope, ref.env,
+                                       'constraint')
+                if underlying:
+                    local(inner, 'value', symbol.node, underlying)
+            for child in children(symbol.node):
+                if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES:
+                    r.attempt(expression, r, child, inner, ref.env, underlying)
+        elif symbol.kind in {'module', 'assembly'}:
+            body = first(symbol.node, 'module_body') or symbol.node
+            for child in children(body):
+                if child['node'] == 'module_requirement':
+                    paths = children(child, 'path')
+                    refs = [r.dereference(expression(r, n, scope, ref.env), scope, n)
+                            for n in paths]
+                    if refs[0].symbol.kind == 'parameter' or refs[1].symbol.kind == 'parameter':
+                        r.deferred(refs[0], '<module equality>', child, scope)
+                    elif refs[0].identity() != refs[1].identity():
+                        r.error('E_INSTANCE_IDENTITY', 'require module equality is not satisfied',
+                                child, scope, refs)
+                elif child['node'] == 'adopt_decl':
+                    name_node = first(child, 'name')
+                    target = r.lookup(tokens(name_node)[0], scope, ref.env, child)
+                    role_scope = Scope(scope, symbol)
+                    role_scope.implicit_row = target
+                    # Bare role arguments are scoped to the explicitly adopted resource.
+                    for role_name in resource_fields(r, target, scope, child):
+                        role_scope.names[role_name] = r.member(target, role_name, scope, child)
+                    profile = resolve_type(r, first(child, 'type_ref'), role_scope, ref.env, 'type')
+                    if profile.symbol.kind != 'profile':
+                        r.error('E_ADOPTION_KIND', 'adopt requires a profile', child, scope, [profile])
+                    r.attempt(check_symbol, r, profile)
+                    for property_node in children(child, 'adopt_property'):
+                        keyword = tokens(property_node)[0]
+                        if keyword == 'context':
+                            slot = r.lookup(spelling(property_node), profile.symbol.members,
+                                            profile.env, property_node)
+                            required = r.value_type(slot, scope, property_node)
+                            supplied = r.dereference(expression(r, first(property_node, 'path'),
+                                scope, ref.env), scope, property_node)
+                            if supplied.symbol.kind != 'context' or not required or not compatible(
+                                    r, supplied, required, scope, property_node):
+                                r.error('E_CONTEXT_CONTRACT', 'context does not satisfy slot',
+                                        property_node, scope, [slot, supplied])
+                            if 'extern' in required.symbol.flags and 'extern' not in supplied.symbol.flags:
+                                r.error('E_CONTEXT_TRUST', 'trusted slot needs host-attested context',
+                                        property_node, scope, [slot, supplied])
+                            current = r.members(ref, spelling(property_node), scope, property_node)
+                            if current and current.symbol.kind == 'context_alias':
+                                selected = r.dereference(current, scope, property_node)
+                                from .specialization import dependent
+                                if selected.symbol is supplied.symbol and (dependent(selected) or
+                                                                          dependent(supplied)):
+                                    r.deferred(selected, '<context identity>', property_node, scope)
+                                elif selected.identity() != supplied.identity():
+                                    r.error('E_CONTEXT_IDENTITY', 'adoption context differs from '
+                                            'the receiving module context', property_node, scope,
+                                            [selected, supplied])
+                        for listed in children(property_node, 'name_list'):
+                            for named in children(listed, 'name'):
+                                name = tokens(named)[0]
+                                if keyword == 'mutable':
+                                    r.member(target, name, scope, named)
+                                elif name != 'none':
+                                    r.member(profile, name, scope, named)
+        elif symbol.kind in {'primitive', 'format'}:
+            property_kind = 'primitive_property' if symbol.kind == 'primitive' else 'format_property'
+            for prop in children(symbol.node, property_kind):
+                # Units, limits and operation labels declare facts; base/canonical name bindings.
+                if tokens(prop)[0] in {'base', 'canonical'}:
+                    r.attempt(expression, r, first(prop, 'path'), scope, ref.env)
+        elif symbol.kind in {'field'}:
+            for child in children(symbol.node):
+                if child['node'] not in TYPE_NODES | {'name'}:
+                    r.attempt(expression, r, child, scope, ref.env, ref)
+        elif symbol.kind in {'world', 'build', 'deployment', 'store', 'projection', 'replica'}:
+            configuration(r, ref)
+        elif symbol.kind == 'representation_catalogue':
+            from .representations import catalogue
+            catalogue(r, ref)
+        elif symbol.kind in {'coordination', 'catalogue'}:
+            from . import protocols
+            getattr(protocols, symbol.kind)(r, ref)
+    finally:
+        r.stack.pop()
+        r.active_refs.pop()
+        r.checking.discard(key)
+        r.checked.add(key)
+
+
+def configuration(r, ref):
+    symbol = ref.symbol
+    scope = symbol.members
+    env = ref.env
+    if symbol.kind == 'store':
+        backend = tokens(first(symbol.node, 'path'))[0]
+        binding = dict(kind='backend selector', name=backend, file=str(symbol.file),
+                       line=symbol.node['span']['line'])
+        if binding not in r.external_bindings:
+            r.external_bindings.append(binding)
+        return
+    for child in children(symbol.node):
+        kind = child['node']
+        if kind in {'name', 'store_decl'}:
+            continue
+        if kind in {'world_property', 'build_property', 'deployment_property'}:
+            words = tokens(child)
+            paths = children(child, 'path')
+            if words[0] == 'transactions':
+                r.external_bindings.append(dict(kind='transaction strategy selector',
+                    name='.'.join(tokens(paths[0])[::2]), file=str(symbol.file),
+                    line=child['span']['line']))
+                continue
+            if words[0] == 'binding':
+                # This clause declares an external binding and names its capability labels.
+                # No claim that those capabilities have implementations follows.
+                binding = dict(kind='external binding declaration', name='.'.join(
+                    tokens(paths[0])[::2]), file=str(symbol.file), line=child['span']['line'],
+                    capabilities=tokens(first(child, 'name_list'))[::2])
+                if binding not in r.external_bindings:
+                    r.external_bindings.append(binding)
+                continue
+            for path in paths:
+                r.attempt(expression, r, path, scope, env)
+        elif kind in {'path'}:
+            base = expression(r, child, scope, env)
+            if symbol.kind == 'deployment' and base.symbol.kind != 'deployment':
+                r.error('E_CONFIGURATION_KIND', 'extends target is not a deployment', child, scope)
+        elif kind == 'placement':
+            store = expression(r, first(child, 'path'), scope, env)
+            if store.symbol.kind != 'store':
+                r.error('E_CONFIGURATION_KIND', 'authority target is not a store', child, scope)
+            for selected in children(child, 'placement_path'):
+                expression(r, first(selected, 'path'), scope, env)
+        elif kind == 'publication':
+            for path in children(child, 'path'):
+                if tokens(path) == ['cross_store_strong_operations']:
+                    r.external_bindings.append(dict(kind='publication operation selector',
+                        name='cross_store_strong_operations', file=str(symbol.file),
+                        line=path['span']['line']))
+                else:
+                    r.attempt(expression, r, path, scope, env)
+        elif kind in {'replica_decl', 'projection_decl'}:
+            child_ref = scope.names[spelling(child)]
+            check_symbol(r, child_ref)
+        elif kind == 'representation_overlay':
+            from .representations import overlay
+            overlay(r, ref, child)
+        elif kind == 'copy_body':
+            for prop in children(child):
+                if tokens(prop)[0] == 'source':
+                    expression(r, first(prop, 'path'), scope, env)
+                elif tokens(prop)[0] in {'fields', 'order'}:
+                    names = children(first(prop, 'name_list'), 'name')
+                    if tokens(prop)[0] == 'fields' and [tokens(n)[0] for n in names] == ['all']:
+                        continue
+                    source = expression(r, children(symbol.node, 'path')[0], scope, env)
+                    for named in names:
+                        if tokens(prop)[0] == 'order' and tokens(named)[0] in {
+                                'authority_epoch', 'revision'}:
+                            continue
+                        r.member(source, tokens(named)[0], scope, named)
+        else:
+            r.error('E_UNSUPPORTED_BINDING_CONTEXT', 'unimplemented configuration reference '+kind,
+                    child, scope)
+
+
+def same_contract(r, actual, expected, scope, node):
+    if actual.symbol.kind != expected.symbol.kind:
+        return False
+    if actual.symbol.kind in {'source', 'view'}:
+        from .collections import same_collection_contract
+        if not same_collection_contract(r, actual, expected, scope, node):
+            return False
+    left = r.value_type(actual, scope, node)
+    right = r.value_type(expected, scope, node)
+    if bool(left) != bool(right):
+        return False
+    if left and not compatible(r, left, right, scope, node):
+        return False
+    lp = first(actual.symbol.node, 'parameters')
+    rp = first(expected.symbol.node, 'parameters')
+    if bool(lp) != bool(rp):
+        return False
+    if lp:
+        if len(children(lp)) != len(children(rp)):
+            return False
+        for a, b in zip(children(lp), children(rp)):
+            av = r.declaration_type(actual, next(n for n in children(a)
+                                                 if n['node'] in TYPE_NODES))
+            bv = r.declaration_type(expected, next(n for n in children(b)
+                                                   if n['node'] in TYPE_NODES))
+            if not compatible(r, av, bv, scope, node) or not compatible(r, bv, av, scope, node):
+                return False
+    old_final = [tokens(n) for n in descendants(expected.symbol.node)
+                 if n.get('node') in {'authority_section', 'filter_section', 'rule_decl'}
+                 and tokens(n)[:1] == ['final']]
+    new_tokens = tokens(actual.symbol.node)
+    for clause in old_final:
+        if not any(new_tokens[i:i + len(clause)] == clause for i in range(len(new_tokens))):
+            r.error('E_FINAL_CLAUSE', 'override does not retain a final clause', node, scope,
+                    [expected])
+    return True
+
+
+def descendants(node):
+    yield node
+    for child in children(node):
+        yield from descendants(child)
+
+
+def override_check(r, symbol, target, env):
+    if 'final' in target.symbol.flags or 'replaceable' not in target.symbol.flags:
+        r.error('E_OVERRIDE_FORBIDDEN', target.symbol.name+' is not replaceable',
+                symbol.node, symbol.scope, [target])
+    if not same_contract(r, Ref(symbol, env), target, symbol.scope, symbol.node):
+        r.error('E_OVERRIDE_CONTRACT', 'incompatible override '+symbol.name, symbol.node,
+                symbol.scope, [target])
+
+
+def resource_fields(r, ref, scope, node):
+    result = set(ref.symbol.members.names if ref.symbol.members else ())
+    shape = first(ref.symbol.node, 'type_ref')
+    if shape:
+        resolved = resolve_type(r, shape, ref.symbol.scope, ref.env, 'constraint')
+        if resolved.symbol.members:
+            result.update(resolved.symbol.members.names)
+    return result
+
+
+def surface_cycles(r):
+    visited = set()
+    def visit(symbol, active):
+        if symbol in active:
+            r.error('E_SURFACE_CYCLE', 'cyclic module surface expansion: '+
+                    ' -> '.join(s.name for s in active+(symbol,)), symbol.node,
+                    symbol.members, active)
+        if symbol in visited:
+            return
+        for formal in symbol.formals:
+            if not formal.constraint:
+                continue
+            ref = r.attempt(resolve_type, r, formal.constraint, formal.constraint_scope, {},
+                            'constraint')
+            if ref and ref.surface:
+                visit(ref.symbol, active+(symbol,))
+        visited.add(symbol)
+    for symbol in list(r.symbols):
+        if symbol.kind in {'module', 'assembly'}:
+            r.attempt(visit, symbol, ())
