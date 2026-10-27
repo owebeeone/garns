@@ -123,6 +123,7 @@ An initial [physical migration Python API](garns/migrations/README.md) supports
 explicit SQLite bootstrap, revision-only and additive-table transitions with
 one-time seed data and database state guards. It consumes bounded physical
 dataclasses, not GARNS source; schema lowering and CLI integration remain future
-work. PostgreSQL/MongoDB currently provide capability admission only.
+work. Optional [live PostgreSQL/MongoDB adapters](garns/migrations/LIVE_BACKENDS.md)
+execute the same bounded physical contract against those databases.
 
 See [frontend structure](FRONTEND_STRUCTURE.md) for the stages, source ownership and the distinction between a declaration, a template binding environment and a selected instance. [Promotion evidence](FRONTEND_PROMOTION.md) records inherited-module tests and current limits. The public application corpus remains separately authored work; syntax acceptance does not prove semantic completeness.

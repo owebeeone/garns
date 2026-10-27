@@ -62,9 +62,10 @@ as integers. No callback or application code executes during migration.
 
 ## SQLite executor and guards
 
-Execution currently supports **SQLite only** (3.37.0+ for STRICT tables). PostgreSQL
-and MongoDB retain capability admission only; there are no runtime adapters for
-those engines. One managed application binding per main database is supported;
+The default executor supports SQLite (3.37.0+ for STRICT tables). Optional
+[PostgreSQL and MongoDB executors](LIVE_BACKENDS.md) use the same bounded physical
+inputs and have separate driver, topology and coordination requirements. One
+managed application binding per main database is supported by SQLite;
 that binding is checked explicitly. Multiple bindings in one database need a later
 namespace/ownership design. The reserved `_garns_state` table stores canonical
 snapshot JSON and its hashes. Do not edit it manually. The snapshot contains seed
