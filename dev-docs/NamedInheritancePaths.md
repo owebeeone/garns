@@ -25,3 +25,19 @@ explicit creations stay distinct. Shared inheritance already refers to a named e
 existing alias/reference-path syntax and does not allocate another branch. Physical names remain mapping values.
 Definition-only moves can preserve creation-derived paths; ownership moves, alias
 renames and schema changes still need continuity/migration validation.
+
+## Validation checkpoint
+
+The 16 focused inheritance regressions passed in 3.555 seconds. They cover ordinary
+qualified access, direct/transitive storage-name requirements without a renamer,
+specialization, alias collisions, same-bound diamond deduplication, different
+bindings, separate parent creations, private storage visibility, recursive creation
+detection, shared providers, and definition moves/renames preserving accepted paths.
+The public syntax/inventory gate passed across all 201 artifacts. The final broad
+database-free run and all thirteen default-entry analysis checks were still running
+when the operator requested committing and pushing this checkpoint.
+
+The initial broader run found three old fixtures that required inheritance names;
+those fixtures were migrated rather than weakening the rule. Two public schemas
+also gained inheritance aliases and their exact artifact digests were refreshed.
+No database adapter, migration executor or dependency changes were made.
