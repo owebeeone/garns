@@ -1,6 +1,6 @@
 # Backend schema IR and plugin design review checkpoint
 
-Status: initial round returned NO-GO; remediation round 1 is under replacement dual review. No acceptance yet.
+Status: bounded draft design accepted after two remediation rounds; both final axes reported GO.
 
 ## Settled tuple
 
@@ -39,3 +39,20 @@ settled tuple.
 - One merged document patch addresses operation input, a bounded IR oracle and scoped verification.
 - Fresh replacement reviewers inherit and retrace the prior findings, as required when shared interface semantics change.
 - No implementation code changed in remediation. No pushes or tags were performed.
+
+## Accepted-through tuple and final merge
+
+- GARNS member: `5f7ca35b2a857e14798b2cc1413c4f90975b8aa5`.
+- Workspace: `9d41fc2241380a883232da603bf0de8d0451ebc5`.
+- Consistency and Safety both reported GO in their `-Review*-3.md` reports.
+- All original findings were independently closed. Both replacement axes then
+  independently found the same non-architectural Derived destination-type omission,
+  corrected in the second document-only remediation round and independently closed.
+- No findings remain open at this bounded design gate.
+- AcceptedContent.json records hashes of the reviewed design and IR slice.
+  Final evidence filing changes no reviewed contract bytes.
+- The 42-test implementation baseline is unchanged; design reviews retraced
+  contract cases and did not run a general IR validator or real databases.
+- The existing frontend direct-insert coverage defect is still an out-of-scope
+  follow-up, not silently repaired or certified by this design review.
+- No push, tag or merge was performed. New implementation requires its own scope.
