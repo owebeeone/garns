@@ -1,0 +1,15 @@
+{
+  "member": "eb9daac1217996d8aaab0694a53e69e63757e1ca",
+  "workspace": "b60a5f8dcb1e32367a7298691db68911735d2769",
+  "sha256": {
+    "garns/migrations/postgresql.py": "3ffc57013c26ba3ef325e392b9a57d41e8f6cdeeeb32ffb1a3411f2f2865a2bf",
+    "garns/migrations/mongodb.py": "5da45c25359f7f27b5cfaa369bb1aa6e63e3ae38ee073bfb4f995951153b9138",
+    "garns/migrations/LIVE_BACKENDS.md": "60706812f3d624cfcb0ab1226501b384150d4a0df0fe183825bb2943d01247ea",
+    "garns/migrations/README.md": "9f1ea2bf4a4c606ac61cd5e1ea79006896b15eaeaa5d21c2eeb1ca23b8a273f9",
+    "tests/test_live_migrations.py": "927a6e6bb1261b1b7ad162e271c1883ec5e795bb080304b00c2e3e6a59cb9d0d",
+    "tests/live_database_support.py": "c5810c6801a93ad1d5fd6b3a50133cf76844493caf215ec7aea88f1c9dd442ab",
+    "requirements-migrations.txt": "7f632a96640bccf054897556e16033f2c8d4b568f94c5e8e378c427bd8b35771",
+    "dev-docs/LiveBackendMigrations.md": "ea7db714c2bdfb147bf8643841a828d0f0276e61d657d6d07ff3d78850c687cc",
+    "README.md": "d32c57fcee58a0736fddbb3606ba8851ec65924967e0fd29c27a2e645d02f442"
+  }
+}

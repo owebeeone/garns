@@ -1,0 +1,22 @@
+{
+  "member": "eb9daac1217996d8aaab0694a53e69e63757e1ca",
+  "workspace": "b60a5f8dcb1e32367a7298691db68911735d2769",
+  "stage": "accepted",
+  "round": 2,
+  "tests": 66,
+  "live_tests": 29,
+  "postgresql": "18.1",
+  "mongodb": "8.0.34",
+  "excluded": "garns/frontend/module_policies.py",
+  "initial_member": "91275401e8e7ccb0f3557caa02a1472d4bd4bc76",
+  "initial_workspace": "3b545a3de5594c2466f5e8e99d442e63fee056ba",
+  "remediation_rounds": 1,
+  "code_verdict": "GO",
+  "state_verdict": "GO",
+  "open_findings": [],
+  "remaining_test_databases": {
+    "postgresql": 0,
+    "mongodb": 0
+  },
+  "mongodb_additive_process_kill_eventual_retry": "not certified"
+}
