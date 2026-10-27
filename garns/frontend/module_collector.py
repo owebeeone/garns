@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Mapping
+from yidl_dataclass import FieldInitializationError
 
 from .model import children, first, spelling, tokens
 from .module_kinds import (DeclarationModifier, MemberKind, ParameterKind,
@@ -154,7 +155,12 @@ class Collector:
                     self.specialization(node, file, scope, owner)
                 else:
                     self.module(node, file, scope, owner, visibility, exported, modifiers)
-            except DuplicateName as error:
+            except (DuplicateName, FieldInitializationError) as error:
+                # Named factories preserve the original domain error as a cause.
+                while not isinstance(error, DuplicateName) and error.__cause__ is not None:
+                    error = error.__cause__
+                if not isinstance(error, DuplicateName):
+                    raise
                 self.result.diagnostics.append(CollectionDiagnostic(
                     'E_COLLECT_DUPLICATE', str(error), error.incoming.origin,
                     (error.previous.origin,)))
@@ -270,4 +276,10 @@ def collect_modules(documents: Mapping[Path, Mapping[str, object]]) -> Collectio
         file = CollectedFile(path, document['root'])
         collector.result.files[path] = file
         collector.walk(document['root'], file, file.scope)
+    # All declarations and forward references are present before any graph seals.
+    for file in collector.result.files.values():
+        file.scope.freeze()
+    # Specialization bodies are staged separately, not necessarily scope symbols.
+    for module in collector.result.modules:
+        module.freeze()
     return collector.result

@@ -90,7 +90,7 @@ class ModuleCollectorTests(unittest.TestCase):
         self.assertEqual(result.specializations[1].body.parameters[0].name, 'U')
         self.assertIs(result.specializations[0].declaration_scope, file.scope)
         self.assertEqual(family.full, {})
-        self.assertEqual(family.partial, [])
+        self.assertEqual(family.partial, ())
         self.assertEqual(result.specializations[0].target_syntax['node'], 'type_ref')
 
     def test_duplicate_diagnostics_preserve_both_locations_and_continue(self):

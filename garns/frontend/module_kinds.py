@@ -8,6 +8,13 @@ class Visibility(Enum):
     PRIVATE = 'private'
 
 
+class StructureRole(Enum):
+    DECLARATION = 'declaration'
+    LEXICAL_SCOPE = 'lexical_scope'
+    BOUND = 'bound'
+    COMPONENT = 'component'
+
+
 class DeclarationModifier(Enum):
     FINAL = 'final'
     REPLACEABLE = 'replaceable'
