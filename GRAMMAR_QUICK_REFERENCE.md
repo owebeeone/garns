@@ -7,6 +7,7 @@ accepted rules, bounded evidence and remaining work.
 
 | Question | Rule |
 | --- | --- |
+| Store | `store name = backend("registered-name", "version-text")`. Two literal strings; backend-specific validation is separate. Bare paths/numeric versions are removed. |
 | Module | Reusable declarations, parameters, inheritance and composition. Nested module definitions capture enclosing bindings without creating a component. |
 | Fresh component | `create Definition<arguments> as name`. Inside a module, creation is latent and happens separately for each selected parent. |
 | Export a creation | `export create Definition as name` at file scope. Imports preserve the selected identity. |

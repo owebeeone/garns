@@ -19,9 +19,9 @@ representation_catalogue CapeSQLProviders {
 // conf/default/distributed.conf.default gives dist.db an independent connection.
 deployment CapeSQLite {
     world CapeApplication
-    store core = SQLite
-    store web = SQLite
-    store distributed = SQLite
+    store core = backend("SQLite", "source-unspecified")
+    store web = backend("SQLite", "source-unspecified")
+    store distributed = backend("SQLite", "source-unspecified")
     authority core for CapeApplication.analysis.TestSession
     authority core for CapeApplication.analysis.AvailableTest
     authority core for CapeApplication.analysis.TestObjectiveTemplate
@@ -67,9 +67,9 @@ deployment CapeSQLite {
 }
 deployment CapePostgreSQL {
     world CapeApplication
-    store core = PostgreSQL
-    store web = SQLite
-    store distributed = PostgreSQL
+    store core = backend("PostgreSQL", "source-unspecified")
+    store web = backend("SQLite", "source-unspecified")
+    store distributed = backend("PostgreSQL", "source-unspecified")
     authority core for CapeApplication.analysis.TestSession
     authority core for CapeApplication.analysis.AvailableTest
     authority core for CapeApplication.analysis.TestObjectiveTemplate

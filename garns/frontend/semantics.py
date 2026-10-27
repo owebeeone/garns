@@ -1,4 +1,6 @@
 """Reference-bearing CST traversal. Unknown/dependent constructs are explicit diagnostics/obligations."""
+import json
+
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, Ref, Scope, Symbol, children,
                     first, spelling, tokens)
 from .templates import canonical, compatible, resolve_type
@@ -687,6 +689,8 @@ def check_symbol(r, ref):
         if symbol.kind == 'name_alias':
             r.dereference(ref, scope, symbol.node)
             return
+        if symbol.kind == 'renamer':
+            return  # Validated once its concrete deployment context is available.
         if symbol.kind in {'source', 'view'}:
             from .collections import check_collection
             check_collection(r, ref)
@@ -704,8 +708,10 @@ def check_symbol(r, ref):
                 if closing and child.symbol.kind == 'module':
                     continue  # A nested definition is checked independently, not allocated here.
                 if child.symbol.kind != 'parameter':
-                    r.attempt(check_symbol, r, Ref(child.symbol, ref.env, ref.instance,
-                                                 provenance=ref.provenance))
+                    child_ref = child if (symbol.kind == 'deployment' and
+                                          child.symbol.scope is not scope) else Ref(
+                        child.symbol, ref.env, ref.instance, provenance=ref.provenance)
+                    r.attempt(check_symbol, r, child_ref)
         if symbol.kind in {'context_alias', 'shared'}:
             r.dereference(ref, scope, symbol.node)
         if symbol.kind == 'shared':
@@ -867,18 +873,28 @@ def configuration(r, ref):
     scope = symbol.members
     env = ref.env
     if symbol.kind == 'store':
-        backend = tokens(first(symbol.node, 'path'))[0]
+        constructor = first(symbol.node, 'backend_constructor')
+        backend, version = [json.loads(c['text']) for c in constructor['children']
+                            if c.get('token') == 'STRING']
         binding = dict(kind='backend selector', name=backend, file=str(symbol.file),
-                       line=symbol.node['span']['line'])
+                       line=symbol.node['span']['line'], version=version,
+                       version_validated=False)
         if binding not in r.external_bindings:
             r.external_bindings.append(binding)
         return
+    if symbol.kind == 'deployment':
+        renamers = r.deployment_renamers(ref)
+        if len(renamers) > 1:
+            r.error('E_RENAMER_AMBIGUOUS', 'deployment contains multiple distinct renamers',
+                    symbol.node, scope, renamers)
+        if renamers:
+            r.renamer_requests[ref.identity()] = (ref, renamers[0])
     body = first(symbol.node, 'module_body') or symbol.node
     for child in children(body):
         kind = child['node']
         if kind in DEFINITIONS and kind not in {'projection_decl', 'replica_decl'}:
             continue  # Ordinary members were checked through their collected symbols.
-        if kind in {'name', 'template_parameters', 'store_decl', 'module_body',
+        if kind in {'name', 'template_parameters', 'store_decl', 'module_body', 'import_decl',
                     'declaration', 'create_decl', 'module_decl',
                     'name_alias_decl', 'shared_inherit', 'host_requirement', 'context_use'}:
             continue

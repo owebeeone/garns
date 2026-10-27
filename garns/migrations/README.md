@@ -102,6 +102,7 @@ snapshots and normal database backups; the hashes do not replace either.
 Reference: SQLite documents [write transaction locking](https://www.sqlite.org/lang_transaction.html)
 and [STRICT table semantics/version support](https://www.sqlite.org/stricttables.html).
 
-Focused tests: `PYTHONPATH=.:tests python -m unittest tests/test_migrations.py -v`.
-Tests use temporary on-disk databases, injected driver/commit failures, competing
-connections and a subprocess terminated before publication.
+Pure model tests: `python tools/run_tests.py unit --pattern test_migrations.py`.
+SQLite integration tests: `python tools/run_tests.py sqlite`. Only the latter uses
+temporary on-disk databases, injected driver/commit failures, competing connections
+and a subprocess terminated before publication. Default discovery excludes them.

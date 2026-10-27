@@ -77,8 +77,9 @@ def main(app):
                 ("CapeSQLite", "SQLite", "SQLite"),
                 ("CapePostgreSQL", "PostgreSQL", "PostgreSQL")]:
             lines += ["deployment " + name + " {", "    world CapeWorld",
-                      "    store core = " + core, "    store web = SQLite",
-                      "    store distributed = " + distributed]
+                      '    store core = backend(' + json.dumps(core) + ', "source-unspecified")',
+                      '    store web = backend("SQLite", "source-unspecified")',
+                      '    store distributed = backend(' + json.dumps(distributed) + ', "source-unspecified")']
             for store, resources in stores.items():
                 for resource in resources:
                     lines.append("    authority " + store + " for " + resource)

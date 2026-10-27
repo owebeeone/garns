@@ -14,6 +14,8 @@ def main(argv=None):
     parser.add_argument('entry', type=Path, nargs='?', default=Path('main.garns'))
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--cache-dir', type=Path)
+    parser.add_argument('--write-renamer-proposals', action='store_true',
+                        help='write review proposals to new files; never overwrite existing files')
     args = parser.parse_args(argv)
     output_format = DiagnosticFormat(args.diagnostic_format)
     entry = args.entry.resolve()
@@ -27,6 +29,15 @@ def main(argv=None):
                   for error in errors], output_format)
             return 2
         report = analyze(documents, entry)
+        if args.write_renamer_proposals:
+            from .renamers.writer import write_proposals
+            try:
+                report['written_renamer_proposals'] = write_proposals(
+                    report['renamer_proposals'], documents)
+            except (OSError, ValueError) as error:
+                report['diagnostics'].append(dict(code='E_RENAMER_OUTPUT', message=str(error),
+                    file=str(entry), line=1, column=1, related=[]))
+                report['complete'] = report['passed'] = False
     except Exception as error:
         emit([record('E_INTERNAL', f'{type(error).__name__}: {error}')], output_format)
         return 2

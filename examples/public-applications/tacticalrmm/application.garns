@@ -16,6 +16,6 @@ representation_catalogue TacticalProviders {
 }
 deployment TacticalPostgreSQL {
     world TacticalApplication
-    store database = PostgreSQL
+    store database = backend("PostgreSQL", "source-unspecified")
     authority database for TacticalApplication.fleet.*
 }

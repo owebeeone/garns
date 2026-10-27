@@ -1,9 +1,18 @@
 # Backend-specific renamer modules
 
+Implementation follow-up: [RenamerMappingValidation.md](RenamerMappingValidation.md)
+records concrete naming validation and proposal output. Physical lowering, baseline
+verification and adoption in this design remain future work.
+
 Status: proposed concrete design and worked example, 28 October 2026. Not parser
 syntax or an implemented lowering API. This document specializes the reviewed
 [identity discussion](SchemaIdentityAndSnapshots.md); it does not amend the
 accepted backend interface by implication.
+
+Subsequent parser milestone: [RenamerParserSyntax.md](RenamerParserSyntax.md)
+records the operator's concrete-deployment-only restriction and the implemented
+braced entry states. It supersedes this draft's entry spelling and template-host
+suggestion. Other lowering/adoption portions below remain unimplemented proposals.
 
 ## Authority and boundary
 
@@ -57,8 +66,7 @@ target PostgresMain {
     lowerer "garns.postgresql" mapping version 1
     namespace "public"
     baseline "names/postgresql.accepted.json"
-    import renamer "names/postgresql.garns" as Names
-    propose renamer "names/postgresql.proposed.garns"
+    import "names/postgresql.garns" as Mapping select {Names}
     language python
 }
 
@@ -69,8 +77,7 @@ target SQLiteMain {
     lowerer "garns.sqlite" mapping version 1
     namespace "main"
     baseline "names/sqlite.accepted.json"
-    import renamer "names/sqlite.garns" as Names
-    propose renamer "names/sqlite.proposed.garns"
+    import "names/sqlite.garns" as Mapping select {Names}
     language python
 }
 ```
@@ -80,13 +87,19 @@ initial bounded-integer logical IR slice. Its tagged contract and backend admiss
 must be implemented before this whole application could be lowered. The surface
 also does not add an implementation of either target or renamer grammar.
 
-`import renamer` selects and activates exactly one module; a second active import
-is an error even with another alias. Names is a local read-only handle, not a new
-application instance. Ordinary imports do not activate renamers. Renamer modules
-have one exported container and cannot contain executable bodies, arbitrary type
-creation or imports of further modules in this first slice.
+Ordinary imports with `select {Names}` bind the exported renamer directly in a
+concrete deployment's member scope. The package alias alone does not select it.
+Discovery uses declaration kind; no special import or use-renamer clause exists.
+A deployment may have other ordinary imports, but distinct selected renamers are
+ambiguous. Aliases of one renamer count once. Renamer modules have one exported
+container and cannot contain executable bodies, arbitrary type creation or imports
+of further modules in this first slice.
 
-Input/output paths are relative to the declaring source file. Output must differ
+Import paths are relative to the deployment source. The renamer owns a literal
+proposal destination resolved relative to its own file; it is output-only and is
+not read as another import. An initial renamer may contain only this destination,
+without accepted mappings or a baseline. Proposal generation remains explicit and
+grants no deployment readiness. Output must differ
 from the accepted input, including normalized/symlink-equivalent paths. Missing
 input is an error in ordinary analysis/build/deploy. Initial generation is a
 separate explicit bootstrap-proposal operation: it permits no accepted input,
@@ -121,6 +134,7 @@ export renamer Names {
     lowerer "garns.postgresql" mapping version 1
     backend postgresql
     namespace "public"
+    proposal "postgresql.proposed.garns"
 
     rename PostgresMain.application.crm.Companies
         object "relation:company"

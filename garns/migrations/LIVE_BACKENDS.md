@@ -92,8 +92,13 @@ collections may coexist, but conflicting names are never adopted.
 Opt in explicitly:
 
 ```sh
-GARNS_TEST_POSTGRES_DSN='dbname=postgres' GARNS_TEST_MONGO_URI='mongodb://127.0.0.1:27119/?replicaSet=garns_test_rs' PYTHONPATH=.:tests python -m unittest tests/test_live_migrations.py -v
+GARNS_TEST_POSTGRES_DSN='dbname=postgres' GARNS_TEST_MONGO_URI='mongodb://127.0.0.1:27119/?replicaSet=garns_test_rs' python tools/run_tests.py postgresql mongodb -v
 ```
+
+The groups live outside default unit discovery. Each may run independently; an
+explicit live run requires its endpoint and optional driver and fails configuration
+checks when either is absent. It does not silently skip the requested backend.
+SQLite has its own `python tools/run_tests.py sqlite` group and needs no server.
 
 Only an admin connection creates/drops test databases. Every database has the
 format `garns_test_<32-hex-run-token>_<case>`, under 64 characters. Cleanup requires

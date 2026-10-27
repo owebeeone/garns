@@ -16,8 +16,21 @@ python -m garns check tests/frontend_fixtures --require-complete
 python -m garns parse tests/fixtures
 python -m garns tests/fixtures/catalogue.garns --dump-tree
 python -m garns check examples/public-applications/kobo --require-complete
-python -m unittest discover -s tests -v
+python tools/run_tests.py
 ```
+
+The default test group contains database-free unit/frontend tests. SQLite and
+server-backed integration tests, plus slow public-corpus checks, are separate:
+
+```sh
+python tools/run_tests.py sqlite
+python tools/run_tests.py corpus
+GARNS_TEST_POSTGRES_DSN='dbname=postgres' python tools/run_tests.py postgresql
+GARNS_TEST_MONGO_URI='mongodb://127.0.0.1:27119/?replicaSet=garns_test_rs' python tools/run_tests.py mongodb
+```
+
+See [test groups](dev-docs/TestSuiteGroups.md) for CI selection, dependencies,
+listing and direct unittest discovery. Database groups never run implicitly.
 
 ## Default application analysis
 
@@ -118,6 +131,21 @@ distinguish strict completion from retained open generic obligations; admission 
 full source fidelity or runtime execution.
 
 ## Frontend structure and template modules
+
+Stores now use `store main = backend("postgresql", "18.1")` with two literal
+strings. [The old path/number forms are removed](dev-docs/BackendConstructorSyntax.md).
+The frontend retains the version as unvalidated external configuration; plugin
+version/capability validation is separate.
+
+The parser accepts [renamer containers and ordinary selected imports in concrete deployments](dev-docs/RenamerParserSyntax.md),
+including resolved, unresolved and unmapped entries. The proposal output destination
+belongs to the renamer, and an initial renamer can contain only that destination.
+Ordinary import selection binds its exported symbol for discovery. The frontend now
+[validates concrete mappings and generates review proposals](dev-docs/RenamerMappingValidation.md).
+Use `analyze main.garns --write-renamer-proposals` to write a new proposal file;
+ordinary analysis stays read-only. Broken paths remain unresolved and new objects
+remain unmapped until reviewed. Package-only imports do not activate renamers.
+Naming validation does not certify a physical schema or database baseline.
 
 An initial [physical migration Python API](garns/migrations/README.md) supports
 explicit SQLite bootstrap, revision-only and additive-table transitions with

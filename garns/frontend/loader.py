@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from ..diagnostics import SCHEMA, human, location, record
+from .model import walk
 
 PARSER = Path(__file__).resolve().parents[1] / "parser.py"
 
@@ -97,7 +98,7 @@ def load(paths, cache=None):
                 raise ValueError("cached source digest does not match input")
             doc["file"] = str(path)
             documents[path] = doc
-            for node in doc["root"]["children"]:
+            for node in walk(doc["root"]):
                 if node.get("node") == "import_decl":
                     value = next(
                         n["text"]

@@ -16,6 +16,6 @@ export create OmsAdapterWorld as OmsAdapterProgram
 
 deployment OmsAdapterStorage {
     world OmsAdapterProgram
-    store Sql = postgres
+    store Sql = backend("postgres", "source-unspecified")
     authority Sql for OmsAdapterProgram.Mappings.*, OmsAdapterProgram.Providers.AlembicVersions
 }

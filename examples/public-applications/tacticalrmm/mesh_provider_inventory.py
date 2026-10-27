@@ -202,7 +202,7 @@ def main():
                    "export create " + module + "World as " + module + "Application",
                    "representation_catalogue " + module + "Providers { backend " + provider + " {} }",
                    "deployment " + module + "Deployment {", "    world " + module + "Application",
-                   "    store database = " + provider,
+                   '    store database = backend(' + json.dumps(provider) + ', "source-unspecified")',
                    "    authority database for " + module + "Application.data.*", "}"]
     (DIRECTORY / "mesh-providers.garns").write_text("\n".join(output) + "\n")
     (DIRECTORY / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n")

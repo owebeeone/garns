@@ -5,6 +5,11 @@ to the revised composition grammar on 27 October 2026. Pinned upstream revisions
 licenses are recorded by application. Upstream source and private application material
 are not copied into this corpus.
 
+Store syntax now uses `backend("provider", "version")`. Where the assessments did
+not establish an engine version, `"source-unspecified"` records that evidence gap;
+it is not a validated backend version or a deployable profile. Provider labels are
+preserved from the assessments. See [constructor syntax](../../dev-docs/BackendConstructorSyntax.md).
+
 The schemas describe declared persistence profiles and recovered contracts. Exact
 accounting is separate from native semantics: a mapped fact, host signature or passing
 frontend check does not prove backend execution or full source-semantic equivalence.

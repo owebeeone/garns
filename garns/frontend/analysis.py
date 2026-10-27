@@ -91,6 +91,7 @@ def analyze(documents, entry):
     """Analyze roots named in one entry file, without checking unused definitions."""
     r = Resolver(documents)
     r.analysis_mode = True
+    r.renamer_roots = {}
     entry = Path(entry).resolve()
     scope = r.files[entry]
     for path in r.files:
@@ -112,6 +113,7 @@ def analyze(documents, entry):
                         authored.symbol.node, scope, [ref])
             require_bound(r, ref, scope, authored.symbol.node)
             target['selection'] = describe(r, ref)
+            r.renamer_roots[ref.identity()] = name
             with frames(r, ref):
                 check_symbol(r, ref)
                 worlds = consumer_worlds(r, ref)
@@ -127,8 +129,12 @@ def analyze(documents, entry):
         r.attempt(r.error, 'E_ANALYZE_NO_TARGET',
                   'entry file must name mainBuild or mainDeployment',
                   r.documents[entry]['root'], scope)
+    # Naming reconciliation does not invalidate the already-resolved usage graph.
+    coverage_graph_complete = not r.diagnostics and not r.obligations
+    from .renamers import process
+    process(r)
     report = r.report()
-    report.update(r.references.report(report['complete']))
+    report.update(r.references.report(coverage_graph_complete))
     # Coverage serialization interns additional references in the same DAG.
     report['relation_references'] = r.relation_references
     report.update(mode='analysis', entry_file=str(entry), analysis_targets=targets)

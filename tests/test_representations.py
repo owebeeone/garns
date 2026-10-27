@@ -56,7 +56,7 @@ class RepresentationTests(unittest.TestCase):
                       'E_REPRESENTATION_BACKEND')
 
     def test_overlay_and_copy_field_resolution(self):
-        base = self.program() + ('module M {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} create M as app world Root {public shared inherit app} create Root as W deployment P {world W store main=storage authority main for app.R ')
+        base = self.program() + ('module M {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} create M as app world Root {public shared inherit app} create Root as W deployment P {world W store main=backend("storage", "test") authority main for app.R ')
         self.accepted(base+'on main {represent primitive D.Instant using D.Physical} '
                       'replica Copy of app.R on main {source main; fields id}}')
         self.rejected(base+'replica Copy of app.R on main {source main; fields missing}}',

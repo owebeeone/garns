@@ -119,6 +119,7 @@ DEFINITIONS = {
     'module_decl': 'module',
     'create_decl': 'instance', 'name_alias_decl': 'name_alias',
     'world_decl': 'world', 'build_decl': 'build', 'deployment_decl': 'deployment',
+    'renamer_decl': 'renamer',
     'primitive_decl': 'primitive', 'alias_decl': 'type', 'intent_decl': 'intent',
     'enum_decl': 'enum', 'value_decl': 'value_type', 'format_decl': 'format',
     'record_decl': 'record', 'trait_decl': 'trait', 'context_decl': 'context',

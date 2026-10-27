@@ -215,7 +215,7 @@ export create TenantMindSourceWorld as TenantMindSource
 
 deployment TenantMindChatBsonStorage {
     world TenantMindSource
-    store TenantDocuments = mongo
+    store TenantDocuments = backend("mongo", "source-unspecified")
     authority TenantDocuments for TenantMindSource.Data.Tenant.ChatRows
     document_codec TenantMindSource.Data.Tenant.ChatBsonWire
 }

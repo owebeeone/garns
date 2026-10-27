@@ -10,7 +10,8 @@ start: top_item*
     | deployment_decl
     | representation_catalogue
     | specialization_decl
-exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl)
+    | renamer_decl
+exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl | renamer_decl)
 import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
 selection: [KW_EXPORT] name [KW_AS name]
 export_decl: KW_EXPORT export_item ("," export_item)*
@@ -244,7 +245,22 @@ world_body: "{" ((world_property | module_member) ";"?)* "}" -> module_body
 world_property: KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
 build_decl: KW_BUILD name [template_parameters] "{" ((build_property | module_member) ";"?)* "}"
 build_property: KW_WORLD path | KW_LANGUAGE (KW_RUST | KW_PYTHON) | KW_API KW_ASYNC | KW_CONTRACT KW_VERSION NUMBER
-deployment_decl: KW_DEPLOYMENT name [template_parameters] [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
+deployment_decl: KW_DEPLOYMENT name template_parameters [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
+    | KW_DEPLOYMENT name [KW_EXTENDS path] "{" ((deployment_property | module_member | import_decl) ";"?)* "}"
+// Scoped imports reuse the ordinary syntax, in concrete top-level deployments.
+renamer_proposal_destination: KW_PROPOSAL STRING
+renamer_decl: KW_RENAMER name "{" KW_FORMAT STRING KW_VERSION RENAMER_VERSION KW_STATE renamer_file_state KW_TARGET path KW_LOWERER STRING KW_MAPPING KW_VERSION RENAMER_VERSION KW_BACKEND path KW_NAMESPACE STRING renamer_proposal_destination renamer_baseline (rename_entry ";"?)* "}"
+    | KW_RENAMER name "{" renamer_proposal_destination "}"
+renamer_file_state: KW_ACCEPTED | KW_PROPOSED
+renamer_baseline: KW_BASELINE "{" KW_MODE renamer_baseline_mode KW_ACCEPTED renamer_digest KW_APPLIED renamer_digest KW_PHYSICAL renamer_digest KW_MODEL RENAMER_DIGEST KW_BINDING STRING "}"
+renamer_baseline_mode: KW_BOOTSTRAP | KW_CONTINUATION
+renamer_digest: RENAMER_DIGEST | KW_NONE
+rename_entry: KW_RENAME renamer_path "{" (renamer_resolved | renamer_unresolved | renamer_unmapped) "}"
+renamer_path: name "." name ("." name)*
+renamer_resolved: KW_STATE KW_RESOLVED KW_OBJECT STRING KW_PROPERTY STRING "=" STRING
+renamer_unresolved: KW_STATE KW_UNRESOLVED KW_OBJECT STRING KW_PROPERTY STRING "=" STRING
+renamer_unmapped: KW_STATE KW_UNMAPPED KW_OBJECT renamer_optional_string KW_PROPERTY STRING "=" renamer_optional_string
+renamer_optional_string: STRING | KW_NONE
 ?deployment_property: KW_WORLD path
     | KW_REPRESENTATIONS path
     | store_decl
@@ -256,7 +272,8 @@ deployment_decl: KW_DEPLOYMENT name [template_parameters] [KW_EXTENDS path] "{" 
     | KW_TRANSACTIONS path
     | KW_DOCUMENT_CODEC path
     | representation_overlay
-store_decl: KW_STORE name "=" path [NUMBER] [KW_REPLICA_SET | KW_PROJECTION_ONLY]
+store_decl: KW_STORE name "=" backend_constructor [KW_REPLICA_SET | KW_PROJECTION_ONLY]
+backend_constructor: KW_BACKEND "(" STRING "," STRING ")"
 placement: KW_AUTHORITY path KW_FOR placement_path ("," placement_path)*
 placement_path: path ["." "*"]
 publication: KW_PUBLICATION (KW_GATE path KW_FOR path | KW_LOCAL_ATOMIC)
@@ -685,3 +702,26 @@ KW_SPECIALIZE: /specialize(?![A-Za-z0-9_])/
 KW_TASK: /task(?![A-Za-z0-9_])/
 
 KW_JOIN: /join(?![A-Za-z0-9_])/
+
+KW_RENAMER: /renamer(?![A-Za-z0-9_])/
+KW_RENAME: /rename(?![A-Za-z0-9_])/
+KW_PROPOSAL: /proposal(?![A-Za-z0-9_])/
+KW_PROPOSED: /proposed(?![A-Za-z0-9_])/
+KW_RESOLVED: /resolved(?![A-Za-z0-9_])/
+KW_UNRESOLVED: /unresolved(?![A-Za-z0-9_])/
+KW_UNMAPPED: /unmapped(?![A-Za-z0-9_])/
+KW_OBJECT: /object(?![A-Za-z0-9_])/
+KW_PROPERTY: /property(?![A-Za-z0-9_])/
+KW_LOWERER: /lowerer(?![A-Za-z0-9_])/
+KW_MAPPING: /mapping(?![A-Za-z0-9_])/
+KW_NAMESPACE: /namespace(?![A-Za-z0-9_])/
+KW_BASELINE: /baseline(?![A-Za-z0-9_])/
+KW_MODE: /mode(?![A-Za-z0-9_])/
+KW_BOOTSTRAP: /bootstrap(?![A-Za-z0-9_])/
+KW_CONTINUATION: /continuation(?![A-Za-z0-9_])/
+KW_APPLIED: /applied(?![A-Za-z0-9_])/
+KW_PHYSICAL: /physical(?![A-Za-z0-9_])/
+KW_MODEL: /model(?![A-Za-z0-9_])/
+KW_NONE: /none(?![A-Za-z0-9_])/
+RENAMER_VERSION: /[0-9]+/
+RENAMER_DIGEST: /"sha256:[0-9a-f]{64}"/

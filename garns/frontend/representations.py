@@ -187,7 +187,9 @@ def overlay(r, ref, node):
     store = expression(r, paths[0], scope, ref.env)
     if store.symbol.kind != 'store':
         r.error('E_REPRESENTATION_STORE', 'overlay needs a selected store', node, scope, [store])
-    backend = '.'.join(tokens(first(store.symbol.node, 'path'))[::2])
+    constructor = first(store.symbol.node, 'backend_constructor')
+    backend = json.loads(next(c['text'] for c in constructor['children']
+                              if c.get('token') == 'STRING'))
     # Each represent clause has a type followed by an implementation path in the CST.
     current_type = None
     for child in children(node):

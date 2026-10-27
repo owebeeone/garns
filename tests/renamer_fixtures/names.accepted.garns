@@ -1,0 +1,27 @@
+export renamer Names {
+    format "garns.renamer" version 1
+    state accepted
+    target mainDeployment
+    lowerer "garns.postgresql" mapping version 1
+    backend postgresql
+    namespace "public"
+    proposal "names.proposed.garns"
+    baseline {
+        mode continuation
+        accepted "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        applied "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        physical "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        model "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        binding "test/crm/postgresql"
+    }
+    rename mainDeployment.application.data.Companies {
+        state resolved
+        object "relation:company"
+        property "relation.table_name" = "companies"
+    }
+    rename mainDeployment.application.data.Companies.id {
+        state resolved
+        object "field:company-id"
+        property "field.column_name" = "company_id"
+    }
+}

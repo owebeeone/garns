@@ -20,6 +20,8 @@ class Resolver:
         self.selection_trace = []
         self.representation_checks = []
         self.relation_checks = []
+        self.renamer_requests = {}
+        self.renamer_proposals = []
         self.relation_references = {}
         self.read_dependencies = []
         self.collection_cache = {}
@@ -241,28 +243,12 @@ class Resolver:
         exports = self.exports.setdefault(path, {})
         root = self.documents[path]['root']
         for node in children(root, 'import_decl'):
-            literal = next(c['text'] for c in node['children'] if c.get('token') == 'STRING')
-            target = (path.parent / json.loads(literal)).resolve()
-            if target not in self.files:
-                self.attempt(self.error, 'E_IMPORT_MISSING', 'missing import '+literal, node, scope)
-                continue
-            if self.attempt(self.link_file, target, chain+(path,)) is None and self.file_state.get(target) != 'done':
-                continue
-            alias = spelling(node)
-            package = Symbol(alias, 'package', node, path, scope)
-            package.members = Scope(self.files[target], package, self.exports[target])
-            self._insert(scope, package)
-            for selection in children(node, 'selection'):
-                names = [tokens(n)[0] for n in children(selection, 'name')]
-                found = self.exports[target].get(names[0])
-                if not found:
-                    self.attempt(self.error, 'E_NOT_EXPORTED', f'{target.name} does not export {names[0]}',
-                                 selection, scope, [self.files[target].names[names[0]]]
-                                 if names[0] in self.files[target].names else [])
-                    continue
-                self.bind_alias(scope, names[-1], found, selection)
-                if 'export' in tokens(selection):
-                    self.export_alias(exports, names[-1], found, selection, scope)
+            self.link_import(node, path, scope, chain, exports)
+        for member in list(scope.names.values()):
+            symbol = member.symbol
+            if symbol.kind == 'deployment' and symbol.scope is scope:
+                for node in children(symbol.node, 'import_decl'):
+                    self.link_import(node, path, symbol.members, chain)
         for node in children(root):
             if node['node'] == 'exported_decl':
                 declaration = next(n for n in children(node) if n['node'] in DEFINITIONS)
@@ -283,6 +269,47 @@ class Resolver:
                         alias = spelling(item) or names[-1]
                         self.export_alias(exports, alias, found, item, scope)
         self.file_state[path] = 'done'
+
+    def link_import(self, node, path, scope, chain, exports=None):
+        literal = next(c['text'] for c in node['children'] if c.get('token') == 'STRING')
+        target = (path.parent / json.loads(literal)).resolve()
+        if target not in self.files:
+            self.attempt(self.error, 'E_IMPORT_MISSING', 'missing import '+literal, node, scope)
+            return
+        self.attempt(self.link_file, target, chain+(path,))
+        if self.file_state.get(target) != 'done':
+            return
+        package = Symbol(spelling(node), 'package', node, path, scope)
+        package.members = Scope(self.files[target], package, self.exports[target])
+        self._insert(scope, package)
+        for selection in children(node, 'selection'):
+            names = [tokens(n)[0] for n in children(selection, 'name')]
+            found = self.exports[target].get(names[0])
+            if not found:
+                self.attempt(self.error, 'E_NOT_EXPORTED',
+                             f'{target.name} does not export {names[0]}', selection, scope,
+                             [self.files[target].names[names[0]]]
+                             if names[0] in self.files[target].names else [])
+                continue
+            self.bind_alias(scope, names[-1], found, selection)
+            if 'export' in tokens(selection):
+                if exports is None:
+                    self.attempt(self.error, 'E_IMPORT_SCOPE_EXPORT',
+                                 'file re-exports belong at file scope', selection, scope)
+                else:
+                    self.export_alias(exports, names[-1], found, selection, scope)
+
+    def deployment_renamers(self, ref):
+        """Discover selected renamer members, never an import's package namespace."""
+        found = {}
+        for member in ref.symbol.members.names.values():
+            if member.symbol.kind not in {'renamer', 'name_alias'}:
+                continue
+            candidate = self.attempt(self.dereference, member, ref.symbol.members,
+                                     ref.symbol.node)
+            if candidate and candidate.symbol.kind == 'renamer':
+                found[candidate.identity()] = candidate
+        return list(found.values())
 
     def bind_alias(self, scope, name, ref, node):
         if name in scope.names:
@@ -739,6 +766,8 @@ class Resolver:
         self.attempt(surface_cycles, self)
         for symbol in list(self.symbols):
             self.attempt(check_symbol, self, Ref(symbol))
+        from .renamers import process
+        process(self, check_orphans=True)
         return self.report()
 
     def report(self):
@@ -749,6 +778,7 @@ class Resolver:
                     template_applications=self.applications, dependent_obligations=self.obligations,
                     external_bindings=self.external_bindings, selection_trace=self.selection_trace,
                     representation_checks=self.representation_checks,
+                    renamer_proposals=self.renamer_proposals,
                     relation_checks=self.relation_checks, read_dependencies=self.read_dependencies,
                     relation_references=self.relation_references,
                     diagnostics=[asdict(d) for d in diagnostics], passed=not diagnostics,

@@ -1,0 +1,4 @@
+// Output configuration only: the destination need not exist and is not an import.
+export renamer Names {
+    proposal "names.proposed.garns"
+}

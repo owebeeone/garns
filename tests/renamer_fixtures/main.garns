@@ -1,0 +1,21 @@
+// Synthetic envelope fixture; repeated-digit baseline hashes are not verified release data.
+module Data<type Id> {
+    public record Company { id: Id name: Text }
+    public resource Companies of Company { identity(id) supplied }
+}
+world Application<type Id> {
+    public create Data<Id> as data
+}
+build ApplicationBuild<type Id> {
+    create Application<Id> as application
+    world application
+    language python
+}
+create ApplicationBuild<Text> as mainBuild
+// Bind the reusable world first; the renamer belongs to this concrete host.
+deployment mainDeployment {
+    create Application<Text> as application
+    world application
+    store main = backend("postgresql", "18")
+    import "names.accepted.garns" as Mapping select {Names}
+}

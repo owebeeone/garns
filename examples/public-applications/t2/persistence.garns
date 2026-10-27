@@ -251,8 +251,8 @@ world T2SourceWorld {
 export create T2SourceWorld as NativeStoreModels
 deployment T2NativeStorage {
     world NativeStoreModels
-    store Relational = postgres
-    store Documents = mongo
+    store Relational = backend("postgres", "source-unspecified")
+    store Documents = backend("mongo", "source-unspecified")
     authority Relational for NativeStoreModels.Data.InventoryItems,
         NativeStoreModels.Data.Reservations
     authority Documents for NativeStoreModels.Data.CartItems, NativeStoreModels.Data.OrderItems
