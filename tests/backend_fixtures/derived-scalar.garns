@@ -1,0 +1,13 @@
+module Data {
+    public record Row {
+        id: Text
+        value: Integer
+        derived doubled: Integer = value + value
+    }
+    public resource Rows of Row { identity(id) supplied }
+    query rows() { select { Rows } }
+}
+world Application { public create Data as data }
+create Application as application
+build mainBuild { world application }
+deployment mainDeployment { world application }

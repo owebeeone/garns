@@ -1,0 +1,15 @@
+module Data {
+    public record Row { id: Text }
+    public resource LeftRows of Row { identity(id) supplied }
+    public resource RightRows of Row { identity(id) supplied }
+    operation writeBoth() {
+        effects {
+            new LeftRows { id="left" }
+            new RightRows { id="right" }
+        }
+    }
+}
+world Application { public create Data as data }
+create Application as application
+build mainBuild { world application }
+deployment mainDeployment { world application }

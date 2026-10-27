@@ -88,6 +88,7 @@ generic consumers, visibility boundaries and cross-instance rejection.
 | `frontend/semantics.py` | Expressions, declarations, inheritance and override contracts |
 | `frontend/associations.py` | Scoped inverse discovery, exact relationship endpoints, alias deduplication and inverse read dependencies |
 | `frontend/analysis.py`, `frontend/references.py` | Default consumer selection, selected component inventory, executable usage graph and grouped coverage diagnostics |
+| `backends/` | Separate, pure version/configuration capability admission for PostgreSQL, MongoDB and SQLite; frontend wiring and physical lowering remain deferred |
 | Other frontend modules | Supporting static collection, relation, representation and protocol checks called by those stages |
 | `validator.py` | Supported check command and report/exit semantics |
 

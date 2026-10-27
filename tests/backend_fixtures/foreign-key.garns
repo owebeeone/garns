@@ -1,0 +1,15 @@
+module Data {
+    public record Parent { id: Text }
+    public resource Parents of Parent { identity(id) supplied }
+    public record Child {
+        id: Text
+        identity parent: Parents { deletion restrict }
+    }
+    public resource Children of Child { identity(id) supplied }
+    query parents() { select { Parents } }
+    query children() { select { Children } }
+}
+world Application { public create Data as data }
+create Application as application
+build mainBuild { world application }
+deployment mainDeployment { world application }
