@@ -56,6 +56,7 @@ class CandidateRejection:
     failure_origin: Provenance
     related: tuple[Provenance, ...] = ()
     substitution_kind: SubstitutionFailureKind | None = None
+    signature: str | None = None
 
 
 @dataclass(frozen=True)
@@ -306,4 +307,12 @@ class InstantiationContext:
             len(self.requirements),
             sum(d.code is DiagnosticCode.MISSING_BINDING for d in self.diagnostics),
             sum(d.severity is Severity.ERROR for d in self.diagnostics),
+        )
+
+    def format_diagnostics(self, format=None) -> str:
+        from ..diagnostics import DiagnosticFormat
+        from .creation_diagnostics import format_creation_diagnostics
+
+        return format_creation_diagnostics(
+            self, DiagnosticFormat.HUMAN if format is None else format
         )

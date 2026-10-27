@@ -103,8 +103,14 @@ pattern mismatch versus undeduced parameters versus substitution failure, the
 specific substitution category, failure reason and related origins. Rejections
 are explanatory evidence, not global error diagnostics when a fallback succeeds.
 If no candidate is viable and the primary has no body, a hard error links the
-rejected candidates. Rich formatting of that candidate-by-candidate report remains
-future work; the data is retained now.
+rejected candidates. `result.format_diagnostics()` renders a human report with
+candidate signatures, locations, reasons and creation/binding provenance.
+Passing `DiagnosticFormat.JSONL` produces the same shared
+`garns.diagnostic.v1` records as the compiler CLI. Each machine record owns its
+complete provenance graph, including shared causes, so it can be read independently.
+Failed selections also retain the supplied binding origins even when no component
+could be allocated. This remains an API for the standalone candidate pass; the
+new CLI reporting option does not change which resolver `check` runs.
 
 ## Explicit candidate-pass gaps
 

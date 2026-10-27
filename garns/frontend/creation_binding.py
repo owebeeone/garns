@@ -353,7 +353,13 @@ class CreationBinder:
             )
         environment = BindingEnvironment(bindings, enclosing)
         arguments = tuple(bindings[p.symbol_id].argument for p in module.parameters)
-        selected, extra = self.select(target, arguments, environment, origin, frame)
+        request = Provenance(
+            ProvenanceKind.CREATION,
+            origin.site,
+            origin.label,
+            (origin,) + tuple(b.origin for b in bindings.values()),
+        )
+        selected, extra = self.select(target, arguments, environment, request, frame)
         if extra:
             environment = BindingEnvironment(extra, environment)
         if first(selected.syntax or {}, "base_spec"):

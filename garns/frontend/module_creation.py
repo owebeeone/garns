@@ -310,12 +310,18 @@ class ComponentCreationPass:
                 continue
             member = item.declaration
             frame = self.frames[item.component.identity]
+            origin = Provenance(
+                ProvenanceKind.REFERENCE,
+                member.origin.site,
+                member.name,
+                (member.origin, item.component.origin),
+            )
             if member.declaration_kind in {
                 MemberKind.HOST_REQUIREMENT,
                 MemberKind.MODULE_REQUIREMENT,
             }:
                 self.context.require_binding(
-                    item, member.name or member.declaration_kind.value, member.origin
+                    item, member.name or member.declaration_kind.value, origin
                 )
             if (
                 member.syntax is not None
@@ -329,7 +335,7 @@ class ComponentCreationPass:
                         CreationFailure(
                             DiagnosticCode.UNSUPPORTED,
                             "field policies/expressions need semantic resolution",
-                            member.origin,
+                            origin,
                         )
                     )
             if member.declared_type_syntax is not None:
@@ -338,7 +344,7 @@ class ComponentCreationPass:
                         member.declared_type_syntax,
                         member.declaration_scope,
                         frame.environment,
-                        member.origin,
+                        origin,
                         frame,
                     )
                     if not isinstance(resolved.value, (TypeValue, Member)) or (
@@ -346,7 +352,7 @@ class ComponentCreationPass:
                         and resolved.value.declaration_kind is MemberKind.RESOURCE
                     ):
                         self.binder.fail(
-                            "a schema field/type alias requires a type", member.origin
+                            "a schema field/type alias requires a type", origin
                         )
                     self.context.resolved_types[item.identity] = resolved
                 except CreationFailure as failure:
@@ -362,7 +368,7 @@ class ComponentCreationPass:
                         DiagnosticCode.UNSUPPORTED,
                         Severity.ERROR,
                         "expression reference discovery is not yet supported",
-                        member.origin,
+                        origin,
                     )
                 )
 

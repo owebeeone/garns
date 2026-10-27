@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """GARNS syntax parser. No name/type/authority checking."""
+
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -11,6 +11,23 @@ import sys
 import time
 
 from lark import Lark, Token, Tree, UnexpectedInput
+
+if __package__:
+    from .diagnostics import (
+        DiagnosticArgumentParser,
+        DiagnosticFormat,
+        add_diagnostic_option,
+        emit,
+        record,
+    )
+else:
+    from diagnostics import (
+        DiagnosticArgumentParser,
+        DiagnosticFormat,
+        add_diagnostic_option,
+        emit,
+        record,
+    )
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_MAX_BYTES = 262_144
@@ -26,8 +43,12 @@ class ValidationError(ValueError):
 def make_parser(grammar: str | None = None) -> Lark:
     return Lark(
         grammar if grammar is not None else (HERE / "grammar.lark").read_text(),
-        parser="earley", lexer="dynamic", ambiguity="explicit",
-        propagate_positions=True, keep_all_tokens=True, maybe_placeholders=False,
+        parser="earley",
+        lexer="dynamic",
+        ambiguity="explicit",
+        propagate_positions=True,
+        keep_all_tokens=True,
+        maybe_placeholders=False,
     )
 
 
@@ -45,13 +66,22 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
             offset = len(source)
         line = source.count("\n", 0, offset) + 1
         column = offset - source.rfind("\n", 0, offset)
-        found = "end of input" if offset == len(source) else repr(source[offset:offset + 20])
-        raise ValidationError(f"invalid syntax at {found}", line, column, offset) from exc
+        found = (
+            "end of input"
+            if offset == len(source)
+            else repr(source[offset : offset + 20])
+        )
+        raise ValidationError(
+            f"invalid syntax at {found}", line, column, offset
+        ) from exc
     ambiguity = next(tree.find_data("_ambig"), None)
     if ambiguity is not None:
+
         def divergence(left, right):
             if isinstance(left, Tree) and isinstance(right, Tree):
-                if left.data == right.data and len(left.children) == len(right.children):
+                if left.data == right.data and len(left.children) == len(
+                    right.children
+                ):
                     for a, b in zip(left.children, right.children):
                         if a != b:
                             return divergence(a, b)
@@ -59,44 +89,71 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
             return left
 
         different = divergence(ambiguity.children[0], ambiguity.children[1])
-        tokens = (different.scan_values(lambda value: isinstance(value, Token))
-                  if isinstance(different, Tree) else [different])
+        tokens = (
+            different.scan_values(lambda value: isinstance(value, Token))
+            if isinstance(different, Tree)
+            else [different]
+        )
         positions = [token.start_pos for token in tokens if token.start_pos is not None]
         offset = min(positions, default=0)
         line = source.count("\n", 0, offset) + 1
         column = offset - source.rfind("\n", 0, offset)
         raise ValidationError(
             f"ambiguous syntax ({len(ambiguity.children)} alternatives); add an explicit boundary",
-            line, column, offset,
+            line,
+            column,
+            offset,
         )
     return tree
 
 
 def tree_document(tree: Tree, source: str, filename: str) -> dict:
     """Versioned concrete syntax tree: all grammar tokens and /// metadata remain."""
+
     def encode(item):
         if isinstance(item, Token):
-            return {"token": item.type, "text": str(item), "span": {
-                "start": item.start_pos, "end": item.end_pos,
-                "line": item.line, "column": item.column,
-                "end_line": item.end_line, "end_column": item.end_column,
-            }}
+            return {
+                "token": item.type,
+                "text": str(item),
+                "span": {
+                    "start": item.start_pos,
+                    "end": item.end_pos,
+                    "line": item.line,
+                    "column": item.column,
+                    "end_line": item.end_line,
+                    "end_column": item.end_column,
+                },
+            }
         meta = item.meta
-        span = {"start": getattr(meta, "start_pos", 0),
-                "end": getattr(meta, "end_pos", 0),
-                "line": getattr(meta, "line", 1),
-                "column": getattr(meta, "column", 1),
-                "end_line": getattr(meta, "end_line", 1),
-                "end_column": getattr(meta, "end_column", 1)}
-        return {"node": str(item.data), "span": span,
-                "children": [encode(child) for child in item.children]}
+        span = {
+            "start": getattr(meta, "start_pos", 0),
+            "end": getattr(meta, "end_pos", 0),
+            "line": getattr(meta, "line", 1),
+            "column": getattr(meta, "column", 1),
+            "end_line": getattr(meta, "end_line", 1),
+            "end_column": getattr(meta, "end_column", 1),
+        }
+        return {
+            "node": str(item.data),
+            "span": span,
+            "children": [encode(child) for child in item.children],
+        }
 
     root = encode(tree)
-    root["span"] = {"start": 0, "end": len(source), "line": 1, "column": 1,
-                    "end_line": source.count("\n") + 1,
-                    "end_column": len(source) - source.rfind("\n")}
-    return {"schema": "garns.cst.v1", "file": filename,
-            "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(), "root": root}
+    root["span"] = {
+        "start": 0,
+        "end": len(source),
+        "line": 1,
+        "column": 1,
+        "end_line": source.count("\n") + 1,
+        "end_column": len(source) - source.rfind("\n"),
+    }
+    return {
+        "schema": "garns.cst.v1",
+        "file": filename,
+        "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+        "root": root,
+    }
 
 
 def worker(dump_tree: bool) -> int:
@@ -104,33 +161,70 @@ def worker(dump_tree: bool) -> int:
     started = time.monotonic()
     try:
         tree = parse_text(source)
-        result = {"valid": True, "nodes": sum(1 for _ in tree.iter_subtrees()),
-                  "seconds": round(time.monotonic() - started, 6)}
+        result = {
+            "valid": True,
+            "nodes": sum(1 for _ in tree.iter_subtrees()),
+            "seconds": round(time.monotonic() - started, 6),
+        }
         if dump_tree:
             result["tree"] = tree_document(tree, source, "<input>")
     except ValidationError as exc:
-        result = {"valid": False, "message": str(exc), "line": exc.line,
-                  "column": exc.column, "offset": exc.offset}
-    sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False).encode("utf-8") + b"\n")
+        result = {
+            "valid": False,
+            "message": str(exc),
+            "line": exc.line,
+            "column": exc.column,
+            "offset": exc.offset,
+            "code": "E_AMBIGUOUS" if str(exc).startswith("ambiguous") else "E_SYNTAX",
+        }
+    except Exception as exc:
+        result = {
+            "valid": False,
+            "message": f"{type(exc).__name__}: {exc}",
+            "line": None,
+            "column": None,
+            "code": "E_PARSER_INTERNAL",
+            "exit_status": 2,
+        }
+    sys.stdout.buffer.write(
+        json.dumps(result, ensure_ascii=False).encode("utf-8") + b"\n"
+    )
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    args_parser = argparse.ArgumentParser(description=__doc__)
-    args_parser.add_argument("paths", nargs="+", type=Path, help="files or recursive *.garns directories")
-    args_parser.add_argument("--dump-tree", action="store_true", help="emit one JSON CST per valid file on stdout; status goes to stderr")
+    args_parser = DiagnosticArgumentParser(description=__doc__)
+    add_diagnostic_option(args_parser)
+    args_parser.add_argument(
+        "paths", nargs="+", type=Path, help="files or recursive *.garns directories"
+    )
+    args_parser.add_argument(
+        "--dump-tree",
+        action="store_true",
+        help="emit one JSON CST per valid file on stdout; status goes to stderr",
+    )
     args_parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
-    args_parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="seconds per file, including grammar load (default: 30)")
+    args_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT,
+        help="seconds per file, including grammar load (default: 30)",
+    )
     args = args_parser.parse_args(argv)
+    diagnostic_format = DiagnosticFormat(args.diagnostic_format)
     if args.max_bytes <= 0 or not 0 < args.timeout <= 3600:
-        args_parser.error("limits must be positive; timeout must be at most 3600 seconds")
+        args_parser.error(
+            "limits must be positive; timeout must be at most 3600 seconds"
+        )
     files = set()
     status = 0
     for path in args.paths:
         if path.is_dir():
             matches = list(path.rglob("*.garns"))
             if not matches:
-                print(f"{path}: no *.garns files", file=sys.stderr)
+                emit(
+                    [record("E_NO_INPUT", "no *.garns files", path)], diagnostic_format
+                )
                 status = 2
             files.update(matches)
         else:
@@ -145,28 +239,56 @@ def main(argv: list[str] | None = None) -> int:
             command = [sys.executable, str(Path(__file__).resolve()), "--_worker"]
             if args.dump_tree:
                 command.append("--dump-tree")
-            completed = subprocess.run(command, input=data, capture_output=True,
-                                       timeout=args.timeout, check=False)
+            completed = subprocess.run(
+                command,
+                input=data,
+                capture_output=True,
+                timeout=args.timeout,
+                check=False,
+            )
             if completed.returncode != 0:
-                raise ValueError("parser worker failed: " + completed.stderr.decode("utf-8", errors="replace").strip()[-500:])
+                raise ValueError(
+                    "parser worker failed: "
+                    + completed.stderr.decode("utf-8", errors="replace").strip()[-500:]
+                )
             result = json.loads(completed.stdout)
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            print(f"{path}: input/budget error: {exc}", file=sys.stderr)
+            code = (
+                "E_PARSE_TIMEOUT"
+                if isinstance(exc, subprocess.TimeoutExpired)
+                else "E_INPUT"
+            )
+            emit([record(code, f"input/budget error: {exc}", path)], diagnostic_format)
             status = 2
             continue
         if not result["valid"]:
-            print(f'{path}:{result["line"]}:{result["column"]}: {result["message"]}', file=sys.stderr)
             lines = source.splitlines()
-            if result["line"] <= len(lines):
-                print(lines[result["line"] - 1], file=sys.stderr)
-                print(" " * (result["column"] - 1) + "^", file=sys.stderr)
-            status = max(status, 1)
+            excerpt = None
+            if result.get("line") is not None and 1 <= result["line"] <= len(lines):
+                excerpt = dict(text=lines[result["line"] - 1], column=result["column"])
+            emit(
+                [
+                    record(
+                        result["code"],
+                        result["message"],
+                        path,
+                        result["line"],
+                        result["column"],
+                        source=excerpt,
+                    )
+                ],
+                diagnostic_format,
+            )
+            status = max(status, result.get("exit_status", 1))
         else:
             if args.dump_tree:
                 result["tree"]["file"] = str(path)
                 print(json.dumps(result["tree"], ensure_ascii=False))
-            print(f'{path}: valid ({result["nodes"]} nodes, {result["seconds"]:.3f}s)',
-                  file=sys.stderr if args.dump_tree else sys.stdout)
+            if diagnostic_format is DiagnosticFormat.HUMAN:
+                print(
+                    f'{path}: valid ({result["nodes"]} nodes, {result["seconds"]:.3f}s)',
+                    file=sys.stderr if args.dump_tree else sys.stdout,
+                )
     return status
 
 

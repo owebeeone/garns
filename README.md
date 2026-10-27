@@ -27,6 +27,36 @@ The CLI parses each file in a subprocess with a default 256 KiB byte limit and 3
 
 Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy bare-path invocations) checks syntax only, so unresolved names may still parse. `check` follows imports, detects unresolved/duplicate/inaccessible names, checks template arguments and inherited contracts, and emits `garns.frontend.v1` reports with `--json`. `passed` means no diagnostics; `complete` additionally requires no dependent obligations. Open generic definitions may pass while remaining incomplete. `--require-complete` returns status 3 for that condition, status 1 for semantic diagnostics and status 2 for input/parser errors. Status zero with that flag establishes completion only for the frontend's admitted checks, not runtime executability. The validator does not execute operations or compile a general lowering IR. Promotion preserves the experimental syntax baseline; it does not promise every historical language version. See [promotion evidence](PARSER_PROMOTION.md) for compatibility coverage and [the starting brief](../docs/ParserStartingBrief.md) for the component boundary.
 
+## Diagnostic output
+
+Both commands accept `--diagnostic-format human` (default) or
+`--diagnostic-format jsonl`. JSON Lines writes one self-contained
+`garns.diagnostic.v1` record per diagnostic to **stderr**, without plain-text status
+messages. A successful command with no diagnostics emits no diagnostic records.
+Syntax, semantic, input/import, resource-budget and command-usage errors use the
+same record contract. Strict completion failures produce `E_INCOMPLETE` records.
+Normal exit codes retain their meanings.
+
+```sh
+python -m garns check model.garns --diagnostic-format jsonl
+python -m garns parse model.garns --diagnostic-format human
+python -m garns parse model.garns --dump-tree --diagnostic-format jsonl
+```
+
+Records contain severity, code, message, nullable source location, related notes,
+candidate explanations and provenance when available. Each record owns its
+provenance graph; its local references never depend on another JSON line. Unicode
+is retained and embedded newlines are JSON-escaped. Human reports are rendered
+from the same records. The promoted resolver currently supplies source/related
+notes, while the candidate creation API also supplies candidate and provenance
+details; this option does not promote that API into `check`.
+
+`--dump-tree` still writes CST documents to stdout. `check --json` still writes
+the existing full `garns.frontend.v1` report to stdout and can be combined with
+JSON Lines diagnostics on stderr. Human-mode syntax excerpts and carets remain.
+Library exceptions retain their library interfaces; the reporting choice is a
+CLI/output-layer feature, not suppression of semantic errors.
+
 The [public application corpus](examples/public-applications/README.md) adds independently
 authored, source-inventoried persistence schemas and explicit semantic gaps for public
 projects. Its per-application assessments pin public sources, document license evidence,

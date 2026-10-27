@@ -70,6 +70,7 @@ class SpecializationSelector:
                         failure.kind,
                         str(failure),
                         declaration.origin,
+                        signature="".join(tokens(declaration.target_syntax)),
                     )
                 )
             except SubstitutionFailure as failure:
@@ -82,6 +83,7 @@ class SpecializationSelector:
                         failure.origin,
                         failure.related,
                         failure.kind,
+                        "".join(tokens(declaration.target_syntax)),
                     )
                 )
             finally:
