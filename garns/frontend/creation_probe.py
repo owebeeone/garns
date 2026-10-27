@@ -1,0 +1,65 @@
+"""Transient candidate state; rejection never publishes reference/use effects."""
+
+from contextlib import contextmanager
+from yidl_dataclass import dataclass, field
+
+from .creation_arguments import SubstitutionFailure
+
+
+@dataclass
+class CandidateProbe:
+    references: list = field(default_factory=list)
+    substituting: bool = False
+
+    @contextmanager
+    def substitution(self):
+        previous = self.substituting
+        self.substituting = True
+        try:
+            yield
+        finally:
+            self.substituting = previous
+
+
+class ProbeSupport:
+    """Algorithms compose this state; no lifecycle or dependency changes needed."""
+
+    def __init__(self, record_reference):
+        self.publish_reference = record_reference
+        self.stack = []
+
+    def record_reference(self, symbol, frame, origin):
+        if self.stack:
+            self.stack[-1].references.append((symbol, frame, origin))
+        else:
+            self.publish_reference(symbol, frame, origin)
+
+    @contextmanager
+    def candidate(self):
+        probe = CandidateProbe()
+        self.stack.append(probe)
+        try:
+            yield probe
+        finally:
+            self.stack.pop()
+
+    @contextmanager
+    def definition_body(self):
+        probe = self.stack[-1] if self.stack else None
+        previous = probe.substituting if probe else False
+        if probe:
+            probe.substituting = False
+        try:
+            yield
+        finally:
+            if probe:
+                probe.substituting = previous
+
+    def commit(self, probe):
+        for reference in probe.references:
+            self.record_reference(*reference)
+
+    def fail(self, kind, message, origin, related=()):
+        if self.stack and self.stack[-1].substituting:
+            raise SubstitutionFailure(kind, message, origin, related)
+        return False

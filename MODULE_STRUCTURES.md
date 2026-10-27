@@ -16,7 +16,12 @@ solver or runtime expansion pipeline.
 - `garns/frontend/instantiation_context.py`: candidate occurrence inventory,
   structured creation paths, explicit uses/required attachments and diagnostics.
 - `garns/frontend/creation_binding.py`: canonical arguments, lexical binding,
-  argument kinds and source specialization matching.
+  argument kinds and dependent member resolution.
+- `garns/frontend/creation_selection.py`: source pattern deduction, candidate
+  substitution and partial ordering.
+- `garns/frontend/creation_probe.py`: isolated speculative reference effects.
+- `garns/frontend/creation_arguments.py`: canonical argument values and typed
+  hard/substitution failures.
 - `garns/frontend/module_creation.py`: automatic owned-child expansion,
   provenance, type-use discovery and bounded cycle checks.
 
@@ -66,6 +71,40 @@ exported creates populate usage records automatically. Creation origins connect
 the enclosing creation, selected definition and binding origins; references and
 forwarded parameter arguments also retain their contributing origins. The
 inventory itself contains no database objects, storage handles or runtime state.
+
+### Candidate substitution (bounded SFINAE)
+
+Source partial specializations can deduce type/module/component formals from
+ordinary pattern positions, then substitute dependent member paths in non-deduced
+positions. For example, a header `Choose<X, X.Item>` deduces `X` from the first
+argument and checks `X.Item` against the second. Missing or inaccessible members,
+access through a value without member scope and wrong member categories reject
+that candidate. The same failures outside immediate candidate substitution remain
+hard errors. Public parameters are directly accessible through components and
+bound definitions, including primary parameters retained by a selected partial
+specialization; no body alias is needed.
+
+Each attempt owns a transient probe. Its references and binding-provenance
+accumulation are discarded on rejection, ambiguity or loss in partial ordering.
+Only the winner publishes reference effects. A probe may read already created
+components and build temporary binding records, but never allocate components,
+seal the live graph or modify frozen definitions. No rollback framework or YIDL
+Lifecycle change is needed for this boundary. A candidate requesting a named
+component that has not yet been created reports an explicit unsupported error.
+
+Non-dependent name errors, unsupported implementation features and failures
+inside separately resolved alias definitions remain hard errors. Once a body is
+selected, errors inside that body do not trigger fallback. This is a GARNS member-
+substitution subset, not C++ function overload resolution, general expression
+SFINAE, member-template application or constraint satisfaction.
+
+The frozen result retains `candidate_rejections`: request/candidate origins,
+pattern mismatch versus undeduced parameters versus substitution failure, the
+specific substitution category, failure reason and related origins. Rejections
+are explanatory evidence, not global error diagnostics when a fallback succeeds.
+If no candidate is viable and the primary has no body, a hard error links the
+rejected candidates. Rich formatting of that candidate-by-candidate report remains
+future work; the data is retained now.
 
 ## Explicit candidate-pass gaps
 
@@ -129,7 +168,7 @@ python3.14 -m venv .venv-module-model
 .venv-module-model/bin/python -m pip install -r requirements-module-model.txt
 PYTHONPATH=.:tests .venv-module-model/bin/python -m unittest \
   test_module_structures test_module_collector test_module_freezing \
-  test_instantiation_context test_module_creation
+  test_instantiation_context test_module_creation test_creation_sfinae
 ```
 
 The pin points to the pushed Dataclass implementation, not a claimed PyPI release.

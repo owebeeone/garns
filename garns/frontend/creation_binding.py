@@ -4,10 +4,16 @@ Unsupported syntax and constraints fail explicitly. No expression execution or
 mutation of frozen source specialization tables occurs here.
 """
 
-from enum import Enum
-from yidl_dataclass import dataclass
-
 from .instantiation_context import DiagnosticCode
+from .creation_arguments import (
+    ArgumentTag,
+    TypeValue,
+    CreationFailure,
+    DependentMember,
+    SubstitutionFailureKind,
+)
+from .creation_probe import ProbeSupport
+from .creation_selection import SpecializationSelector
 from .model import children, first, tokens
 from .module_kinds import MemberKind, ParameterKind, ProvenanceKind, Visibility
 from .module_structures import (
@@ -22,26 +28,6 @@ from .module_structures import (
     TemplateArgument,
     TemplateFamily,
 )
-
-
-class ArgumentTag(Enum):
-    TYPE = "type"
-    DECLARATION = "declaration"
-    MODULE = "module"
-    PATTERN = "pattern"
-
-
-@dataclass(frozen=True)
-class TypeValue:
-    constructor: str | tuple[ArgumentTag, str]
-    arguments: tuple[TemplateArgument, ...] = ()
-
-
-class CreationFailure(ValueError):
-    def __init__(self, code, message, origin, related=()):
-        super().__init__(message)
-        self.code, self.origin, self.related = code, origin, tuple(related)
-
 
 BUILTINS = {
     name: 0
@@ -62,17 +48,28 @@ BUILTINS.update(
 
 class CreationBinder:
     def __init__(
-        self, collection, lookup_creation, frame_for_component, record_reference
+        self,
+        collection,
+        lookup_creation,
+        frame_for_component,
+        record_reference,
+        rejections,
     ):
         self.collection = collection
         self.lookup_creation = lookup_creation
         self.frame_for_component = frame_for_component
-        self.record_reference = record_reference
+        self.probes = ProbeSupport(record_reference)
+        self.record_reference = self.probes.record_reference
+        self.rejections = rejections
         self.active_aliases = set()
         self.argument_causes = []
 
     def fail(self, message, origin, code=DiagnosticCode.RESOLUTION, related=()):
         raise CreationFailure(code, message, origin, related)
+
+    def substitution_failure(self, kind, message, origin, related=()):
+        self.probes.fail(kind, message, origin, related)
+        self.fail(message, origin, related=related)
 
     def resolve(self, node, scope, environment, origin, frame=None):
         if node is not None and node["node"] == "identifier":
@@ -103,26 +100,75 @@ class CreationBinder:
                 frame,
             )
             value = prefix.value
-            if isinstance(value, Component):
-                frame = self.frame_for_component(value)
-                scope = value.definition.selected_body.member_scope
-                environment = value.definition.environment
+            name = tokens(segments[-1])[0]
+            if (
+                isinstance(value, TypeValue)
+                and isinstance(value.constructor, tuple)
+                and value.constructor[0] is ArgumentTag.PATTERN
+            ):
+                return TemplateArgument(
+                    (ArgumentTag.DEPENDENT, value.constructor[1], (name,)),
+                    DependentMember(value.constructor[1], (name,)),
+                )
+            if isinstance(value, DependentMember):
+                path = value.path + (name,)
+                return TemplateArgument(
+                    (ArgumentTag.DEPENDENT, value.formal_id, path),
+                    DependentMember(value.formal_id, path),
+                )
+            if isinstance(value, (Component, BoundModule)):
+                definition = value.definition if isinstance(value, Component) else value
+                frame = (
+                    self.frame_for_component(value)
+                    if isinstance(value, Component)
+                    else None
+                )
+                scope = definition.selected_body.member_scope
+                environment = definition.environment
+                if name not in scope.names:
+                    for candidate in (
+                        definition.selected_body.parameter_scope,
+                        definition.declaration.parameter_scope,
+                    ):
+                        if name in candidate.names:
+                            scope = candidate
+                            break
             elif isinstance(value, Member) and value.member_scope is not None:
                 scope = value.member_scope
             else:
-                self.fail(
+                self.substitution_failure(
+                    SubstitutionFailureKind.WRONG_CATEGORY,
                     "qualified access requires a created component or member scope",
                     origin,
                 )
-            name = tokens(segments[-1])[0]
             if name not in scope.names:
-                self.fail(f"unknown qualified member: {name}", origin)
+                self.substitution_failure(
+                    SubstitutionFailureKind.MISSING_MEMBER,
+                    f"unknown qualified member: {name}",
+                    origin,
+                )
             symbol = scope.lookup_local(name)
+            if (
+                isinstance(value, BoundModule)
+                and isinstance(symbol, Member)
+                and symbol.declaration_kind
+                not in {MemberKind.TYPE_ALIAS, MemberKind.PRIMITIVE}
+            ):
+                self.fail(
+                    "bound-definition nominal members require a canonical type adapter",
+                    origin,
+                    DiagnosticCode.UNSUPPORTED,
+                )
             if symbol.visibility is not Visibility.PUBLIC:
                 while caller_frame is not None and caller_frame is not frame:
                     caller_frame = caller_frame.enclosing
                 if caller_frame is None:
-                    self.fail(f"qualified member is not public: {name}", origin)
+                    self.substitution_failure(
+                        SubstitutionFailureKind.INACCESSIBLE_MEMBER,
+                        f"qualified member is not public: {name}",
+                        origin,
+                        (symbol.origin,),
+                    )
             return self.resolve(
                 {"node": "type_ref", "children": (segments[-1],)},
                 scope,
@@ -152,7 +198,10 @@ class CreationBinder:
                 if name == "identity":
                     if not resource or argument.key[-1] is None:
                         self.fail("identity requires a created resource target", origin)
-                elif not isinstance(argument.value, (TypeValue, Member)) or resource:
+                elif (
+                    not isinstance(argument.value, (TypeValue, Member, DependentMember))
+                    or resource
+                ):
                     self.fail(f"{name} requires type arguments", origin)
             key = (ArgumentTag.TYPE, name, tuple(a.key for a in arguments))
             return TemplateArgument(key, TypeValue(name, arguments))
@@ -178,7 +227,9 @@ class CreationBinder:
         if isinstance(symbol, Member) and symbol.declaration_kind is MemberKind.CREATE:
             if argument_nodes:
                 self.fail("a component reference cannot take arguments", origin)
-            component = self.lookup_creation(symbol, frame)
+            component = self.lookup_creation(
+                symbol, frame, existing_only=bool(self.probes.stack)
+            )
             self.record_reference(symbol, self.frame_for_component(component), origin)
             return TemplateArgument.component(component)
         if (
@@ -201,13 +252,14 @@ class CreationBinder:
                 )
             self.active_aliases.add(key)
             try:
-                return self.resolve(
-                    symbol.declared_type_syntax,
-                    symbol.declaration_scope,
-                    environment,
-                    origin,
-                    frame,
-                )
+                with self.probes.definition_body():
+                    return self.resolve(
+                        symbol.declared_type_syntax,
+                        symbol.declaration_scope,
+                        environment,
+                        origin,
+                        frame,
+                    )
             finally:
                 self.active_aliases.remove(key)
         if isinstance(symbol, (Module, TemplateFamily)):
@@ -229,7 +281,12 @@ class CreationBinder:
                 MemberKind.VALUE,
                 MemberKind.RESOURCE,
             }:
-                self.fail(f"{name} is not a supported type argument", origin)
+                self.substitution_failure(
+                    SubstitutionFailureKind.WRONG_CATEGORY,
+                    f"{name} is not a supported type argument",
+                    origin,
+                    (symbol.origin,),
+                )
             return TemplateArgument(
                 (
                     ArgumentTag.DECLARATION,
@@ -358,131 +415,5 @@ class CreationBinder:
             )
         return argument
 
-    def select(self, target, arguments, environment, origin, frame=None):
-        module = target.primary if isinstance(target, TemplateFamily) else target
-        candidates = []
-        for declaration in self.collection.specializations:
-            segments = children(declaration.target_syntax, "type_segment")
-            if len(segments) != 1:
-                self.fail(
-                    "qualified specialization targets are not yet supported",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                    (declaration.origin,),
-                )
-            try:
-                family = declaration.declaration_scope.lookup(tokens(segments[0])[0])
-            except KeyError:
-                continue
-            if family is not target:
-                continue
-            if any(
-                p.parameter_kind is not ParameterKind.TYPE
-                or p.constraint_syntax is not None
-                for p in declaration.body.parameters
-            ):
-                self.fail(
-                    "specialization pattern constraints/kinds are not yet supported",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                    (declaration.origin,),
-                )
-            pattern_bindings = {
-                p.symbol_id: ArgumentBinding(
-                    p,
-                    TemplateArgument(
-                        (ArgumentTag.PATTERN, p.symbol_id),
-                        TypeValue((ArgumentTag.PATTERN, p.symbol_id)),
-                    ),
-                    p.origin,
-                )
-                for p in declaration.body.parameters
-            }
-            patterns = tuple(
-                self.resolve(
-                    n,
-                    declaration.body.parameter_scope,
-                    BindingEnvironment(pattern_bindings, environment),
-                    declaration.origin,
-                    frame,
-                )
-                for n in children(first(segments[0], "type_arguments") or {})
-            )
-            captures = {}
-            if len(patterns) == len(arguments) and all(
-                self.match(p, a, captures) for p, a in zip(patterns, arguments)
-            ):
-                candidates.append((patterns, declaration, captures))
-        winners = [
-            candidate
-            for candidate in candidates
-            if not any(
-                self.subsumes(candidate[0], other[0])
-                and not self.subsumes(other[0], candidate[0])
-                for other in candidates
-                if other is not candidate
-            )
-        ]
-        if len(winners) > 1:
-            self.fail(
-                "ambiguous specialization",
-                origin,
-                related=tuple(c[1].origin for c in winners),
-            )
-        if winners:
-            _, declaration, captures = winners[0]
-            extra = {
-                p.symbol_id: ArgumentBinding(
-                    p,
-                    captures[p.symbol_id],
-                    Provenance(
-                        ProvenanceKind.BINDING,
-                        origin.site,
-                        p.name,
-                        (origin, declaration.origin, p.origin),
-                    ),
-                )
-                for p in declaration.body.parameters
-                if p.symbol_id in captures
-            }
-            if len(extra) != len(declaration.body.parameters):
-                self.fail(
-                    "specialization has undeduced parameters",
-                    origin,
-                    related=(declaration.origin,),
-                )
-            return declaration.body, extra
-        if isinstance(target, TemplateFamily) and (target.full or target.partial):
-            self.fail(
-                "pre-registered specialization tables need a canonical adapter",
-                origin,
-                DiagnosticCode.UNSUPPORTED,
-            )
-        return module, {}
-
-    @staticmethod
-    def match(pattern, argument, captures):
-        if isinstance(pattern.value, TypeValue):
-            constructor = pattern.value.constructor
-            if isinstance(constructor, tuple) and constructor[0] is ArgumentTag.PATTERN:
-                previous = captures.setdefault(constructor[1], argument)
-                return previous.key == argument.key
-            if isinstance(argument.value, TypeValue):
-                return (
-                    constructor == argument.value.constructor
-                    and len(pattern.value.arguments) == len(argument.value.arguments)
-                    and all(
-                        CreationBinder.match(p, a, captures)
-                        for p, a in zip(
-                            pattern.value.arguments, argument.value.arguments
-                        )
-                    )
-                )
-        return pattern.key == argument.key
-
-    @classmethod
-    def subsumes(cls, general, specific):
-        captures = {}
-        return len(general) == len(specific) and all(
-            cls.match(p, a, captures) for p, a in zip(general, specific)
-        )
+    def select(self, *args, **kwargs):
+        return SpecializationSelector(self).select(*args, **kwargs)

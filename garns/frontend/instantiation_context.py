@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from yidl_dataclass import const, dataclass, field
 
 from .module_kinds import StructureRole, MemberKind
+from .creation_arguments import SubstitutionFailureKind
 from .module_policies import freeze_mapping, freeze_sequence, require_enum
 from .module_structures import BoundModule, Component, Member, Provenance, Symbol
 from .scope_class import freeze_scope, require_collecting, scopeclass
@@ -38,6 +39,23 @@ class DiagnosticCode(Enum):
     NO_BODY = "E_INSTANTIATE_BODY"
     MISSING_BINDING = "E_INSTANTIATE_BINDING"
     UNUSED = "W_INSTANTIATE_UNUSED"
+
+
+class RejectionKind(Enum):
+    PATTERN = "pattern_mismatch"
+    UNDEDUCED = "undeduced_parameters"
+    SUBSTITUTION = "substitution_failure"
+
+
+@dataclass(frozen=True)
+class CandidateRejection:
+    request: Provenance
+    candidate: Provenance
+    kind: RejectionKind = field(converter=require_enum(RejectionKind))
+    reason: str
+    failure_origin: Provenance
+    related: tuple[Provenance, ...] = ()
+    substitution_kind: SubstitutionFailureKind | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +157,9 @@ class InstantiationContext:
         default_factory=list, freeze=freeze_sequence
     )
     resolved_types: dict = field(default_factory=dict, freeze=freeze_mapping)
+    candidate_rejections: list[CandidateRejection] = field(
+        default_factory=list, freeze=freeze_sequence
+    )
     _names: dict = field(default_factory=dict, freeze=freeze_mapping)
 
     def _owned(self, item: InstantiatedObject) -> None:

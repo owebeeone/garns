@@ -50,6 +50,7 @@ class ComponentCreationPass:
             self.lookup_creation,
             lambda component: self.frames[component.identity],
             self.record_reference,
+            self.context.candidate_rejections,
         )
         self.max_components, self.max_depth = max_components, max_depth
         self.created = {}
@@ -104,8 +105,18 @@ class ComponentCreationPass:
             )
         return None
 
-    def lookup_creation(self, declaration, frame):
-        return self.ensure(declaration, self.owner_frame(declaration, frame)).component
+    def lookup_creation(self, declaration, frame, *, existing_only=False):
+        owner = self.owner_frame(declaration, frame)
+        if existing_only:
+            key = (owner.item.identity if owner else None, declaration.symbol_id)
+            if key not in self.created:
+                self.binder.fail(
+                    "candidate probing cannot create components",
+                    declaration.origin,
+                    DiagnosticCode.UNSUPPORTED,
+                )
+            return self.created[key].component
+        return self.ensure(declaration, owner).component
 
     def ensure(self, declaration, frame):
         if (
