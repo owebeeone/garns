@@ -58,11 +58,6 @@ def member_scope(parameter_scope, self):
     return Scope(parameter_scope, self)
 
 
-def attach_member_owner(member_scope, self):
-    if member_scope is not None:
-        member_scope.owner = self
-
-
 def binding_snapshot(value):
     return MappingProxyType(dict(value))
 

@@ -34,7 +34,6 @@ from .module_policies import (
     freeze_syntax,
     parameter_scope as build_parameter_scope,
     member_scope as build_member_scope,
-    attach_member_owner,
     binding_snapshot,
     binding_keys_valid,
     freeze_environment,
@@ -151,8 +150,15 @@ class Member(Symbol):
         default_factory=list, init=False, freeze=freeze_sequence
     )
     scope_owner_link: None = initvar(
-        init=False, default_factory=attach_member_owner, allow_self_factory=True
+        init=False,
+        default_factory=lambda member_scope, self: self._attach_member_owner(member_scope),
+        allow_self_factory=True,
     )
+
+    def _attach_member_owner(self, member_scope: Scope | None) -> None:
+        """Attach the scope after its explicit factory dependency is ready."""
+        if member_scope is not None:
+            member_scope.owner = self
 
     def add_member(self, member: Symbol) -> None:
         require_collecting(self)
