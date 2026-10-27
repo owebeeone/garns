@@ -49,37 +49,43 @@ class SQLiteMigrator:
         # This executor uses explicit SQL transaction boundaries in every mode.
         self.connection = connection
 
+    def _execute(self, sql, parameters=()):
+        # Catalog and metadata reads must not inherit application row presentation.
+        cursor = self.connection.cursor()
+        cursor.row_factory = None
+        return cursor.execute(sql, parameters)
+
     @contextmanager
     def _transaction(self):
         c = self.connection
         if c.in_transaction:
             raise MigrationError('caller transaction must finish before migration/session')
-        if c.execute('PRAGMA main.journal_mode').fetchone()[0] not in (
+        if self._execute('PRAGMA main.journal_mode').fetchone()[0] not in (
                 'delete', 'truncate', 'persist', 'wal'):
             raise MigrationError('persistent rollback journal or WAL is required')
-        if c.execute('PRAGMA main.synchronous').fetchone()[0] not in (2, 3):
+        if self._execute('PRAGMA main.synchronous').fetchone()[0] not in (2, 3):
             raise MigrationError('synchronous FULL or EXTRA is required')
-        if any(row[1] not in ('main', 'temp') for row in c.execute('PRAGMA database_list')):
+        if any(row[1] not in ('main', 'temp') for row in self._execute('PRAGMA database_list')):
             raise MigrationError('attached databases are outside this executor scope')
-        if c.execute('SELECT count(*) FROM sqlite_temp_master').fetchone()[0]:
+        if self._execute('SELECT count(*) FROM sqlite_temp_master').fetchone()[0]:
             raise MigrationError('temporary objects may shadow managed names')
-        if c.execute('PRAGMA writable_schema').fetchone()[0]:
+        if self._execute('PRAGMA writable_schema').fetchone()[0]:
             raise MigrationError('writable_schema must be disabled')
-        if c.execute('PRAGMA ignore_check_constraints').fetchone()[0]:
+        if self._execute('PRAGMA ignore_check_constraints').fetchone()[0]:
             raise MigrationError('check constraints must be enabled')
-        c.execute('BEGIN IMMEDIATE')
+        self._execute('BEGIN IMMEDIATE')
         try:
             yield
             if not c.in_transaction:
                 raise MigrationError('transaction ended inside guarded work')
-            c.execute('COMMIT')
+            self._execute('COMMIT')
         except BaseException:
             if c.in_transaction:
-                c.execute('ROLLBACK')
+                self._execute('ROLLBACK')
             raise
 
     def _objects(self, table):
-        return self.connection.execute(
+        return self._execute(
             'SELECT type, name, sql FROM main.sqlite_master WHERE tbl_name = ? COLLATE NOCASE',
             (table,)).fetchall()
 
@@ -93,12 +99,12 @@ class SQLiteMigrator:
             raise MigrationError('unexpected index or trigger on managed table: '+name)
 
     def _load(self):
-        objects = self.connection.execute(
+        objects = self._execute(
             'SELECT type FROM main.sqlite_master WHERE name = ? COLLATE NOCASE', (META,)).fetchall()
         if not objects:
             return None
         self._shape(META, META_SQL)
-        rows = self.connection.execute(
+        rows = self._execute(
             'SELECT singleton, revision_hash, physical_hash, manifest FROM main."_garns_state"').fetchall()
         if len(rows) != 1 or rows[0][0] != 1:
             raise MigrationError('missing or ambiguous managed state record')
@@ -132,23 +138,23 @@ class SQLiteMigrator:
             c = self.connection
             # Check all new names before writing, including collisions with views/indexes.
             for table in transition.additions:
-                if c.execute('SELECT 1 FROM main.sqlite_master WHERE name = ? COLLATE NOCASE',
+                if self._execute('SELECT 1 FROM main.sqlite_master WHERE name = ? COLLATE NOCASE',
                              (table.name,)).fetchone():
                     raise MigrationError('new table name conflicts with an existing object: '+table.name)
             if bootstrap:
-                c.execute(META_SQL)
+                self._execute(META_SQL)
             for table in transition.additions:
-                c.execute(create_sql(table))
+                self._execute(create_sql(table))
                 placeholders = ', '.join('?' for _ in table.columns)
                 c.executemany('INSERT INTO main.'+quoted(table.name)+' VALUES ('+placeholders+')',
                               table.seeds)
                 self._shape(table.name, create_sql(table))
             if transition.kind != 'noop':
                 if bootstrap:
-                    c.execute('INSERT INTO main."_garns_state" VALUES (1, ?, ?, ?)',
+                    self._execute('INSERT INTO main."_garns_state" VALUES (1, ?, ?, ?)',
                               (candidate.token.revision, candidate.token.physical, candidate.dumps()))
                 else:
-                    c.execute('UPDATE main."_garns_state" SET revision_hash=?, physical_hash=?, manifest=? '
+                    self._execute('UPDATE main."_garns_state" SET revision_hash=?, physical_hash=?, manifest=? '
                               'WHERE singleton=1',
                               (candidate.token.revision, candidate.token.physical, candidate.dumps()))
             self._require(candidate.token)

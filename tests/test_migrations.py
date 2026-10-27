@@ -271,10 +271,14 @@ class SQLiteMigrationTests(unittest.TestCase):
         self.db.execute('DROP TABLE temp.companies')
         for pragma in ['writable_schema', 'ignore_check_constraints']:
             self.db.execute('PRAGMA '+pragma+'=ON')
+            # Some SQLite builds prohibit enabling unsafe pragmas altogether.
+            if not self.db.execute('PRAGMA '+pragma).fetchone()[0]:
+                continue
             with self.assertRaises(MigrationError):
                 self.install()
             self.db.execute('PRAGMA '+pragma+'=OFF')
 
+    @unittest.skipUnless(sys.version_info >= (3, 12), 'autocommit keyword requires Python 3.12')
     def test_autocommit_connection_explicit_transactions_are_durable(self):
         self.db.close()
         self.db = sqlite3.connect(self.path, autocommit=True)
@@ -282,6 +286,33 @@ class SQLiteMigrationTests(unittest.TestCase):
         self.install()
         with sqlite3.connect(self.path) as other:
             SQLiteMigrator(other).check(self.first.token)
+
+    def test_isolation_level_none_explicit_transactions_are_durable(self):
+        self.db.close()
+        self.db = sqlite3.connect(self.path, isolation_level=None)
+        self.runner = SQLiteMigrator(self.db)
+        self.install()
+        with sqlite3.connect(self.path) as other:
+            SQLiteMigrator(other).check(self.first.token)
+
+    def test_application_row_factory_does_not_change_internal_verification(self):
+        self.db.row_factory = sqlite3.Row
+        self.install()
+        self.runner.apply(self.first, expected=self.first.token)
+        next_state = replace(self.first, revision='v2')
+        self.runner.apply(next_state, expected=self.first.token)
+        added = snapshot('v3', (table(), table('user', 'users')))
+        self.runner.apply(added, expected=next_state.token)
+        self.runner.check(added.token)
+        with self.runner.session(added.token) as session:
+            row = session.execute('SELECT name FROM companies').fetchone()
+            self.assertIsInstance(row, sqlite3.Row)
+            self.assertEqual(row['name'], 'initial')
+        self.assertIs(self.db.row_factory, sqlite3.Row)
+        self.db.execute('ALTER TABLE companies ADD COLUMN unexpected TEXT')
+        self.db.commit()
+        with self.assertRaises(MigrationError):
+            self.runner.check(added.token)
 
     def test_failed_commit_does_not_publish_candidate(self):
         self.install()
@@ -300,7 +331,7 @@ class SQLiteMigrationTests(unittest.TestCase):
         with self.assertRaises(MigrationError):
             self.install()
         self.db.execute('PRAGMA synchronous=FULL')
-        self.db.execute('PRAGMA journal_mode=OFF')
+        self.db.execute('PRAGMA journal_mode=MEMORY')
         with self.assertRaises(MigrationError):
             self.install()
 
