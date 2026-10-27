@@ -1,0 +1,15 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "worlds.garns" as Application select {
+    KoboCoreExample, KoboBillingExample
+}
+
+build mainBuild {
+    world KoboCoreExample
+    world KoboBillingExample
+    language python
+}
+
+deployment mainDeployment {
+    world KoboCoreExample
+    world KoboBillingExample
+}

@@ -103,6 +103,28 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     self.assertEqual(strict_report["diagnostics"], [])
                     self.assertEqual(strict_report["dependent_obligations"], [])
 
+    def test_each_application_has_complete_default_analysis_targets(self):
+        manifest = json.loads((CORPUS / 'coverage.json').read_text())
+        for app in manifest['applications']:
+            with self.subTest(application=app['id']):
+                entry = CORPUS / app['id'] / 'main.garns'
+                self.assertTrue(entry.is_file())
+                result = subprocess.run(
+                    [sys.executable, '-m', 'garns', 'analyze', str(entry), '--json',
+                     '--cache-dir', str(self.cache)], cwd=CORPUS.parents[1],
+                    capture_output=True, text=True,
+                    timeout=app['frontend'].get('timeout_seconds', 120))
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                report = json.loads(result.stdout)
+                self.assertTrue(report['complete'])
+                self.assertEqual(report['diagnostics'], [])
+                build, deployment = report['analysis_targets']
+                self.assertEqual([build['name'], deployment['name']],
+                                 ['mainBuild', 'mainDeployment'])
+                self.assertTrue(build['worlds'])
+                self.assertEqual([w['reference_id'] for w in build['worlds']],
+                                 [w['reference_id'] for w in deployment['worlds']])
+
     def test_comprehensive_accounting_and_selected_resource_families(self):
         from tools.check_public_inventory import audit
 

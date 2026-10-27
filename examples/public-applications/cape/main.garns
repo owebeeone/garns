@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "application.garns" as Application select {
+    CapeApplication
+}
+
+build mainBuild {
+    world CapeApplication
+    language python
+}
+
+deployment mainDeployment {
+    world CapeApplication
+}

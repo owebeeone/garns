@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "program.garns" as Application select {
+    OmsAdapterProgram
+}
+
+build mainBuild {
+    world OmsAdapterProgram
+    language python
+}
+
+deployment mainDeployment {
+    world OmsAdapterProgram
+}

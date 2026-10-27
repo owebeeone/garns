@@ -12,26 +12,47 @@ Missing guarantees remain explicit in mappings and [SEMANTIC_LIMITS.md](SEMANTIC
 
 ## Application index
 
-The 188 GARNS files are individually linked in [FILES.md](FILES.md).
+The 201 GARNS files (188 source-backed files and 13 analysis entries) are linked in [FILES.md](FILES.md).
 Entrypoints select named worlds and their component families. Backend alternatives
 and historical profiles remain separate selections. Filenames such as `assemblies.garns`
 are historical filenames; there is no assembly language construct.
 
 | Application | Files | Entrypoint |
 | --- | ---: | --- |
-| [KoBoToolbox](kobo/README.md) | 11 | [worlds.garns](kobo/worlds.garns) |
-| [Tactical RMM](tacticalrmm/README.md) | 5 | [application.garns](tacticalrmm/application.garns) |
-| [KubeRiva OMS](kuberiva-oms/README.md) | 5 | [deployment.garns](kuberiva-oms/deployment.garns) |
-| [CAPEv2](cape/README.md) | 4 | [application.garns](cape/application.garns) |
-| [EOSC OMS Jira adapter](oms-adapter-jira/README.md) | 5 | [program.garns](oms-adapter-jira/program.garns) |
-| [B2B Lead Gen and Outreach](b2b-outreach/README.md) | 13 | [assemblies.garns](b2b-outreach/assemblies.garns) |
-| [TenantMind AI](tenantmind/README.md) | 1 | [persistence.garns](tenantmind/persistence.garns) |
-| [Open edX](openedx/README.md) | 106 | [catalogue.garns](openedx/catalogue.garns) |
-| [Open Science Framework](osf/README.md) | 25 | [application.garns](osf/application.garns) |
-| [Veo312 Web](veo312/README.md) | 1 | [persistence.garns](veo312/persistence.garns) |
-| [Plane](plane/README.md) | 6 | [complete.garns](plane/complete.garns) |
-| [Documenso](documenso/README.md) | 5 | [persisted-audit.garns](documenso/persisted-audit.garns) |
-| [T2 modulith](t2/README.md) | 1 | [persistence.garns](t2/persistence.garns) |
+| [KoBoToolbox](kobo/README.md) | 12 | [main.garns](kobo/main.garns) |
+| [Tactical RMM](tacticalrmm/README.md) | 6 | [main.garns](tacticalrmm/main.garns) |
+| [KubeRiva OMS](kuberiva-oms/README.md) | 6 | [main.garns](kuberiva-oms/main.garns) |
+| [CAPEv2](cape/README.md) | 5 | [main.garns](cape/main.garns) |
+| [EOSC OMS Jira adapter](oms-adapter-jira/README.md) | 6 | [main.garns](oms-adapter-jira/main.garns) |
+| [B2B Lead Gen and Outreach](b2b-outreach/README.md) | 14 | [main.garns](b2b-outreach/main.garns) |
+| [TenantMind AI](tenantmind/README.md) | 2 | [main.garns](tenantmind/main.garns) |
+| [Open edX](openedx/README.md) | 107 | [main.garns](openedx/main.garns) |
+| [Open Science Framework](osf/README.md) | 26 | [main.garns](osf/main.garns) |
+| [Veo312 Web](veo312/README.md) | 2 | [main.garns](veo312/main.garns) |
+| [Plane](plane/README.md) | 7 | [main.garns](plane/main.garns) |
+| [Documenso](documenso/README.md) | 6 | [main.garns](documenso/main.garns) |
+| [T2 modulith](t2/README.md) | 2 | [main.garns](t2/main.garns) |
+
+## Default analysis entry points
+
+Every application has `main.garns` with `mainBuild` and `mainDeployment`.
+From the implementation repository root, run:
+
+```sh
+python -m garns analyze examples/public-applications/b2b-outreach/main.garns --json
+```
+
+These are analysis consumers of existing selected worlds. They do not declare new
+physical storage placement, execute deployments or generate executable model code.
+Both consumers reference the same world selections. Multiple selected worlds retain
+independent resource identities. Historical and alternative profiles remain in the
+original profile entry files; the default entry chooses the primary application
+profile, with KoBo's two worlds and KubeRiva's distinct storage families kept separate.
+Open edX includes its SQL and Mongo selections. Input files and declarations reported
+for default analysis can be a subset of the complete source inventory.
+
+`coverage.json` records each default entry's actual analysis results separately from
+whole-directory frontend checks and the unchanged source accounting evidence.
 
 ## Authoring and scope
 

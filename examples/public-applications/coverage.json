@@ -14,6 +14,7 @@
         "kobo/choice_domains.garns",
         "kobo/documents.garns",
         "kobo/enums.garns",
+        "kobo/main.garns",
         "kobo/public_documents.garns",
         "kobo/relational.garns",
         "kobo/reports.garns",
@@ -44,6 +45,7 @@
         "kobo/choice_domains.garns": "004eb3ba6f12d57c995c7dc382c1e29d824151b09a78f9654c05dc8449e58c0a",
         "kobo/documents.garns": "617621928ad87d7b2988dc220d090e215a3ecca1bc7f59d0fb9d0ecfbca0a26f",
         "kobo/enums.garns": "d891c6d44c67a3c2957f2c4a407ca9f492404de261223dc48d7ad36174841c26",
+        "kobo/main.garns": "48762c0d50f88e95654a5dbd561aacd95ded33ca90c7a782aa655f1a4c5116d2",
         "kobo/public_documents.garns": "452475bcfb5de61d3ce798f23178b8625558519cc171bd26e9e50cdb0b7f4c1d",
         "kobo/relational.garns": "c6b3d95d1c1c4b4637eec46d67aee463128994b68d170c7078207098d7804fb6",
         "kobo/reports.garns": "03e07b7bcb071fe25045712c1cb86fc822d798cd421cc6714b5a116346baf74d",
@@ -62,8 +64,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 11,
-        "declarations": 5842,
+        "files": 12,
+        "declarations": 5845,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -111,6 +113,32 @@
         ],
         "canonical_identity_references_checked": 193,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "kobo/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 12,
+        "declarations": 5845,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "KoboCoreWorld",
+              "KoboBillingWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "KoboCoreWorld",
+              "KoboBillingWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -123,6 +151,7 @@
         "tacticalrmm/application.garns",
         "tacticalrmm/documents.garns",
         "tacticalrmm/fleet.garns",
+        "tacticalrmm/main.garns",
         "tacticalrmm/mesh-providers.garns",
         "tacticalrmm/persistence.garns"
       ],
@@ -137,6 +166,7 @@
         "tacticalrmm/application.garns": "01fce5caa9e39790ed56edb443c36603a9d74652c7274f854ddda536b79e4b19",
         "tacticalrmm/documents.garns": "a6a0152faf029d687aa38ef0a8f184ad91afe101b3d89e1320b965b05400746d",
         "tacticalrmm/fleet.garns": "e691164caf28cc48c01570187685a983bf1565945b634aeb85c148ec39b8172e",
+        "tacticalrmm/main.garns": "c0d9d6bff19f1859c083848ad989138ff79e31aefd9b5532b9061ff303efd23c",
         "tacticalrmm/mesh-providers.garns": "4a284518e64f810833016447bf6ac8550e4aacb123ec94d773ef3d038bd80d49",
         "tacticalrmm/persistence.garns": "803eee13ac01a134d7475ee0c89283ce4c270b6983e14b365a13e57eba0de435"
       },
@@ -150,8 +180,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 5,
-        "declarations": 4287,
+        "files": 6,
+        "declarations": 4290,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -199,6 +229,30 @@
         ],
         "canonical_identity_references_checked": 94,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "tacticalrmm/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 4,
+        "declarations": 2138,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "TacticalWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "TacticalWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -211,6 +265,7 @@
         "kuberiva-oms/carriers.garns",
         "kuberiva-oms/deployment.garns",
         "kuberiva-oms/documents.garns",
+        "kuberiva-oms/main.garns",
         "kuberiva-oms/providers.garns",
         "kuberiva-oms/relational.garns"
       ],
@@ -225,6 +280,7 @@
         "kuberiva-oms/carriers.garns": "7dddae7adfe58fa85cee124a764f9389921c6ad793992b8e4fb58ad564b9e26c",
         "kuberiva-oms/deployment.garns": "dd2d4b83489a758801efbf60e9f7156d5b9dab92b4a5e9da8cf9239dbe2533cc",
         "kuberiva-oms/documents.garns": "f1e8ea3834fd37f660401c2b4164792533565eae79a349ca7599afb8e7e621c3",
+        "kuberiva-oms/main.garns": "bef4fe1bd890a5c00ffcb2c4cc4e58296f0b903875a93ba4ac8728731278410e",
         "kuberiva-oms/providers.garns": "96b4f1fb615543a982762d414c692358d087998fce3f3bc75cf407f6afd5b29f",
         "kuberiva-oms/relational.garns": "d5e9435f5981e6a2ae51d752815b239b530ae122596fa428227e0058158aaee6"
       },
@@ -238,8 +294,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 5,
-        "declarations": 1900,
+        "files": 6,
+        "declarations": 1903,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -283,6 +339,38 @@
         ],
         "canonical_identity_references_checked": 73,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "kuberiva-oms/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 6,
+        "declarations": 1899,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "OmsSqlWorld",
+              "OmsMongoWorld",
+              "OmsObjectWorld",
+              "OmsCacheWorld",
+              "OmsSearchWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "OmsSqlWorld",
+              "OmsMongoWorld",
+              "OmsObjectWorld",
+              "OmsCacheWorld",
+              "OmsSearchWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -295,6 +383,7 @@
         "cape/analysis.garns",
         "cape/application.garns",
         "cape/documents.garns",
+        "cape/main.garns",
         "cape/persistence.garns"
       ],
       "sources": [
@@ -308,6 +397,7 @@
         "cape/analysis.garns": "077ccb36002ac844fad431f8bf5c8778332100272d4f38683257454ba7a818c7",
         "cape/application.garns": "1620a611a63ce3513b4faf68b9953c44fa5813ffaa87093e10dba4854ea2efaa",
         "cape/documents.garns": "1893c4f70b6bd67cf9b2488b7907d84931741b64831ae21bb0d5a51a31134826",
+        "cape/main.garns": "7f34447e4016a8ed40725a2c530c376108bc0ca7e528ec2e2c04d247b6380f8f",
         "cape/persistence.garns": "e1783583436a3c28f7e9968af18c8e58ac1ddb468a68830732c9bc77a6c77108"
       },
       "frontend": {
@@ -320,8 +410,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 4,
-        "declarations": 1417,
+        "files": 5,
+        "declarations": 1420,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -356,6 +446,30 @@
         ],
         "canonical_identity_references_checked": 42,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "cape/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 5,
+        "declarations": 1420,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "CapeWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "CapeWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -366,6 +480,7 @@
       "assessment": "oms-adapter-jira/README.md",
       "files": [
         "oms-adapter-jira/documents.garns",
+        "oms-adapter-jira/main.garns",
         "oms-adapter-jira/mappings.garns",
         "oms-adapter-jira/program.garns",
         "oms-adapter-jira/providers.garns",
@@ -380,6 +495,7 @@
       ],
       "artifacts": {
         "oms-adapter-jira/documents.garns": "d22eaeec630925851a2e15a2960afff784e30bbe4d7baa56efb2aa6b05d2a1e3",
+        "oms-adapter-jira/main.garns": "981d59c10a933edb0f7b6bb8c92e57ac0e30dabbaa2ade5d187b1d299436f591",
         "oms-adapter-jira/mappings.garns": "fc44f62f3297d15133774d242c6f23e58ffe32733949f4493a54702c242346ef",
         "oms-adapter-jira/program.garns": "93231619aefbdad2670833b3b1bb8f122ec83ca691fbecec29f2daf6f70a43c5",
         "oms-adapter-jira/providers.garns": "1640bc71e9fedca98be25bcb543eed47faa1679e7aeafa7499ef34de76b2ee94",
@@ -395,8 +511,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 5,
-        "declarations": 353,
+        "files": 6,
+        "declarations": 356,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -433,6 +549,30 @@
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "oms-adapter-jira/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 6,
+        "declarations": 356,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "OmsAdapterWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "OmsAdapterWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -445,6 +585,7 @@
         "b2b-outreach/assemblies.garns",
         "b2b-outreach/contracts.garns",
         "b2b-outreach/legacy-mongo.garns",
+        "b2b-outreach/main.garns",
         "b2b-outreach/migration-overlays.garns",
         "b2b-outreach/migration-profiles.garns",
         "b2b-outreach/migrations.garns",
@@ -467,6 +608,7 @@
         "b2b-outreach/assemblies.garns": "c5310b37eed07b333c897a19e5a44a1ec9d515483925b598749405f7a5883939",
         "b2b-outreach/contracts.garns": "ebf5c5fde6cf6ffe8d8082086a43992181982ef9f91ee07fb7beda8135ffc664",
         "b2b-outreach/legacy-mongo.garns": "ba3f17623e7e2af3d15cc8b7b7792bf5e5174bb3a85a618b8c9c6c928b80e486",
+        "b2b-outreach/main.garns": "2369e019f782aed3571fb048d180927d3df84a898e0fad04ea95cdbaeac25f9d",
         "b2b-outreach/migration-overlays.garns": "e50593ea9ff7e988af2e1c7c65cf851c606140a39a3bf29aa2ac3132d69004a9",
         "b2b-outreach/migration-profiles.garns": "0f1db1629a2f7b86c0d4d051cbf210038223edc8a77749f32590b84816e88797",
         "b2b-outreach/migrations.garns": "d3bcbdb1c0c89bcd34a67dff980660fa44f1773acc62e5a0b644f6617e38bee3",
@@ -488,8 +630,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 13,
-        "declarations": 2809,
+        "files": 14,
+        "declarations": 2812,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -547,6 +689,30 @@
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "b2b-outreach/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 14,
+        "declarations": 2812,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "CurrentPostgresWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "CurrentPostgresWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -556,6 +722,7 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "tenantmind/README.md",
       "files": [
+        "tenantmind/main.garns",
         "tenantmind/persistence.garns"
       ],
       "sources": [
@@ -566,6 +733,7 @@
         }
       ],
       "artifacts": {
+        "tenantmind/main.garns": "4cfc06d2cba74965651ffc817befb558a2503b4379f1b261463320f09fb0e4c1",
         "tenantmind/persistence.garns": "cbeda46a69a5d9e9f5e1ab49b156430a4d47c026980d8fd10220fc465da3abec"
       },
       "frontend": {
@@ -578,8 +746,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 1,
-        "declarations": 147,
+        "files": 2,
+        "declarations": 150,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -611,6 +779,30 @@
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "tenantmind/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 2,
+        "declarations": 150,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "TenantMindSourceWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "TenantMindSourceWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -674,6 +866,7 @@
         "openedx/field-profiles-xblocks-contrib-0.garns",
         "openedx/forum-shapes.garns",
         "openedx/learning.garns",
+        "openedx/main.garns",
         "openedx/schema-celery-failures.garns",
         "openedx/schema-django-0.garns",
         "openedx/schema-django-celery-results-0.garns",
@@ -789,6 +982,7 @@
         "openedx/field-profiles-xblocks-contrib-0.garns": "48ce8e8b2d4a3138ffbba279d0ab631b297c69bfb5877412cee1eb30129d168e",
         "openedx/forum-shapes.garns": "e141ec8e85c1a58fc38a707628d1a77d44dbfbc91b8a580f1e7962bffa1d0d72",
         "openedx/learning.garns": "3196a6f0d22fa939c3501f52fb2a8864337298e02a91ac84ec9679019e2c119c",
+        "openedx/main.garns": "fda57827b1e04ed5c8920c99866b99152f863e24f93bc5f183b496e0d107c6d7",
         "openedx/schema-celery-failures.garns": "82d9cf6cad9506b3cf3c89781d7e36073e108e23651382a68f3f6959333cf6db",
         "openedx/schema-django-0.garns": "964329c6a332e26ade70820ef76fbf46d85db3e743625e87341f20f0a36fb8e9",
         "openedx/schema-django-celery-results-0.garns": "bf94f76d021f6f89e6337ca4dbd0bdb9d3f4cc769d1712bca6e852c10edd7808",
@@ -852,8 +1046,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 106,
-        "declarations": 14624,
+        "files": 107,
+        "declarations": 14627,
         "timeout_seconds": 420,
         "selected_specializations": []
       },
@@ -914,6 +1108,32 @@
         ],
         "canonical_identity_references_checked": 674,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "openedx/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 56,
+        "declarations": 13594,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "OpenEdxSQLWorldDefinition",
+              "OpenEdxMongoWorldDefinition"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "OpenEdxSQLWorldDefinition",
+              "OpenEdxMongoWorldDefinition"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -924,6 +1144,7 @@
       "assessment": "osf/README.md",
       "files": [
         "osf/application.garns",
+        "osf/main.garns",
         "osf/schema-addonbitbucket.garns",
         "osf/schema-addonboa.garns",
         "osf/schema-addonbox.garns",
@@ -958,6 +1179,7 @@
       ],
       "artifacts": {
         "osf/application.garns": "963bc92d42058218137484df2ce7da49616eae461b4cd026b6eb458887ce04b4",
+        "osf/main.garns": "ac03889456b2b1ddc03c66697f5f9da8203ed8c93db07d34b3d7d7a801ead344",
         "osf/schema-addonbitbucket.garns": "f205577c4eb9d855ec2c9bc6c71776d7d35cae9c217500389c6b8132f395dcbb",
         "osf/schema-addonboa.garns": "6c914ecf0349e6532f72a5a6dce31f7e983b133b81916ef2fef28152b20ebf60",
         "osf/schema-addonbox.garns": "1294cfb2581ee961c1f4768dd64e12a90469c08b001b02c5da3f08190b51bdd6",
@@ -993,8 +1215,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 25,
-        "declarations": 5657,
+        "files": 26,
+        "declarations": 5660,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -1040,6 +1262,30 @@
         ],
         "canonical_identity_references_checked": 348,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "osf/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 26,
+        "declarations": 5660,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "OsfPersistence"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "OsfPersistence"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -1049,6 +1295,7 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "veo312/README.md",
       "files": [
+        "veo312/main.garns",
         "veo312/persistence.garns"
       ],
       "sources": [
@@ -1059,6 +1306,7 @@
         }
       ],
       "artifacts": {
+        "veo312/main.garns": "fc5d6de8dae0804a8e82607c1bfd9405e5b1c9b2f51ed8d8be25f7e758963fc0",
         "veo312/persistence.garns": "882edde2cdf5042f9bafb096c7204359cf7ee9f5a45712eb677d6af8cfc89cd5"
       },
       "frontend": {
@@ -1071,8 +1319,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 1,
-        "declarations": 145,
+        "files": 2,
+        "declarations": 148,
         "timeout_seconds": 120,
         "selected_specializations": []
       },
@@ -1105,6 +1353,30 @@
         ],
         "canonical_identity_references_checked": 11,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "veo312/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 2,
+        "declarations": 148,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "VeoSourceWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "VeoSourceWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -1116,6 +1388,7 @@
       "files": [
         "plane/complete.garns",
         "plane/framework.garns",
+        "plane/main.garns",
         "plane/persistence.garns",
         "plane/persistence_shapes.garns",
         "plane/persistence_types.garns",
@@ -1131,6 +1404,7 @@
       "artifacts": {
         "plane/complete.garns": "94a56d226f10f1ecdb3ff5bc65372f17b78e5c3d079ce6dd2488214c635dc120",
         "plane/framework.garns": "9be82646a609949549572338a7d0ae1bf5f8654deca099443ffbe5a4635902dc",
+        "plane/main.garns": "3d78046dae74f598bb5312a934264dc0ee047e782fec33d3a52696fbb6bf9117",
         "plane/persistence.garns": "e7551183c178a1a568dab9f6294ec2952996509bd82cba58c02198ce02759fef",
         "plane/persistence_shapes.garns": "d2ffc31eaa3120988649d08c12352928210b099e7a1dc15b9cdfba70ea980290",
         "plane/persistence_types.garns": "7666c7bc312a5c096072f3806c0554d3f0288df459c5c9dd655e8220d3d857ba",
@@ -1146,8 +1420,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 6,
-        "declarations": 2644,
+        "files": 7,
+        "declarations": 2647,
         "timeout_seconds": 120,
         "canonical_schema": {
           "entrypoint": "plane/complete.garns",
@@ -1192,6 +1466,30 @@
         ],
         "canonical_identity_references_checked": 474,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "plane/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 7,
+        "declarations": 2647,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "CompletePlaneWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "CompletePlaneWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -1201,6 +1499,7 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "documenso/README.md",
       "files": [
+        "documenso/main.garns",
         "documenso/persisted-audit.garns",
         "documenso/persisted-contract-values.garns",
         "documenso/persisted-schema.garns",
@@ -1215,6 +1514,7 @@
         }
       ],
       "artifacts": {
+        "documenso/main.garns": "1ae53869a8efe4d6a5309d17f6d0f9b2904ef4456bf4051142d9e02902fa5fe2",
         "documenso/persisted-audit.garns": "01d555d5c77a77230a305eae8a4bc7c838cc9b3c0c1ed2be2a80abd7c8fd99fa",
         "documenso/persisted-contract-values.garns": "78eae13db8204f5617eed8abe61dc33400a8315077bb2775c234b22f4863aa99",
         "documenso/persisted-schema.garns": "5214f800c25bb8a47e3c27065a74b294df0e03239225cb75c0da29a56dc751f6",
@@ -1231,8 +1531,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 5,
-        "declarations": 2539,
+        "files": 6,
+        "declarations": 2542,
         "timeout_seconds": 120,
         "canonical_schema": {
           "entrypoint": "documenso/persisted-audit.garns",
@@ -1286,6 +1586,30 @@
         "bundle": "PersistedBundle; PersistedReads<Data>",
         "regression": "test_source_audit_specialization_has_actual_members",
         "lookup_scope": "Public DocumentAuditEvent alias and private UserAudit reflected in its defining module scope"
+      },
+      "entry_analysis": {
+        "entrypoint": "documenso/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 6,
+        "declarations": 2542,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "PersistedWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "PersistedWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     },
     {
@@ -1295,6 +1619,7 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "t2/README.md",
       "files": [
+        "t2/main.garns",
         "t2/persistence.garns"
       ],
       "sources": [
@@ -1305,6 +1630,7 @@
         }
       ],
       "artifacts": {
+        "t2/main.garns": "8c9389f08dd7285a544fe88740372e887217fbe52bb9c2198a4ad43ab8f54de5",
         "t2/persistence.garns": "dc6d4d624b26150c12229dbf44d71640e132a702965d720cb0546236956c0fc5"
       },
       "frontend": {
@@ -1317,8 +1643,8 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 1,
-        "declarations": 169,
+        "files": 2,
+        "declarations": 172,
         "timeout_seconds": 120,
         "canonical_schema": {
           "entrypoint": "t2/persistence.garns",
@@ -1363,6 +1689,30 @@
         ],
         "canonical_identity_references_checked": 1,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
+      },
+      "entry_analysis": {
+        "entrypoint": "t2/main.garns",
+        "check_exit_status": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0,
+        "files": 2,
+        "declarations": 172,
+        "targets": [
+          {
+            "name": "mainBuild",
+            "worlds": [
+              "T2SourceWorld"
+            ]
+          },
+          {
+            "name": "mainDeployment",
+            "worlds": [
+              "T2SourceWorld"
+            ]
+          }
+        ],
+        "scope": "Selected main targets and their concrete component closure; static analysis only"
       }
     }
   ],

@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "complete.garns" as Application select {
+    CompletePlaneSource
+}
+
+build mainBuild {
+    world CompletePlaneSource
+    language python
+}
+
+deployment mainDeployment {
+    world CompletePlaneSource
+}

@@ -70,6 +70,9 @@ def create(r, ref, scope, node):
                     'use a component parameter or alias to share it', node, scope, [target])
         world_access(r, target, symbol.scope, node)
         consumer = enclosing_kind(symbol.scope)
+        if target.symbol.kind in {'build', 'deployment'} and consumer is not None:
+            r.error('E_CONSUMER_CREATION', 'build and deployment targets are created at file scope',
+                    node, scope, [target])
         if consumer in {'build', 'deployment'} and target.symbol.kind not in {
                 'world', 'parameter', 'dependent'}:
             r.error('E_CONFIGURATION_KIND', 'builds and deployments create worlds as roots',

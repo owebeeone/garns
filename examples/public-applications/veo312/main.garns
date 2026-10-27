@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "persistence.garns" as Application select {
+    VeoSource
+}
+
+build mainBuild {
+    world VeoSource
+    language python
+}
+
+deployment mainDeployment {
+    world VeoSource
+}

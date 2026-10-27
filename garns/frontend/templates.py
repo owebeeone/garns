@@ -91,8 +91,11 @@ def resolve_type(r, node, scope, env, purpose):
         return typed.args[0]
     if purpose in {'instantiate', 'inherit'}:
         ref = r.dereference(ref, scope, node)
-        if ref.symbol.kind not in {'module', 'world', 'parameter', 'dependent'}:
-            r.error('E_TEMPLATE_KIND', purpose+' requires a module or world definition', node, scope, [ref])
+        kinds = {'module', 'world', 'parameter', 'dependent'}
+        if purpose == 'instantiate':
+            kinds.update({'build', 'deployment'})
+        if ref.symbol.kind not in kinds:
+            r.error('E_TEMPLATE_KIND', purpose+' requires a compatible definition', node, scope, [ref])
     return ref
 
 

@@ -1,0 +1,21 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "deployment.garns" as Application select {
+    OmsSql, OmsMongo, OmsObjectStorage, OmsRedisCache, OmsSearchProjection
+}
+
+build mainBuild {
+    world OmsSql
+    world OmsMongo
+    world OmsObjectStorage
+    world OmsRedisCache
+    world OmsSearchProjection
+    language python
+}
+
+deployment mainDeployment {
+    world OmsSql
+    world OmsMongo
+    world OmsObjectStorage
+    world OmsRedisCache
+    world OmsSearchProjection
+}

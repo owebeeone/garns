@@ -1,0 +1,15 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "catalogue.garns" as Application select {
+    OpenEdxSQLWorld, OpenEdxMongoWorld
+}
+
+build mainBuild {
+    world OpenEdxSQLWorld
+    world OpenEdxMongoWorld
+    language python
+}
+
+deployment mainDeployment {
+    world OpenEdxSQLWorld
+    world OpenEdxMongoWorld
+}

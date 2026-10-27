@@ -1,12 +1,14 @@
 # GARNS file index
 
-These 188 source-backed files belong to the profiles in their linked assessments.
+These 201 files include 188 source-backed schema files and 13 default analysis entries.
 Counts include records, embedded values and provider contracts; they are not table counts.
 Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 
-## KoBoToolbox (11 files)
+## KoBoToolbox (12 files)
 
-[Assessment](kobo/README.md) · [Entrypoint](kobo/worlds.garns)
+[Assessment](kobo/README.md) · [Entrypoint](kobo/main.garns)
+
+- [main.garns](kobo/main.garns)
 
 - [billing.garns](kobo/billing.garns)
 - [choice_domains.garns](kobo/choice_domains.garns)
@@ -20,9 +22,11 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [values.garns](kobo/values.garns)
 - [worlds.garns](kobo/worlds.garns)
 
-## Tactical RMM (5 files)
+## Tactical RMM (6 files)
 
-[Assessment](tacticalrmm/README.md) · [Entrypoint](tacticalrmm/application.garns)
+[Assessment](tacticalrmm/README.md) · [Entrypoint](tacticalrmm/main.garns)
+
+- [main.garns](tacticalrmm/main.garns)
 
 - [application.garns](tacticalrmm/application.garns)
 - [documents.garns](tacticalrmm/documents.garns)
@@ -30,9 +34,11 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [mesh-providers.garns](tacticalrmm/mesh-providers.garns)
 - [persistence.garns](tacticalrmm/persistence.garns)
 
-## KubeRiva OMS (5 files)
+## KubeRiva OMS (6 files)
 
-[Assessment](kuberiva-oms/README.md) · [Entrypoint](kuberiva-oms/deployment.garns)
+[Assessment](kuberiva-oms/README.md) · [Entrypoint](kuberiva-oms/main.garns)
+
+- [main.garns](kuberiva-oms/main.garns)
 
 - [carriers.garns](kuberiva-oms/carriers.garns)
 - [deployment.garns](kuberiva-oms/deployment.garns)
@@ -40,18 +46,22 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [providers.garns](kuberiva-oms/providers.garns)
 - [relational.garns](kuberiva-oms/relational.garns)
 
-## CAPEv2 (4 files)
+## CAPEv2 (5 files)
 
-[Assessment](cape/README.md) · [Entrypoint](cape/application.garns)
+[Assessment](cape/README.md) · [Entrypoint](cape/main.garns)
+
+- [main.garns](cape/main.garns)
 
 - [analysis.garns](cape/analysis.garns)
 - [application.garns](cape/application.garns)
 - [documents.garns](cape/documents.garns)
 - [persistence.garns](cape/persistence.garns)
 
-## EOSC OMS Jira adapter (5 files)
+## EOSC OMS Jira adapter (6 files)
 
-[Assessment](oms-adapter-jira/README.md) · [Entrypoint](oms-adapter-jira/program.garns)
+[Assessment](oms-adapter-jira/README.md) · [Entrypoint](oms-adapter-jira/main.garns)
+
+- [main.garns](oms-adapter-jira/main.garns)
 
 - [documents.garns](oms-adapter-jira/documents.garns)
 - [mappings.garns](oms-adapter-jira/mappings.garns)
@@ -59,9 +69,11 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [providers.garns](oms-adapter-jira/providers.garns)
 - [wire.garns](oms-adapter-jira/wire.garns)
 
-## B2B Lead Gen and Outreach (13 files)
+## B2B Lead Gen and Outreach (14 files)
 
-[Assessment](b2b-outreach/README.md) · [Entrypoint](b2b-outreach/assemblies.garns)
+[Assessment](b2b-outreach/README.md) · [Entrypoint](b2b-outreach/main.garns)
+
+- [main.garns](b2b-outreach/main.garns)
 
 - [assemblies.garns](b2b-outreach/assemblies.garns)
 - [contracts.garns](b2b-outreach/contracts.garns)
@@ -77,15 +89,19 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [postgres.garns](b2b-outreach/postgres.garns)
 - [storage-shapes.garns](b2b-outreach/storage-shapes.garns)
 
-## TenantMind AI (1 files)
+## TenantMind AI (2 files)
 
-[Assessment](tenantmind/README.md) · [Entrypoint](tenantmind/persistence.garns)
+[Assessment](tenantmind/README.md) · [Entrypoint](tenantmind/main.garns)
+
+- [main.garns](tenantmind/main.garns)
 
 - [persistence.garns](tenantmind/persistence.garns)
 
-## Open edX (106 files)
+## Open edX (107 files)
 
-[Assessment](openedx/README.md) · [Entrypoint](openedx/catalogue.garns)
+[Assessment](openedx/README.md) · [Entrypoint](openedx/main.garns)
+
+- [main.garns](openedx/main.garns)
 
 - [catalogue.garns](openedx/catalogue.garns)
 - [documents.garns](openedx/documents.garns)
@@ -194,9 +210,11 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [schema-xblock-0.garns](openedx/schema-xblock-0.garns)
 - [schema-xblocks-contrib-0.garns](openedx/schema-xblocks-contrib-0.garns)
 
-## Open Science Framework (25 files)
+## Open Science Framework (26 files)
 
-[Assessment](osf/README.md) · [Entrypoint](osf/application.garns)
+[Assessment](osf/README.md) · [Entrypoint](osf/main.garns)
+
+- [main.garns](osf/main.garns)
 
 - [application.garns](osf/application.garns)
 - [schema-addonbitbucket.garns](osf/schema-addonbitbucket.garns)
@@ -224,15 +242,19 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [schema-structures.garns](osf/schema-structures.garns)
 - [schema-types.garns](osf/schema-types.garns)
 
-## Veo312 Web (1 files)
+## Veo312 Web (2 files)
 
-[Assessment](veo312/README.md) · [Entrypoint](veo312/persistence.garns)
+[Assessment](veo312/README.md) · [Entrypoint](veo312/main.garns)
+
+- [main.garns](veo312/main.garns)
 
 - [persistence.garns](veo312/persistence.garns)
 
-## Plane (6 files)
+## Plane (7 files)
 
-[Assessment](plane/README.md) · [Entrypoint](plane/complete.garns)
+[Assessment](plane/README.md) · [Entrypoint](plane/main.garns)
+
+- [main.garns](plane/main.garns)
 
 - [complete.garns](plane/complete.garns)
 - [framework.garns](plane/framework.garns)
@@ -241,9 +263,11 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [persistence_types.garns](plane/persistence_types.garns)
 - [scheduler.garns](plane/scheduler.garns)
 
-## Documenso (5 files)
+## Documenso (6 files)
 
-[Assessment](documenso/README.md) · [Entrypoint](documenso/persisted-audit.garns)
+[Assessment](documenso/README.md) · [Entrypoint](documenso/main.garns)
+
+- [main.garns](documenso/main.garns)
 
 - [persisted-audit.garns](documenso/persisted-audit.garns)
 - [persisted-contract-values.garns](documenso/persisted-contract-values.garns)
@@ -251,8 +275,10 @@ Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 - [persisted-shapes.garns](documenso/persisted-shapes.garns)
 - [persisted-values.garns](documenso/persisted-values.garns)
 
-## T2 modulith (1 files)
+## T2 modulith (2 files)
 
-[Assessment](t2/README.md) · [Entrypoint](t2/persistence.garns)
+[Assessment](t2/README.md) · [Entrypoint](t2/main.garns)
+
+- [main.garns](t2/main.garns)
 
 - [persistence.garns](t2/persistence.garns)

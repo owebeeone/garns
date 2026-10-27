@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "assemblies.garns" as Application select {
+    PostgresApplication
+}
+
+build mainBuild {
+    world PostgresApplication
+    language python
+}
+
+deployment mainDeployment {
+    world PostgresApplication
+}

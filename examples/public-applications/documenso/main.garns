@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "persisted-audit.garns" as Application select {
+    PersistedExample
+}
+
+build mainBuild {
+    world PersistedExample
+    language python
+}
+
+deployment mainDeployment {
+    world PersistedExample
+}

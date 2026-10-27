@@ -654,7 +654,8 @@ def validate_inheritance(r, ref, active=()):
 def check_symbol(r, ref):
     from .composition import completing_world, selected
     symbol = ref.symbol
-    closing = completing_world(r) or symbol.kind == 'world' and selected(r, ref)
+    closing = (completing_world(r) or symbol.kind == 'world' and selected(r, ref) or
+               getattr(r, 'analysis_mode', False) and symbol.kind in {'build', 'deployment'})
     key = (ref.identity(), closing)
     if key in r.checked or key in r.checking:
         return

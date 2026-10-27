@@ -1,0 +1,24 @@
+// Each consumer creates its own world; matching arguments do not merge identities.
+module Data<type Id> {
+    public record Row { id: Id }
+    public resource Rows of Row { identity(id) supplied }
+    public source Input of Row { key(id) }
+}
+
+world Application<type Id> {
+    public create Data<Id> as data
+}
+
+build ApplicationBuild<type Id> {
+    create Application<Id> as application
+    world application
+    language python
+}
+
+deployment ApplicationDeployment<type Id> {
+    create Application<Id> as application
+    world application
+}
+
+create ApplicationBuild<Text> as mainBuild
+create ApplicationDeployment<Text> as mainDeployment

@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "application.garns" as Application select {
+    OsfApplication
+}
+
+build mainBuild {
+    world OsfApplication
+    language python
+}
+
+deployment mainDeployment {
+    world OsfApplication
+}

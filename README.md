@@ -19,6 +19,47 @@ python -m garns check examples/public-applications/kobo --require-complete
 python -m unittest discover -s tests -v
 ```
 
+## Default application analysis
+
+`python -m garns analyze main.garns` discovers `mainBuild` and `mainDeployment`
+in the nominated file and analyzes their selected worlds and component closure.
+`python -m garns analyze` uses `main.garns` in the current directory. Both targets
+are analyzed when present; either can also be used independently. Neither name
+being present, a wrong target kind, an open template or a consumer with no concrete
+world is an error. Imports are followed by the supported frontend. Unselected
+definition bodies are not instantiated by this command.
+
+Every [public application example](examples/public-applications/README.md) has a
+`main.garns` entry. These entries reuse existing world selections for both consumers.
+They add no storage configuration or claim of executable backend support.
+
+Templated consumers are bound explicitly at file scope:
+
+```garns
+create ApplicationBuild<Text> as mainBuild
+create ApplicationDeployment<Text> as mainDeployment
+```
+
+The complete [templated fixture](tests/analysis_fixtures/main.garns) forwards this
+argument through each consumer into its world and record fields. Its consumers
+each create their own world, so those worlds retain different identities. To share
+a world, create it once and reference that existing selection from both consumers.
+Different entry files can import different concrete profiles under the default names.
+
+These instance identities describe compiler analysis ownership, not running
+applications. Independently instantiated build and deployment worlds may describe
+equivalent application contracts. Matching their future generated artifacts to one
+logical deployment remains a separate compatibility check; analysis does not
+establish that correspondence or introduce stable migration identifiers.
+
+`--json` includes discovered targets, selected world identities and static frontend
+results. `--diagnostic-format jsonl` emits the shared positioned diagnostics.
+Analysis is complete only when selected compile-time obligations are resolved;
+declared runtime host/provider contracts remain explicit external bindings.
+Exit codes are 0 for complete analysis, 1 for diagnostics, 2 for input/internal
+errors and 3 for remaining dependent obligations. Target-selection switches,
+code generation and migration planning are not implemented by this command.
+
 The library exports `make_parser`, `parse_text`, `tree_document` and `ValidationError` from `garns`. It parses complete input, refuses ambiguous forests and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
 
 CST JSON uses schema `garns.cst.v1`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.

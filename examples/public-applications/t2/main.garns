@@ -1,0 +1,13 @@
+// Analysis entry: reuse existing world selections; no new storage placement.
+import "persistence.garns" as Application select {
+    NativeStoreModels
+}
+
+build mainBuild {
+    world NativeStoreModels
+    language python
+}
+
+deployment mainDeployment {
+    world NativeStoreModels
+}

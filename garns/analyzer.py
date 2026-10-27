@@ -1,0 +1,50 @@
+"""Analyze mainBuild and mainDeployment in one GARNS entry file."""
+import json
+from pathlib import Path
+
+from .diagnostics import (DiagnosticArgumentParser, DiagnosticFormat, add_diagnostic_option,
+                          emit, location, record)
+from .frontend.analysis import analyze
+from .frontend.loader import load
+
+
+def main(argv=None):
+    parser = DiagnosticArgumentParser(description=__doc__)
+    add_diagnostic_option(parser)
+    parser.add_argument('entry', type=Path, nargs='?', default=Path('main.garns'))
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--cache-dir', type=Path)
+    args = parser.parse_args(argv)
+    output_format = DiagnosticFormat(args.diagnostic_format)
+    entry = args.entry.resolve()
+    if not entry.is_file():
+        emit([record('E_ANALYZE_ENTRY', 'analysis requires an entry file', entry)], output_format)
+        return 2
+    try:
+        documents, errors = load([entry], args.cache_dir)
+        if errors:
+            emit([getattr(error, 'diagnostic', None) or record('E_INPUT', str(error))
+                  for error in errors], output_format)
+            return 2
+        report = analyze(documents, entry)
+    except Exception as error:
+        emit([record('E_INTERNAL', f'{type(error).__name__}: {error}')], output_format)
+        return 2
+    diagnostics = [record(d['code'], d['message'], d['file'], d['line'], d['column'],
+                         related=[dict(location=location(n.get('file'), n.get('line'),
+                                                        n.get('column')),
+                                       message='declaration '+str(n.get('declaration', '')))
+                                  for n in d['related']]) for d in report['diagnostics']]
+    if not report['diagnostics'] and not report['complete']:
+        diagnostics.extend(record('E_INCOMPLETE', 'unresolved compile-time obligation: '+
+                                  o['parameter']+'.'+o['member'], o['file'], o['line'])
+                           for o in report['dependent_obligations'])
+    if args.json:
+        print(json.dumps(report, indent=2))
+    emit(diagnostics, output_format)
+    if not args.json and output_format is DiagnosticFormat.HUMAN:
+        print(f"{len(report['analysis_targets'])} targets; {report['files']} files; "
+              f"{len(diagnostics)} errors; complete={report['complete']}")
+    if report['diagnostics']:
+        return 1
+    return 0 if report['complete'] else 3
