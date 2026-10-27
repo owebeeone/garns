@@ -45,6 +45,12 @@ A generic definition may legitimately mention a member whose concrete module arg
 
 The checked-in example imports `Base<T>`, defines `Child<U> inherits Base<list<U>>`, then `Grand<V> inherits Child<V>`. Instantiating `Grand<Text>` and `Grand<Integer>` gives inherited `Item` types `list<Text>` and `list<Integer>` respectively. An integration test inspects both resolved results, not just acceptance.
 
+[Named inheritance](dev-docs/NamedInheritancePaths.md) exposes bound bases through
+ordinary aliases. `inheritance.py` validates name collisions and requires names
+for storage-contributing bases at concrete instantiation. Names do not allocate a
+second component; same-bound diamonds retain one origin. Naming inventory walks
+explicit base edges rather than merging their member tables.
+
 `Resolver.bases` resolves base expressions using the derived reference's actual environment. Member lookup traverses those bound bases while preserving selected instance context and declaration provenance. Inherited members retain visibility rules; a private implementation can remain usable by its defining base without becoming directly accessible in a child. Protected members are available only through the admitted inheritance/access rules.
 
 Inheritance validation rejects cycles, unresolved/non-module bases, missing arguments and ambiguous inherited members. Replacing an inherited member needs the explicit allowed override contract; final or non-replaceable members cannot be silently replaced. Template-module arguments, surfaces, forwarding and selected resource identities remain distinct from copying or allocating runtime data.

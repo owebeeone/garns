@@ -13,7 +13,8 @@ def selected(r, ref):
     if ref.symbol.kind == 'parameter':
         return 'component' in ref.symbol.flags
     origin = r.components.get(ref.instance)
-    return origin is not None and origin.symbol is ref.symbol
+    return (origin is not None and origin.symbol is ref.symbol or
+            ref.identity() in r.inherited_components)
 
 
 def project(r, ref):

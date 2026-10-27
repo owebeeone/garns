@@ -228,10 +228,10 @@ class CompositionRevisionTests(unittest.TestCase):
                       'public shared inherit data type Key=identity<Items>} create Root as root')
 
     def test_world_inherits_module_members_with_its_selected_owner(self):
-        self.accepted(CATALOGUE+'world Root inherits Catalogue<Text> {'
+        self.accepted(CATALOGUE+'world Root inherits Catalogue<Text> as catalogue {'
                       'type Key=identity<Items>} create Root as root build Server {world root}')
         self.accepted(CATALOGUE+'world Root<type Id>; '
-                      'specialize world Root<Text> inherits Catalogue<Text> {'
+                      'specialize world Root<Text> inherits Catalogue<Text> as catalogue {'
                       'type Key=identity<Items>} create Root<Text> as root')
 
     def test_shared_override_cannot_rebind_existing_member(self):

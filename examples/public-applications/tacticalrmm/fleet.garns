@@ -1,6 +1,6 @@
 import "persistence.garns" as Canonical
 
-export module TacticalFleet inherits Canonical.TacticalPersistence {
+export module TacticalFleet inherits Canonical.TacticalPersistence as persistence {
     // Live agent count traverses the same site/client path as the Django property.
     query client_agents(client: identity<Client>) {
         select {

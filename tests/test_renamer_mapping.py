@@ -296,7 +296,7 @@ class RenamerMappingTests(unittest.TestCase):
                                 'private resource Hidden of R {identity(id) supplied}} '
                                 'module Data<type Id> inherits Base<Id> {')
         report = self.analyze(source)
-        self.assertTrue(self.codes(report) & {'E_RENAMER_GRAPH', 'E_VISIBILITY'},
+        self.assertTrue(self.codes(report) & {'E_INHERITANCE_NAME'},
                         report['diagnostics'])
         self.assertEqual(report['renamer_proposals'], [])
 

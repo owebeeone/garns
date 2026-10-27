@@ -147,6 +147,12 @@ ordinary analysis stays read-only. Broken paths remain unresolved and new object
 remain unmapped until reviewed. Package-only imports do not activate renamers.
 Naming validation does not certify a physical schema or database baseline.
 
+[Named ordinary inheritance](dev-docs/NamedInheritancePaths.md) uses
+`inherits Base<Arguments> as name`. At concrete instantiation, inherited branches
+that contribute storage require names. The aliases work in normal member lookup
+and renamer paths, preserve inherited identity, and add no allocation. Type-only
+inheritance can remain unnamed.
+
 An initial [physical migration Python API](garns/migrations/README.md) supports
 explicit SQLite bootstrap, revision-only and additive-table transitions with
 one-time seed data and database state guards. It consumes bounded physical

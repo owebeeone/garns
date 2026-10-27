@@ -110,7 +110,7 @@ class ReferenceTests(unittest.TestCase):
         report = self.analyze('module Choice<type T> {} '
             'specialize module Choice<Text> {public record R {id:Text} '
             'public resource Rows of R {identity(id) supplied}} '
-            'module Child inherits Choice<Text> {} world App {create Child as data}')
+            'module Child inherits Choice<Text> as choice {} world App {create Child as data}')
         self.assertEqual(len(self.findings(report, 'E_REFERENCE_RELATION')), 1)
 
     def test_view_dependency_requires_an_executable_read(self):

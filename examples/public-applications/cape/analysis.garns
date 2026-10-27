@@ -1,7 +1,7 @@
 import "persistence.garns" as Canonical
 import "documents.garns" as Documents
 
-export module CapeAnalysis inherits Canonical.CapePersistence {
+export module CapeAnalysis inherits Canonical.CapePersistence as persistence {
     public type ObjectId = Documents.CapeDocuments.BsonId
     public type ReportValue = Documents.CapeDocuments.DocumentValue
     // Provider adapters retain all BSON wire keys, including absent versus present-null.

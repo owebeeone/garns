@@ -19,7 +19,7 @@ export_item: [KW_BUILTIN] export_path [KW_AS name]
 module_decl: KW_MODULE name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (module_body | ";")
 specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref [KW_INHERITS base_spec ("," base_spec)*] module_body
                    | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref [KW_INHERITS base_spec ("," base_spec)*] world_body
-base_spec: type_ref
+base_spec: type_ref [KW_AS name]
 module_body: "{" (module_member ";"?)* "}"
 ?module_member: declaration | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
 ?declaration: DOC* visibility? declaration_modifier* definition

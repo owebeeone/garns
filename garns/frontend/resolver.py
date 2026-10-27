@@ -36,6 +36,7 @@ class Resolver:
         self.active_refs = []
         self.components = {}
         self.owner_contexts = {}
+        self.inherited_components = set()
         self.checking = set()
         self.checked = set()
         self.builtins = Scope(None)
@@ -569,6 +570,9 @@ class Resolver:
         return False
 
     def bases(self, ref, scope, node):
+        return [base for _, base in self.base_entries(ref, scope, node)]
+
+    def base_entries(self, ref, scope, node):
         symbol = ref.symbol
         key = ('bases', symbol.uid)
         if key in self.checking:
@@ -597,18 +601,18 @@ class Resolver:
                 if value.symbol.kind != expected_kind:
                     self.error('E_PARENT_KIND', 'inheritance requires a '+expected_kind, base,
                                symbol.members, [value])
-                result.append(Ref(value.symbol, value.env, ref.instance, value.args,
-                                  provenance=ref.provenance or value.provenance))
+                result.append((base, Ref(value.symbol, value.env, ref.instance, value.args,
+                                  provenance=ref.provenance or value.provenance)))
             if symbol.kind == 'deployment':
                 inherited = first(symbol.node, 'path')
                 if inherited:
-                    result.append(self.resolve_path(tokens(inherited)[::2], symbol.scope,
-                                                    ref.env, inherited))
+                    result.append((inherited, self.resolve_path(tokens(inherited)[::2], symbol.scope,
+                                                    ref.env, inherited)))
             if symbol.kind == 'context':
                 context_base = first(symbol.node, 'type_ref')
                 if context_base:
-                    result.append(self.resolve_type(context_base, symbol.scope, ref.env,
-                                                    purpose='inherit'))
+                    result.append((context_base, self.resolve_type(context_base, symbol.scope, ref.env,
+                                                    purpose='inherit')))
             return result
         finally:
             self.checking.discard(key)
@@ -644,6 +648,10 @@ class Resolver:
                 self.error('E_VISIBILITY', f'{name} is {found.symbol.visibility}', node, scope,
                            [found])
             return candidate
+        from .inheritance import named_base
+        alias = named_base(self, ref, name, scope, node)
+        if alias is not None:
+            return alias
         found = []
         for base in self.bases(ref, scope, node):
             candidate = self.members(base, name, scope, node, seen=seen.copy(),

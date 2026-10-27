@@ -165,7 +165,7 @@
       "artifacts": {
         "tacticalrmm/application.garns": "04f3c86ce4f4bb9220ba51241454e5f8df33193cb02113c76442d5afefebbfce",
         "tacticalrmm/documents.garns": "a6a0152faf029d687aa38ef0a8f184ad91afe101b3d89e1320b965b05400746d",
-        "tacticalrmm/fleet.garns": "e691164caf28cc48c01570187685a983bf1565945b634aeb85c148ec39b8172e",
+        "tacticalrmm/fleet.garns": "ab5c59be3f65b525c2ba2ccd6e6d45cd55b4c510922f300cb0119c2c6c7c7d84",
         "tacticalrmm/main.garns": "c0d9d6bff19f1859c083848ad989138ff79e31aefd9b5532b9061ff303efd23c",
         "tacticalrmm/mesh-providers.garns": "e0c16c9263fdcb2551e40823a1626924a91c56c4c20e418f3873dbf809005a77",
         "tacticalrmm/persistence.garns": "803eee13ac01a134d7475ee0c89283ce4c270b6983e14b365a13e57eba0de435"
@@ -394,7 +394,7 @@
         }
       ],
       "artifacts": {
-        "cape/analysis.garns": "077ccb36002ac844fad431f8bf5c8778332100272d4f38683257454ba7a818c7",
+        "cape/analysis.garns": "31ac005b08e99ed97e8966bf78cc3e03bd919f8acc72c54cc230020f0215d683",
         "cape/application.garns": "fcf2b67176d3b6c1099ec35ec5984b77b4b744bfc8ba0aecfac7a328183f58f4",
         "cape/documents.garns": "1893c4f70b6bd67cf9b2488b7907d84931741b64831ae21bb0d5a51a31134826",
         "cape/main.garns": "7f34447e4016a8ed40725a2c530c376108bc0ca7e528ec2e2c04d247b6380f8f",

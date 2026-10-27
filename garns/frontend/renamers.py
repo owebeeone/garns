@@ -9,6 +9,7 @@ from .composition import selected
 from .model import children, first, tokens
 from .references import normalized
 from .templates import canonical
+from .inheritance import contributes_storage
 
 
 def digest(value):
@@ -89,8 +90,12 @@ def inventory(r, deployment):
             r.error('E_RENAMER_LIMIT', 'naming graph exceeds 10000 paths', node, scope)
         active = active | {ref.identity()}
         with frames(r, ref):
-            storage_kinds = {'target', 'instance', 'shared', 'name_alias', 'parameter'}
-            for name in sorted(member_names(r, ref, kinds=storage_kinds)):
+            storage_kinds = {'target', 'instance', 'shared', 'name_alias'}
+            for name, declaration in sorted(ref.symbol.members.names.items()):
+                if declaration.symbol.kind not in storage_kinds and not (
+                        declaration.symbol.kind == 'parameter' and
+                        'component' in declaration.symbol.flags):
+                    continue
                 member = r.members(ref, name, ref.symbol.members, node)
                 if member is None:
                     r.error('E_RENAMER_GRAPH', 'inherited storage member is not addressable: '+
@@ -110,6 +115,23 @@ def inventory(r, deployment):
                         add([*child_path, field_name], 'field', field, relation_key)
                 elif member.symbol.kind in {'module', 'world'} and selected(r, member):
                     visit(member, child_path, active)
+            for edge, base in r.base_entries(ref, ref.symbol.members, node):
+                label = first(edge, 'name') if edge.get('node') == 'base_spec' else None
+                if label:
+                    r.inherited_components.add(base.identity())
+                    visit(base, [*path, tokens(label)[0]], active)
+                elif contributes_storage(r, base):
+                    r.error('E_INHERITANCE_NAME', 'inherited storage requires an explicit as name',
+                            edge, ref.symbol.members, [base])
+
+            body = first(ref.symbol.node, 'module_body') or ref.symbol.node
+            for edge in children(body, 'shared_inherit'):
+                if first(edge, 'name'):
+                    continue  # Named shared aliases were visited as own members.
+                reference = tokens(first(edge, 'path'))[::2]
+                base = r.dereference(r.resolve_path(reference, ref.symbol.members,
+                                                    ref.env, edge), scope, edge)
+                visit(base, [*path, *reference], active)
 
     # Resolve each selected clause in its own binding environment, but address
     # inherited configuration through the concrete consuming deployment.

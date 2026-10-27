@@ -15,7 +15,7 @@ accepted rules, bounded evidence and remaining work.
 | Definition parameter | `module D` receives a definition. A supplied component projects to its applied definition, retaining bound arguments and explicit external component dependencies. |
 | Component parameter | `component C:Contract` requires a particular selected provider satisfying the contract. It may remain symbolic during generic checking. |
 | Public parameter | `public type Id`, `public module D` or `public component C` exposes the bound argument. Unmarked formals remain internal. |
-| Ordinary inheritance | Incorporates definition members into the receiving component, with fresh owned resource identities when created. |
+| Ordinary inheritance | `inherits Base<arguments> as name` names a bound base without another allocation. Names are required for storage-contributing bases at instantiation; type-only bases may remain unnamed. Aliases qualify both ordinary members and renamer paths. |
 | Shared inheritance | Exposes accessible inherited names directly while preserving the original component's identities. Shared members cannot be overridden. |
 | Collisions | Identical bound origins deduplicate. Distinct origins remain ambiguous; `alias L.Items as Items` explicitly selects a local meaning without changing either qualified path. |
 | World | A root composition body with module-like declarations and parameters. Modules and other worlds cannot depend on it. Builds and deployments consume selected worlds. |

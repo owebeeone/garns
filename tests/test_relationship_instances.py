@@ -128,7 +128,7 @@ module Reads {query q(p:identity<two.Parents>) {select {p.children}}}
                                     'optional identity<P.Parents> inverse')
         pair = PAIR.replace('ChildData<parents>', 'Derived<parents>')
         resolver, report = self.accepted(PARENTS+children+
-            'module Derived<component P:ParentData.Surface> inherits ChildData<P> {}'+pair)
+            'module Derived<component P:ParentData.Surface> inherits ChildData<P> as childData {}'+pair)
         self.assertTrue(report['complete'], report)
         for owner in ['first', 'second']:
             self.assertEqual(self.inverse(resolver, owner, 'parents', 'Parents')

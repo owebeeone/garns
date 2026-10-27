@@ -600,6 +600,8 @@ def callable_scope(r, ref):
 
 
 def validate_inheritance(r, ref, active=()):
+    from .inheritance import validate_aliases
+    validate_aliases(r, ref)
     from .composition import validate_shared_overrides
     if ref.symbol.kind in {'module', 'world'}:
         validate_shared_overrides(r, ref)

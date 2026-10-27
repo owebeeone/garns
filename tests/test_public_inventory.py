@@ -193,7 +193,7 @@ class PublicInventoryTests(unittest.TestCase):
             root = Path(directory)
             inventory, mapping = self.case(root)
             (root / "schema.garns").write_text(
-                'module Example {public record Entry {id:Integer label:Text} public resource Entries of Entry {identity(id) supplied}} module Derived inherits Example {} create Derived as Stray world PublicWorld {public create Derived as Data} export create PublicWorld as Live'
+                'module Example {public record Entry {id:Integer label:Text} public resource Entries of Entry {identity(id) supplied}} module Derived inherits Example as persistence {} create Derived as Stray world PublicWorld {public create Derived as Data} export create PublicWorld as Live'
             )
             target = mapping["models"][0]["target"]
             target["selected"] = {"path": "Stray.Entries"}
