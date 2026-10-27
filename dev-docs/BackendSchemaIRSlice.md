@@ -54,6 +54,11 @@ Initialization is exactly one tagged variant:
   explicit null. The initial default must be a ConstantInteger of the field type.
 - `Derived {expression}`: computed from the row; explicit caller assignment is
   rejected. The initial expression must be pure and reference only this resource.
+  Its root expression's result_type must equal the destination field's type by
+  exact nominal ID. A mismatch is a common-model initialization/type error before
+  physical mapping or backend admission, even if the numeric bounds are identical.
+  No implicit assignment conversion, widening or narrowing is admitted. A future
+  conversion requires an explicit, separately admitted expression variant.
 
 Conflicting default/derived state, omitted presence/nullability, an absent
 initializer tag, or an invalid null/default combination is an error. A nullable
@@ -127,6 +132,9 @@ the same common validation outcome before physical mapping:
 | Add another valid resource with distinct field IDs, then set input.resource to it while field=value remains owned by rows | Invalid field-owner error; no implicit cross-resource lookup |
 | Replace AddChecked with unknown expression kind | Unsupported-expression error; no guessed behavior |
 | Give doubled both Default and Derived, or omit presence/nullable/initializer tag | Invalid initialization/presence error; no default convention |
+| Add Small=BoundedInteger(0,10) with provenance, change only doubled.type to Small and retain the I32 sum | Common initialization/type error before mapping; no artifact, including when value=12 would produce 24 |
+| Add U8=BoundedInteger(0,255) with provenance, change only doubled.type to U8 and retain the I32 sum | Common initialization/type error before mapping; no artifact, including when value=128 would produce 256 |
+| Add a distinct nominal I32Twin with the same bounds and provenance, then change only doubled.type to I32Twin | Common initialization/type error before mapping; equal carriers do not permit implicit nominal conversion |
 
 Additional arithmetic oracle: with value=1073741824, evaluating doubled produces
 ValueOutOfRange on every admitted backend. With value=12, it produces exactly 24.

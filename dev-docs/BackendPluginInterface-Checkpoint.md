@@ -1,6 +1,6 @@
 # Backend schema IR and plugin design review checkpoint
 
-Status: round 1 in progress; no verdict and no acceptance yet.
+Status: initial round returned NO-GO; remediation round 1 is under replacement dual review. No acceptance yet.
 
 ## Settled tuple
 
@@ -29,3 +29,13 @@ one merged disposition plan, a bounded design patch and independent closure by t
 originating reviewer. At most two remediation rounds; use the skill's architectural
 root-cause stop rule. No new Git mutation occurs while reviewers are verifying the
 settled tuple.
+
+## Revised tuple under review
+
+- GARNS member: `5092d883f74c822cd1b14c27f4dc31b0ee2ee211`.
+- Workspace: `e3473a5f058ba3b4b4800b10950543638ae1dece`.
+- Initial findings: Consistency P2-1/P2-2 and Safety P2-1/P2-2.
+- Blind convergence: both independently identified the absent operation-plan input.
+- One merged document patch addresses operation input, a bounded IR oracle and scoped verification.
+- Fresh replacement reviewers inherit and retrace the prior findings, as required when shared interface semantics change.
+- No implementation code changed in remediation. No pushes or tags were performed.
