@@ -42,22 +42,6 @@ def freeze_syntax(value):
     return value
 
 
-def parameter_scope(declaration_scope, parameters, self):
-    from .module_structures import Scope
-
-    scope = Scope(declaration_scope, self)
-    for parameter in parameters:
-        parameter.declaration_scope = scope
-        scope.declare(parameter)
-    return scope
-
-
-def member_scope(parameter_scope, self):
-    from .module_structures import Scope
-
-    return Scope(parameter_scope, self)
-
-
 def binding_snapshot(value):
     return MappingProxyType(dict(value))
 

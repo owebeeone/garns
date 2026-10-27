@@ -32,8 +32,6 @@ from .module_policies import (
     freeze_sequence,
     freeze_mapping,
     freeze_syntax,
-    parameter_scope as build_parameter_scope,
-    member_scope as build_member_scope,
     binding_snapshot,
     binding_keys_valid,
     freeze_environment,
@@ -188,16 +186,30 @@ class Module(Symbol):
     )
     parameter_scope: Scope = field(
         init=False,
-        default_factory=build_parameter_scope,
+        default_factory=lambda declaration_scope, parameters, self: self._build_parameter_scope(
+            declaration_scope, parameters
+        ),
         allow_self_factory=True,
         freeze=freeze_scope,
     )
     member_scope: Scope = field(
         init=False,
-        default_factory=build_member_scope,
+        default_factory=lambda parameter_scope, self: self._build_member_scope(parameter_scope),
         allow_self_factory=True,
         freeze=freeze_scope,
     )
+
+    def _build_parameter_scope(
+        self, declaration_scope: Scope, parameters: tuple[Parameter, ...]
+    ) -> Scope:
+        scope = Scope(declaration_scope, self)
+        for parameter in parameters:
+            parameter.declaration_scope = scope
+            scope.declare(parameter)
+        return scope
+
+    def _build_member_scope(self, parameter_scope: Scope) -> Scope:
+        return Scope(parameter_scope, self)
 
     def add_member(self, member: Symbol) -> None:
         require_collecting(self)
