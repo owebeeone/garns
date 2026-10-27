@@ -17,8 +17,12 @@ by apply. The shared model's INTEGER means signed 64-bit storage in this physica
 API: PostgreSQL uses BIGINT; MongoDB accepts BSON int/long and rejects bool. TEXT
 uses the engine's native text/string representation, not a proof of a universal
 logical Text domain. Engine encoding/value restrictions can reject inserts and
-must be accounted for by a future logical lowerer. Nullable fields still must be
-present in this first slice; Missing is not silently treated as null.
+must be accounted for by a future logical lowerer. MongoDB nullable fields still
+must be present. PostgreSQL currently refuses nullable columns because ordinary
+SQL inserts cannot distinguish omission from explicit NULL without additional
+representation/API machinery. This is an explicit capability difference, not a
+reason to weaken the required-presence contract. All admitted PostgreSQL columns
+are required and nonnullable in this increment.
 
 ## PostgreSQL
 
@@ -31,7 +35,8 @@ verification and marker publication commit together; exceptions roll back.
 
 Identifiers exceeding 63 bytes refuse rather than accepting PostgreSQL's implicit
 truncation. Catalog checks verify columns/types/nullability/defaults, primary key,
-constraints, indexes, triggers, inheritance/partition and RLS flags. This is a
+constraints (including immediate key timing), indexes, triggers, rewrite rules,
+inheritance/partition and RLS flags. This is a
 bounded physical-contract inspection, not complete server-drift or authorization
 proof. Query result row factories remain application-controlled.
 
@@ -59,6 +64,14 @@ using pinned tokens; the adapter does not automatically rerun application effect
 An ambiguous commit result can mean success: inspect the pinned candidate state
 before deciding whether to retry. Never re-bootstrap because an acknowledgement
 was lost.
+
+Actual process-kill probes recovered PostgreSQL bootstrap/additive and MongoDB
+bootstrap. A MongoDB additive process-kill probe observed the new collection absent
+but its first readiness retry returned a transient write conflict; that probe did
+not establish eventual successful retry. Server cleanup/catalog operations can
+wait for transaction expiry after a dead client. No immediate crash-recovery or
+immediate cleanup guarantee is made. The normal exception/abort paths are covered
+by live regression tests.
 
 MongoDB forbids listCollections/listIndexes inside transactions. The adapter checks
 existing catalog properties outside the transaction session after acquiring the

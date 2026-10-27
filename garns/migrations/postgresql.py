@@ -54,6 +54,12 @@ class PostgreSQLMigrator:
                              'JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace '
                              'WHERE n.nspname=%s AND c.relname=%s', (self.namespace, name)).fetchone()
 
+    def _admit(self, snapshot):
+        for table in snapshot.tables:
+            if any(c.nullable for c in table.columns):
+                raise MigrationError('PostgreSQL required nullable fields need explicit presence encoding; '
+                                     'unsupported in this physical adapter: '+table.name)
+
     def _shape(self, name, columns, metadata=False):
         if self._exists(name) != ('r',):
             raise MigrationError('missing or unexpected physical relation: '+name)
@@ -69,8 +75,12 @@ class PostgreSQLMigrator:
                      False, '', '', True, i+1) for i, c in enumerate(columns)]
         if attrs != expected:
             raise MigrationError('physical column drift: '+name)
-        constraints = self._execute('SELECT contype, conkey, pg_catalog.pg_get_constraintdef(oid) '
+        constraints = self._execute('SELECT contype, conkey, pg_catalog.pg_get_constraintdef(oid), '
+            'condeferrable, condeferred, convalidated '
             "FROM pg_catalog.pg_constraint WHERE conrelid=%s AND contype <> 'n' ORDER BY contype", (oid,)).fetchall()
+        if any(row[3:] != (False, False, True) for row in constraints):
+            raise MigrationError('unsupported constraint timing or validation state: '+name)
+        constraints = [row[:3] for row in constraints]
         key = next(i+1 for i, c in enumerate(columns) if c.primary)
         if metadata:
             valid = (len(constraints) == 2 and constraints[0] == ('c', [1], 'CHECK ((singleton = 1))')
@@ -82,8 +92,11 @@ class PostgreSQLMigrator:
         if self._execute('SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=%s AND NOT tgisinternal',
                          (oid,)).fetchone():
             raise MigrationError('unexpected managed trigger: '+name)
-        if self._execute('SELECT count(*) FROM pg_catalog.pg_index WHERE indrelid=%s',
-                         (oid,)).fetchone()[0] != 1:
+        if self._execute('SELECT 1 FROM pg_catalog.pg_rewrite WHERE ev_class=%s', (oid,)).fetchone():
+            raise MigrationError('unexpected managed rewrite rule: '+name)
+        indexes = self._execute('SELECT indisprimary, indisunique, indisvalid, indisready, indimmediate '
+                                'FROM pg_catalog.pg_index WHERE indrelid=%s', (oid,)).fetchall()
+        if indexes != [(True, True, True, True, True)]:
             raise MigrationError('unexpected managed index: '+name)
         flags = self._execute('SELECT relrowsecurity, relforcerowsecurity, relispartition, relpersistence, relhassubclass '
                              'FROM pg_catalog.pg_class WHERE oid=%s', (oid,)).fetchone()
@@ -105,6 +118,7 @@ class PostgreSQLMigrator:
             raise MigrationError('missing or ambiguous managed state record')
         _, revision, physical, text = rows[0]
         previous = Snapshot.loads(text)
+        self._admit(previous)
         if previous.token != Token(previous.binding, revision, physical):
             raise MigrationError('saved manifest/hash mismatch')
         for table in previous.tables:
@@ -122,6 +136,7 @@ class PostgreSQLMigrator:
     def apply(self, candidate, *, expected=None, bootstrap=False):
         if type(candidate) is not Snapshot or type(bootstrap) is not bool:
             raise MigrationError('validated candidate and bootstrap flag required')
+        self._admit(candidate)
         with self._transaction():
             if bootstrap:
                 if expected is not None or self._load() is not None:

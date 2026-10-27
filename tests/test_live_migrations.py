@@ -190,6 +190,52 @@ class PostgreSQLLiveTests(SharedLiveContract, unittest.TestCase):
             self.runner.apply(snapshot(tables=(table(name='x'*64),)), bootstrap=True)
         self.assertFalse(self.has_table('_garns_state'))
 
+    def assert_state_refuses(self, first):
+        with self.assertRaises(MigrationError):
+            self.runner.check(first.token)
+        with self.assertRaises(MigrationError):
+            with self.runner.session(first.token):
+                self.fail('drifted relation was yielded to application')
+        with self.assertRaises(MigrationError):
+            self.runner.apply(replace(first, revision='v2'), expected=first.token)
+
+    def test_required_nullable_representation_is_rejected_before_bootstrap(self):
+        first = Snapshot('test/presence', 'v1', (Table('t', 'items', (
+            Column('id', 'INTEGER', primary=True), Column('name', 'TEXT', nullable=True)), ((1, None),)),))
+        with self.assertRaisesRegex(MigrationError, 'presence encoding'):
+            self.runner.apply(first, bootstrap=True)
+        self.assertFalse(self.has_table('items'))
+        self.assertFalse(self.has_table('_garns_state'))
+
+    def test_rewrite_rules_on_application_and_metadata_are_drift(self):
+        first = snapshot()
+        self.runner.apply(first, bootstrap=True)
+        for name in ('companies', '_garns_state'):
+            with self.subTest(name=name):
+                with self.connection.transaction():
+                    self.connection.execute('CREATE RULE suppress AS ON INSERT TO public."'+name+'" DO INSTEAD NOTHING')
+                self.assert_state_refuses(first)
+                with self.connection.transaction():
+                    self.connection.execute('DROP RULE suppress ON public."'+name+'"')
+                self.runner.check(first.token)
+
+    def test_deferrable_primary_keys_are_drift_for_tables_and_metadata(self):
+        first = snapshot()
+        self.runner.apply(first, bootstrap=True)
+        with self.runner.session(first.token) as c:
+            c.execute("INSERT INTO public.companies VALUES (1, 'upsert') ON CONFLICT(id) DO UPDATE SET name=excluded.name")
+        for name, key in [('companies', 'id'), ('_garns_state', 'singleton')]:
+            for timing in ('IMMEDIATE', 'DEFERRED'):
+                with self.subTest(name=name, timing=timing):
+                    with self.connection.transaction():
+                        self.connection.execute('ALTER TABLE public."'+name+'" DROP CONSTRAINT "'+name+'_pkey", '
+                                                'ADD PRIMARY KEY ('+key+') DEFERRABLE INITIALLY '+timing)
+                    self.assert_state_refuses(first)
+                    with self.connection.transaction():
+                        self.connection.execute('ALTER TABLE public."'+name+'" DROP CONSTRAINT "'+name+'_pkey", '
+                                                'ADD PRIMARY KEY ('+key+')')
+                    self.runner.check(first.token)
+
 
 @unittest.skipUnless(os.environ.get('GARNS_TEST_MONGO_URI'), 'set GARNS_TEST_MONGO_URI for disposable live databases')
 class MongoDBLiveTests(SharedLiveContract, unittest.TestCase):
@@ -266,6 +312,18 @@ class MongoDBLiveTests(SharedLiveContract, unittest.TestCase):
         self.database.companies.create_index('name')
         with self.assertRaises(MigrationError):
             self.runner.check(first.token)
+
+    def test_required_nullable_field_distinguishes_omission_from_explicit_null(self):
+        from pymongo.errors import WriteError
+        first = Snapshot('test/presence', 'v1', (Table('t', 'items', (
+            Column('id', 'INTEGER', primary=True), Column('name', 'TEXT', nullable=True)), ((1, None),)),))
+        self.runner.apply(first, bootstrap=True)
+        with self.assertRaises(WriteError):
+            with self.runner.session(first.token) as session:
+                self.database.items.insert_one({'id': 2}, session=session)
+        with self.runner.session(first.token) as session:
+            self.database.items.insert_one({'id': 2, 'name': None}, session=session)
+        self.assertEqual(self.database.items.find_one({'id': 2})['name'], None)
 
 
 if __name__ == '__main__':
