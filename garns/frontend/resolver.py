@@ -477,7 +477,11 @@ class Resolver:
         if symbol.kind in {'member', 'field', 'local', 'method', 'host', 'derived', 'value'}:
             target = self.value_type(ref, scope, node)
             if target:
-                return self.member(target, name, scope, node)
+                result = self.member(target, name, scope, node)
+                if (getattr(self, 'references', None) and symbol.kind == 'host' and
+                        result.symbol.kind == 'method'):
+                    self.references.receiver(result, ref)
+                return result
         if symbol.kind in {'type', 'intent', 'format', 'value_type'} and symbol.declared_type:
             target = self.value_type(ref, scope, node)
             if target.symbol is not symbol:

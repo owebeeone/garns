@@ -53,10 +53,20 @@ logical deployment remains a separate compatibility check; analysis does not
 establish that correspondence or introduce stable migration identifiers.
 
 `--json` includes discovered targets, selected world identities and static frontend
-results. `--diagnostic-format jsonl` emits the shared positioned diagnostics.
+results. It also includes `reference_groups`, `reference_inventory` and
+`reference_edges`. `--diagnostic-format jsonl` emits the shared positioned diagnostics.
 Analysis is complete only when selected compile-time obligations are resolved;
 declared runtime host/provider contracts remain explicit external bindings.
-Exit codes are 0 for complete analysis, 1 for diagnostics, 2 for input/internal
+Coverage is reported separately as `coverage_status` and `coverage_complete`:
+unused concrete relations and required callable slots are errors; unused named
+data types are warnings. A foreign key or dependency assertion alone does not
+count as executable access. Checks preserve selected instance and consumer-target
+boundaries, and skip unselected template bodies. Required context methods are
+tracked separately for each slot. A detected use does not supply a runtime host
+implementation. Coverage findings are withheld if semantic analysis is incomplete.
+See [reference tracking definitions](dev-docs/ReferenceTrackingDiagnostics.md).
+
+Exit codes are 0 for complete analysis with no coverage errors, 1 for errors, 2 for input/internal
 errors and 3 for remaining dependent obligations. Target-selection switches,
 code generation and migration planning are not implemented by this command.
 

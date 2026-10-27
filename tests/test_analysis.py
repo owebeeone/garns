@@ -97,7 +97,7 @@ class AnalysisTests(unittest.TestCase):
 
     def test_templated_consumers_forward_concrete_type_into_world_and_records(self):
         source = (Path(__file__).parent / 'analysis_fixtures/main.garns').read_text()
-        self.accepted(source)
+        self.assertTrue(self.accepted(source)['coverage_complete'])
         report = self.accepted(source.replace('ApplicationDeployment<Text>',
                                               'ApplicationDeployment<Integer>'))
         build, deployment = report['analysis_targets']

@@ -3,6 +3,8 @@ module Data<type Id> {
     public record Row { id: Id }
     public resource Rows of Row { identity(id) supplied }
     public source Input of Row { key(id) }
+    public query readRows() { select { Rows } }
+    public query readInput() { select { Input } }
 }
 
 world Application<type Id> {

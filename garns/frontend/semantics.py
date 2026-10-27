@@ -52,6 +52,8 @@ def field_bindings(r, node, target, scope, env):
 
 def expression(r, node, scope, env, expected=None):
     result = _expression(r, node, scope, env, expected)
+    if getattr(r, 'references', None):
+        r.references.expression(result, scope, node)
     if r.dependency_captures and result:
         from .collections import observe
         observe(r, result, scope, node)
@@ -80,6 +82,8 @@ def _expression(r, node, scope, env, expected=None):
         ref = expression(r, parts[0], scope, env)
         if kind == 'expr_call':
             call_arguments(r, ref, parts[1:], scope, env)
+            if getattr(r, 'references', None):
+                r.references.called(ref, scope, node)
             return call_result(r, ref, scope, env, node)
         for part in parts[1:]:
             mark = part['children'][0].get('text')
@@ -95,6 +99,8 @@ def _expression(r, node, scope, env, expected=None):
                 ref = element
             elif mark == '(':
                 call_arguments(r, ref, children(part), scope, env)
+                if getattr(r, 'references', None):
+                    r.references.called(ref, scope, part)
                 ref = call_result(r, ref, scope, env, part)
         return ref
     if kind == 'argument':

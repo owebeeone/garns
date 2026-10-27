@@ -6,6 +6,7 @@ from .collection_types import selected as describe
 from .composition import concrete_world, selected, shared_bases
 from .model import Ref, children, first, tokens
 from .resolver import Resolver
+from .references import References
 from .semantics import check_symbol
 from .specialization import dependent, register_specializations
 
@@ -21,7 +22,7 @@ def require_bound(r, ref, scope, node):
     return ref
 
 
-def check_world(r, world):
+def check_world(r, world, target):
     """Close owned, supplied and shared components under the selected world.
 
     Shared providers may be top-level selections from another file. Their owner
@@ -39,6 +40,7 @@ def check_world(r, world):
             if len(visited) > 1000:
                 r.error('E_ANALYZE_LIMIT', 'selected component closure exceeds 1000 references',
                         ref.symbol.node, ref.symbol.scope, [ref])
+            r.references.component(ref, target)
             r.attempt(check_symbol, r, ref)
             with frames(r, ref):
                 pending.extend(r.attempt(r.bases, ref, ref.symbol.members, ref.symbol.node) or [])
@@ -94,6 +96,7 @@ def analyze(documents, entry):
     for path in r.files:
         r.attempt(r.link_file, path)
     register_specializations(r)
+    r.references = References(r)
     targets = []
     for name, kind in DEFAULT_TARGETS.items():
         authored = scope.names.get(name)
@@ -117,7 +120,7 @@ def analyze(documents, entry):
                             ref.symbol.node, scope, [ref])
                 for world in worlds:
                     target['worlds'].append(describe(r, world))
-                    check_world(r, world)
+                    check_world(r, world, name)
 
         r.attempt(check)
     if not targets:
@@ -125,5 +128,8 @@ def analyze(documents, entry):
                   'entry file must name mainBuild or mainDeployment',
                   r.documents[entry]['root'], scope)
     report = r.report()
+    report.update(r.references.report(report['complete']))
+    # Coverage serialization interns additional references in the same DAG.
+    report['relation_references'] = r.relation_references
     report.update(mode='analysis', entry_file=str(entry), analysis_targets=targets)
     return report

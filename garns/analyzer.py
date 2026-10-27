@@ -35,6 +35,7 @@ def main(argv=None):
                                                         n.get('column')),
                                        message='declaration '+str(n.get('declaration', '')))
                                   for n in d['related']]) for d in report['diagnostics']]
+    diagnostics.extend(group['diagnostic'] for group in report['reference_groups'])
     if not report['diagnostics'] and not report['complete']:
         diagnostics.extend(record('E_INCOMPLETE', 'unresolved compile-time obligation: '+
                                   o['parameter']+'.'+o['member'], o['file'], o['line'])
@@ -43,8 +44,11 @@ def main(argv=None):
         print(json.dumps(report, indent=2))
     emit(diagnostics, output_format)
     if not args.json and output_format is DiagnosticFormat.HUMAN:
+        errors = sum(d['severity'] == 'error' for d in diagnostics)
+        warnings = sum(d['severity'] == 'warning' for d in diagnostics)
         print(f"{len(report['analysis_targets'])} targets; {report['files']} files; "
-              f"{len(diagnostics)} errors; complete={report['complete']}")
-    if report['diagnostics']:
+              f"{errors} errors; {warnings} warnings; complete={report['complete']}; "
+              f"coverage_complete={report['coverage_complete']}")
+    if report['diagnostics'] or (report['complete'] and not report['coverage_complete']):
         return 1
     return 0 if report['complete'] else 3

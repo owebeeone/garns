@@ -114,10 +114,15 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                      '--cache-dir', str(self.cache)], cwd=CORPUS.parents[1],
                     capture_output=True, text=True,
                     timeout=app['frontend'].get('timeout_seconds', 120))
-                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
                 report = json.loads(result.stdout)
                 self.assertTrue(report['complete'])
                 self.assertEqual(report['diagnostics'], [])
+                self.assertEqual(report['coverage_status'], 'checked')
+                errors = [group for group in report['reference_groups']
+                          if group['diagnostic']['severity'] == 'error']
+                self.assertEqual(result.returncode, 1 if errors else 0,
+                                 result.stderr + result.stdout)
+                self.assertEqual(report['coverage_complete'], not errors)
                 build, deployment = report['analysis_targets']
                 self.assertEqual([build['name'], deployment['name']],
                                  ['mainBuild', 'mainDeployment'])

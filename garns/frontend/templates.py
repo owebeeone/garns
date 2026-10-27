@@ -11,6 +11,13 @@ def expression_type(resolver, node, scope, env):
 
 
 def resolve_type(r, node, scope, env, purpose):
+    result = _resolve_type(r, node, scope, env, purpose)
+    if getattr(r, 'references', None):
+        r.references.typed(result)
+    return result
+
+
+def _resolve_type(r, node, scope, env, purpose):
     from .composition import world_access
     if node is None:
         r.error('E_TYPE', 'missing type/argument syntax', {}, scope)
