@@ -1,0 +1,55 @@
+import "schema-edx-platform-11.garns" as R0
+import "schema-edx-platform-12.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_12 {
+    instance Profile_b224a823e43d43 = F.DjangoFieldContract<R1.C_593db1f4b164b5.Instant, R1.
+        C_593db1f4b164b5.Instant>
+    instance Profile_82be9608119fda = F.DjangoFieldContract<R1.C_593db1f4b164b5.Instant, R1.
+        C_593db1f4b164b5.Instant>
+    instance Profile_63de2e9ce7ffff = F.DjangoFieldContract<identity<R1.C_593db1f4b164b5.
+        CreditCourseRows>, identity<R1.C_593db1f4b164b5.CreditCourseRows>>
+    instance Profile_c600fc9bc7b483 = F.DjangoFieldContract<object<Text, R1.C_593db1f4b164b5.
+        JsonValue>, Text>
+    instance Profile_dd021ad5a4f894 = F.DjangoFieldContract<identity<R1.C_593db1f4b164b5.
+        CreditRequirementRows>, identity<R1.C_593db1f4b164b5.CreditRequirementRows>>
+    instance Profile_68ab4b4f914f5a = F.DjangoFieldContract<R1.C_593db1f4b164b5.Instant, R1.
+        C_593db1f4b164b5.Instant>
+    instance Profile_32574503a5019d = F.DjangoFieldContract<identity<R1.C_593db1f4b164b5.
+        CreditProviderRows>, identity<R1.C_593db1f4b164b5.CreditProviderRows>>
+    instance Profile_1577a4001ae2b5 = F.DjangoFieldContract<R1.C_15cb67148c10c0.Instant, R1.
+        C_15cb67148c10c0.Instant>
+    instance Profile_4f6294cfb02c20 = F.DjangoFieldContract<R1.C_b1f4429ca068eb.Instant, R1.
+        C_b1f4429ca068eb.Instant>
+    instance Profile_aa7a387ffa8a6f = F.DjangoFieldContract<list<Text>, Text>
+    instance Profile_941b0b1eb0542a = F.DjangoFieldContract<R1.C_b1f4429ca068eb.Instant, R1.
+        C_b1f4429ca068eb.Instant>
+    instance Profile_150a26b9e69ded = F.DjangoFieldContract<R1.C_b1f4429ca068eb.Instant, R1.
+        C_b1f4429ca068eb.Instant>
+    instance Profile_81777e95d5a9d3 = F.DjangoFieldContract<object<Text, R1.C_b1f4429ca068eb.
+        JsonValue>, Text>
+    instance Profile_9ffd31cd740100 = F.DjangoFieldContract<optional<identity<R0.C_d9268de76384cf.
+        CourseUserGroupRows>>,
+        optional<identity<R0.C_d9268de76384cf.
+        CourseUserGroupRows>>>
+    instance Profile_dd6da4dd261e4c = F.DjangoFieldContract<object<Text, R1.C_b1f4429ca068eb.
+        JsonValue>, Text>
+    instance Profile_58abb28ca64b6a = F.DjangoFieldContract<R1.C_77ec41de3d8d6c.Instant, R1.
+        C_77ec41de3d8d6c.Instant>
+    instance Profile_1f364c7e2b5846 = F.DjangoFieldContract<optional<object<Text, Text>>,
+        optional<Text>>
+    instance Profile_88a90f96b9453c = F.DjangoFieldContract<object<Text, Text>, Text>
+    instance Profile_b91980ff5f1d4e = F.DjangoFieldContract<R1.C_5400bef8b33715.Instant, R1.
+        C_5400bef8b33715.Instant>
+    instance Profile_73046542b1b44c = F.DjangoFieldContract<identity<R1.C_5400bef8b33715.
+        RestrictedCourseRows>, identity<R1.C_5400bef8b33715.RestrictedCourseRows>>
+    instance Profile_2f8d23be64782c = F.DjangoFieldContract<identity<R1.C_5400bef8b33715.
+        CountryRows>, identity<R1.C_5400bef8b33715.CountryRows>>
+    instance Profile_126ca649b8adc1 = F.DjangoFieldContract<identity<R1.C_77ec41de3d8d6c.RoleRows>,
+        identity<R1.C_77ec41de3d8d6c.RoleRows>>
+    instance Profile_79096b740ff7f0 = F.DjangoFieldContract<identity<R1.C_77ec41de3d8d6c.
+        PermissionRows>, identity<R1.C_77ec41de3d8d6c.PermissionRows>>
+    instance Profile_befb50cccfd7a2 = F.DjangoFieldContract<R1.C_b1f4429ca068eb.Instant, R1.
+        C_b1f4429ca068eb.Instant>
+}

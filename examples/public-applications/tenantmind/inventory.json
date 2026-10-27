@@ -1,0 +1,2671 @@
+{
+  "schema": "garns.public-inventory.v1",
+  "application": "tenantmind",
+  "source_repositories": [
+    {
+      "id": "tenantmind",
+      "url": "https://github.com/vishwajitvm/TenantMind-AI",
+      "revision": "a9a135165b02074e3b6c5e2770a5eebf6797b33e",
+      "license": "No license file present; independently expressed facts only."
+    }
+  ],
+  "discovery": {
+    "roots": [
+      "backend/app"
+    ],
+    "method": "All Python files searched for database access, insert/update constructors and object/vector writes; complete dictionaries expanded, both chat branches merged as optional fields.",
+    "exclusions": [
+      "Frontend state and transient HTTP response dictionaries that are never persisted."
+    ],
+    "authority": "No ODM, schema validator, index creation or migration declarations found. Constructor and update dictionaries are current write authority.",
+    "source_files": [
+      {
+        "path": "backend/app/__init__.py",
+        "sha256": "284259e3f85f5ec415ebb9e1b734a58d4dc1de2b8b5663adee2fdfa26a74dbdc"
+      },
+      {
+        "path": "backend/app/api/__init__.py",
+        "sha256": "97c4c7d8e8bf2278c4e3113e16c9d0e5c1f9dddb111912eec751cbc40b20da22"
+      },
+      {
+        "path": "backend/app/api/approvals.py",
+        "sha256": "fea29a4a422936e1573604dc3cda83744de7fea3d1cbcd9a49701c9d963f2b5e"
+      },
+      {
+        "path": "backend/app/api/audit_logs.py",
+        "sha256": "c54fe3b4a92284edb9591dad79e85a864b2dc484bfb0641dbc12a399cfda84cc"
+      },
+      {
+        "path": "backend/app/api/chats.py",
+        "sha256": "6dd413175a99d7c40bea49ed83410511d8b5467bbe2cfeff566de1828321fd58"
+      },
+      {
+        "path": "backend/app/api/documents.py",
+        "sha256": "a390feb3a57167fadb544e94f4fe87098a3e61fdf49204cdbd2f0970769cba9e"
+      },
+      {
+        "path": "backend/app/api/health.py",
+        "sha256": "a020f3364ddbd356a27be050ecf790d7ab6a42df08d8e88c562d834ab576bc1c"
+      },
+      {
+        "path": "backend/app/api/mcp.py",
+        "sha256": "2784572b79c692664476edd9e5f8a532e2c3c6d5433dea47ae826b63765f135f"
+      },
+      {
+        "path": "backend/app/api/models.py",
+        "sha256": "e4ddc3a0ea48566a13b4aa1981f5a46e0949af8af735df4bbcd8c69c492f0d4a"
+      },
+      {
+        "path": "backend/app/api/organizations.py",
+        "sha256": "5c893373002f7b9ff22b1b83815882ec55baa160b3f2545a27b8f48c6e62936a"
+      },
+      {
+        "path": "backend/app/api/rag.py",
+        "sha256": "8d15b716b4b7bad28e8fb6f632869d08a98c0de8ceb3056575fd03f34e02494d"
+      },
+      {
+        "path": "backend/app/api/users.py",
+        "sha256": "5a3b9ff71b5c534642386efe3d286598950c600ac2898bf6103dcb9d29a8ef59"
+      },
+      {
+        "path": "backend/app/config.py",
+        "sha256": "b2f9597896008c8ec0235d3a4cf97948704891bbe494b047d21461ef630ab96e"
+      },
+      {
+        "path": "backend/app/database.py",
+        "sha256": "96709e1df8b1a07d3100c6f0a036713f30af4fa21ac4a7e376f4fc155204ad34"
+      },
+      {
+        "path": "backend/app/gateways/embedding_gateway.py",
+        "sha256": "13d3796c2262bfade9a3dfcbde33fc4e5eb8bb71cfe668f33b77807aadf5b378"
+      },
+      {
+        "path": "backend/app/gateways/mcp_gateway.py",
+        "sha256": "aae5d2a1fb24db11c45bec58c2f1e3a7caa4d08931629b736ec5b1467fd56f3b"
+      },
+      {
+        "path": "backend/app/gateways/model_gateway.py",
+        "sha256": "17bc849b47792b03413d39c708d0fd02ee19f85f0dfb69d3486f2aaee8ae5941"
+      },
+      {
+        "path": "backend/app/ingestion/extractor.py",
+        "sha256": "5842dd44de4609ef8eec6128cb1ca8474a357a0486e29813c9456f7275fa3e18"
+      },
+      {
+        "path": "backend/app/main.py",
+        "sha256": "ee14c81ce494c74cccf155a0476398e62569ff3b1fb81b07100312510af24c3e"
+      },
+      {
+        "path": "backend/app/middleware.py",
+        "sha256": "7b0b38b66c4dbd31fc942ec1f5db525541d514f85ede6fc100dec6569f8bc4a5"
+      },
+      {
+        "path": "backend/app/workers/__init__.py",
+        "sha256": "f9c6264f6e0e5a77a426f17f6970ca572749ad5b10ea5b203cd9c6220bbc2510"
+      },
+      {
+        "path": "backend/app/workers/tasks.py",
+        "sha256": "d12d297f9bb14ac217a4837b74ce0d1cb25af02c63cb7001a6c9e097a357b049"
+      }
+    ],
+    "counts": {
+      "models": 12,
+      "fields": 81,
+      "constraints": 17,
+      "contracts": 38
+    },
+    "complete": true,
+    "partition_authority": {
+      "path": "backend/app/database.py",
+      "line": 31,
+      "central": "platform_db organizations",
+      "tenant": "org_{sanitized_slug.replace(hyphen, underscore)}",
+      "realization": "TenantMindRouting binds a stable canonicalDatabaseName host value into one scoped TenantMindPersistence family; provider chooses org_default on absent/default slug. Additional canonical databases require distinct routing instances."
+    }
+  },
+  "models": [
+    {
+      "id": "tenantmind:backend/app/api/organizations.py:Organization",
+      "name": "Organization",
+      "repository": "tenantmind",
+      "path": "backend/app/api/organizations.py",
+      "line": 38,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "platform_db",
+        "collection": "organizations",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 38
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "name": "slug",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 40
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 42
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 38
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        },
+        {
+          "id": "slug_precheck",
+          "kind": "application_precheck",
+          "fields": [
+            "slug"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 31
+            }
+          ],
+          "semantics": "find_one before insert; no atomic unique index found",
+          "enforced": false
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/users.py:User",
+      "name": "User",
+      "repository": "tenantmind",
+      "path": "backend/app/api/users.py",
+      "line": 41,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
+        "collection": "users",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
+        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 41
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "user_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application UUID4 string",
+            "contract": "Invoked PersistenceFactories.nextUuid at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 42
+            }
+          ]
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 43
+            }
+          ],
+          "relationship": {
+            "target": "organization slug/context",
+            "enforcement": "none; denormalized string, not a foreign key"
+          }
+        },
+        {
+          "name": "username",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 44
+            }
+          ]
+        },
+        {
+          "name": "email",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "name": "role",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "Pydantic input default",
+            "value": "Viewer",
+            "evidence": [
+              {
+                "repository": "tenantmind",
+                "path": "backend/app/api/users.py",
+                "line": 13
+              }
+            ]
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 46
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 47
+            }
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 48
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 41
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        },
+        {
+          "id": "email_tenant_precheck",
+          "kind": "application_precheck",
+          "fields": [
+            "email",
+            "tenant_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 34
+            }
+          ],
+          "semantics": "find_one before insert; no atomic unique index found",
+          "enforced": false
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/documents.py:Document",
+      "name": "Document",
+      "repository": "tenantmind",
+      "path": "backend/app/api/documents.py",
+      "line": 53,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
+        "collection": "documents",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
+        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 53
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "document_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 55
+            }
+          ],
+          "relationship": {
+            "target": "organization slug/context",
+            "enforcement": "none; denormalized string, not a foreign key"
+          }
+        },
+        {
+          "name": "filename",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 56
+            }
+          ]
+        },
+        {
+          "name": "bucket_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 57
+            }
+          ]
+        },
+        {
+          "name": "minio_key",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "constructor literal",
+            "value": "pending"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "type": "Text",
+          "nullable": true,
+          "optional": false,
+          "default": {
+            "kind": "constructor literal",
+            "value": null
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 60
+            }
+          ]
+        },
+        {
+          "name": "metadata",
+          "type": "DocumentMetadata",
+          "nullable": true,
+          "optional": false,
+          "default": {
+            "kind": "constructor literal",
+            "value": null
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 62
+            }
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 63
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 53
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        },
+        {
+          "id": "states",
+          "kind": "observed_values",
+          "fields": [
+            "status"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 58
+            }
+          ],
+          "semantics": [
+            "pending",
+            "processing",
+            "processed",
+            "failed"
+          ],
+          "enforced": false
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/chats.py:Chat",
+      "name": "Chat",
+      "repository": "tenantmind",
+      "path": "backend/app/api/chats.py",
+      "line": 127,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
+        "collection": "chats",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
+        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 127
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "session_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "request session_id or UUID4 fallback; not unique",
+            "contract": "Invoked PersistenceFactories.resolveSessionId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 64
+            }
+          ]
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 65
+            }
+          ],
+          "relationship": {
+            "target": "organization slug/context",
+            "enforcement": "none; denormalized string, not a foreign key"
+          }
+        },
+        {
+          "name": "messages",
+          "type": "list<Message>",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "name": "mcp_verification",
+          "type": "McpVerification",
+          "nullable": false,
+          "optional": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "name": "timestamp",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 68
+            }
+          ]
+        },
+        {
+          "name": "provider",
+          "type": "Text",
+          "nullable": false,
+          "optional": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 131
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "type": "Text",
+          "nullable": false,
+          "optional": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 132
+            }
+          ]
+        },
+        {
+          "name": "latency",
+          "type": "Float64",
+          "nullable": false,
+          "optional": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 133
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 127
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        },
+        {
+          "id": "variants",
+          "kind": "document_union",
+          "fields": [
+            "mcp_verification",
+            "provider",
+            "model",
+            "latency"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 63
+            }
+          ],
+          "semantics": "MCP branch has verification and no provider/model/latency; standard branch has provider/model/latency and no verification. session_id not unique."
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:LlmMetric",
+      "name": "LlmMetric",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 19,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
+        "collection": "llm_metrics",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
+        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 19
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 20
+            }
+          ],
+          "relationship": {
+            "target": "organization slug/context",
+            "enforcement": "none; denormalized string, not a foreign key"
+          }
+        },
+        {
+          "name": "provider",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "name": "latency_seconds",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "name": "input_tokens",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "name": "output_tokens",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "name": "total_tokens",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "type": "Text",
+          "nullable": true,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "name": "timestamp",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 29
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 19
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/mcp_gateway.py:McpApproval",
+      "name": "McpApproval",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/mcp_gateway.py",
+      "line": 63,
+      "kind": "collection",
+      "storage": {
+        "engine": "MongoDB",
+        "database": "org_{sanitized tenant slug with hyphens replaced by underscores}",
+        "collection": "mcp_approvals",
+        "indexes": "Only MongoDB implicit _id index; no explicit application index or schema validator.",
+        "identity_scope": "(canonical database name, collection, BSON _id); captured by DatabaseName module instance plus resource identity."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "_id",
+          "type": "BSON.ObjectId",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "MongoDB ObjectId assigned by driver on insertion",
+            "contract": "Invoked PersistenceFactories.nextObjectId at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 63
+            }
+          ],
+          "encoding_gap": "Text preserves encoded identity; BSON ObjectId codec requires a host."
+        },
+        {
+          "name": "approval_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 64
+            }
+          ]
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 65
+            }
+          ],
+          "relationship": {
+            "target": "organization slug/context",
+            "enforcement": "none; denormalized string, not a foreign key"
+          }
+        },
+        {
+          "name": "tool_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "name": "arguments",
+          "type": "Json",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 67
+            }
+          ],
+          "encoding_gap": "Arbitrary caller-provided JSON object; no fixed nested fields are declared upstream. DynamicJson requires JSON host codec."
+        },
+        {
+          "name": "risk_level",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 68
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 69
+            }
+          ]
+        },
+        {
+          "name": "requested_by",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "gateway argument default",
+            "value": "system"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 70
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 71
+            }
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "Float64",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application Unix epoch seconds",
+            "contract": "Invoked PersistenceFactories.nowEpochSeconds at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 72
+            }
+          ]
+        },
+        {
+          "name": "reviewed_by",
+          "type": "Text",
+          "nullable": true,
+          "optional": false,
+          "default": {
+            "kind": "constructor literal",
+            "value": null
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 73
+            }
+          ]
+        },
+        {
+          "name": "action_result",
+          "type": "Text",
+          "nullable": true,
+          "optional": false,
+          "default": {
+            "kind": "constructor literal",
+            "value": null
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 74
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "mongo_id",
+          "kind": "primary_key",
+          "fields": [
+            "_id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 63
+            }
+          ],
+          "semantics": "MongoDB unique ObjectId key"
+        },
+        {
+          "id": "risk_values",
+          "kind": "observed_values",
+          "fields": [
+            "risk_level"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 9
+            }
+          ],
+          "semantics": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "enforced": false
+        },
+        {
+          "id": "status_values",
+          "kind": "observed_values",
+          "fields": [
+            "status"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/approvals.py",
+              "line": 55
+            }
+          ],
+          "semantics": [
+            "pending",
+            "approved",
+            "rejected",
+            "executed"
+          ],
+          "enforced": false
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/chats.py:Message",
+      "name": "Message",
+      "repository": "tenantmind",
+      "path": "backend/app/api/chats.py",
+      "line": 15,
+      "kind": "embedded_document",
+      "storage": {
+        "engine": "embedded BSON"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "role",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 119
+            }
+          ]
+        },
+        {
+          "name": "content",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 100
+            }
+          ]
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "id": "tenantmind:backend/app/workers/tasks.py:DocumentMetadata",
+      "name": "DocumentMetadata",
+      "repository": "tenantmind",
+      "path": "backend/app/workers/tasks.py",
+      "line": 73,
+      "kind": "embedded_document",
+      "storage": {
+        "engine": "embedded BSON"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "chunks_count",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/workers/tasks.py",
+              "line": 74
+            }
+          ]
+        },
+        {
+          "name": "secrets_detected",
+          "type": "list<Text>",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/workers/tasks.py",
+              "line": 75
+            }
+          ]
+        },
+        {
+          "name": "injection_detected",
+          "type": "Boolean",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/workers/tasks.py",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "name": "collection_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/workers/tasks.py",
+              "line": 77
+            }
+          ]
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/mcp_gateway.py:McpVerification",
+      "name": "McpVerification",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/mcp_gateway.py",
+      "line": 81,
+      "kind": "embedded_document",
+      "storage": {
+        "engine": "embedded BSON"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "approval_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "name": "risk_level",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 83
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 84
+            }
+          ]
+        },
+        {
+          "name": "requires_approval",
+          "type": "Boolean",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 85
+            }
+          ]
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "id": "tenantmind:backend/app/ingestion/extractor.py:VectorPayload",
+      "name": "VectorPayload",
+      "repository": "tenantmind",
+      "path": "backend/app/ingestion/extractor.py",
+      "line": 181,
+      "kind": "embedded_document",
+      "storage": {
+        "engine": "Qdrant"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "filename",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "name": "tenant_id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 183
+            }
+          ]
+        },
+        {
+          "name": "chunk_index",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 184
+            }
+          ]
+        },
+        {
+          "name": "content",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 185
+            }
+          ]
+        },
+        {
+          "name": "secrets_detected",
+          "type": "list<Text>",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 186
+            }
+          ]
+        },
+        {
+          "name": "injection_detected",
+          "type": "Boolean",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 187
+            }
+          ]
+        },
+        {
+          "name": "model_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 188
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "no_document_id",
+          "kind": "absence",
+          "fields": [],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 181
+            }
+          ],
+          "semantics": "Writer omits document_id, although RAG reader reads it with empty default."
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/ingestion/extractor.py:VectorPoint",
+      "name": "VectorPoint",
+      "repository": "tenantmind",
+      "path": "backend/app/ingestion/extractor.py",
+      "line": 192,
+      "kind": "external_store_object",
+      "storage": {
+        "engine": "Qdrant",
+        "collection": "org_{slug with hyphens replaced by underscores}_vectors"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "application UUID4 string",
+            "contract": "Invoked PersistenceFactories.nextUuid at each source persistence boundary; no lifetime-cached generated scalar."
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 192
+            }
+          ]
+        },
+        {
+          "name": "vector",
+          "type": "list<Float64>",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 192
+            }
+          ]
+        },
+        {
+          "name": "payload",
+          "type": "VectorPayload",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 192
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "point_id",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 176
+            }
+          ]
+        },
+        {
+          "id": "vector_dimension",
+          "kind": "vector_config",
+          "fields": [
+            "vector"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/database.py",
+              "line": 78
+            }
+          ],
+          "semantics": "ensure collection default 1536/Cosine; ingestion passes embedding dimension (MiniLM 384), selectable Euclidean/Dot; existing collection not reconciled"
+        }
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/documents.py:MinioObject",
+      "name": "MinioObject",
+      "repository": "tenantmind",
+      "path": "backend/app/api/documents.py",
+      "line": 38,
+      "kind": "external_store_object",
+      "storage": {
+        "engine": "MinIO"
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "bucket_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "name": "object_name",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "name": "data",
+          "type": "Bytes",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "name": "length",
+          "type": "Integer",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "name": "content_type",
+          "type": "Text",
+          "nullable": false,
+          "optional": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 38
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "object_key",
+          "kind": "primary_key",
+          "fields": [
+            "bucket_name",
+            "object_name"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 35
+            }
+          ],
+          "semantics": "bucket org-{slug underscores\u2192hyphens}-bucket; object docs/{UUID4}_{original filename}"
+        },
+        {
+          "id": "content_type_fallback",
+          "kind": "default",
+          "fields": [
+            "content_type"
+          ],
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 43
+            }
+          ],
+          "semantics": "Upload MIME or application/octet-stream"
+        }
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "tenantmind:backend/app/api/organizations.py:list_organizations",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/organizations.py",
+      "line": 13,
+      "signature": "list_organizations()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/organizations.py:create_organization",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/organizations.py",
+      "line": 25,
+      "signature": "create_organization(payload: OrganizationCreate)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/users.py:list_users",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/users.py",
+      "line": 16,
+      "signature": "list_users()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/users.py:create_user",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/users.py",
+      "line": 29,
+      "signature": "create_user(payload: UserCreate)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/documents.py:upload_document",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/documents.py",
+      "line": 12,
+      "signature": "upload_document(file: UploadFile=File(...))",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/documents.py:list_documents",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/documents.py",
+      "line": 92,
+      "signature": "list_documents()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/documents.py:get_document_status",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/documents.py",
+      "line": 106,
+      "signature": "get_document_status(document_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/chats.py:chat_interaction",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/chats.py",
+      "line": 26,
+      "signature": "chat_interaction(payload: ChatRequest)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/chats.py:list_chat_sessions",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/chats.py",
+      "line": 148,
+      "signature": "list_chat_sessions()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/chats.py:get_chat_history",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/chats.py",
+      "line": 157,
+      "signature": "get_chat_history(session_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/approvals.py:list_approvals",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/approvals.py",
+      "line": 14,
+      "signature": "list_approvals(status_filter: Optional[str]=Query(None, alias='status', description='Filter by approval status: pending, approved, rejected, executed'))",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/approvals.py:review_approval",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/approvals.py",
+      "line": 34,
+      "signature": "review_approval(approval_id: str, payload: ApprovalActionRequest)",
+      "roles": [
+        "Tenant-filtered pending approval review; approval writes executed plus simulated output, rejection writes rejected; does not execute external tool."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/approvals.py:approve_approval",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/approvals.py",
+      "line": 87,
+      "signature": "approve_approval(approval_id: str, reviewed_by: str='admin')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/approvals.py:reject_approval",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/approvals.py",
+      "line": 92,
+      "signature": "reject_approval(approval_id: str, reviewed_by: str='admin')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/audit_logs.py:get_audit_logs",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/audit_logs.py",
+      "line": 8,
+      "signature": "get_audit_logs(provider: Optional[str]=Query(None, description='Filter by LLM provider'), status: Optional[str]=Query(None, description='Filter by status (success/failure)'), limit: int=Query(20, ge=1, le=100), skip: int=Query(0, ge=0))",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/rag.py:rag_query",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/rag.py",
+      "line": 17,
+      "signature": "rag_query(payload: RAGQueryRequest)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/mcp.py:list_tools",
+      "kind": "query",
+      "repository": "tenantmind",
+      "path": "backend/app/api/mcp.py",
+      "line": 15,
+      "signature": "list_tools()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/api/mcp.py:execute_tool",
+      "kind": "mutation",
+      "repository": "tenantmind",
+      "path": "backend/app/api/mcp.py",
+      "line": 29,
+      "signature": "execute_tool(payload: ToolExecuteRequest)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:log_llm_attempt",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 8,
+      "signature": "log_llm_attempt(tenant_id: str, provider: str, model: str, duration: float, status: str, input_tokens: int, output_tokens: int, error_msg: Optional[str]=None)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:try_gemini",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 47,
+      "signature": "try_gemini(messages: List[Dict[str, str]], tenant_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:try_groq",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 90,
+      "signature": "try_groq(messages: List[Dict[str, str]], tenant_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:try_openrouter",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 130,
+      "signature": "try_openrouter(messages: List[Dict[str, str]], tenant_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:try_ollama",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 169,
+      "signature": "try_ollama(messages: List[Dict[str, str]], tenant_id: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/model_gateway.py:generate",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/model_gateway.py",
+      "line": 200,
+      "signature": "generate(cls, messages: List[Dict[str, str]], tenant_id: str='default')",
+      "roles": [
+        "Gemini\u2192Groq\u2192OpenRouter\u2192Ollama\u2192mock fallback; successful attempt writes metrics. Failure exceptions collected, not persisted by this path."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/mcp_gateway.py:process_tool_call",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/mcp_gateway.py",
+      "line": 43,
+      "signature": "process_tool_call(cls, tenant_id: str, tool_name: str, arguments: Dict[str, Any], requested_by: str='system')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/embedding_gateway.py:get_dimension",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/embedding_gateway.py",
+      "line": 11,
+      "signature": "get_dimension(model_name: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/embedding_gateway.py:get_embedding",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/embedding_gateway.py",
+      "line": 24,
+      "signature": "get_embedding(cls, text: str, model_name: str='all-MiniLM-L6-v2')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/gateways/embedding_gateway.py:get_embeddings",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/gateways/embedding_gateway.py",
+      "line": 47,
+      "signature": "get_embeddings(cls, texts: List[str], model_name: str='all-MiniLM-L6-v2')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/ingestion/extractor.py:extract_and_index",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/ingestion/extractor.py",
+      "line": 139,
+      "signature": "extract_and_index(cls, filename: str, file_bytes: bytes, model_name: str='all-MiniLM-L6-v2')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/workers/tasks.py:process_document_task",
+      "kind": "job",
+      "repository": "tenantmind",
+      "path": "backend/app/workers/tasks.py",
+      "line": 35,
+      "signature": "process_document_task(tenant_id: str, document_id: str, bucket_name: str, minio_key: str, filename: str)",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/workers/tasks.py:sync_scheduled_cleanup",
+      "kind": "job",
+      "repository": "tenantmind",
+      "path": "backend/app/workers/tasks.py",
+      "line": 90,
+      "signature": "sync_scheduled_cleanup()",
+      "roles": [
+        "No-op demonstration job; logs then returns completed, does not delete persistence."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:get_tenant_slug",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 13,
+      "signature": "get_tenant_slug()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:get_mongo_client",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 23,
+      "signature": "get_mongo_client()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:get_db",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 31,
+      "signature": "get_db()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:get_minio_client",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 40,
+      "signature": "get_minio_client()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:ensure_minio_bucket",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 54,
+      "signature": "ensure_minio_bucket()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:get_qdrant_client",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 71,
+      "signature": "get_qdrant_client()",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    },
+    {
+      "id": "tenantmind:backend/app/database.py:ensure_qdrant_collection",
+      "kind": "provider",
+      "repository": "tenantmind",
+      "path": "backend/app/database.py",
+      "line": 78,
+      "signature": "ensure_qdrant_collection(vector_size: int=1536, distance_metric: str='Cosine')",
+      "roles": [
+        "Persists/reads tenant-scoped Mongo documents or external object/vector state."
+      ]
+    }
+  ],
+  "external_dependencies": [
+    {
+      "name": "MongoDB/Motor (implicit _id generation/index)",
+      "authority": "backend/requirements.txt and backend/app/database.py or workers/tasks.py",
+      "scope": "provider reference; no invented relational tables or migration schema"
+    },
+    {
+      "name": "MinIO (bucket/object routing)",
+      "authority": "backend/requirements.txt and backend/app/database.py or workers/tasks.py",
+      "scope": "provider reference; no invented relational tables or migration schema"
+    },
+    {
+      "name": "Qdrant (vector identity/config)",
+      "authority": "backend/requirements.txt and backend/app/database.py or workers/tasks.py",
+      "scope": "provider reference; no invented relational tables or migration schema"
+    },
+    {
+      "name": "Redis/Celery (broker and JSON results)",
+      "authority": "backend/requirements.txt and backend/app/database.py or workers/tasks.py",
+      "scope": "provider reference; no invented relational tables or migration schema"
+    }
+  ]
+}

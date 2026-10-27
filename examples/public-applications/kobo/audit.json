@@ -1,0 +1,1578 @@
+{
+  "schema": "garns.public-source-audit.v1",
+  "application": "kobo",
+  "reviewed_profile": "Pinned current KPI base installed-app persistence plus conditional djstripe, transitive inherited/implicit model contributions, migration/table/view authority, fixed Mongo envelopes, static source document/schema/value contracts. Survey-question names/types and external provider payload versions remain configured domains, not finite missing model declarations.",
+  "discovery_complete": true,
+  "counts": {
+    "inventory_entries": 737,
+    "fields": 4232,
+    "constraints": 4260,
+    "contracts": 694,
+    "source_repositories": 19,
+    "consulted_source_files": 886,
+    "migration_files": 488,
+    "model_kinds": {
+      "relational_model": 188,
+      "abstract_model": 41,
+      "proxy_model": 10,
+      "materialized_view": 1,
+      "implicit_association": 11,
+      "embedded_document": 16,
+      "document_collection": 1,
+      "document_value": 2,
+      "enumeration": 117,
+      "document_contract_fragment": 100,
+      "value_contract": 8,
+      "sql_document_shape": 22,
+      "document_contract_variant": 12,
+      "document_schema_fragment": 45,
+      "document_value_schema": 163
+    }
+  },
+  "source_verification": {
+    "repository_revisions_resolved": 19,
+    "file_and_license_digest_failures": [],
+    "upstream_import_build_install_or_execution": false
+  },
+  "accounting": {
+    "application": "kobo",
+    "passed": true,
+    "discovery_complete": true,
+    "counts": {
+      "models": 737,
+      "fields": 4232,
+      "fields_without_recorded_gaps": 4232,
+      "constraints": 4260,
+      "constraints_without_recorded_gaps": 3210,
+      "constraints_with_gaps": 1050
+    },
+    "diagnostics": [],
+    "selections": {
+      "passed": true,
+      "resources": [
+        {
+          "source": "kpi:kobo/apps/accounts/mfa/models.py:MfaMethodsWrapper",
+          "path": "KoboCoreExample.Core.Store.KpiMfaMethodsWrapperRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/accounts/models.py:EmailContent",
+          "path": "KoboCoreExample.Core.Store.KpiEmailContentRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/accounts/models.py:ImportedVerification",
+          "path": "KoboCoreExample.Core.Store.KpiImportedVerificationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/accounts/models.py:SocialAppCustomData",
+          "path": "KoboCoreExample.Core.Store.KpiSocialAppCustomDataRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/accounts/models.py:SocialAppManagedDomain",
+          "path": "KoboCoreExample.Core.Store.KpiSocialAppManagedDomainRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset.py:Asset",
+          "path": "KoboCoreExample.Core.Store.KpiAssetRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset.py:UserAssetSubscription",
+          "path": "KoboCoreExample.Core.Store.KpiUserAssetSubscriptionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset_export_settings.py:AssetExportSettings",
+          "path": "KoboCoreExample.Core.Store.KpiAssetExportSettingsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset_file.py:AssetFile",
+          "path": "KoboCoreExample.Core.Store.KpiAssetFileRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset_snapshot.py:AssetSnapshot",
+          "path": "KoboCoreExample.Core.Store.KpiAssetSnapshotRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset_user_partial_permission.py:AssetUserPartialPermission",
+          "path": "KoboCoreExample.Core.Store.KpiAssetUserPartialPermissionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/asset_version.py:AssetVersion",
+          "path": "KoboCoreExample.Core.Store.KpiAssetVersionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/authorized_application.py:AuthorizedApplication",
+          "path": "KoboCoreExample.Core.Store.KpiAuthorizedApplicationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/extra_project_metadata_field.py:ExtraProjectMetadataField",
+          "path": "KoboCoreExample.Core.Store.KpiExtraProjectMetadataFieldRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:ImportTask",
+          "path": "KoboCoreExample.Core.Store.KpiImportTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:AccessLogExportTask",
+          "path": "KoboCoreExample.Core.Store.KpiAccessLogExportTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:ProjectHistoryLogExportTask",
+          "path": "KoboCoreExample.Core.Store.KpiProjectHistoryLogExportTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:ProjectViewExportTask",
+          "path": "KoboCoreExample.Core.Store.KpiProjectViewExportTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:SubmissionExportTask",
+          "path": "KoboCoreExample.Core.Store.KpiSubmissionExportTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/import_export_task.py:SubmissionSynchronousExport",
+          "path": "KoboCoreExample.Core.Store.KpiSubmissionSynchronousExportRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/object_permission.py:ObjectPermission",
+          "path": "KoboCoreExample.Core.Store.KpiObjectPermissionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kpi/models/tag_uid.py:TagUid",
+          "path": "KoboCoreExample.Core.Store.KpiTagUidRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/audit_log/models.py:AuditLog",
+          "path": "KoboCoreExample.Core.Store.KpiAuditLogRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/data_collectors/models.py:DataCollectorGroup",
+          "path": "KoboCoreExample.Core.Store.KpiDataCollectorGroupRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/data_collectors/models.py:DataCollector",
+          "path": "KoboCoreExample.Core.Store.KpiDataCollectorRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/external_integrations/models.py:CorsModel",
+          "path": "KoboCoreExample.Core.Store.KpiCorsModelRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/form_disclaimer/models.py:FormDisclaimer",
+          "path": "KoboCoreExample.Core.Store.KpiFormDisclaimerRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/account/models.py:EmailAddress",
+          "path": "KoboCoreExample.Core.Store.AllauthEmailAddressRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/account/models.py:EmailConfirmation",
+          "path": "KoboCoreExample.Core.Store.AllauthEmailConfirmationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/mfa/models.py:Authenticator",
+          "path": "KoboCoreExample.Core.Store.AllauthAuthenticatorRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/socialaccount/models.py:SocialApp",
+          "path": "KoboCoreExample.Core.Store.AllauthSocialAppRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/socialaccount/models.py:SocialAccount",
+          "path": "KoboCoreExample.Core.Store.AllauthSocialAccountRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/socialaccount/models.py:SocialToken",
+          "path": "KoboCoreExample.Core.Store.AllauthSocialTokenRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "allauth:allauth/usersessions/models.py:UserSession",
+          "path": "KoboCoreExample.Core.Store.AllauthUserSessionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:SolarSchedule",
+          "path": "KoboCoreExample.Core.Store.BeatSolarScheduleRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:IntervalSchedule",
+          "path": "KoboCoreExample.Core.Store.BeatIntervalScheduleRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:ClockedSchedule",
+          "path": "KoboCoreExample.Core.Store.BeatClockedScheduleRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:CrontabSchedule",
+          "path": "KoboCoreExample.Core.Store.BeatCrontabScheduleRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:PeriodicTasks",
+          "path": "KoboCoreExample.Core.Store.BeatPeriodicTasksRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "beat:django_celery_beat/models.py:PeriodicTask",
+          "path": "KoboCoreExample.Core.Store.BeatPeriodicTaskRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "constance:constance/models.py:Constance",
+          "path": "KoboCoreExample.Core.Store.ConstanceConstanceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "digest:django_digest/models.py:UserNonce",
+          "path": "KoboCoreExample.Core.Store.DigestUserNonceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "digest:django_digest/models.py:PartialDigest",
+          "path": "KoboCoreExample.Core.Store.DigestPartialDigestRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/admin/models.py:LogEntry",
+          "path": "KoboCoreExample.Core.Store.DjangoLogEntryRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/auth/models.py:Permission",
+          "path": "KoboCoreExample.Core.Store.DjangoPermissionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/auth/models.py:Group",
+          "path": "KoboCoreExample.Core.Store.DjangoGroupRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/contenttypes/models.py:ContentType",
+          "path": "KoboCoreExample.Core.Store.DjangoContentTypeRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/sessions/models.py:Session",
+          "path": "KoboCoreExample.Core.Store.DjangoSessionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "django:django/contrib/auth/models.py:Group#permissions",
+          "path": "KoboCoreExample.Core.Store.DjangoGroup_permissionsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/account.py:Account",
+          "path": "KoboBillingExample.Billing.DjstripeAccountRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/api.py:APIKey",
+          "path": "KoboBillingExample.Billing.DjstripeAPIKeyRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/base.py:IdempotencyKey",
+          "path": "KoboBillingExample.Billing.DjstripeIdempotencyKeyRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:DjstripeInvoiceTotalTaxAmount",
+          "path": "KoboBillingExample.Billing.DjstripeDjstripeInvoiceTotalTaxAmountRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:DjstripeUpcomingInvoiceTotalTaxAmount",
+          "path": "KoboBillingExample.Billing.DjstripeDjstripeUpcomingInvoiceTotalTaxAmountRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Coupon",
+          "path": "KoboBillingExample.Billing.DjstripeCouponRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:PromotionCode",
+          "path": "KoboBillingExample.Billing.DjstripePromotionCodeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Discount",
+          "path": "KoboBillingExample.Billing.DjstripeDiscountRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Invoice",
+          "path": "KoboBillingExample.Billing.DjstripeInvoiceRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:UpcomingInvoice",
+          "path": "KoboBillingExample.Billing.DjstripeUpcomingInvoiceRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:InvoiceItem",
+          "path": "KoboBillingExample.Billing.DjstripeInvoiceItemRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:LineItem",
+          "path": "KoboBillingExample.Billing.DjstripeLineItemRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:InvoiceOrLineItem",
+          "path": "KoboBillingExample.Billing.DjstripeInvoiceOrLineItemRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Plan",
+          "path": "KoboBillingExample.Billing.DjstripePlanRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Subscription",
+          "path": "KoboBillingExample.Billing.DjstripeSubscriptionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:SubscriptionItem",
+          "path": "KoboBillingExample.Billing.DjstripeSubscriptionItemRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:SubscriptionSchedule",
+          "path": "KoboBillingExample.Billing.DjstripeSubscriptionScheduleRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:ShippingRate",
+          "path": "KoboBillingExample.Billing.DjstripeShippingRateRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:TaxCode",
+          "path": "KoboBillingExample.Billing.DjstripeTaxCodeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:TaxId",
+          "path": "KoboBillingExample.Billing.DjstripeTaxIdRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:TaxRate",
+          "path": "KoboBillingExample.Billing.DjstripeTaxRateRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:UsageRecord",
+          "path": "KoboBillingExample.Billing.DjstripeUsageRecordRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:UsageRecordSummary",
+          "path": "KoboBillingExample.Billing.DjstripeUsageRecordSummaryRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/checkout.py:Session",
+          "path": "KoboBillingExample.Billing.DjstripeSessionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/connect.py:ApplicationFee",
+          "path": "KoboBillingExample.Billing.DjstripeApplicationFeeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/connect.py:ApplicationFeeRefund",
+          "path": "KoboBillingExample.Billing.DjstripeApplicationFeeRefundRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/connect.py:CountrySpec",
+          "path": "KoboBillingExample.Billing.DjstripeCountrySpecRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/connect.py:Transfer",
+          "path": "KoboBillingExample.Billing.DjstripeTransferRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/connect.py:TransferReversal",
+          "path": "KoboBillingExample.Billing.DjstripeTransferReversalRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:BalanceTransaction",
+          "path": "KoboBillingExample.Billing.DjstripeBalanceTransactionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Charge",
+          "path": "KoboBillingExample.Billing.DjstripeChargeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Mandate",
+          "path": "KoboBillingExample.Billing.DjstripeMandateRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Product",
+          "path": "KoboBillingExample.Billing.DjstripeProductRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Customer",
+          "path": "KoboBillingExample.Billing.DjstripeCustomerRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Dispute",
+          "path": "KoboBillingExample.Billing.DjstripeDisputeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Event",
+          "path": "KoboBillingExample.Billing.DjstripeEventRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:File",
+          "path": "KoboBillingExample.Billing.DjstripeFileRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:FileLink",
+          "path": "KoboBillingExample.Billing.DjstripeFileLinkRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:PaymentIntent",
+          "path": "KoboBillingExample.Billing.DjstripePaymentIntentRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:SetupIntent",
+          "path": "KoboBillingExample.Billing.DjstripeSetupIntentRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Payout",
+          "path": "KoboBillingExample.Billing.DjstripePayoutRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Price",
+          "path": "KoboBillingExample.Billing.DjstripePriceRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/core.py:Refund",
+          "path": "KoboBillingExample.Billing.DjstripeRefundRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/entitlements.py:Feature",
+          "path": "KoboBillingExample.Billing.DjstripeFeatureRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/entitlements.py:ActiveEntitlement",
+          "path": "KoboBillingExample.Billing.DjstripeActiveEntitlementRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/identity.py:VerificationSession",
+          "path": "KoboBillingExample.Billing.DjstripeVerificationSessionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/identity.py:VerificationReport",
+          "path": "KoboBillingExample.Billing.DjstripeVerificationReportRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/issuing.py:IssuingAuthorization",
+          "path": "KoboBillingExample.Billing.DjstripeIssuingAuthorizationRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/issuing.py:IssuingCard",
+          "path": "KoboBillingExample.Billing.DjstripeIssuingCardRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/issuing.py:IssuingCardholder",
+          "path": "KoboBillingExample.Billing.DjstripeIssuingCardholderRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/issuing.py:IssuingDispute",
+          "path": "KoboBillingExample.Billing.DjstripeIssuingDisputeRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/issuing.py:IssuingTransaction",
+          "path": "KoboBillingExample.Billing.DjstripeIssuingTransactionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:DjstripePaymentMethod",
+          "path": "KoboBillingExample.Billing.DjstripeDjstripePaymentMethodRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:BankAccount",
+          "path": "KoboBillingExample.Billing.DjstripeBankAccountRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:Card",
+          "path": "KoboBillingExample.Billing.DjstripeCardRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:Source",
+          "path": "KoboBillingExample.Billing.DjstripeSourceRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:SourceTransaction",
+          "path": "KoboBillingExample.Billing.DjstripeSourceTransactionRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/payment_methods.py:PaymentMethod",
+          "path": "KoboBillingExample.Billing.DjstripePaymentMethodRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/radar.py:EarlyFraudWarning",
+          "path": "KoboBillingExample.Billing.DjstripeEarlyFraudWarningRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/radar.py:Review",
+          "path": "KoboBillingExample.Billing.DjstripeReviewRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/sigma.py:ScheduledQueryRun",
+          "path": "KoboBillingExample.Billing.DjstripeScheduledQueryRunRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/webhooks.py:WebhookEndpoint",
+          "path": "KoboBillingExample.Billing.DjstripeWebhookEndpointRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/webhooks.py:WebhookEventTrigger",
+          "path": "KoboBillingExample.Billing.DjstripeWebhookEventTriggerRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Invoice#default_tax_rates",
+          "path": "KoboBillingExample.Billing.DjstripeInvoice_default_tax_ratesRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:InvoiceItem#tax_rates",
+          "path": "KoboBillingExample.Billing.DjstripeInvoiceItem_tax_ratesRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:Subscription#default_tax_rates",
+          "path": "KoboBillingExample.Billing.DjstripeSubscription_default_tax_ratesRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "djstripe:djstripe/models/billing.py:SubscriptionItem#tax_rates",
+          "path": "KoboBillingExample.Billing.DjstripeSubscriptionItem_tax_ratesRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "drf:rest_framework/authtoken/models.py:Token",
+          "path": "KoboCoreExample.Core.Store.DrfTokenRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "drf:rest_framework/authtoken/models.py:TokenProxy",
+          "path": "KoboCoreExample.Core.Store.DrfTokenProxyRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "importexport:import_export_celery/models/exportjob.py:ExportJob",
+          "path": "KoboCoreExample.Core.Store.ImportexportExportJobRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "importexport:import_export_celery/models/importjob.py:ImportJob",
+          "path": "KoboCoreExample.Core.Store.ImportexportImportJobRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:Application",
+          "path": "KoboCoreExample.Core.Store.OauthApplicationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:Grant",
+          "path": "KoboCoreExample.Core.Store.OauthGrantRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:AccessToken",
+          "path": "KoboCoreExample.Core.Store.OauthAccessTokenRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:RefreshToken",
+          "path": "KoboCoreExample.Core.Store.OauthRefreshTokenRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:IDToken",
+          "path": "KoboCoreExample.Core.Store.OauthIDTokenRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "oauth:oauth2_provider/models.py:DeviceGrant",
+          "path": "KoboCoreExample.Core.Store.OauthDeviceGrantRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "taggit:taggit/models.py:Tag",
+          "path": "KoboCoreExample.Core.Store.TaggitTagRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "taggit:taggit/models.py:TaggedItem",
+          "path": "KoboCoreExample.Core.Store.TaggitTaggedItemRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/help/models.py:InAppMessage",
+          "path": "KoboCoreExample.Core.Store.KpiInAppMessageRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/help/models.py:InAppMessageUsers",
+          "path": "KoboCoreExample.Core.Store.KpiInAppMessageUsersRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/help/models.py:InAppMessageUserInteractions",
+          "path": "KoboCoreExample.Core.Store.KpiInAppMessageUserInteractionsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/hook/models/hook.py:Hook",
+          "path": "KoboCoreExample.Core.Store.KpiHookRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/hook/models/hook_log.py:HookLog",
+          "path": "KoboCoreExample.Core.Store.KpiHookLogRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:hub/models/configuration_file.py:ConfigurationFile",
+          "path": "KoboCoreExample.Core.Store.KpiConfigurationFileRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:hub/models/extra_user_detail.py:ExtraUserDetail",
+          "path": "KoboCoreExample.Core.Store.KpiExtraUserDetailRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:hub/models/per_user_setting.py:PerUserSetting",
+          "path": "KoboCoreExample.Core.Store.KpiPerUserSettingRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:hub/models/sitewide_message.py:SitewideMessage",
+          "path": "KoboCoreExample.Core.Store.KpiSitewideMessageRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_auth/models.py:User",
+          "path": "KoboCoreExample.Core.Store.KpiUserRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_auth/models.py:User#groups",
+          "path": "KoboCoreExample.Core.Store.KpiUser_groupsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_auth/models.py:User#user_permissions",
+          "path": "KoboCoreExample.Core.Store.KpiUser_user_permissionsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_scim/models.py:IdentityProvider",
+          "path": "KoboCoreExample.Core.Store.KpiIdentityProviderRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_scim/models.py:ScimGroup",
+          "path": "KoboCoreExample.Core.Store.KpiScimGroupRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/kobo_scim/models.py:ScimGroup#members",
+          "path": "KoboCoreExample.Core.Store.KpiScimGroup_membersRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/language.py:Language",
+          "path": "KoboCoreExample.Core.Store.KpiLanguageRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/language.py:LanguageRegion",
+          "path": "KoboCoreExample.Core.Store.KpiLanguageRegionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/transcription.py:TranscriptionService",
+          "path": "KoboCoreExample.Core.Store.KpiTranscriptionServiceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/transcription.py:TranscriptionServiceLanguageM2M",
+          "path": "KoboCoreExample.Core.Store.KpiTranscriptionServiceLanguageM2MRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/translation.py:TranslationService",
+          "path": "KoboCoreExample.Core.Store.KpiTranslationServiceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/languages/models/translation.py:TranslationServiceLanguageM2M",
+          "path": "KoboCoreExample.Core.Store.KpiTranslationServiceLanguageM2MRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/long_running_migrations/models.py:LongRunningMigration",
+          "path": "KoboCoreExample.Core.Store.KpiLongRunningMigrationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/markdownx_uploader/models.py:MarkdownxUploaderFile",
+          "path": "KoboCoreExample.Core.Store.KpiMarkdownxUploaderFileRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/markdownx_uploader/models.py:MarkdownxUploaderFileReference",
+          "path": "KoboCoreExample.Core.Store.KpiMarkdownxUploaderFileReferenceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/mass_emails/models.py:MassEmailConfig",
+          "path": "KoboCoreExample.Core.Store.KpiMassEmailConfigRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/mass_emails/models.py:MassEmailQueryParam",
+          "path": "KoboCoreExample.Core.Store.KpiMassEmailQueryParamRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/mass_emails/models.py:MassEmailJob",
+          "path": "KoboCoreExample.Core.Store.KpiMassEmailJobRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/mass_emails/models.py:MassEmailRecord",
+          "path": "KoboCoreExample.Core.Store.KpiMassEmailRecordRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/attachment.py:Attachment",
+          "path": "KoboCoreExample.Core.Store.KpiAttachmentRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/daily_xform_submission_counter.py:DailyXFormSubmissionCounter",
+          "path": "KoboCoreExample.Core.Store.KpiDailyXFormSubmissionCounterRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/instance.py:Instance",
+          "path": "KoboCoreExample.Core.Store.KpiInstanceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/instance.py:InstanceHistory",
+          "path": "KoboCoreExample.Core.Store.KpiInstanceHistoryRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/monthly_xform_submission_counter.py:MonthlyXFormSubmissionCounter",
+          "path": "KoboCoreExample.Core.Store.KpiMonthlyXFormSubmissionCounterRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/note.py:Note",
+          "path": "KoboCoreExample.Core.Store.KpiNoteRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/survey_type.py:SurveyType",
+          "path": "KoboCoreExample.Core.Store.KpiSurveyTypeRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/logger/models/xform.py:XForm",
+          "path": "KoboCoreExample.Core.Store.KpiXFormRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/main/models/meta_data.py:MetaData",
+          "path": "KoboCoreExample.Core.Store.KpiMetaDataRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/main/models/user_profile.py:UserProfile",
+          "path": "KoboCoreExample.Core.Store.KpiUserProfileRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/viewer/models/data_dictionary.py:ColumnRename",
+          "path": "KoboCoreExample.Core.Store.KpiColumnRenameRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/viewer/models/export.py:Export",
+          "path": "KoboCoreExample.Core.Store.KpiExportRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/viewer/models/instance_modification.py:InstanceModification",
+          "path": "KoboCoreExample.Core.Store.KpiInstanceModificationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/viewer/models/parsed_instance.py:ParsedInstance",
+          "path": "KoboCoreExample.Core.Store.KpiParsedInstanceRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/organizations/models.py:Organization",
+          "path": "KoboCoreExample.Core.Store.KpiOrganizationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/organizations/models.py:OrganizationUser",
+          "path": "KoboCoreExample.Core.Store.KpiOrganizationUserRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/organizations/models.py:OrganizationOwner",
+          "path": "KoboCoreExample.Core.Store.KpiOrganizationOwnerRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/organizations/models.py:OrganizationInvitation",
+          "path": "KoboCoreExample.Core.Store.KpiOrganizationInvitationRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_ownership/models/invite.py:Invite",
+          "path": "KoboCoreExample.Core.Store.KpiInviteRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_ownership/models/transfer.py:Transfer",
+          "path": "KoboCoreExample.Core.Store.KpiTransferRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_ownership/models/transfer.py:TransferStatus",
+          "path": "KoboCoreExample.Core.Store.KpiTransferStatusRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_ownership/models/transfer.py:TransferStatusError",
+          "path": "KoboCoreExample.Core.Store.KpiTransferStatusErrorRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_views/models/assignment.py:AssignmentProjectViewM2M",
+          "path": "KoboCoreExample.Core.Store.KpiAssignmentProjectViewM2MRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_views/models/project_view.py:ProjectView",
+          "path": "KoboCoreExample.Core.Store.KpiProjectViewRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/project_views/models/project_view.py:ProjectView#organizations",
+          "path": "KoboCoreExample.Core.Store.KpiProjectView_organizationsRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/stripe/models.py:PlanAddOn",
+          "path": "KoboBillingExample.Billing.KpiPlanAddOnRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/stripe/models.py:ExceededLimitCounter",
+          "path": "KoboBillingExample.Billing.KpiExceededLimitCounterRows",
+          "worlds": [
+            "KoboBillingWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/subsequences/models.py:SubmissionSupplement",
+          "path": "KoboCoreExample.Core.Store.KpiSubmissionSupplementRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/subsequences/models.py:QuestionAdvancedFeature",
+          "path": "KoboCoreExample.Core.Store.KpiQuestionAdvancedFeatureRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/subsequences/models.py:QATagTracker",
+          "path": "KoboCoreExample.Core.Store.KpiQATagTrackerRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/subsequences/models.py:SubsequenceBulkAction",
+          "path": "KoboCoreExample.Core.Store.KpiSubsequenceBulkActionRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/subsequences/models.py:SubsequenceBulkActionItem",
+          "path": "KoboCoreExample.Core.Store.KpiSubsequenceBulkActionItemRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/support_tools/models.py:AttachmentRestoreJob",
+          "path": "KoboCoreExample.Core.Store.KpiAttachmentRestoreJobRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/support_tools/models.py:FormVersionsRestoreJob",
+          "path": "KoboCoreExample.Core.Store.KpiFormVersionsRestoreJobRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/trackers/models.py:NLPUsageCounter",
+          "path": "KoboCoreExample.Core.Store.KpiNLPUsageCounterRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/trash_bin/models/account.py:AccountTrash",
+          "path": "KoboCoreExample.Core.Store.KpiAccountTrashRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/trash_bin/models/attachment.py:AttachmentTrash",
+          "path": "KoboCoreExample.Core.Store.KpiAttachmentTrashRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/trash_bin/models/project.py:ProjectTrash",
+          "path": "KoboCoreExample.Core.Store.KpiProjectTrashRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/user_reports/models.py:BillingAndUsageSnapshot",
+          "path": "KoboCoreExample.Core.Store.KpiBillingAndUsageSnapshotRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/user_reports/models.py:BillingAndUsageSnapshotRun",
+          "path": "KoboCoreExample.Core.Store.KpiBillingAndUsageSnapshotRunRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        },
+        {
+          "source": "kpi:kobo/apps/openrosa/apps/viewer/models/parsed_instance.py:MongoSubmissionDocument",
+          "path": "KoboCoreExample.Core.Docs.MongoSubmissionDocumentRows",
+          "worlds": [
+            "KoboCoreWorld"
+          ]
+        }
+      ],
+      "worlds": [
+        "KoboBillingWorld",
+        "KoboCoreWorld"
+      ],
+      "diagnostics": [],
+      "canonical_identity_references_checked": 193,
+      "frontend_passed": true,
+      "frontend_complete": true,
+      "dependent_obligations": 0
+    },
+    "limits": "Checks authored accounting/targets; independent source discovery and semantic review remain required. Recorded mapping claims are not automatically verified source semantics or backend proofs."
+  },
+  "frontend": {
+    "schema": "garns.frontend.v1",
+    "files": 12,
+    "declarations": 5937,
+    "passed": true,
+    "complete": true,
+    "diagnostics": []
+  },
+  "dependent_obligations": 0,
+  "constraint_gaps": {
+    "classification_counts": {
+      "provider_backend_realization": 701,
+      "native_language_expression": 341,
+      "source_profile_provenance": 8
+    },
+    "kind_counts": {
+      "index": 453,
+      "default": 6,
+      "validators": 23,
+      "codec": 12,
+      "indexes": 28,
+      "upload_to": 17,
+      "storage": 13,
+      "generation": 20,
+      "generated": 8,
+      "max_digits": 46,
+      "decimal_places": 46,
+      "auto_now": 1,
+      "auto_now_add": 1,
+      "relationship": 162,
+      "primary_key": 3,
+      "unique": 3,
+      "geometry_codec": 1,
+      "max_length": 2,
+      "integer_range": 2,
+      "unique_index": 2,
+      "representation": 3,
+      "additionalProperties": 148,
+      "JSON object presence and per-question type binding": 1,
+      "encrypted provider codec": 1,
+      "const": 4,
+      "allOf": 7,
+      "oneOf": 1,
+      "if": 1,
+      "then": 1,
+      "else": 1,
+      "format": 11,
+      "uniqueItems": 2,
+      "patternProperties": 2,
+      "JSON Schema contextual applicator": 11,
+      "enum": 6,
+      "anyOf": 1
+    }
+  },
+  "scope": {
+    "writable": "examples/public-applications/kobo/**",
+    "reference_only": [
+      "public upstream repositories",
+      "GARNS grammar",
+      "frontend",
+      "runtime",
+      "dependencies"
+    ],
+    "provenance": "independently expressed source facts and schemas; no upstream implementation/comment blocks, private schemas or application outputs copied"
+  },
+  "limits": [
+    "Frontend admission does not execute ORM hooks, storage codecs, provider protocols or backend index DDL.",
+    "Accounting proves model/field/constraint bijections and narrow target/selection existence, not source semantic equivalence.",
+    "Source configured question schemas and external provider payloads remain exact configured domains; JSON Schema contextual applicators and backend realization gaps retain per-fact source evidence."
+  ],
+  "artifact_sha256": {
+    "billing.garns": "8590b165be820c6b250c2f9f534efa0c69806dbb31e8d55fbd8893a23c77d0f5",
+    "choice_domains.garns": "004eb3ba6f12d57c995c7dc382c1e29d824151b09a78f9654c05dc8449e58c0a",
+    "documents.garns": "617621928ad87d7b2988dc220d090e215a3ecca1bc7f59d0fb9d0ecfbca0a26f",
+    "enums.garns": "d891c6d44c67a3c2957f2c4a407ca9f492404de261223dc48d7ad36174841c26",
+    "public_documents.garns": "452475bcfb5de61d3ce798f23178b8625558519cc171bd26e9e50cdb0b7f4c1d",
+    "relational.garns": "92d85a6005e55c189f4494fe3f11fea5c3dbbdb03470e7522f1dc0e69c30fcc2",
+    "reports.garns": "03e07b7bcb071fe25045712c1cb86fc822d798cd421cc6714b5a116346baf74d",
+    "schema_documents.garns": "4a0f5f45002914644fb317452d35f3e30250532998d5157ef694c997a161542a",
+    "structured_values.garns": "4fd6d423e436c0bc1ebab48340e751f99ec27086d0373e67f019badd9b46003c",
+    "survey.garns": "d6dab1fe4478a039f422795f3c861bb463c9e9846da924fb419b52a52dc21b58",
+    "values.garns": "83c148a70ec43adfd2cc3b56f6ff77c9d82e202fbbb8ec917a9a9d2186d674ea",
+    "worlds.garns": "73f191a94ffb1c144fea55f7d30e739a010e37ed149c1ee6f31cb3dc61954a8a"
+  },
+  "reference_family_review": {
+    "passed": true,
+    "canonical_identity_references_checked": 193,
+    "billing_reference_comparisons": [
+      {
+        "resource": "DjstripeCustomerRows",
+        "field": "f_subscriber",
+        "actual_instance": "KoboBillingExample.Core.Store",
+        "target_resource": "KpiOrganizationRows",
+        "matches_selected_billing_instance": true,
+        "distinct_from_default_world_instance": true
+      },
+      {
+        "resource": "KpiPlanAddOnRows",
+        "field": "f_organization",
+        "actual_instance": "KoboBillingExample.Core.Store",
+        "target_resource": "KpiOrganizationRows",
+        "matches_selected_billing_instance": true,
+        "distinct_from_default_world_instance": true
+      },
+      {
+        "resource": "KpiExceededLimitCounterRows",
+        "field": "f_user",
+        "actual_instance": "KoboBillingExample.Core.Store",
+        "target_resource": "KpiUserRows",
+        "matches_selected_billing_instance": true,
+        "distinct_from_default_world_instance": true
+      }
+    ],
+    "conclusion": "Optional billing and base worlds instantiate separate core stores; each reference uses the exact core instance selected in its own world. No schema repair is required."
+  },
+  "array_element_domain_review": {
+    "passed": true,
+    "fields": [
+      {
+        "source": "Hook.subset_fields",
+        "actual_type": "list<optional<S.ArrayText500>>",
+        "element_max_length": 500
+      },
+      {
+        "source": "ProjectView.permissions",
+        "actual_type": "list<optional<S.ArrayText25>>",
+        "element_max_length": 25
+      }
+    ],
+    "nullable_sql_elements_preserved": true,
+    "declared_array_size": null,
+    "permission_choices_locus": "separate ProjectViewPermissionElement validation record; stored element carrier remains bounded Text"
+  }
+}

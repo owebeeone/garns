@@ -1,0 +1,3518 @@
+// Explicit literal-key document structures from pinned public source sites.
+// These fragments do not claim complete runtime persistence reachability.
+export module MeshDocuments {
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public intent BsonId: Bytes
+    public intent BsonBinary: Bytes
+    // BSON UTC datetime is represented by signed epoch milliseconds at the codec boundary.
+    public intent BsonTimestamp: Integer
+    public value DocumentValue = null | Boolean | ExactNumber | Float64 | Text
+        | BsonId | BsonBinary | BsonTimestamp
+        | list<DocumentValue> | object<Text, DocumentValue>
+    public intent EpochMillis: Integer
+    requires pure function encodeBsonId(id: BsonId) returns Bytes
+    requires pure function decodeBsonId(bytes: Bytes) returns BsonId
+    requires pure function encodeBsonTime(time: BsonTimestamp) returns Bytes
+    requires pure function decodeBsonTime(bytes: Bytes) returns BsonTimestamp
+
+    public record Shape_amtmanager_54000 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_amtmanager_56127 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_amtmanager_167881 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        hash: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_amtmanager_186387 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_amtmanager_193159 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_amtprovisioningserver_38075 {
+        ver: DocumentValue
+        user: DocumentValue
+        pass: DocumentValue
+        tls: DocumentValue
+        state: optional Float64
+        realm: DocumentValue
+        hash: DocumentValue
+        flags: DocumentValue
+    }
+
+    public record Shape_amtprovisioningserver_37948 {
+        type: optional Text
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_amtprovisioningserver_38075
+    }
+
+    public record Shape_amtprovisioningserver_38860 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_amtprovisioningserver_42706 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_amtscanner_19559 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        msg: DocumentValue
+        node: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_apprelays_43016 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        sessionid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+    }
+
+    public record Shape_apprelays_49681 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        sessionid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+    }
+
+    public record Shape_apprelays_52517 {
+        d: DocumentValue
+        u: DocumentValue
+        p: DocumentValue
+    }
+
+    public record Shape_apprelays_52692 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        userid: DocumentValue
+        node: DocumentValue
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_apprelays_63924 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        sessionid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+    }
+
+    public record Shape_apprelays_66940 {
+        u: DocumentValue
+        p: DocumentValue
+    }
+
+    public record Shape_apprelays_67066 {
+        u: DocumentValue
+        k: DocumentValue
+    }
+
+    public record Shape_apprelays_67318 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        userid: DocumentValue
+        node: DocumentValue
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_apprelays_70048 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+    }
+
+    public record Shape_apprelays_84236 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+    }
+
+    public record Shape_apprelays_87115 {
+        u: DocumentValue
+        p: DocumentValue
+    }
+
+    public record Shape_apprelays_87239 {
+        u: DocumentValue
+        k: DocumentValue
+    }
+
+    public record Shape_apprelays_87489 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        node: DocumentValue
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_apprelays_90089 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+    }
+
+    public record Shape_apprelays_105034 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        sessionid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+    }
+
+    public record Shape_apprelays_107687 {
+        u: DocumentValue
+        p: DocumentValue
+    }
+
+    public record Shape_apprelays_107811 {
+        u: DocumentValue
+        k: DocumentValue
+    }
+
+    public record Shape_apprelays_108061 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        node: DocumentValue
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_apprelays_110663 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: DocumentValue
+    }
+
+    public record Shape_apprelays_118315 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_apprelays_119615 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_apprelays_120955 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_apprelays_122043 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_apprelays_123688 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_apprelays_127120 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_db_4817 {
+        _id: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_db_5423 {
+        _id: optional Text
+        value: optional Float64
+    }
+
+    public record Shape_db_16389 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        account: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_db_17917 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        noact: DocumentValue
+    }
+
+    public record Shape_db_19024 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_db_70376 {
+        etype: optional Text
+        action: optional Text
+        meshid: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_db_71151 {
+        etype: optional Text
+        action: optional Text
+        ugrpid: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_db_130325 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_156395 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_180213 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_203739 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_226878 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_246318 {
+        _id: optional Text
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_db_306457 {
+        etype: optional Text
+        action: DocumentValue
+        node: DocumentValue
+        nodeid: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_db_308723 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_6217 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_45001 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        mtype: optional Float64
+        desc: optional Text
+        domain: DocumentValue
+        links: DocumentValue
+    }
+
+    public record Shape_meshagent_45501 {
+        etype: optional Text
+        username: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: optional Float64
+        desc: optional Text
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshagent_46695 {
+        etype: optional Text
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshagent_57976 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        nolog: DocumentValue
+        msg: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshagent_60980 {
+        ver: DocumentValue
+        id: DocumentValue
+        caps: DocumentValue
+    }
+
+    public record Shape_meshagent_60790 {
+        type: optional Text
+        mtype: DocumentValue
+        _id: DocumentValue
+        icon: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        rname: DocumentValue
+        domain: DocumentValue
+        agent: optional Shape_meshagent_60980
+        host: DocumentValue
+        firstconnect: DocumentValue
+    }
+
+    public record Shape_meshagent_61413 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_61623 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_meshagent_84957 {
+        _id: DocumentValue
+        domain: DocumentValue
+        time: DocumentValue
+        value: DocumentValue
+    }
+
+    public record Shape_meshagent_88647 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: DocumentValue
+        msgid: DocumentValue
+        guestname: DocumentValue
+        msgArgs: DocumentValue
+        remoteaddr: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        sessionid: DocumentValue
+    }
+
+    public record Shape_meshagent_92661 {
+        _id: optional Text
+        domain: DocumentValue
+        time: DocumentValue
+        raid: DocumentValue
+    }
+
+    public record Shape_meshagent_92833 {
+        _id: optional Text
+        domain: DocumentValue
+        time: DocumentValue
+        daid: DocumentValue
+    }
+
+    public record Shape_meshagent_95754 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        snodeid: DocumentValue
+        domain: DocumentValue
+        msg: DocumentValue
+    }
+
+    public record Shape_meshagent_97212 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        hash: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_105023 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        sent: DocumentValue
+        sentActual: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+    }
+
+    public record Shape_meshagent_111094 {
+        _id: optional Text
+        lastEvent: DocumentValue
+    }
+
+    public record Shape_meshagent_113260 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshagent_114029 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        code: DocumentValue
+        userid: DocumentValue
+        approved: DocumentValue
+        sessionid: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_122356 {
+        _id: optional Text
+        type: optional Text
+        nodeid: DocumentValue
+        p: DocumentValue
+        domain: DocumentValue
+        publicid: DocumentValue
+        guestName: optional Text
+        consent: optional Float64
+        url: DocumentValue
+        extrakey: DocumentValue
+        startTime: DocumentValue
+        expireTime: DocumentValue
+        viewOnly: DocumentValue
+    }
+
+    public record Shape_meshagent_123165 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        domain: DocumentValue
+    }
+
+    public record Shape_meshagent_124245 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_125726 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        domain: DocumentValue
+        publicid: DocumentValue
+    }
+
+    public record Shape_meshagent_126236 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_126875 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        sessions: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshagent_136327 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshagent_138838 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msg: optional Text
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshagent_141445 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        nolog: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshagent_147245 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshcentral_79895 {
+        _id: DocumentValue
+        type: optional Text
+        name: DocumentValue
+        domain: DocumentValue
+        creation: DocumentValue
+        links: DocumentValue
+        email: DocumentValue
+        emailVerified: DocumentValue
+        salt: DocumentValue
+        hash: DocumentValue
+    }
+
+    public record Shape_meshcentral_139694 {
+        time: DocumentValue
+        nodeid: optional Text
+        power: optional Float64
+        s: optional Float64
+    }
+
+    public record Shape_meshcentral_166649 {
+        etype: optional Text
+        action: optional Text
+        msg: optional Text
+    }
+
+    public record Shape_meshcentral_168206 {
+        _id: optional Text
+        key: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_meshcentral_168909 {
+        _id: optional Text
+        key: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_meshcentral_171316 {
+        ca: DocumentValue
+        cu: DocumentValue
+        us: DocumentValue
+        rs: DocumentValue
+        am: optional Float64
+        amc: DocumentValue
+    }
+
+    public record Shape_meshcentral_171134 {
+        time: DocumentValue
+        expire: DocumentValue
+        mem: DocumentValue
+        conn: optional Shape_meshcentral_171316
+        traffic: DocumentValue
+        cpu: DocumentValue
+        first: DocumentValue
+        s: DocumentValue
+    }
+
+    public record Shape_meshcentral_189472 {
+        _id: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_meshcentral_189930 {
+        etype: optional Text
+        action: optional Text
+        msg: optional Text
+    }
+
+    public record Shape_meshcentral_190229 {
+        time: DocumentValue
+        nodeid: optional Text
+        power: optional Float64
+        s: optional Float64
+    }
+
+    public record Shape_meshcentral_211907 {
+        _id: optional Text
+        type: optional Text
+        domain: DocumentValue
+        meshid: DocumentValue
+        time: DocumentValue
+        cause: optional Float64
+        connectType: DocumentValue
+        addr: DocumentValue
+    }
+
+    public record Shape_meshcentral_214684 {
+        _id: optional Text
+        type: optional Text
+        domain: DocumentValue
+        meshid: DocumentValue
+        time: DocumentValue
+        cause: optional Float64
+        connectType: DocumentValue
+        serverid: DocumentValue
+        addr: DocumentValue
+    }
+
+    public record Shape_meshcentral_216525 {
+        _id: optional Text
+        type: optional Text
+        domain: DocumentValue
+        meshid: DocumentValue
+        time: DocumentValue
+        cause: optional Float64
+        connectType: DocumentValue
+        addr: DocumentValue
+    }
+
+    public record Shape_meshcentral_217801 {
+        time: DocumentValue
+        nodeid: DocumentValue
+        power: DocumentValue
+        oldPower: DocumentValue
+    }
+
+    public record Shape_meshcentral_219232 {
+        _id: optional Text
+        type: optional Text
+        domain: DocumentValue
+        meshid: DocumentValue
+        time: DocumentValue
+        cause: optional Float64
+        connectType: DocumentValue
+        serverid: DocumentValue
+        addr: DocumentValue
+    }
+
+    public record Shape_meshcentral_280731 {
+        _id: optional Text
+        key: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_meshcentral_281616 {
+        _id: optional Text
+        key: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_meshdesktopmultiplex_7352 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshdesktopmultiplex_10223 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        userid: DocumentValue
+        _id: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+    }
+
+    public record Shape_meshdesktopmultiplex_11722 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+        userid: DocumentValue
+        username: DocumentValue
+    }
+
+    public record Shape_meshdesktopmultiplex_16715 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshdesktopmultiplex_19404 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        protocol: optional Float64
+        icon: DocumentValue
+        name: DocumentValue
+        meshid: DocumentValue
+        userids: DocumentValue
+        multiplex: optional Boolean
+        meshname: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+    }
+
+    public record Shape_meshdesktopmultiplex_20294 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+    }
+
+    public record Shape_meshdevicefile_8889 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msg: optional Text
+        protocol: DocumentValue
+        nodeid: DocumentValue
+    }
+
+    public record Shape_meshipkvm_7051 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        icon: optional Float64
+        meshid: DocumentValue
+        name: DocumentValue
+        rname: DocumentValue
+        domain: DocumentValue
+        portid: DocumentValue
+        portnum: DocumentValue
+        porttype: optional Text
+    }
+
+    public record Shape_meshipkvm_7473 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_meshipkvm_8492 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        node: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshipkvm_10057 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        icon: optional Float64
+        meshid: DocumentValue
+        name: DocumentValue
+        rname: DocumentValue
+        domain: DocumentValue
+        porttype: DocumentValue
+        portid: DocumentValue
+        portnum: DocumentValue
+    }
+
+    public record Shape_meshipkvm_10483 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_meshipkvm_11502 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        node: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshipkvm_12594 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        sessions: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshipkvm_13395 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        sessions: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshipkvm_15035 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshipkvm_32931 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+        nodeid: DocumentValue
+    }
+
+    public record Shape_meshipkvm_33527 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        protocol: optional Float64
+        nodeid: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+    }
+
+    public record Shape_meshmail_35318 {
+        _id: optional Text
+        key: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_meshrelay_37188 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshrelay_38373 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshrelay_50230 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshrelay_51095 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+        bytesin: DocumentValue
+        bytesout: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshrelay_53949 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        userids: DocumentValue
+        protocol: DocumentValue
+        meshname: DocumentValue
+        meshid: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+    }
+
+    public record Shape_meshrelay_89416 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        nodeid: DocumentValue
+        protocol: DocumentValue
+        in: DocumentValue
+        out: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshrelay_93137 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        nodeid: DocumentValue
+        protocol: DocumentValue
+        guestname: DocumentValue
+    }
+
+    public record Shape_meshuser_10809 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_92991 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        domain: DocumentValue
+        invite: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_96784 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        addUserDomain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_99163 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshuser_113255 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_120079 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        domain: DocumentValue
+        links: DocumentValue
+    }
+
+    public record Shape_meshuser_124464 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgv: list<DocumentValue>
+        msg: optional Text
+        ugrpdomain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_128928 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        delGroupDomain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_130224 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_131614 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        action: optional Text
+        msg: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_134915 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        consent: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        flags: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_138844 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_142178 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_147493 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_152486 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_164466 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        domain: DocumentValue
+        links: DocumentValue
+        creation: DocumentValue
+        creatorid: DocumentValue
+        creatorname: DocumentValue
+        parent: DocumentValue
+        flags: DocumentValue
+        consent: DocumentValue
+        kvm: DocumentValue
+        relayid: DocumentValue
+    }
+
+    public record Shape_meshuser_166678 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_167427 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        mtype: DocumentValue
+        mesh: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_168936 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        node: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_172443 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        mtype: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_173825 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_175118 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_176899 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        node: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_185644 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        flags: DocumentValue
+        consent: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        domain: DocumentValue
+        invite: DocumentValue
+        expireDevs: DocumentValue
+        relayid: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_187003 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        node: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_188198 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        node: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_189471 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        nolog: optional Float64
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_195389 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_196439 {
+        etype: optional Text
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_202785 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        amt: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        invite: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_206897 {
+        id: DocumentValue
+        caps: optional Float64
+    }
+
+    public record Shape_meshuser_206749 {
+        type: optional Text
+        _id: DocumentValue
+        meshid: DocumentValue
+        mtype: optional Float64
+        icon: optional Float64
+        name: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        agent: optional Shape_meshuser_206897
+    }
+
+    public record Shape_meshuser_207134 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshuser_210967 {
+        user: DocumentValue
+        pass: DocumentValue
+        tls: DocumentValue
+        state: DocumentValue
+        ver: DocumentValue
+        hash: DocumentValue
+        realm: DocumentValue
+    }
+
+    public record Shape_meshuser_210816 {
+        type: optional Text
+        _id: DocumentValue
+        meshid: DocumentValue
+        mtype: optional Float64
+        icon: optional Float64
+        name: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_meshuser_210967
+    }
+
+    public record Shape_meshuser_211813 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshuser_221055 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        node: DocumentValue
+        oldMeshId: DocumentValue
+        newMeshId: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_223367 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        account: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_229047 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_230194 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshuser_234990 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        portid: DocumentValue
+        porttype: DocumentValue
+        portnum: DocumentValue
+        meshid: DocumentValue
+        mtype: DocumentValue
+        msgid: optional Float64
+        msg: optional Text
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_251047 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: DocumentValue
+        cmds: DocumentValue
+        cmdType: DocumentValue
+        runAsUser: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_252567 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: DocumentValue
+        cmds: DocumentValue
+        cmdType: DocumentValue
+        runAsUser: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_261321 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        portid: DocumentValue
+        porttype: DocumentValue
+        portnum: DocumentValue
+        meshid: DocumentValue
+        mtype: DocumentValue
+        msgid: optional Float64
+        msg: optional Text
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_269574 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: DocumentValue
+        node: DocumentValue
+        msgid: DocumentValue
+        msgArgs: DocumentValue
+        amtchange: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_286573 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        msg: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_288277 {
+        _id: optional Text
+        type: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_meshuser_289180 {
+        _id: optional Text
+        type: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_meshuser_290116 {
+        _id: optional Text
+        type: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_meshuser_290612 {
+        _id: optional Text
+        type: optional Text
+        value: DocumentValue
+    }
+
+    public record Shape_meshuser_292253 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: DocumentValue
+        msg: DocumentValue
+        Enabled_email_two_factor_authentication_: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_294884 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: DocumentValue
+        msg: DocumentValue
+        Enabled_duo_two_factor_authentication_: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_300401 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_302826 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_306797 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_310328 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_314752 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_316617 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_324808 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_326528 {
+        _id: optional Text
+        state: DocumentValue
+    }
+
+    public record Shape_meshuser_335917 {
+        etype: optional Text
+        meshid: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshuser_341883 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshuser_346201 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        domain: DocumentValue
+        publicid: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_347434 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshuser_357404 {
+        _id: optional Text
+        type: optional Text
+        xmeshid: DocumentValue
+        nodeid: DocumentValue
+        p: DocumentValue
+        domain: DocumentValue
+        publicid: DocumentValue
+        userid: DocumentValue
+        guestName: DocumentValue
+        consent: DocumentValue
+        port: DocumentValue
+        url: DocumentValue
+        startTime: DocumentValue
+        expireTime: DocumentValue
+        duration: DocumentValue
+        recurring: DocumentValue
+        viewOnly: DocumentValue
+    }
+
+    public record Shape_meshuser_361213 {
+        etype: optional Text
+        nodeid: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        deviceShares: DocumentValue
+        nolog: optional Float64
+    }
+
+    public record Shape_meshuser_378841 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        uisection: DocumentValue
+        element: DocumentValue
+        nodeid: DocumentValue
+        selectedDevices: DocumentValue
+        src: DocumentValue
+        values: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+    }
+
+    public record Shape_meshuser_379706 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        uisection: DocumentValue
+        element: DocumentValue
+        selectedDevices: DocumentValue
+        src: DocumentValue
+        values: DocumentValue
+        msg: DocumentValue
+        nolog: DocumentValue
+    }
+
+    public record Shape_meshuser_382682 {
+        _id: optional Text
+        state: optional Float64
+        clientid: DocumentValue
+        clientsecret: DocumentValue
+        token: DocumentValue
+    }
+
+    public record Shape_meshuser_391523 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_399386 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        loginTokens: DocumentValue
+        removed: DocumentValue
+        nolog: optional Float64
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_402563 {
+        _id: optional Text
+        type: optional Text
+        nodeid: optional Text
+        userid: DocumentValue
+        name: DocumentValue
+        tokenUser: DocumentValue
+        salt: DocumentValue
+        hash: DocumentValue
+        domain: DocumentValue
+        created: DocumentValue
+        expire: DocumentValue
+    }
+
+    public record Shape_meshuser_403491 {
+        name: DocumentValue
+        tokenUser: DocumentValue
+        created: DocumentValue
+        expire: DocumentValue
+    }
+
+    public record Shape_meshuser_403341 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        newToken: optional Shape_meshuser_403491
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+    }
+
+    public record Shape_meshuser_440599 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        xuserid: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        guestname: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_451346 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        node: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_meshuser_465848 {
+        etype: optional Text
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_474142 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_475083 {
+        etype: optional Text
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_483721 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        creation: DocumentValue
+        domain: DocumentValue
+        siteadmin: DocumentValue
+        email: DocumentValue
+        emailVerified: DocumentValue
+        passchange: DocumentValue
+        groups: DocumentValue
+        realname: DocumentValue
+        consent: DocumentValue
+        phone: DocumentValue
+        links: DocumentValue
+        salt: DocumentValue
+        hash: DocumentValue
+    }
+
+    public record Shape_meshuser_486053 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        addUserDomain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_492890 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        creation: DocumentValue
+        domain: DocumentValue
+        siteadmin: DocumentValue
+        realname: DocumentValue
+        email: DocumentValue
+        emailVerified: DocumentValue
+        passchange: DocumentValue
+        groups: DocumentValue
+        salt: DocumentValue
+        hash: DocumentValue
+    }
+
+    public record Shape_meshuser_498608 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_499864 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        addUserDomain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_503999 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+        msg: DocumentValue
+    }
+
+    public record Shape_meshuser_506079 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        noact: DocumentValue
+        msg: DocumentValue
+    }
+
+    public record Shape_meshuser_508378 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_510438 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_532821 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_534011 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_537030 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_538211 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_meshuser_550476 {
+        _id: optional Text
+        image: DocumentValue
+    }
+
+    public record Shape_meshuser_551023 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        accountImageChange: optional Float64
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_mpsserver_27970 {
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_27772 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_mpsserver_27970
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_29216 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_mpsserver_30512 {
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_30314 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_mpsserver_30512
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_31686 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_mpsserver_44504 {
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_44296 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_mpsserver_44504
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_45719 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_mpsserver_47253 {
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_47022 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_mpsserver_47253
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_48450 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_mpsserver_53402 {
+        id: optional Float64
+        caps: optional Float64
+    }
+
+    public record Shape_mpsserver_53139 {
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        agent: optional Shape_mpsserver_53402
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_52915 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        intelamt: optional Shape_mpsserver_53139
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_54435 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_mpsserver_56675 {
+        ver: optional Float64
+        id: optional Float64
+        caps: optional Float64
+    }
+
+    public record Shape_mpsserver_56713 {
+        uuid: DocumentValue
+        user: DocumentValue
+        amtuser: optional Text
+        pass: DocumentValue
+        amtpass: optional Text
+        tls: optional Float64
+        state: optional Float64
+        sku: DocumentValue
+    }
+
+    public record Shape_mpsserver_56454 {
+        type: optional Text
+        mtype: optional Float64
+        _id: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+        host: DocumentValue
+        domain: DocumentValue
+        agent: optional Shape_mpsserver_56675
+        intelamt: optional Shape_mpsserver_56713
+        desc: DocumentValue
+    }
+
+    public record Shape_mpsserver_57937 {
+        etype: optional Text
+        action: optional Text
+        node: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+    }
+
+    public record Shape_pluginHandler_19365 {
+        type: DocumentValue
+        url: DocumentValue
+    }
+
+    public record Shape_pluginHandler_18850 {
+        name: DocumentValue
+        shortName: DocumentValue
+        version: DocumentValue
+        description: DocumentValue
+        hasAdminPanel: DocumentValue
+        homepage: DocumentValue
+        changelogUrl: DocumentValue
+        configUrl: DocumentValue
+        downloadUrl: DocumentValue
+        repository: optional Shape_pluginHandler_19365
+        meshCentralCompat: DocumentValue
+        versionHistoryUrl: DocumentValue
+        status: optional Float64
+    }
+
+    public record Shape_pluginHandler_39238 {
+        _id: DocumentValue
+        pluginName: DocumentValue
+        definitions: DocumentValue
+        defaults: DocumentValue
+        permissions: DocumentValue
+    }
+
+    public record Shape_pluginHandler_39627 {
+        _id: optional Text
+        pluginName: DocumentValue
+        permissions: DocumentValue
+        defaults: DocumentValue
+    }
+
+    public record Shape_webserver_43937 {
+        _id: optional Text
+        image: DocumentValue
+    }
+
+    public record Shape_webserver_44418 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        creation: DocumentValue
+        login: DocumentValue
+        access: DocumentValue
+        domain: DocumentValue
+        siteadmin: DocumentValue
+        groups: DocumentValue
+        links: DocumentValue
+        realname: DocumentValue
+        phone: DocumentValue
+        flags: DocumentValue
+    }
+
+    public record Shape_webserver_46262 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_47920 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_51173 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_63559 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_webserver_105125 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        ip: DocumentValue
+        userAgent: DocumentValue
+        rport: DocumentValue
+        tokenName: DocumentValue
+        tokenUser: DocumentValue
+        twoFactorType: DocumentValue
+    }
+
+    public record Shape_webserver_116366 {
+        type: optional Text
+        _id: optional Text
+        name: DocumentValue
+        email: DocumentValue
+        creation: DocumentValue
+        login: DocumentValue
+        access: DocumentValue
+        domain: DocumentValue
+        siteadmin: DocumentValue
+        groups: DocumentValue
+        passhint: DocumentValue
+        links: DocumentValue
+        salt: DocumentValue
+        hash: DocumentValue
+    }
+
+    public record Shape_webserver_118555 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_120417 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_126732 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_143995 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_153095 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_179123 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        meshid: DocumentValue
+        name: DocumentValue
+        mtype: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msg: DocumentValue
+        domain: DocumentValue
+        invite: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_180426 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: DocumentValue
+        node: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_181560 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_183538 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_webserver_193200 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+    }
+
+    public record Shape_webserver_200171 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        email: DocumentValue
+        creation: DocumentValue
+        login: DocumentValue
+        access: DocumentValue
+        domain: DocumentValue
+        emailVerified: DocumentValue
+        siteadmin: DocumentValue
+        groups: DocumentValue
+        links: DocumentValue
+    }
+
+    public record Shape_webserver_202506 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_204288 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_205118 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        ip: DocumentValue
+        userAgent: DocumentValue
+        twoFactorType: optional Text
+    }
+
+    public record Shape_webserver_208010 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_208803 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        ip: DocumentValue
+        userAgent: DocumentValue
+        twoFactorType: optional Text
+    }
+
+    public record Shape_webserver_221068 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        domain: DocumentValue
+        sid: DocumentValue
+        creation: DocumentValue
+        login: DocumentValue
+        access: DocumentValue
+        siteadmin: DocumentValue
+        groups: DocumentValue
+        links: DocumentValue
+    }
+
+    public record Shape_webserver_222778 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_223485 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_364851 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        nodeid: DocumentValue
+        action: optional Text
+        msg: optional Text
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        domain: DocumentValue
+    }
+
+    public record Shape_webserver_383736 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: optional Float64
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_385805 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        userids: DocumentValue
+        protocol: DocumentValue
+        meshname: DocumentValue
+        meshid: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+    }
+
+    public record Shape_webserver_387988 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_390077 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        userids: DocumentValue
+        protocol: DocumentValue
+        meshname: DocumentValue
+        meshid: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+    }
+
+    public record Shape_webserver_394625 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_396262 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        userids: DocumentValue
+        protocol: DocumentValue
+        meshname: DocumentValue
+        meshid: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+    }
+
+    public record Shape_webserver_398378 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: DocumentValue
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_400015 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        nodeid: DocumentValue
+        msg: optional Text
+        filename: DocumentValue
+        size: DocumentValue
+        userids: DocumentValue
+        protocol: DocumentValue
+        meshname: DocumentValue
+        meshid: DocumentValue
+        startTime: DocumentValue
+        lengthTime: DocumentValue
+        name: DocumentValue
+        icon: DocumentValue
+    }
+
+    public record Shape_webserver_406445 {
+        etype: optional Text
+        action: optional Text
+        domain: DocumentValue
+        userid: DocumentValue
+        username: DocumentValue
+        msgid: DocumentValue
+        msgArgs: list<DocumentValue>
+        msg: DocumentValue
+        protocol: optional Float64
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_407238 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_422113 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        msg: optional Text
+        node: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_551568 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_555806 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        ip: DocumentValue
+        userAgent: DocumentValue
+        twoFactorType: optional Text
+    }
+
+    public record Shape_webserver_742539 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        domain: DocumentValue
+        nolog: optional Float64
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_744741 {
+        etype: optional Text
+        action: optional Text
+        nodeid: DocumentValue
+        domain: DocumentValue
+        node: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_745229 {
+        _id: optional Text
+        type: optional Text
+        domain: DocumentValue
+        time: DocumentValue
+        nodeid: DocumentValue
+    }
+
+    public record Shape_webserver_771304 {
+        type: optional Text
+        _id: DocumentValue
+        name: DocumentValue
+        domain: DocumentValue
+        membershipType: DocumentValue
+        links: DocumentValue
+    }
+
+    public record Shape_webserver_771647 {
+        etype: optional Text
+        ugrpid: DocumentValue
+        name: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgv: list<DocumentValue>
+        msg: optional Text
+        ugrpdomain: DocumentValue
+    }
+
+    public record Shape_webserver_772667 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_773346 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        addUserDomain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_774801 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        account: DocumentValue
+        action: optional Text
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Shape_webserver_775683 {
+        etype: optional Text
+        userid: DocumentValue
+        username: DocumentValue
+        ugrpid: DocumentValue
+        name: DocumentValue
+        desc: DocumentValue
+        action: optional Text
+        links: DocumentValue
+        msgid: optional Float64
+        msgArgs: list<DocumentValue>
+        msg: optional Text
+        domain: DocumentValue
+        noact: DocumentValue
+    }
+
+    public record Mesh_events {
+        _id: optional BsonId
+        userid: optional Text
+        action: optional Text
+        domain: optional Text
+        nodeid: optional Text
+        ids: list<DocumentValue>
+        time: optional EpochMillis
+    }
+
+    public record Mesh_power {
+        _id: optional BsonId
+        nodeid: optional Text
+        domain: optional Text
+        time: optional EpochMillis
+    }
+
+    public record Mesh_smbios {
+        _id: optional Text
+    }
+
+    public record Mesh_serverstats {
+        _id: optional BsonId
+        time: optional EpochMillis
+        expire: optional EpochMillis
+    }
+
+    public record Mesh_plugins {
+        _id: optional BsonId
+        type: optional Text
+        name: optional Text
+    }
+
+    public record Mesh_pluginpermissions {
+        _id: optional BsonId
+    }
+
+    public record Mesh_main {
+        _id: DocumentValue
+        type: DocumentValue
+        domain: DocumentValue
+        meshid: DocumentValue
+        email: DocumentValue
+        name: DocumentValue
+        nodeid: DocumentValue
+        intelamt: DocumentValue
+    }
+}

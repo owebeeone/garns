@@ -1,0 +1,108 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoUserTasksUserTasks {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+        65535
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record UserTaskStatus {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_UserTaskStatus.default_UserTaskStatus_created()
+            assigned lifecycle_UserTaskStatus.next_created() on create
+        modified: Instant default sourceDefaults_UserTaskStatus.default_UserTaskStatus_modified()
+            assigned lifecycle_UserTaskStatus.next_modified() on create, change
+        uuid: Text default sourceDefaults_UserTaskStatus.default_UserTaskStatus_uuid()
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse usertaskstatus_set
+        task_id: Valid_UserTaskStatus_task_id_Length
+        parent: optional<identity<C_26dc092e9e16bb.UserTaskStatusRows>>
+        default null
+            deletion cascade inverse usertaskstatus_set
+        is_container: Boolean default false
+        task_class: Valid_UserTaskStatus_task_class_Length
+        column_name: Valid_UserTaskStatus_column_name_Length
+        column_state: Valid_UserTaskStatus_column_state_Length default
+            sourceDefaults_UserTaskStatus.default_UserTaskStatus_column_state()
+        completed_steps: StoredMySQLPositiveSmallIntegerField default 0
+        total_steps: StoredMySQLPositiveSmallIntegerField
+        attempts: StoredMySQLPositiveSmallIntegerField default 1
+    }
+    public resource UserTaskStatusRows of UserTaskStatus {
+        identity(id) generated
+        unique(uuid)
+        unique(task_id)
+    }
+    public intent Valid_UserTaskStatus_task_id_Length: Text requires length(value) <= 128
+    public intent Valid_UserTaskStatus_task_class_Length: Text requires length(value) <= 128
+    public intent Valid_UserTaskStatus_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserTaskStatus_column_state_Length: Text requires length(value) <= 128
+    signature SourceDefaults_UserTaskStatus {
+        method default_UserTaskStatus_created() returns Instant
+        method default_UserTaskStatus_modified() returns Instant
+        method default_UserTaskStatus_uuid() returns Text
+        method default_UserTaskStatus_column_state() returns Text
+    }
+    requires context sourceDefaults_UserTaskStatus: SourceDefaults_UserTaskStatus
+
+    public record UserTaskArtifact {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_UserTaskArtifact.default_UserTaskArtifact_created()
+            assigned lifecycle_UserTaskArtifact.next_created() on create
+        modified: Instant default
+            sourceDefaults_UserTaskArtifact.default_UserTaskArtifact_modified() assigned
+            lifecycle_UserTaskArtifact.next_modified() on create, change
+        uuid: Text default sourceDefaults_UserTaskArtifact.default_UserTaskArtifact_uuid()
+        column_status: identity<C_26dc092e9e16bb.UserTaskStatusRows>
+        deletion cascade inverse artifacts
+        column_name: Valid_UserTaskArtifact_column_name_Length default "Output"
+        file: optional<Valid_UserTaskArtifact_file_ConstructorLength>
+        url: Text
+        text: Text
+    }
+    public resource UserTaskArtifactRows of UserTaskArtifact {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_UserTaskArtifact_column_name_Length: Text requires length(value) <= 255
+    signature SourceDefaults_UserTaskArtifact {
+        method default_UserTaskArtifact_created() returns Instant
+        method default_UserTaskArtifact_modified() returns Instant
+        method default_UserTaskArtifact_uuid() returns Text
+    }
+    requires context sourceDefaults_UserTaskArtifact: SourceDefaults_UserTaskArtifact
+    signature Lifecycle_UserTaskStatus {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserTaskStatus: Lifecycle_UserTaskStatus
+
+    signature Lifecycle_UserTaskArtifact {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserTaskArtifact: Lifecycle_UserTaskArtifact
+
+    signature Validation_UserTaskArtifact_validators_url { method accepts(value: Text) returns
+        Boolean }
+
+    requires context validation_UserTaskArtifact_validators_url:
+        Validation_UserTaskArtifact_validators_url
+
+    public intent SourceValidated_UserTaskArtifact_validators_url: Text requires
+        validation_UserTaskArtifact_validators_url.accepts(value)
+
+    public intent Valid_UserTaskStatus_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_UserTaskArtifact_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_UserTaskArtifact_file_ConstructorLength: Text requires length(value) <= 100
+
+}
+
+instance C_26dc092e9e16bb = OpenEdxDjangoUserTasksUserTasks
+export C_26dc092e9e16bb

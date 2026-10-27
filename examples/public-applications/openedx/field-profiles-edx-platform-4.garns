@@ -1,0 +1,28 @@
+import "schema-edx-organizations-0.garns" as R0
+import "schema-edx-platform-4.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_4 {
+    instance Profile_60877fdc8fc3a5 = F.DjangoFieldContract<R1.C_348a2a910a2e8b.Instant, R1.
+        C_348a2a910a2e8b.Instant>
+    instance Profile_d29ac5ef811a64 = F.DjangoFieldContract<Text, Text>
+    instance Profile_b42b49be7cbf3d = F.DjangoFieldContract<optional<identity<R0.C_0a49f382a04bc1.
+        OrganizationRows>>, optional<identity<R0.C_0a49f382a04bc1.OrganizationRows>>>
+    instance Profile_64507e2f5023c4 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
+    instance Profile_481a5f20dbe635 = F.DjangoFieldContract<optional<R1.C_348a2a910a2e8b.Instant>,
+        optional<R1.C_348a2a910a2e8b.Instant>>
+    instance Profile_6511aec2979044 = F.DjangoFieldContract<optional<identity<R1.C_348a2a910a2e8b.
+        SAMLConfigurationRows>>,
+        optional<identity<R1.C_348a2a910a2e8b.
+        SAMLConfigurationRows>>>
+    instance Profile_0ebdf6d60edcea = F.DjangoFieldContract<Text, Text>
+    instance Profile_de2959b8db3e52 = F.DjangoFieldContract<R1.C_c9ed9615694f51.Instant, R1.
+        C_c9ed9615694f51.
+        Instant>
+    instance Profile_6725a90e9cccd1 = F.DjangoFieldContract<R1.C_3c418598e84977.Instant, R1.
+        C_3c418598e84977.Instant>
+    instance Profile_030e06686e0a0b = F.DjangoFieldContract<R1.C_4a1b90a053cdf2.Instant, R1.
+        C_4a1b90a053cdf2.
+        Instant>
+}

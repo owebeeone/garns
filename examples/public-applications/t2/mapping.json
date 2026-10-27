@@ -1,0 +1,1974 @@
+{
+  "schema": "garns.public-mapping.v1",
+  "application": "t2",
+  "models": [
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:InventoryItem",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "InventoryItem",
+        "resource": "InventoryItems"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "T2Persistence.InventoryItem.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "InventoryItems",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "T2Persistence.InventoryItem.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.name"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "inventoryNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "empty string in noarg constructor only",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "description": {
+          "status": "modeled",
+          "target": "T2Persistence.InventoryItem.description",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.description"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.description"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "inventoryNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "empty string in noarg constructor only",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "units": {
+          "status": "modeled",
+          "target": "T2Persistence.InventoryItem.units",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.units"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.units"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "inventoryNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0 in Java/noarg; no SQL default",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "price": {
+          "status": "modeled",
+          "target": "T2Persistence.InventoryItem.price",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.price"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItem.price"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "inventoryNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0.0 in Java/noarg; no SQL default",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "reservations": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "Reservation",
+            "field": "item",
+            "role": "inverse",
+            "inverse": "reservations"
+          },
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItems.reservations (inverse generated by Reservation.item)"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.InventoryItems.reservations (inverse generated by Reservation.item)"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "inventoryNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "new ArrayList; defensive copy",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "InventoryItems",
+            "clause": "identity"
+          },
+          "target_description": "T2Persistence.InventoryItems.identity(id)"
+        },
+        "uuid_allocation": {
+          "status": "gap",
+          "reason": "Hibernate @UuidGenerator UUID strategy; no concrete generator runtime is implemented.",
+          "limitation": "identity generated marks allocator ownership, but grammar has no UUID version/algorithm/physical JDBC generator declaration; RepositoryHost supplies native allocation.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ],
+          "gap_scope": "backend allocator selection"
+        },
+        "column_defaults": {
+          "status": "modeled",
+          "target": {
+            "declaration": "InventoryItems",
+            "clause": "rule"
+          },
+          "note": "Default nullable source references use optional; JPA String length255 represented. Column physical spelling remains source metadata, not a new rule.",
+          "target_description": "T2Persistence.ColumnText, ColumnSessionKey and InventoryItems length(id) rule",
+          "additional_targets": [
+            {
+              "declaration": "ColumnText",
+              "clause": "requires"
+            },
+            {
+              "declaration": "ColumnSessionKey",
+              "clause": "requires"
+            }
+          ]
+        },
+        "reservation_ownership": {
+          "status": "gap",
+          "target": "T2Persistence.InventoryItems.reservations via Reservation.item inverse",
+          "reason": "Inverse navigation is represented; cascade ALL combines persist/merge/remove/refresh/detach and orphan removal, and eager loading have no JPA entity lifecycle counterpart in current GARNS grammar.",
+          "limitation": "field inverse supplies reverse navigation, but no source-equivalent ORM entity attach/detach/fetch lifecycle declarations exist.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ],
+          "gap_scope": "ORM entity lifecycle and fetch policy"
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        },
+        "storage": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": null,
+            "declaration": "T2NativeStorage",
+            "clause": "authority",
+            "store": "Relational",
+            "resource": "NativeStoreModels.Data.InventoryItems"
+          },
+          "note": "Backend family and resource authority mapped; physical names retained in inventory storage string.",
+          "target_description": "T2NativeStorage.Relational"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "resource": "NativeStoreModels.Data.InventoryItems",
+        "path": "NativeStoreModels.Data.InventoryItems"
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java:Reservation",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "Reservation",
+        "resource": "Reservations"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "T2Persistence.Reservation.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "Reservations",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "reservationNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0 before generated persistence",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "creationDate": {
+          "status": "modeled",
+          "target": "T2Persistence.Reservation.creationDate",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.creationDate"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.creationDate"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": "T2Persistence.create_reservation.creationDate=clock.now()",
+              "note": "renewal mutation separately source-inventoried.",
+              "clock_lifetime": "ClockProvider.now() is invoked through host-bound context per effect; no timestamp argument or module timestamp value."
+            }
+          }
+        },
+        "units": {
+          "status": "modeled",
+          "target": "T2Persistence.Reservation.units",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.units"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.units"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "reservationNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0 in noarg; constructor provided",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "userId": {
+          "status": "modeled",
+          "target": "T2Persistence.Reservation.userId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.userId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.userId"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "reservationNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "empty string in noarg constructor",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "item": {
+          "status": "modeled",
+          "target": "T2Persistence.Reservation.item",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.item"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Reservation.item"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "reservationNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "null in noarg constructor",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Reservations",
+            "clause": "identity"
+          },
+          "target_description": "T2Persistence.Reservations.identity(id)"
+        },
+        "auto_allocation": {
+          "status": "gap",
+          "reason": "JPA @GeneratedValue AUTO (no explicit generator/sequence name); provider chooses physical allocator.",
+          "limitation": "identity generated marks allocator ownership, but no JPA AUTO-to-provider sequence allocator syntax exists.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ],
+          "gap_scope": "backend allocator selection"
+        },
+        "item_fk": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Reservation",
+            "clause": "item"
+          },
+          "note": "Optional owner identity and reverse navigation declared; physical join-column name and LAZY are codec/loading facts retained in inventory.",
+          "target_description": "T2Persistence.Reservation.item (identity<InventoryItems>, inverse reservations)"
+        },
+        "timestamp_codec": {
+          "status": "gap",
+          "reason": "JPA @Temporal(TIMESTAMP), column created_on; Date millisecond value maps database timestamp with provider timezone semantics.",
+          "limitation": "MillisecondInstant represents Date values; no JPA Temporal(TIMESTAMP)/database-session timezone codec declaration in grammar.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ],
+          "gap_scope": "physical temporal codec"
+        },
+        "column_defaults": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ColumnSessionKey",
+            "clause": "requires"
+          },
+          "note": "Default nullable source references use optional; JPA String length255 represented. Column physical spelling remains source metadata, not a new rule.",
+          "target_description": "T2Persistence.ColumnText, ColumnSessionKey and InventoryItems length(id) rule",
+          "additional_targets": [
+            {
+              "declaration": "ColumnText",
+              "clause": "requires"
+            },
+            {
+              "declaration": "ColumnSessionKey",
+              "clause": "requires"
+            }
+          ]
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        },
+        "storage": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": null,
+            "declaration": "T2NativeStorage",
+            "clause": "authority",
+            "store": "Relational",
+            "resource": "NativeStoreModels.Data.Reservations"
+          },
+          "note": "Backend family and resource authority mapped; physical names retained in inventory storage string.",
+          "target_description": "T2NativeStorage.Relational"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "resource": "NativeStoreModels.Data.Reservations",
+        "path": "NativeStoreModels.Data.Reservations"
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java:CartItem",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "CartItem",
+        "resource": "CartItems"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "T2Persistence.CartItem.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "CartItems",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cartNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "sessionId supplied by CartService; null in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "content": {
+          "status": "modeled",
+          "target": "T2Persistence.CartItem.content",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.content"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.content"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cartNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "empty HashMap in id-only/noarg constructor",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "creationDate": {
+          "status": "modeled",
+          "target": "T2Persistence.CartItem.creationDate",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.creationDate"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem.creationDate"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cartNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "now in convenience constructors",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "_class": {
+          "status": "modeled",
+          "target": "T2Persistence.CartItem._class",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem._class"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CartItem._class"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "CartItems",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            },
+            "construction": {
+              "status": "modeled",
+              "target": "T2Persistence.create_cart/create_order._class",
+              "clock_lifetime": "ClockProvider.now() is invoked through host-bound context per effect; no timestamp argument or module timestamp value."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "CartItems",
+            "clause": "identity"
+          },
+          "target_description": "T2Persistence.CartItems.identity(id)"
+        },
+        "mongo_id_codec": {
+          "status": "gap",
+          "reason": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String.",
+          "limitation": "Nominal Text identity is mapped, but GARNS has no data-dependent BSON ObjectId/String codec branch selected by whether text is a24-hex string.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ],
+          "gap_scope": "physical BSON identity codec"
+        },
+        "mongo_type_hint": {
+          "status": "gap",
+          "reason": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns.",
+          "limitation": "_class has an explicit optional Text field. GARNS record carriers collapse absent/null and do not declare default Spring fully-qualified runtime class codec discriminator behavior.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ],
+          "gap_scope": "implicit provider metadata codec"
+        },
+        "constructor_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "cartNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "storage": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": null,
+            "declaration": "T2NativeStorage",
+            "clause": "authority",
+            "store": "Documents",
+            "resource": "NativeStoreModels.Data.CartItems"
+          },
+          "note": "Backend family and resource authority mapped; physical names retained in inventory storage string.",
+          "target_description": "T2NativeStorage.Documents"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "resource": "NativeStoreModels.Data.CartItems",
+        "path": "NativeStoreModels.Data.CartItems"
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java:OrderItem",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "OrderItem",
+        "resource": "OrderItems"
+      },
+      "fields": {
+        "orderId": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderItem.orderId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.orderId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.orderId"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "OrderItems",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "orderNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "null before save",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "sessionId": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderItem.sessionId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.sessionId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.sessionId"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "orderNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "constructor input; null in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "status": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderItem.status",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.status"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.status"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": "T2Persistence.create_order",
+              "note": "Session constructor path; noarg fields remain nullable.",
+              "clock_lifetime": "ClockProvider.now() is invoked through host-bound context per effect; no timestamp argument or module timestamp value."
+            }
+          }
+        },
+        "timestamp": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderItem.timestamp",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.timestamp"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem.timestamp"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": "T2Persistence.create_order",
+              "note": "Session constructor path; noarg fields remain nullable.",
+              "clock_lifetime": "ClockProvider.now() is invoked through host-bound context per effect; no timestamp argument or module timestamp value."
+            }
+          }
+        },
+        "_class": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderItem._class",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem._class"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderItem._class"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "OrderItems",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            },
+            "construction": {
+              "status": "modeled",
+              "target": "T2Persistence.create_cart/create_order._class",
+              "clock_lifetime": "ClockProvider.now() is invoked through host-bound context per effect; no timestamp argument or module timestamp value."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "OrderItems",
+            "clause": "identity"
+          },
+          "target_description": "T2Persistence.OrderItems.identity(orderId)"
+        },
+        "mongo_id_codec": {
+          "status": "gap",
+          "reason": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String.",
+          "limitation": "Nominal Text identity is mapped, but GARNS has no data-dependent BSON ObjectId/String codec branch selected by whether text is a24-hex string.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ],
+          "gap_scope": "physical BSON identity codec"
+        },
+        "mongo_type_hint": {
+          "status": "gap",
+          "reason": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns.",
+          "limitation": "_class has an explicit optional Text field. GARNS record carriers collapse absent/null and do not declare default Spring fully-qualified runtime class codec discriminator behavior.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ],
+          "gap_scope": "implicit provider metadata codec"
+        },
+        "constructor_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "orderNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "storage": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": null,
+            "declaration": "T2NativeStorage",
+            "clause": "authority",
+            "store": "Documents",
+            "resource": "NativeStoreModels.Data.OrderItems"
+          },
+          "note": "Backend family and resource authority mapped; physical names retained in inventory storage string.",
+          "target_description": "T2NativeStorage.Documents"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "resource": "NativeStoreModels.Data.OrderItems",
+        "path": "NativeStoreModels.Data.OrderItems"
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java:CartContent",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "CartContent"
+      },
+      "fields": {
+        "content": {
+          "status": "modeled",
+          "target": "T2Persistence.CartContent.content",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CartContent.content"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CartContent.content"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cartContentNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "empty HashMap in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "cartContentNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java:Product",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "Product"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "T2Persistence.Product.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.id"
+            }
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "T2Persistence.Product.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.name"
+            }
+          }
+        },
+        "description": {
+          "status": "modeled",
+          "target": "T2Persistence.Product.description",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.description"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.description"
+            }
+          }
+        },
+        "units": {
+          "status": "modeled",
+          "target": "T2Persistence.Product.units",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.units"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.units"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "productNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0 in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "price": {
+          "status": "modeled",
+          "target": "T2Persistence.Product.price",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.price"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.Product.price"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "productNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0.0 in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "productNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java:PaymentData",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "PaymentData"
+      },
+      "fields": {
+        "cardNumber": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentData.cardNumber",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.cardNumber"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.cardNumber"
+            }
+          }
+        },
+        "cardOwner": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentData.cardOwner",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.cardOwner"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.cardOwner"
+            }
+          }
+        },
+        "checksum": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentData.checksum",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.checksum"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.checksum"
+            }
+          }
+        },
+        "total": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentData.total",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.total"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentData.total"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "paymentNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0.0 in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "paymentNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java:ItemToAdd",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "ItemToAdd"
+      },
+      "fields": {
+        "productId": {
+          "status": "modeled",
+          "target": "T2Persistence.ItemToAdd.productId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.ItemToAdd.productId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.ItemToAdd.productId"
+            }
+          }
+        },
+        "units": {
+          "status": "modeled",
+          "target": "T2Persistence.ItemToAdd.units",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.ItemToAdd.units"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.ItemToAdd.units"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "itemNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "0 in noarg",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "itemNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java:PaymentDetails",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "PaymentDetails"
+      },
+      "fields": {
+        "cardNumber": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentDetails.cardNumber",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.cardNumber"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.cardNumber"
+            }
+          }
+        },
+        "cardOwner": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentDetails.cardOwner",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.cardOwner"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.cardOwner"
+            }
+          }
+        },
+        "checksum": {
+          "status": "modeled",
+          "target": "T2Persistence.PaymentDetails.checksum",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.checksum"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.PaymentDetails.checksum"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "paymentDetailsNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java:OrderRequest",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "OrderRequest"
+      },
+      "fields": {
+        "cardNumber": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderRequest.cardNumber",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.cardNumber"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.cardNumber"
+            }
+          }
+        },
+        "cardOwner": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderRequest.cardOwner",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.cardOwner"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.cardOwner"
+            }
+          }
+        },
+        "checksum": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderRequest.checksum",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.checksum"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.checksum"
+            }
+          }
+        },
+        "sessionId": {
+          "status": "modeled",
+          "target": "T2Persistence.OrderRequest.sessionId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.sessionId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.OrderRequest.sessionId"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "orderRequestNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java:UpdateCartRequest",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "UpdateCartRequest"
+      },
+      "fields": {
+        "difference": {
+          "status": "modeled",
+          "target": "T2Persistence.UpdateCartRequest.difference",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.UpdateCartRequest.difference"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.UpdateCartRequest.difference"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "updateRequestNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "null until constructor/setter/JsonAnySetter; JSON property content",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "updateRequestNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        },
+        "json_name": {
+          "status": "gap",
+          "reason": "Jackson @JsonProperty(\"content\") and @JsonAnySetter populate difference map.",
+          "limitation": "Object map values are explicit; grammar does not bind Jackson @JsonAnySetter or rename difference to JSON content during serialization.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+              "line": 19
+            }
+          ],
+          "gap_scope": "wire serializer/any-setter codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java:CPUUsage",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "CPUUsage"
+      },
+      "fields": {
+        "interval": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsage.interval",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.interval"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.interval"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuUsageNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "absolute Duration; default 10 seconds",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "minCPUUsagePerCore": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsage.minCPUUsagePerCore",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.minCPUUsagePerCore"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.minCPUUsagePerCore"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuUsageNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "derived percentage/availableCores; negative infinity means no limit",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "minCPUUsageTotal": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsage.minCPUUsageTotal",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.minCPUUsageTotal"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.minCPUUsageTotal"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuUsageNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "input percentage; default negative infinity",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "availableCores": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsage.availableCores",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.availableCores"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsage.availableCores"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuUsageNoArgs"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "Runtime.availableProcessors()",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "cpuUsageNoArgs"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int32",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int32"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java:CPUUsageRequest",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "CPUUsageRequest"
+      },
+      "fields": {
+        "timeUnit": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsageRequest.timeUnit",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.timeUnit"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.timeUnit"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuRequestFromRatio"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "fallback SECONDS during conversion",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "intervalLength": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsageRequest.intervalLength",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.intervalLength"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.intervalLength"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuRequestFromRatio"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "fallback 10 during conversion",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "cpuPercentage": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsageRequest.cpuPercentage",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.cpuPercentage"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.cpuPercentage"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuRequestFromRatio"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "fallback negative infinity during conversion",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "errorHandler": {
+          "status": "modeled",
+          "target": "T2Persistence.CPUUsageRequest.errorHandler",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.errorHandler"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.CPUUsageRequest.errorHandler"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "cpuRequestFromRatio"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "transient; no JSON/store declaration",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "cpuRequestFromRatio"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int64",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int64"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java:MemoryInfo",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "MemoryInfo"
+      },
+      "fields": {
+        "used": {
+          "status": "modeled",
+          "target": "T2Persistence.MemoryInfo.used",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.used"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.used"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "memorySnapshot"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "total-free",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "free": {
+          "status": "modeled",
+          "target": "T2Persistence.MemoryInfo.free",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.free"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.free"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "memorySnapshot"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "Runtime memory snapshot",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "total": {
+          "status": "modeled",
+          "target": "T2Persistence.MemoryInfo.total",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.total"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.total"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "memorySnapshot"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "Runtime memory snapshot",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "max": {
+          "status": "modeled",
+          "target": "T2Persistence.MemoryInfo.max",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.max"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.max"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "memorySnapshot"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "Runtime memory snapshot",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        },
+        "usedRatio": {
+          "status": "modeled",
+          "target": "T2Persistence.MemoryInfo.usedRatio",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.usedRatio"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "T2Persistence.MemoryInfo.usedRatio"
+            },
+            "construction": {
+              "status": "modeled",
+              "target": {
+                "file": "persistence.garns",
+                "module": "T2Persistence",
+                "declaration": "ConstructorHost",
+                "member": "memorySnapshot"
+              },
+              "classification": "host-constructor-contract, not a persisted-state default",
+              "source_assignment": "used/total",
+              "coverage": "DSL declares the typed non-pure named constructor/conversion boundary and transient return shape. Literal Java noarg assignments, defensive copy, JVM statistics and overload fallback selection remain source behavior facts; no claim of native-expression impossibility or implemented JVM behavior."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "java_defaults": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "T2Persistence",
+            "declaration": "ConstructorHost",
+            "clause": "method",
+            "member": "memorySnapshot"
+          },
+          "classification": "host-constructor-contract",
+          "note": "Typed source-overload boundaries are authored, with draft carriers for pre-persist null identities. Per-overload default assignments and JVM snapshots are source-only implementation facts; no unconditional row default or language limitation is claimed."
+        },
+        "java_numeric_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Int64",
+            "clause": "requires"
+          },
+          "target_description": "T2Persistence.Int64"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "t2:src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderStatus.java:OrderStatus",
+      "target": {
+        "file": "persistence.garns",
+        "module": "T2Persistence",
+        "declaration": "OrderStatus"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "OrderStatus",
+            "clause": "enum"
+          },
+          "target_description": "T2Persistence.OrderStatus enum SUCCESS, FAILURE"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "NativeStoreModels",
+        "world": "T2SourceWorld",
+        "instance": "NativeStoreModels.Data",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    }
+  ]
+}

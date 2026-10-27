@@ -1,0 +1,485 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiDjangoNotify {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record NotificationType {
+        column_key: Valid_NotificationType_column_key_Length key
+        label: optional<Valid_NotificationType_label_Length>
+        content_type: optional<identity<S0.C_d787ade0fa89ab.
+        ContentTypeRows>>
+            deletion cascade inverse notificationtype_set
+    }
+    public resource NotificationTypeRows of NotificationType {
+        identity(column_key) supplied
+        unique(column_key)
+    }
+    public intent Valid_NotificationType_column_key_Length: Text requires length(value) <= 128
+    public intent Valid_NotificationType_label_Length: Text requires length(value) <= 128
+
+    public record Settings {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse settings_set
+        interval: StoredMySQLSmallIntegerField default sourceDefaults_Settings.
+        default_Settings_interval()
+    }
+    public resource SettingsRows of Settings {
+        identity(id) generated
+    }
+    signature SourceDefaults_Settings {
+        method default_Settings_interval() returns Integer
+    }
+    requires context sourceDefaults_Settings: SourceDefaults_Settings
+
+    public record Subscription {
+        subscription_id: StoredMySQLAutoField key
+        settings: identity<C_633bf93762c8fd.SettingsRows> deletion
+        cascade inverse subscription_set
+        notification_type: identity<C_633bf93762c8fd.
+        NotificationTypeRows>
+            deletion cascade inverse subscription_set
+        object_id: optional<Valid_Subscription_object_id_Length>
+        send_emails: Boolean default true
+    }
+    public resource SubscriptionRows of Subscription {
+        identity(subscription_id) generated
+    }
+    public intent Valid_Subscription_object_id_Length: Text requires length(value) <= 64
+
+    public record Notification {
+        id: StoredMySQLAutoField key
+        subscription: optional<identity<C_633bf93762c8fd.
+        SubscriptionRows>>
+            deletion detach inverse notification_set
+        message: Text
+        url: optional<Valid_Notification_url_ConstructorLength>
+        is_viewed: Boolean default false
+        is_emailed: Boolean default false
+        created: Instant assigned lifecycle_Notification.next_created() on create
+    }
+    public resource NotificationRows of Notification {
+        identity(id) generated
+    }
+    signature Lifecycle_Notification {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_Notification: Lifecycle_Notification
+
+    signature Choices_Settings_interval { method values() returns list<Integer> }
+
+    requires context choices_Settings_interval: Choices_Settings_interval
+
+    public intent SourceValidated_Settings_interval_choices: Integer requires value in
+        choices_Settings_interval.values()
+
+    public intent Valid_Notification_url_ConstructorLength: Text requires length(value) <= 200
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiArticle {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Article {
+        id: StoredMySQLAutoField key
+        current_revision:
+            optional<identity<C_45e380525c1f95.ArticleRevisionRows>>
+        deletion
+            cascade inverse current_set
+        created: Instant assigned lifecycle_Article.next_created() on create
+        modified: Instant assigned lifecycle_Article.next_modified() on create, change
+        owner: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse owned_articles
+        column_group: optional<identity<S0.C_defb84e7dd9f5f.GroupRows>>
+        deletion
+            cascade inverse article_set
+        group_read: Boolean default true
+        group_write: Boolean default true
+        other_read: Boolean default true
+        other_write: Boolean default true
+    }
+    public resource ArticleRows of Article {
+        identity(id) generated
+        unique(current_revision)
+    }
+
+    public record ArticleForObject {
+        id: StoredMySQLAutoField key
+        article: identity<C_45e380525c1f95.ArticleRows> deletion
+        cascade inverse articleforobject_set
+        content_type: identity<S0.C_d787ade0fa89ab.ContentTypeRows>
+        deletion
+            cascade inverse content_type_set_for_articleforobject
+        object_id: StoredMySQLPositiveIntegerField
+        is_mptt: Boolean default false
+    }
+    public resource ArticleForObjectRows of ArticleForObject {
+        identity(id) generated
+        unique(content_type, object_id)
+    }
+
+    public record BaseRevisionMixin {
+        revision_number: StoredMySQLIntegerField
+        user_message: Text
+        automatic_log: Text
+        ip_address: optional<Text>
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse baserevisionmixin_set
+        modified: Instant assigned lifecycle_BaseRevisionMixin.next_modified() on create, change
+        created: Instant assigned lifecycle_BaseRevisionMixin.next_created() on create
+        previous_revision: optional<Integer> deletion cascade inverse baserevisionmixin_set
+        deleted: Boolean default false
+        locked: Boolean default false
+    }
+
+    public record ArticleRevision {
+        id: StoredMySQLAutoField key
+        revision_number: StoredMySQLIntegerField
+        user_message: Text
+        automatic_log: Text
+        ip_address: optional<Text>
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse articlerevision_set
+        modified: Instant assigned lifecycle_ArticleRevision.next_modified() on create, change
+        created: Instant assigned lifecycle_ArticleRevision.next_created() on create
+        previous_revision:
+            optional<identity<C_45e380525c1f95.ArticleRevisionRows>>
+        deletion
+            cascade inverse articlerevision_set
+        deleted: Boolean default false
+        locked: Boolean default false
+        article: identity<C_45e380525c1f95.ArticleRows> deletion
+        cascade inverse articlerevision_set
+        content: Text
+        title: Valid_ArticleRevision_title_Length
+    }
+    public resource ArticleRevisionRows of ArticleRevision {
+        identity(id) generated
+        unique(article, revision_number)
+    }
+    public intent Valid_ArticleRevision_title_Length: Text requires length(value) <= 512
+    signature Lifecycle_Article {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Article: Lifecycle_Article
+
+    signature Lifecycle_BaseRevisionMixin {
+        method next_modified() returns Instant
+        method next_created() returns Instant
+    }
+    requires context lifecycle_BaseRevisionMixin: Lifecycle_BaseRevisionMixin
+
+    signature Lifecycle_ArticleRevision {
+        method next_modified() returns Instant
+        method next_created() returns Instant
+    }
+    requires context lifecycle_ArticleRevision: Lifecycle_ArticleRevision
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ArticlePlugin {
+        id: StoredMySQLAutoField key
+        article: identity<C_45e380525c1f95.ArticleRows> deletion
+        cascade inverse articleplugin_set
+        deleted: Boolean default false
+        created: Instant assigned lifecycle_ArticlePlugin.next_created() on create
+    }
+    public resource ArticlePluginRows of ArticlePlugin {
+        identity(id) generated
+    }
+
+    public record ReusablePlugin {
+        articleplugin_ptr: identity<C_04e5308a92c51d.
+        ArticlePluginRows> key
+            deletion cascade inverse reusableplugin
+    }
+    public resource ReusablePluginRows of ReusablePlugin {
+        identity(articleplugin_ptr) supplied
+        unique(articleplugin_ptr)
+    }
+
+    public record SimplePlugin {
+        articleplugin_ptr: identity<C_04e5308a92c51d.
+        ArticlePluginRows> key
+            deletion cascade inverse simpleplugin
+        article_revision: identity<C_45e380525c1f95.
+        ArticleRevisionRows> deletion
+            cascade inverse simpleplugin_set
+    }
+    public resource SimplePluginRows of SimplePlugin {
+        identity(articleplugin_ptr) supplied
+        unique(articleplugin_ptr)
+    }
+
+    public record RevisionPlugin {
+        articleplugin_ptr: identity<C_04e5308a92c51d.
+        ArticlePluginRows> key
+            deletion cascade inverse revisionplugin
+        current_revision:
+            optional<identity<C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>
+            deletion cascade inverse plugin_set
+    }
+    public resource RevisionPluginRows of RevisionPlugin {
+        identity(articleplugin_ptr) supplied
+        unique(articleplugin_ptr)
+        unique(current_revision)
+    }
+
+    public record RevisionPluginRevision {
+        id: StoredMySQLAutoField key
+        revision_number: StoredMySQLIntegerField
+        user_message: Text
+        automatic_log: Text
+        ip_address: optional<Text>
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse revisionpluginrevision_set
+        modified: Instant assigned lifecycle_RevisionPluginRevision.next_modified() on create,
+            change
+        created: Instant assigned lifecycle_RevisionPluginRevision.next_created() on create
+        previous_revision:
+            optional<identity<C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>
+            deletion cascade inverse revisionpluginrevision_set
+        deleted: Boolean default false
+        locked: Boolean default false
+        plugin: identity<C_04e5308a92c51d.RevisionPluginRows>
+        deletion cascade inverse revision_set
+    }
+    public resource RevisionPluginRevisionRows of RevisionPluginRevision {
+        identity(id) generated
+    }
+
+    public record ReusablePlugin_articles {
+        id: StoredMySQLAutoField key
+        reusableplugin: identity<C_04e5308a92c51d.
+        ReusablePluginRows> deletion
+            cascade
+        article: identity<C_45e380525c1f95.ArticleRows> deletion
+        cascade
+    }
+    public resource ReusablePlugin_articlesRows of ReusablePlugin_articles {
+        identity(id) generated
+        unique(reusableplugin, article)
+    }
+    signature Lifecycle_ArticlePlugin {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_ArticlePlugin: Lifecycle_ArticlePlugin
+
+    signature Lifecycle_RevisionPluginRevision {
+        method next_modified() returns Instant
+        method next_created() returns Instant
+    }
+    requires context lifecycle_RevisionPluginRevision: Lifecycle_RevisionPluginRevision
+
+    public query ReusablePlugin_articles_Navigation(owner:
+        identity<C_04e5308a92c51d.ReusablePluginRows>) {
+        from C_04e5308a92c51d.ReusablePlugin_articlesRows as edge
+        where edge.reusableplugin == owner
+        show member = edge.article
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiUrlpath {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record URLPath {
+        id: StoredMySQLAutoField key
+        article: identity<C_45e380525c1f95.ArticleRows> deletion
+        cascade inverse urlpath_set
+        slug: optional<SourceValidated_URLPath_slug_max_length>
+        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse urlpath_set
+        parent: optional<identity<C_b71ec841e4cd53.URLPathRows>>
+        deletion cascade inverse children
+        lft: StoredMySQLPositiveIntegerField
+        rght: StoredMySQLPositiveIntegerField
+        tree_id: StoredMySQLPositiveIntegerField
+        level: StoredMySQLPositiveIntegerField
+    }
+    public resource URLPathRows of URLPath {
+        identity(id) generated
+        unique(site, parent, slug)
+    }
+    public intent SourceValidated_URLPath_slug_max_length: Text requires length(value) <= 255
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Attachment {
+        reusableplugin_ptr: identity<C_04e5308a92c51d.
+        ReusablePluginRows> key
+            deletion cascade inverse attachment
+        current_revision:
+            optional<identity<C_e24962d35a2a78.
+        AttachmentRevisionRows>> deletion cascade inverse current_set
+        original_filename: optional<Valid_Attachment_original_filename_Length>
+    }
+    public resource AttachmentRows of Attachment {
+        identity(reusableplugin_ptr) supplied
+        unique(reusableplugin_ptr)
+        unique(current_revision)
+    }
+    public intent Valid_Attachment_original_filename_Length: Text requires length(value) <= 256
+
+    public record AttachmentRevision {
+        id: StoredMySQLAutoField key
+        revision_number: StoredMySQLIntegerField
+        user_message: Text
+        automatic_log: Text
+        ip_address: optional<Text>
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse attachmentrevision_set
+        modified: Instant assigned lifecycle_AttachmentRevision.next_modified() on create, change
+        created: Instant assigned lifecycle_AttachmentRevision.next_created() on create
+        previous_revision:
+            optional<identity<C_e24962d35a2a78.
+        AttachmentRevisionRows>> deletion cascade inverse attachmentrevision_set
+        deleted: Boolean default false
+        locked: Boolean default false
+        attachment: identity<C_e24962d35a2a78.
+        AttachmentRows> deletion
+            cascade inverse attachmentrevision_set
+        file: Valid_AttachmentRevision_file_ConstructorLength
+        description: Text
+    }
+    public resource AttachmentRevisionRows of AttachmentRevision {
+        identity(id) generated
+    }
+    signature Lifecycle_AttachmentRevision {
+        method next_modified() returns Instant
+        method next_created() returns Instant
+    }
+    requires context lifecycle_AttachmentRevision: Lifecycle_AttachmentRevision
+
+    public intent Valid_AttachmentRevision_file_ConstructorLength: Text requires length(value) <=
+        100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiPluginsImages {
+    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Image {
+        revisionplugin_ptr: identity<C_04e5308a92c51d.
+        RevisionPluginRows> key
+            deletion cascade inverse image
+    }
+    public resource ImageRows of Image {
+        identity(revisionplugin_ptr) supplied
+        unique(revisionplugin_ptr)
+    }
+
+    public record ImageRevision {
+        revisionpluginrevision_ptr:
+            identity<C_04e5308a92c51d.RevisionPluginRevisionRows>
+        key deletion
+            cascade inverse imagerevision
+        image: optional<Valid_ImageRevision_image_Length>
+        width: optional<StoredMySQLSmallIntegerField>
+        height: optional<StoredMySQLSmallIntegerField>
+    }
+    public resource ImageRevisionRows of ImageRevision {
+        identity(revisionpluginrevision_ptr) supplied
+        unique(revisionpluginrevision_ptr)
+    }
+    public intent Valid_ImageRevision_image_Length: Text requires length(value) <= 2000
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxDjangoWikiWikiPluginsNotifications {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ArticleSubscription {
+        articleplugin_ptr: identity<C_04e5308a92c51d.
+        ArticlePluginRows> key
+            deletion cascade inverse articlesubscription
+        subscription_ptr: identity<C_633bf93762c8fd.SubscriptionRows>
+
+            deletion cascade inverse articlesubscription
+    }
+    public resource ArticleSubscriptionRows of ArticleSubscription {
+        identity(articleplugin_ptr) supplied
+        unique(articleplugin_ptr)
+        unique(subscription_ptr)
+        unique(subscription_ptr)
+    }
+}
+
+instance C_633bf93762c8fd = OpenEdxOpenedxDjangoWikiDjangoNotify
+export C_633bf93762c8fd
+
+instance C_45e380525c1f95 = OpenEdxOpenedxDjangoWikiWikiArticle
+export C_45e380525c1f95
+
+instance C_04e5308a92c51d = OpenEdxOpenedxDjangoWikiWikiPluginbase
+export C_04e5308a92c51d
+
+instance C_b71ec841e4cd53 = OpenEdxOpenedxDjangoWikiWikiUrlpath
+export C_b71ec841e4cd53
+
+instance C_e24962d35a2a78 =
+        OpenEdxOpenedxDjangoWikiWikiPluginsAttachments
+export C_e24962d35a2a78
+
+instance C_33ff411c86e4a9 =
+        OpenEdxOpenedxDjangoWikiWikiPluginsImages
+export C_33ff411c86e4a9
+
+instance C_04b51e814eb8d9 =
+        OpenEdxOpenedxDjangoWikiWikiPluginsNotifications
+export C_04b51e814eb8d9

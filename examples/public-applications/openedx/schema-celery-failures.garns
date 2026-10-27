@@ -1,0 +1,41 @@
+import "field-contracts.garns" as F
+export module OpenEdxCeleryFailedTasks {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public type JsonValue = null | Boolean | ExactNumber | Text
+        | list<JsonValue> | object<Text, JsonValue>
+    public intent TaskText: Text requires length(value) <= 255
+    public record FailedTask {
+        id: StoredMySQLAutoField key
+        created: Instant default lifecycle.created()
+        modified: Instant default lifecycle.modified() assigned lifecycle.modified() on create,
+        change
+        task_name: TaskText
+        task_id: TaskText
+        args: JsonValue
+        kwargs: JsonValue
+        exc: TaskText
+        datetime_resolved: optional<Instant> default null
+    }
+    public resource FailedTaskRows of FailedTask { identity(id) generated }
+    public signature Lifecycle {
+        method created() returns Instant
+        method modified() returns Instant
+    }
+    requires context lifecycle: Lifecycle
+    instance textFields = F.DjangoFieldContract<Text, Text>
+    instance jsonFields = F.DjangoFieldContract<JsonValue, Text>
+    instance timeFields = F.DjangoFieldContract<Instant, Instant>
+    instance optionalTimeFields = F.DjangoFieldContract<optional<Instant>, optional<Instant>>
+    instance integerFields = F.DjangoFieldContract<Integer, Integer>
+    public record TaskFailure { exception: Text; message: Text }
+    public signature Jobs {
+        method reapply(row: identity<FailedTaskRows>) returns null throws TaskFailure
+        method mark_resolved(task_id: Text) returns null throws TaskFailure
+    }
+    requires context jobs: Jobs
+}
+instance C_018282c2838312 = OpenEdxCeleryFailedTasks
+export C_018282c2838312

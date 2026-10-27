@@ -1,0 +1,30 @@
+import "schema-django-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_0 {
+    instance Profile_71477698868208 = F.DjangoFieldContract<R0.C_eaf815105369de.Instant, R0.
+        C_eaf815105369de.Instant>
+    instance Profile_6f0bdc739eb5fb = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.UserRows>,
+        identity<R0.C_defb84e7dd9f5f.UserRows>>
+    instance Profile_23f2a68459f9dc = F.DjangoFieldContract<optional<identity<R0.C_d787ade0fa89ab.
+        ContentTypeRows>>, optional<identity<R0.C_d787ade0fa89ab.ContentTypeRows>>>
+    instance Profile_e295fb1a8e8c90 = F.DjangoFieldContract<identity<R0.C_d787ade0fa89ab.
+        ContentTypeRows>, identity<R0.C_d787ade0fa89ab.ContentTypeRows>>
+    instance Profile_e192f1e1709f79 = F.DjangoFieldContract<optional<R0.C_defb84e7dd9f5f.Instant>,
+        optional<R0.C_defb84e7dd9f5f.Instant>>
+    instance Profile_928feb3178ad97 = F.DjangoFieldContract<R0.C_defb84e7dd9f5f.Instant, R0.
+        C_defb84e7dd9f5f.Instant>
+    instance Profile_752f85d098350d = F.DjangoFieldContract<identity<R0.C_31c01178f4181f.SiteRows>,
+        identity<R0.C_31c01178f4181f.SiteRows>>
+    instance Profile_c5ff3948044341 = F.DjangoFieldContract<R0.C_a4c039a8df524d.Instant, R0.
+        C_a4c039a8df524d.Instant>
+    instance Profile_07e9bdcfde7321 = F.DjangoFieldContract<R0.C_50ec098018d4cc.Instant, R0.
+        C_50ec098018d4cc.Instant>
+    instance Profile_195ff5bc012245 = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.GroupRows>,
+        identity<R0.C_defb84e7dd9f5f.GroupRows>>
+    instance Profile_5a042aa90b65ce = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.
+        PermissionRows>, identity<R0.C_defb84e7dd9f5f.PermissionRows>>
+    instance Profile_7025a829a241f7 = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.UserRows>,
+        identity<R0.C_defb84e7dd9f5f.UserRows>>
+}

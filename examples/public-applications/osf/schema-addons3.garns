@@ -1,0 +1,51 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonS3<module Core: CorePackage.OsfCore> {
+    // Configured S3 encryption default; upstream fallback is true.
+    requires value encrypt_uploads_by_default: Boolean
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/s3/models.py:46 model
+    public record S3NodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse addons_s3_node_settings
+            deletion cascade }
+        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+            addons_s3_node_settings deletion cascade }
+        folder_id: optional<Text>
+        folder_name: optional<Text>
+        encrypt_uploads: Boolean default encrypt_uploads_by_default
+        identity user_settings: optional<identity<S3UserSettingsRows>> { inverse nodesettings_set
+            deletion cascade }
+        id: T.Signed32
+    }
+    public resource S3NodeSettingsRows of S3NodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/s3/models.py:41 model
+    public record S3UserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_s3_user_settings
+            deletion cascade }
+        oauth_grants: T.DateTimeAwareDocument default {}
+        id: T.Signed32
+    }
+    public resource S3UserSettingsRows of S3UserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

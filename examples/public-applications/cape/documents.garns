@@ -1,0 +1,1257 @@
+// Explicit literal-key document structures from pinned public source sites.
+// These fragments do not claim complete runtime persistence reachability.
+export module CapeDocuments {
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public intent BsonId: Bytes
+    public intent BsonBinary: Bytes
+    // BSON UTC datetime is represented by signed epoch milliseconds at the codec boundary.
+    public intent BsonTimestamp: Integer
+    public value DocumentValue = null | Boolean | ExactNumber | Float64 | Text
+        | BsonId | BsonBinary | BsonTimestamp
+        | list<DocumentValue> | object<Text, DocumentValue>
+    public intent EpochMillis: Integer
+    requires pure function encodeBsonId(id: BsonId) returns Bytes
+    requires pure function decodeBsonId(bytes: Bytes) returns BsonId
+    requires pure function encodeBsonTime(time: BsonTimestamp) returns Bytes
+    requires pure function decodeBsonTime(bytes: Bytes) returns BsonTimestamp
+    // Presence is a wire-key fact; null remains an ordinary present BSON value.
+    public record DocumentField { present: Boolean value: DocumentValue }
+    public record RootField_ttps {
+        present: Boolean
+        value: DocumentValue
+        projected: optional list<MappedTtp>
+    }
+    public record RootField_feeds {
+        present: Boolean
+        value: DocumentValue
+        projected: optional object<Text, Text>
+    }
+    public record RootField_statistics {
+        present: Boolean
+        value: DocumentValue
+        projected: optional ReportStatistics
+    }
+    public record RootField_detections {
+        present: Boolean
+        value: DocumentValue
+        projected: optional list<FamilyDetection>
+    }
+    public record RootField_qr_urls {
+        present: Boolean
+        value: DocumentValue
+        projected: optional list<Text>
+    }
+    public record RootField_ransom_exclude_files {
+        present: Boolean
+        value: DocumentValue
+        projected: optional list<Text>
+    }
+    public record RootField_shots {
+        present: Boolean
+        value: DocumentValue
+        projected: optional list<DocumentValue>
+    }
+    public record RootField_mlist_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_f_mlist_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_tls_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_alert_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_file_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_http_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_ssh_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    public record RootField_suri_dns_cnt {
+        present: Boolean
+        value: DocumentValue
+        projected: optional Integer
+    }
+    requires pure function projectAnalysisRoot(raw: object<Text, DocumentValue>)
+        returns AnalysisReportRoot
+    requires pure function readDocumentField(raw: object<Text, DocumentValue>, key: Text)
+        returns DocumentField
+
+    public record Shape_CAPE_430_20 {
+        payloads: list<DocumentValue>
+        configs: list<DocumentValue>
+    }
+
+    public record Shape_CAPE_297_37 {
+        category: DocumentValue
+        file: DocumentValue
+    }
+
+    public record Shape_amsi_etw_36_15 {
+        timestamp: optional Text
+        thread_id: DocumentValue
+        process_id: DocumentValue
+        provider_id: DocumentValue
+        kernel_time: DocumentValue
+        user_time: DocumentValue
+        activity_id: DocumentValue
+        scan_result: DocumentValue
+        app_name: DocumentValue
+        content_name: DocumentValue
+        content_filtered: DocumentValue
+        content_size: optional Integer
+        dump_path: DocumentValue
+        hash: DocumentValue
+    }
+
+    public record Shape_analysisinfo_134_15 {
+        version: DocumentValue
+        started: DocumentValue
+        ended: DocumentValue
+        duration: optional Integer
+        id: optional Integer
+        category: DocumentValue
+        custom: DocumentValue
+        machine: DocumentValue
+        package: optional Text
+        timeout: optional Boolean
+        tlp: DocumentValue
+        parent_sample: DocumentValue
+        options: DocumentValue
+        source_url: DocumentValue
+        route: DocumentValue
+        user_id: DocumentValue
+        CAPE_current_commit: DocumentValue
+    }
+
+    public record Shape_behavior_404_15 {
+        timestamp: DocumentValue
+        thread_id: optional Text
+        caller: DocumentValue
+        parentcaller: DocumentValue
+        category: DocumentValue
+        api: DocumentValue
+        status: optional Boolean
+    }
+
+    public record Shape_behavior_815_15 {
+        files: DocumentValue
+        read_files: DocumentValue
+        write_files: DocumentValue
+        delete_files: DocumentValue
+        keys: DocumentValue
+        read_keys: DocumentValue
+        write_keys: DocumentValue
+        delete_keys: DocumentValue
+        executed_commands: DocumentValue
+        resolved_apis: DocumentValue
+        mutexes: DocumentValue
+        created_services: DocumentValue
+        started_services: DocumentValue
+    }
+
+    public record Shape_behavior_1391_15 {
+        endpoint_map: optional Mutation_behavior_1028_event_data
+        http_host_map: DocumentValue
+        dns_intents: DocumentValue
+        http_requests: DocumentValue
+        winhttp_sessions: DocumentValue
+        com_activations: DocumentValue
+    }
+
+    public record Shape_behavior_1516_19 {
+        processes: list<DocumentValue>
+    }
+
+    public record Shape_behavior_376_23 {
+        name: DocumentValue
+    }
+
+    public record Shape_behavior_1056_20 {
+        event: DocumentValue
+        object: DocumentValue
+        timestamp: DocumentValue
+        eid: DocumentValue
+        data: optional Mutation_behavior_1028_event_data
+    }
+
+    public record Shape_behavior_1144_12 {
+        name: DocumentValue
+        pid: DocumentValue
+        category: DocumentValue
+        funcname: DocumentValue
+        message: DocumentValue
+    }
+
+    public record Shape_behavior_1172_12 {
+        name: DocumentValue
+        pid: DocumentValue
+        parent_id: DocumentValue
+        module_path: DocumentValue
+        children: list<DocumentValue>
+        threads: DocumentValue
+        environ: DocumentValue
+    }
+
+    public record Shape_behavior_1518_23 {
+        processes: DocumentValue
+    }
+
+    public record Shape_behavior_489_16 {
+        process_id: DocumentValue
+        process_name: DocumentValue
+        parent_id: DocumentValue
+        module_path: DocumentValue
+        first_seen: DocumentValue
+        calls: DocumentValue
+        threads: DocumentValue
+        environ: DocumentValue
+        file_activities: optional Shape_behavior_498_39
+    }
+
+    public record Shape_behavior_498_39 {
+        read_files: list<DocumentValue>
+        write_files: list<DocumentValue>
+        delete_files: list<DocumentValue>
+    }
+
+    public record Shape_behavior_1359_20 {
+        process: optional Mutation_behavior_1028_event_data
+        ts_epoch: DocumentValue
+        api: DocumentValue
+    }
+
+    public record Shape_behavior_1431_20 {
+        process_name: DocumentValue
+        pid: DocumentValue
+        api_call: optional Text
+        buffer: DocumentValue
+        buffer_size: DocumentValue
+    }
+
+    public record Shape_behavior_1445_20 {
+        process_name: DocumentValue
+        pid: DocumentValue
+        api_call: optional Text
+        buffer: DocumentValue
+        crypt_key: DocumentValue
+    }
+
+    public record Shape_behavior_1458_20 {
+        process_name: DocumentValue
+        pid: DocumentValue
+        api_call: optional Text
+        buffer: DocumentValue
+    }
+
+    public record Shape_behavior_1270_48 {
+        clsid: DocumentValue
+        progid: DocumentValue
+        activator_pid: DocumentValue
+        activator_name: DocumentValue
+        target_binary: DocumentValue
+    }
+
+    public record Shape_behavior_1322_24 {
+        url: DocumentValue
+        host: DocumentValue
+        process_id: DocumentValue
+        process_name: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_boxjs_116_18 {
+        urls: DocumentValue
+        resources: DocumentValue
+        IOC: DocumentValue
+    }
+
+    public record Shape_debug_22_16 {
+        log: optional Text
+        errors: list<DocumentValue>
+    }
+
+    public record Shape_network_1716_11 {
+        src: DocumentValue
+        sport: DocumentValue
+        dst: DocumentValue
+        dport: DocumentValue
+        offset: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_network_440_16 {
+        src: DocumentValue
+        dst: DocumentValue
+        type: DocumentValue
+    }
+
+    public record Shape_network_974_18 {
+        http_ex: list<DocumentValue>
+        https_ex: list<DocumentValue>
+        smtp_ex: list<DocumentValue>
+    }
+
+    public record Shape_network_1639_18 {
+        pcap_sha256: DocumentValue
+    }
+
+    public record Shape_network_586_35 {
+        domain: DocumentValue
+        ip: DocumentValue
+    }
+
+    public record Shape_network_620_20 {
+        count: optional Integer
+    }
+
+    public record Shape_network_695_12 {
+        server_random: DocumentValue
+        session_id: DocumentValue
+    }
+
+    public record Shape_network_377_16 {
+        ip: DocumentValue
+        country_name: DocumentValue
+        asn: DocumentValue
+        asn_name: DocumentValue
+        hostname: DocumentValue
+        inaddrarpa: DocumentValue
+        ports: DocumentValue
+    }
+
+    public record Shape_network_546_22 {
+        type: optional Text
+        data: optional Text
+    }
+
+    public record Shape_network_1283_23 {
+        t_rel: DocumentValue
+        process: DocumentValue
+        request: DocumentValue
+    }
+
+    public record Shape_network_1483_24 {
+        request: DocumentValue
+        answers: list<DocumentValue>
+        type: optional Text
+        source: optional Text
+        process_id: DocumentValue
+        process_name: DocumentValue
+        first_seen: DocumentValue
+    }
+
+    public record Shape_network_1546_24 {
+        host: DocumentValue
+        port: DocumentValue
+        uri: DocumentValue
+        path: DocumentValue
+        method: optional Text
+        source: optional Text
+        process_id: DocumentValue
+        process_name: DocumentValue
+        first_seen: DocumentValue
+    }
+
+    public record Shape_network_1569_24 {
+        host: DocumentValue
+        port: optional Integer
+        uri: DocumentValue
+        path: optional Text
+        method: optional Text
+        source: optional Text
+        process_id: DocumentValue
+        process_name: DocumentValue
+    }
+
+    public record Shape_network_1593_24 {
+        src: optional Text
+        sport: optional Integer
+        dst: DocumentValue
+        dport: DocumentValue
+        source: optional Text
+        process_id: DocumentValue
+        process_name: DocumentValue
+    }
+
+    public record Shape_network_503_26 {
+        type: optional Text
+    }
+
+    public record Shape_network_714_42 {
+        dst: DocumentValue
+        raw: DocumentValue
+    }
+
+    public record Shape_network_1033_20 {
+        src: DocumentValue
+        dst: DocumentValue
+        sport: DocumentValue
+        dport: DocumentValue
+        protocol: DocumentValue
+        req: optional Shape_network_1039_31
+        resp: optional Shape_network_1049_32
+        first_seen: DocumentValue
+    }
+
+    public record Shape_network_1063_27 {
+        src: DocumentValue
+        sport: DocumentValue
+        dst: DocumentValue
+        dport: DocumentValue
+        protocol: DocumentValue
+        method: DocumentValue
+        host: DocumentValue
+        uri: DocumentValue
+        status: optional Integer
+        request: DocumentValue
+        response: DocumentValue
+        first_seen: DocumentValue
+    }
+
+    public record Shape_network_509_26 {
+        type: optional Text
+    }
+
+    public record Shape_network_1039_31 {
+        hostname: DocumentValue
+        mail_from: DocumentValue
+        mail_to: DocumentValue
+        auth_type: DocumentValue
+        username: DocumentValue
+        password: DocumentValue
+        headers: DocumentValue
+        mail_body: DocumentValue
+    }
+
+    public record Shape_network_1049_32 {
+        banner: DocumentValue
+    }
+
+    public record Shape_network_1453_32 {
+        host: DocumentValue
+        dport: DocumentValue
+        port: DocumentValue
+        uri: DocumentValue
+        path: DocumentValue
+        method: DocumentValue
+        data: DocumentValue
+        protocol: DocumentValue
+        user_agent: DocumentValue
+        access_type: DocumentValue
+        proxy_name: DocumentValue
+        proxy_bypass: DocumentValue
+        source: optional Text
+        process_id: DocumentValue
+        process_name: DocumentValue
+    }
+
+    public record Shape_network_515_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_1089_42 {
+        path: DocumentValue
+        md5: optional Text
+        sha1: optional Text
+        sha256: optional Text
+    }
+
+    public record Shape_network_1117_43 {
+        md5: optional Text
+        sha1: optional Text
+        sha256: optional Text
+        preview: list<DocumentValue>
+        path: DocumentValue
+    }
+
+    public record Shape_network_517_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_519_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_521_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_523_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_538_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_540_26 {
+        type: optional Text
+        data: DocumentValue
+    }
+
+    public record Shape_network_etw_203_16 {
+        pid: optional Text
+        process_name: DocumentValue
+        src_ip: DocumentValue
+        src_port: optional Text
+        dst_port: optional Text
+        protocol: DocumentValue
+        source: DocumentValue
+    }
+
+    public record Shape_network_etw_588_18 {
+        process_connections: list<DocumentValue>
+        connections_by_pid: optional Mutation_network_etw_587_results_
+        connections_by_dst: optional Mutation_network_etw_587_results_
+    }
+
+    public record Shape_network_etw_300_19 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        src_port: optional Text
+        dst_port: optional Text
+        protocol: optional Text
+        source: optional Text
+        resolved_hostname: DocumentValue
+    }
+
+    public record Shape_network_etw_345_26 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        source: DocumentValue
+    }
+
+    public record Shape_network_etw_387_23 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        dst_port: DocumentValue
+        protocol: DocumentValue
+        source: DocumentValue
+    }
+
+    public record Shape_network_etw_399_23 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        dst_port: optional Text
+        protocol: optional Text
+        source: optional Text
+        resolved_hostname: DocumentValue
+    }
+
+    public record Shape_network_etw_781_37 {
+        dst_ip: DocumentValue
+        dst_port: DocumentValue
+        protocol: DocumentValue
+    }
+
+    public record Shape_network_etw_786_46 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        dst_port: DocumentValue
+        protocol: DocumentValue
+        source: DocumentValue
+    }
+
+    public record Shape_network_etw_919_29 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        process_path: DocumentValue
+        command_line: DocumentValue
+        parent_pid: DocumentValue
+        parent_image: DocumentValue
+    }
+
+    public record Shape_network_etw_540_39 {
+        pid: optional Text
+        process_name: DocumentValue
+        process_path: optional Text
+        protocol: DocumentValue
+        direction: DocumentValue
+        src_ip: DocumentValue
+        src_port: optional Text
+        dst_ip: DocumentValue
+        dst_port: optional Text
+        dst_hostname: optional Text
+        source: optional Text
+    }
+
+    public record Shape_network_etw_499_51 {
+        pid: DocumentValue
+        process_name: DocumentValue
+        process_path: DocumentValue
+        protocol: DocumentValue
+        direction: optional Text
+        src_ip: DocumentValue
+        src_port: DocumentValue
+        dst_ip: DocumentValue
+        dst_port: DocumentValue
+        dst_hostname: DocumentValue
+        source: optional Text
+    }
+
+    public record Shape_pcapng_33_15 {
+        sha256: DocumentValue
+    }
+
+    public record Shape_linux_78_26 {
+        pid: DocumentValue
+        ppid: DocumentValue
+        process_name: DocumentValue
+        first_seen: DocumentValue
+    }
+
+    public record Shape_linux_147_26 {
+        pid: DocumentValue
+        ppid: DocumentValue
+        process_name: DocumentValue
+        first_seen: DocumentValue
+    }
+
+    public record Shape_polarproxy_89_18 {
+        pcap_sha256: DocumentValue
+    }
+
+    public record Shape_procmemory_106_23 {
+        path: DocumentValue
+        sha256: DocumentValue
+        pid: optional Integer
+        name: DocumentValue
+        proc_path: DocumentValue
+        yara: DocumentValue
+        cape_yara: DocumentValue
+        address_space: DocumentValue
+    }
+
+    public record Shape_reversinglabs_99_21 {
+        name: DocumentValue
+        md5: DocumentValue
+        sha1: DocumentValue
+        sha256: DocumentValue
+        malicious: DocumentValue
+        classification: DocumentValue
+        classification_result: DocumentValue
+        riskscore: DocumentValue
+        detected: DocumentValue
+        total: DocumentValue
+        story: DocumentValue
+        permalink: DocumentValue
+    }
+
+    public record Shape_reversinglabs_71_15 {
+        error: optional Boolean
+        msg: DocumentValue
+    }
+
+    public record Shape_reversinglabs_76_15 {
+        error: optional Boolean
+        msg: optional Text
+    }
+
+    public record Shape_reversinglabs_64_15 {
+        error: optional Boolean
+        msg: DocumentValue
+    }
+
+    public record Shape_similarity_123_17 {
+        enabled_engines: list<DocumentValue>
+        results: optional Shape_similarity_270_28
+        by_sha256: optional Shape_similarity_270_28
+    }
+
+    public record Shape_similarity_223_15 {
+        path: DocumentValue
+        sha256: DocumentValue
+        filename: DocumentValue
+        source: DocumentValue
+        is_dump: DocumentValue
+        base_addr: DocumentValue
+        format: DocumentValue
+        artifact: DocumentValue
+    }
+
+    public record Shape_similarity_170_19 {
+        file: DocumentValue
+        sha256: DocumentValue
+        source: DocumentValue
+        status: optional Text
+        error: optional Text
+        matches: list<DocumentValue>
+    }
+
+    public record Shape_similarity_270_28 {
+        family: DocumentValue
+        similarity: DocumentValue
+        engine: DocumentValue
+        sha256: DocumentValue
+    }
+
+    public record Shape_strace_503_17 {
+        processes: DocumentValue
+    }
+
+    public record Shape_strace_452_12 {
+        name: DocumentValue
+        pid: DocumentValue
+        parent_id: DocumentValue
+        module_path: DocumentValue
+        children: list<DocumentValue>
+    }
+
+    public record Shape_strace_147_16 {
+        timestamp: DocumentValue
+        category: DocumentValue
+        api: DocumentValue
+        return: DocumentValue
+        arguments: list<DocumentValue>
+    }
+
+    public record Shape_strace_393_16 {
+        process_id: DocumentValue
+        process_name: DocumentValue
+        module_path: DocumentValue
+        parent_id: DocumentValue
+        first_seen: DocumentValue
+        calls: DocumentValue
+    }
+
+    public record Shape_strace_191_20 {
+        time: DocumentValue
+        syscall: DocumentValue
+        fd: DocumentValue
+    }
+
+    public record Shape_strace_114_24 {
+        name: DocumentValue
+        value: DocumentValue
+    }
+
+    public record Shape_strace_260_24 {
+        filename: DocumentValue
+        time_opened: DocumentValue
+        time_closed: DocumentValue
+    }
+
+    public record Shape_strace_161_28 {
+        time: DocumentValue
+        syscall: DocumentValue
+        fd: DocumentValue
+        filename: DocumentValue
+    }
+
+    public record Shape_strace_170_28 {
+        time: DocumentValue
+        syscall: DocumentValue
+        fd: DocumentValue
+        filename: DocumentValue
+    }
+
+    public record Shape_strace_179_28 {
+        time: DocumentValue
+        syscall: DocumentValue
+        oldfd: DocumentValue
+        fd: DocumentValue
+    }
+
+    public record Shape_strace_270_32 {
+        filename: DocumentValue
+        time_opened: DocumentValue
+        time_closed: DocumentValue
+    }
+
+    public record Shape_suricata_125_19 {
+        alerts: list<DocumentValue>
+        tls: list<DocumentValue>
+        perf: list<DocumentValue>
+        files: list<DocumentValue>
+        http: list<DocumentValue>
+        dns: list<DocumentValue>
+        ssh: list<DocumentValue>
+        fileinfo: list<DocumentValue>
+        eve_log_full_path: DocumentValue
+        alert_log_full_path: DocumentValue
+        tls_log_full_path: DocumentValue
+        http_log_full_path: DocumentValue
+        file_log_full_path: DocumentValue
+        ssh_log_full_path: DocumentValue
+        dns_log_full_path: DocumentValue
+    }
+
+    public record Shape_suricata_322_31 {
+        gid: DocumentValue
+        rev: DocumentValue
+        severity: DocumentValue
+        sid: DocumentValue
+    }
+
+    public record Shape_suricata_345_31 {
+        srcport: DocumentValue
+        srcip: DocumentValue
+        dstport: DocumentValue
+        dstip: DocumentValue
+        timestamp: DocumentValue
+    }
+
+    public record Shape_suricata_403_31 {
+        srcport: DocumentValue
+        srcip: DocumentValue
+        dstport: DocumentValue
+        dstip: DocumentValue
+        timestamp: DocumentValue
+    }
+
+    public record Shape_suricata_420_31 {
+        http_host: DocumentValue
+        http_uri: DocumentValue
+        http_referer: DocumentValue
+        http_user_agent: DocumentValue
+        protocol: DocumentValue
+        magic: DocumentValue
+        size: DocumentValue
+        stored: DocumentValue
+        sha256: DocumentValue
+        md5: DocumentValue
+        filename: DocumentValue
+        file_info: optional Mutation_suricata_98_suricata_
+    }
+
+    public record Shape_threatintelligence_140_15 {
+        providers: optional Shape_threatintelligence_141_25
+        indicators: optional Shape_threatintelligence_146_26
+        families: DocumentValue
+        actors: DocumentValue
+        promoted_detections: DocumentValue
+        stats: optional Shape_threatintelligence_150_21
+    }
+
+    public record Shape_threatintelligence_141_25 {
+        indicator: list<DocumentValue>
+        family: list<DocumentValue>
+        actor: list<DocumentValue>
+    }
+
+    public record Shape_threatintelligence_146_26 {
+        by_indicator: DocumentValue
+        count: optional Integer
+    }
+
+    public record Shape_threatintelligence_150_21 {
+        indicators_with_intel: optional Integer
+        families: optional Integer
+        actors: optional Integer
+    }
+
+    public record Shape_threatintelligence_433_32 {
+        family: DocumentValue
+        indicator: DocumentValue
+        threat_type: DocumentValue
+        confidence_level: DocumentValue
+    }
+
+    public record Shape_url_analysis_38_37 {
+        category: optional Text
+    }
+
+    public record Shape_mongodb_244_21 {
+        info_id: optional Mutation_mongodb_464_report_info
+    }
+
+    public record Shape_mongodb_523_33 {
+        processes: list<DocumentValue>
+        processtree: list<DocumentValue>
+        summary: optional Mutation_mongodb_464_report_info
+    }
+
+    public record Shape_mongodb_243_25 {
+        info_job_id: DocumentValue
+    }
+
+    public record Shape_mongodb_452_46 {
+        info: DocumentValue
+    }
+
+    public record Shape_mongodb_481_46 {
+        version: DocumentValue
+    }
+
+    public record Shape_mongodb_378_25 {
+        info_tenant_id: DocumentValue
+        info_user_id: DocumentValue
+        info_visibility: DocumentValue
+    }
+
+    public record Shape_mongodb_458_71 {
+        info: DocumentValue
+    }
+
+    public record Shape_plugins_324_60 {
+        name: DocumentValue
+        time: optional Float64
+    }
+
+    public record Shape_plugins_610_16 {
+        name: DocumentValue
+        time: optional Float64
+    }
+
+    public record Shape_plugins_884_16 {
+        name: DocumentValue
+        time: optional Float64
+    }
+
+    public record Shape_plugins_375_20 {
+        name: DocumentValue
+        time: DocumentValue
+    }
+
+    public record Shape_plugins_739_64 {
+        name: DocumentValue
+        time: optional Float64
+    }
+
+    public record Shape_plugins_726_49 {
+        ttp: DocumentValue
+        signature: DocumentValue
+    }
+
+    public record Shape_plugins_759_49 {
+        ttp: DocumentValue
+        signature: DocumentValue
+    }
+
+    public record Shape_abstracts_1747_15 {
+        name: DocumentValue
+        description: DocumentValue
+        categories: DocumentValue
+        severity: DocumentValue
+        weight: DocumentValue
+        confidence: DocumentValue
+        references: DocumentValue
+        data: DocumentValue
+        new_data: DocumentValue
+        alert: DocumentValue
+        families: DocumentValue
+    }
+
+    public record Shape_objects_825_15 {
+        crc32: DocumentValue
+        md5: DocumentValue
+        sha1: DocumentValue
+        sha256: DocumentValue
+        sha512: DocumentValue
+        rh_hash: DocumentValue
+        ssdeep: DocumentValue
+        tlsh: DocumentValue
+        sha3_384: DocumentValue
+    }
+
+    public record Shape_objects_842_16 {
+        name: DocumentValue
+        path: DocumentValue
+        guest_paths: DocumentValue
+        size: DocumentValue
+        crc32: DocumentValue
+        md5: DocumentValue
+        sha1: DocumentValue
+        sha256: DocumentValue
+        sha512: DocumentValue
+        rh_hash: DocumentValue
+        ssdeep: DocumentValue
+        type: DocumentValue
+        yara: DocumentValue
+        cape_yara: DocumentValue
+        clamav: DocumentValue
+        tlsh: DocumentValue
+        sha3_384: DocumentValue
+    }
+
+    public record Mutation_CAPE_170_self_results_ {
+        target: optional Shape_CAPE_297_37
+    }
+
+    public record Mutation_CAPE_432_self_results_ {
+        target: DocumentValue
+    }
+
+    public record Mutation_antiransomware_116_self_results_ {
+        ransom_exclude_files: list<DocumentValue>
+    }
+
+    public record Mutation_behavior_225_nextcall_ {
+        id: DocumentValue
+    }
+
+    public record Mutation_behavior_345_call_ {
+        arguments: list<DocumentValue>
+        repeated: DocumentValue
+        return: DocumentValue
+        pretty_return: DocumentValue
+    }
+
+    public record Mutation_behavior_1511_self_results_ {
+        capa_summary: DocumentValue
+    }
+
+    public record Mutation_behavior_1028_event_data {
+        module: DocumentValue
+        action: DocumentValue
+    }
+
+    public record Mutation_debug_17_debug_ {
+        log: DocumentValue
+    }
+
+    public record Mutation_decryptpcap_126_result_ {
+        decrypted_pcap_sha256: DocumentValue
+        mixed_pcap_sha256: DocumentValue
+    }
+
+    public record Mutation_decryptpcap_156_result_ {
+        decrypted_pcap_sha256: DocumentValue
+        mixed_pcap_sha256: DocumentValue
+    }
+
+    public record Mutation_deduplication_169_self_results_ {
+        qr_urls: list<DocumentValue>
+    }
+
+    public record Mutation_memory_166_results_ {
+        memory_path: DocumentValue
+        memory_strings_path: DocumentValue
+    }
+
+    public record Mutation_network_754_self_results_ {
+        hosts: DocumentValue
+        domains: DocumentValue
+        tcp: list<DocumentValue>
+        udp: list<DocumentValue>
+        icmp: DocumentValue
+        http: list<DocumentValue>
+        dns: list<DocumentValue>
+        smtp: DocumentValue
+        irc: DocumentValue
+        dead_hosts: list<DocumentValue>
+        sorted: optional Mutation_network_1610_results_
+    }
+
+    public record Mutation_network_754_self_results_sorted {
+        tcp: list<DocumentValue>
+        udp: list<DocumentValue>
+    }
+
+    public record Mutation_network_1157_net_map_ {
+        winhttp_sessions: list<DocumentValue>
+        http_host_map: DocumentValue
+        dns_intents: DocumentValue
+    }
+
+    public record Mutation_network_1610_results_ {
+        sorted_pcap_sha256: DocumentValue
+    }
+
+    public record Mutation_network_etw_587_results_ {
+        process_connections: list<DocumentValue>
+        connections_by_pid: DocumentValue
+        connections_by_dst: DocumentValue
+    }
+
+    public record Mutation_script_log_processing_20_output_ {
+        pre_script_log: DocumentValue
+        during_script_log: DocumentValue
+    }
+
+    public record Mutation_suricata_98_suricata_ {
+        alerts: DocumentValue
+        http: DocumentValue
+        tls: DocumentValue
+        eve_log_full_path: DocumentValue
+    }
+
+    public record Mutation_url_analysis_21_target_info_ {
+        url: DocumentValue
+    }
+
+    public record Mutation_url_analysis_21_self_results_ {
+        target: optional Shape_url_analysis_38_37
+        url: DocumentValue
+    }
+
+    public record Mutation_usage_24_usage_ {
+        log: DocumentValue
+        cpu_usage: list<DocumentValue>
+        mem_usage: list<DocumentValue>
+        file: DocumentValue
+    }
+
+    public record Mutation_report_doc_62_report_ {
+        shots: list<DocumentValue>
+        network: optional Mutation_report_doc_62_report_behavior
+        mlist_cnt: optional Integer
+        f_mlist_cnt: optional Integer
+    }
+
+    public record Mutation_report_doc_62_report_behavior {
+        processes: list<DocumentValue>
+        processtree: DocumentValue
+    }
+
+    public record Mutation_mongodb_464_report_behavior {
+        processes: DocumentValue
+        processtree: list<DocumentValue>
+    }
+
+    public record Mutation_mongodb_464_report_ {
+        network: optional Mutation_mongodb_464_report_info
+        behavior: optional Shape_mongodb_523_33
+    }
+
+    public record Mutation_mongodb_464_report_info {
+        id: optional Integer
+    }
+
+    public record Mutation_elasticsearchdb_78_report_info {
+        started: DocumentValue
+        ended: DocumentValue
+    }
+
+    public record Mutation_elasticsearchdb_144_report_ {
+        behavior: optional Mutation_elasticsearchdb_144_report_behavior
+    }
+
+    public record Mutation_elasticsearchdb_144_report_behavior {
+        processes: DocumentValue
+    }
+
+    public record Mutation_plugins_338_self_results_ {
+        temp_processing_stats: optional Mutation_plugins_947_self_results_
+    }
+
+    public record Mutation_plugins_629_self_results_ {
+        signatures: list<DocumentValue>
+        malscore: DocumentValue
+        ttps: DocumentValue
+        malstatus: DocumentValue
+    }
+
+    public record Mutation_plugins_947_self_results_ {
+        feeds: DocumentValue
+    }
+
+    public record CuckooSchema {
+        _id: optional BsonId
+        version: optional Text
+    }
+
+    public record CallsDocument {
+        _id: optional BsonId
+        pid: optional Integer
+        task_id: optional Integer
+        calls: list<DocumentValue>
+    }
+
+    public record BrokerJobItem {
+        job_id: optional Text
+        sandbox_worker_ip: optional Text
+        cape_task_id: optional Integer
+    }
+
+    public record MappedTtp {
+        signature: Text
+        ttps: list<Text>
+        mbcs: list<Text>
+    }
+
+    public record FamilyDetection {
+        family: Text
+        details: list<object<Text, Text>>
+    }
+
+    public record ProcessingStatistic {
+        name: Text
+        time: Float64
+    }
+
+    public record ReportStatistics {
+        processing: list<ProcessingStatistic>
+        signatures: list<ProcessingStatistic>
+        reporting: list<ProcessingStatistic>
+    }
+
+    public record AnalysisReportRoot {
+        CAPE: DocumentField
+        amsi_etw: DocumentField
+        antiransomware: DocumentField
+        behavior: DocumentField
+        boxjs: DocumentField
+        debug: DocumentField
+        decompression: DocumentField
+        decryptpcap: DocumentField
+        deduplicated_shots: DocumentField
+        dumptls: DocumentField
+        info: DocumentField
+        memory: DocumentField
+        mmbot: DocumentField
+        network: DocumentField
+        network_etw: DocumentField
+        pcapng: DocumentField
+        polarproxy: DocumentField
+        procmemory: DocumentField
+        procmon: DocumentField
+        reversinglabs: DocumentField
+        similarity: DocumentField
+        suricata: DocumentField
+        threatintelligence: DocumentField
+        url_analysis: DocumentField
+        usage: DocumentField
+        signatures: DocumentField
+        malscore: DocumentField
+        malstatus: DocumentField
+        ttps: RootField_ttps
+        feeds: RootField_feeds
+        statistics: RootField_statistics
+        detections: RootField_detections
+        detections2pid: DocumentField
+        target: DocumentField
+        capa_summary: DocumentField
+        qr_urls: RootField_qr_urls
+        ransom_exclude_files: RootField_ransom_exclude_files
+        url: DocumentField
+        dropped: DocumentField
+        procdump: DocumentField
+        shots: RootField_shots
+        mlist_cnt: RootField_mlist_cnt
+        f_mlist_cnt: RootField_f_mlist_cnt
+        suri_tls_cnt: RootField_suri_tls_cnt
+        suri_alert_cnt: RootField_suri_alert_cnt
+        suri_file_cnt: RootField_suri_file_cnt
+        suri_http_cnt: RootField_suri_http_cnt
+        suri_ssh_cnt: RootField_suri_ssh_cnt
+        suri_dns_cnt: RootField_suri_dns_cnt
+    }
+}

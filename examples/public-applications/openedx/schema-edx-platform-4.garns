@@ -1,0 +1,513 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-organizations-0.garns" as S14
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonThirdPartyAuth {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ProviderConfig {
+        change_date: Instant assigned lifecycle_ProviderConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse providerconfig_set
+        enabled: Boolean default false
+        icon_class: Valid_ProviderConfig_icon_class_Length default "fa-sign-in"
+        icon_image: Valid_ProviderConfig_icon_image_ConstructorLength
+        column_name: Valid_ProviderConfig_column_name_Length
+        slug: Valid_ProviderConfig_slug_Length default "default"
+        secondary: Boolean default false
+        organization: optional<identity<S14.C_0a49f382a04bc1.
+        OrganizationRows>>
+            deletion cascade inverse providerconfig_set
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_ProviderConfig.default_ProviderConfig_site() deletion cascade inverse
+        providerconfigs
+        skip_hinted_login_dialog: Boolean default false
+        skip_registration_form: Boolean default false
+        skip_email_verification: Boolean default false
+        send_welcome_email: Boolean default false
+        visible: Boolean default false
+        max_session_length: optional<StoredMySQLPositiveIntegerField> default null
+        send_to_registration_first: Boolean default false
+        sync_learner_profile_data: Boolean default false
+        enable_sso_id_verification: Boolean default false
+        disable_for_enterprise_sso: Boolean default false
+        was_valid_at: optional<Instant>
+    }
+    public intent Valid_ProviderConfig_icon_class_Length: Text requires length(value) <= 50
+    public intent Valid_ProviderConfig_column_name_Length: Text requires length(value) <= 50
+    public intent Valid_ProviderConfig_slug_Length: Text requires length(value) <= 30
+    signature SourceDefaults_ProviderConfig {
+        method default_ProviderConfig_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+    }
+    requires context sourceDefaults_ProviderConfig: SourceDefaults_ProviderConfig
+
+    public record OAuth2ProviderConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_OAuth2ProviderConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse oauth2providerconfig_set
+        enabled: Boolean default false
+        icon_class: Valid_OAuth2ProviderConfig_icon_class_Length default "fa-sign-in"
+        icon_image: Valid_OAuth2ProviderConfig_icon_image_ConstructorLength
+        column_name: Valid_OAuth2ProviderConfig_column_name_Length
+        slug: Valid_OAuth2ProviderConfig_slug_Length default "default"
+        secondary: Boolean default false
+        organization: optional<identity<S14.C_0a49f382a04bc1.
+        OrganizationRows>>
+            deletion cascade inverse oauth2providerconfig_set
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_OAuth2ProviderConfig.default_OAuth2ProviderConfig_site() deletion cascade
+        inverse oauth2providerconfigs
+        skip_hinted_login_dialog: Boolean default false
+        skip_registration_form: Boolean default false
+        skip_email_verification: Boolean default false
+        send_welcome_email: Boolean default false
+        visible: Boolean default false
+        max_session_length: optional<StoredMySQLPositiveIntegerField> default null
+        send_to_registration_first: Boolean default false
+        sync_learner_profile_data: Boolean default false
+        enable_sso_id_verification: Boolean default false
+        disable_for_enterprise_sso: Boolean default false
+        was_valid_at: optional<Instant>
+        backend_name: Valid_OAuth2ProviderConfig_backend_name_Length
+        column_key: Text
+        secret: Text
+        other_settings: Text
+    }
+    public resource OAuth2ProviderConfigRows of OAuth2ProviderConfig {
+        identity(id) generated
+    }
+    public intent Valid_OAuth2ProviderConfig_icon_class_Length: Text requires length(value) <= 50
+    public intent Valid_OAuth2ProviderConfig_column_name_Length: Text requires length(value) <= 50
+    public intent Valid_OAuth2ProviderConfig_slug_Length: Text requires length(value) <= 30
+    public intent Valid_OAuth2ProviderConfig_backend_name_Length: Text requires length(value) <= 50
+    signature SourceDefaults_OAuth2ProviderConfig {
+        method default_OAuth2ProviderConfig_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+    }
+    requires context sourceDefaults_OAuth2ProviderConfig: SourceDefaults_OAuth2ProviderConfig
+
+    public record SAMLConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_SAMLConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse samlconfiguration_set
+        enabled: Boolean default false
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_SAMLConfiguration.default_SAMLConfiguration_site() deletion cascade
+        inverse samlconfigurations
+        slug: Valid_SAMLConfiguration_slug_Length default "default"
+        private_key: Text
+        public_key: Text
+        entity_id: Valid_SAMLConfiguration_entity_id_Length default "http://saml.example.com"
+        org_info_str: Text default
+            "{\"en-US\": {\"url\": \"http://www.ex"
+            ++ "ample.com\", \"displayname\": \"Exam"
+            ++ "ple Inc.\", \"name\": \"example\"}}"
+        other_config_str: Text default
+            "{\n\"SECURITY_CONFIG\": {\"metadataC"
+            ++ "acheDuration\": 604800, \"signMeta"
+            ++ "data\": false}\n}"
+        is_public: Boolean default false
+    }
+    public resource SAMLConfigurationRows of SAMLConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_SAMLConfiguration_slug_Length: Text requires length(value) <= 30
+    public intent Valid_SAMLConfiguration_entity_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_SAMLConfiguration {
+        method default_SAMLConfiguration_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+    }
+    requires context sourceDefaults_SAMLConfiguration: SourceDefaults_SAMLConfiguration
+
+    public record SAMLProviderConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_SAMLProviderConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse samlproviderconfig_set
+        enabled: Boolean default false
+        icon_class: Valid_SAMLProviderConfig_icon_class_Length default "fa-sign-in"
+        icon_image: Valid_SAMLProviderConfig_icon_image_ConstructorLength
+        column_name: Valid_SAMLProviderConfig_column_name_Length
+        slug: Valid_SAMLProviderConfig_slug_Length default "default"
+        secondary: Boolean default false
+        organization: optional<identity<S14.C_0a49f382a04bc1.
+        OrganizationRows>>
+            deletion cascade inverse samlproviderconfig_set
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_SAMLProviderConfig.default_SAMLProviderConfig_site() deletion cascade
+        inverse samlproviderconfigs
+        skip_hinted_login_dialog: Boolean default true
+        skip_registration_form: Boolean default true
+        skip_email_verification: Boolean default true
+        send_welcome_email: Boolean default false
+        visible: Boolean default false
+        max_session_length: optional<StoredMySQLPositiveIntegerField> default null
+        send_to_registration_first: Boolean default true
+        sync_learner_profile_data: Boolean default false
+        enable_sso_id_verification: Boolean default false
+        disable_for_enterprise_sso: Boolean default false
+        was_valid_at: optional<Instant>
+        display_name: Valid_SAMLProviderConfig_display_name_Length
+        backend_name: Valid_SAMLProviderConfig_backend_name_Length default "tpa-saml"
+        entity_id: Valid_SAMLProviderConfig_entity_id_Length
+        metadata_source: Valid_SAMLProviderConfig_metadata_source_Length
+        attr_user_permanent_id: Valid_SAMLProviderConfig_attr_user_permanent_id_Length
+        attr_full_name: Valid_SAMLProviderConfig_attr_full_name_Length
+        default_full_name: Valid_SAMLProviderConfig_default_full_name_Length
+        attr_first_name: Valid_SAMLProviderConfig_attr_first_name_Length
+        default_first_name: Valid_SAMLProviderConfig_default_first_name_Length
+        attr_last_name: Valid_SAMLProviderConfig_attr_last_name_Length
+        default_last_name: Valid_SAMLProviderConfig_default_last_name_Length
+        attr_username: Valid_SAMLProviderConfig_attr_username_Length
+        default_username: Valid_SAMLProviderConfig_default_username_Length
+        attr_email: Valid_SAMLProviderConfig_attr_email_Length
+        default_email: Valid_SAMLProviderConfig_default_email_Length
+        automatic_refresh_enabled: Boolean default true
+        identity_provider_type: Valid_SAMLProviderConfig_identity_provider_type_Length default
+        "standard_saml_provider"
+        debug_mode: Boolean default false
+        country: Valid_SAMLProviderConfig_country_Length
+        skip_registration_optional_checkboxes: Boolean default false
+        other_settings: Text
+        archived: Boolean default false
+        saml_configuration:
+            optional<identity<C_348a2a910a2e8b.
+        SAMLConfigurationRows>>
+            deletion detach inverse samlproviderconfig_set
+    }
+    public resource SAMLProviderConfigRows of SAMLProviderConfig {
+        identity(id) generated
+    }
+    public intent Valid_SAMLProviderConfig_icon_class_Length: Text requires length(value) <= 50
+    public intent Valid_SAMLProviderConfig_column_name_Length: Text requires length(value) <= 50
+    public intent Valid_SAMLProviderConfig_slug_Length: Text requires length(value) <= 30
+    public intent Valid_SAMLProviderConfig_display_name_Length: Text requires length(value) <= 35
+    public intent Valid_SAMLProviderConfig_backend_name_Length: Text requires length(value) <= 50
+    public intent Valid_SAMLProviderConfig_entity_id_Length: Text requires length(value) <= 255
+    public intent Valid_SAMLProviderConfig_metadata_source_Length: Text requires length(value) <=
+        255
+    public intent Valid_SAMLProviderConfig_attr_user_permanent_id_Length: Text requires
+        length(value) <= 128
+    public intent Valid_SAMLProviderConfig_attr_full_name_Length: Text requires length(value) <= 128
+    public intent Valid_SAMLProviderConfig_default_full_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_SAMLProviderConfig_attr_first_name_Length: Text requires length(value) <=
+        128
+    public intent Valid_SAMLProviderConfig_default_first_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_SAMLProviderConfig_attr_last_name_Length: Text requires length(value) <= 128
+    public intent Valid_SAMLProviderConfig_default_last_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_SAMLProviderConfig_attr_username_Length: Text requires length(value) <= 128
+    public intent Valid_SAMLProviderConfig_default_username_Length: Text requires length(value) <=
+        255
+    public intent Valid_SAMLProviderConfig_attr_email_Length: Text requires length(value) <= 128
+    public intent Valid_SAMLProviderConfig_default_email_Length: Text requires length(value) <= 255
+    public intent Valid_SAMLProviderConfig_identity_provider_type_Length: Text requires
+        length(value) <= 128
+    public intent Valid_SAMLProviderConfig_country_Length: Text requires length(value) <= 128
+    signature SourceDefaults_SAMLProviderConfig {
+        method default_SAMLProviderConfig_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+    }
+    requires context sourceDefaults_SAMLProviderConfig: SourceDefaults_SAMLProviderConfig
+
+    public record SAMLProviderData {
+        id: StoredMySQLAutoField key
+        fetched_at: Instant
+        expires_at: optional<Instant>
+        entity_id: Valid_SAMLProviderData_entity_id_Length
+        sso_url: Valid_SAMLProviderData_sso_url_ConstructorLength
+        public_key: Text
+    }
+    public resource SAMLProviderDataRows of SAMLProviderData {
+        identity(id) generated
+    }
+    public intent Valid_SAMLProviderData_entity_id_Length: Text requires length(value) <= 255
+
+    public record LTIProviderConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_LTIProviderConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse ltiproviderconfig_set
+        enabled: Boolean default false
+        column_name: Valid_LTIProviderConfig_column_name_Length
+        slug: Valid_LTIProviderConfig_slug_Length default "default"
+        organization: optional<identity<S14.C_0a49f382a04bc1.
+        OrganizationRows>>
+            deletion cascade inverse ltiproviderconfig_set
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_LTIProviderConfig.default_LTIProviderConfig_site() deletion cascade
+        inverse ltiproviderconfigs
+        skip_hinted_login_dialog: Boolean default false
+        skip_registration_form: Boolean default false
+        skip_email_verification: Boolean default false
+        send_welcome_email: Boolean default false
+        visible: Boolean default false
+        max_session_length: optional<StoredMySQLPositiveIntegerField> default null
+        send_to_registration_first: Boolean default false
+        sync_learner_profile_data: Boolean default false
+        enable_sso_id_verification: Boolean default false
+        disable_for_enterprise_sso: Boolean default false
+        was_valid_at: optional<Instant>
+        lti_consumer_key: Valid_LTIProviderConfig_lti_consumer_key_Length
+        lti_hostname: Valid_LTIProviderConfig_lti_hostname_Length default "localhost"
+        lti_consumer_secret: Valid_LTIProviderConfig_lti_consumer_secret_Length default
+            sourceDefaults_LTIProviderConfig.default_LTIProviderConfig_lti_consumer_secret()
+        lti_max_timestamp_age: StoredMySQLIntegerField default 10
+    }
+    public resource LTIProviderConfigRows of LTIProviderConfig {
+        identity(id) generated
+    }
+    public intent Valid_LTIProviderConfig_column_name_Length: Text requires length(value) <= 50
+    public intent Valid_LTIProviderConfig_slug_Length: Text requires length(value) <= 30
+    public intent Valid_LTIProviderConfig_lti_consumer_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_LTIProviderConfig_lti_hostname_Length: Text requires length(value) <= 255
+    public intent Valid_LTIProviderConfig_lti_consumer_secret_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_LTIProviderConfig {
+        method default_LTIProviderConfig_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+        method default_LTIProviderConfig_lti_consumer_secret() returns Text
+    }
+    requires context sourceDefaults_LTIProviderConfig: SourceDefaults_LTIProviderConfig
+
+    public record AppleMigrationUserIdInfo {
+        id: StoredMySQLAutoField key
+        old_apple_id: Valid_AppleMigrationUserIdInfo_old_apple_id_Length
+        transfer_id: optional<Valid_AppleMigrationUserIdInfo_transfer_id_Length>
+        new_apple_id: optional<Valid_AppleMigrationUserIdInfo_new_apple_id_Length>
+    }
+    public resource AppleMigrationUserIdInfoRows of AppleMigrationUserIdInfo {
+        identity(id) generated
+    }
+    public intent Valid_AppleMigrationUserIdInfo_old_apple_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_AppleMigrationUserIdInfo_transfer_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_AppleMigrationUserIdInfo_new_apple_id_Length: Text requires length(value) <=
+        255
+    signature Lifecycle_ProviderConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ProviderConfig: Lifecycle_ProviderConfig
+
+    signature Lifecycle_OAuth2ProviderConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_OAuth2ProviderConfig: Lifecycle_OAuth2ProviderConfig
+
+    signature Lifecycle_SAMLConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_SAMLConfiguration: Lifecycle_SAMLConfiguration
+
+    signature Lifecycle_SAMLProviderConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_SAMLProviderConfig: Lifecycle_SAMLProviderConfig
+
+    signature Lifecycle_LTIProviderConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_LTIProviderConfig: Lifecycle_LTIProviderConfig
+
+    signature Choices_SAMLProviderConfig_identity_provider_type { method values() returns list<Text>
+        }
+
+    requires context choices_SAMLProviderConfig_identity_provider_type:
+        Choices_SAMLProviderConfig_identity_provider_type
+
+    public intent SourceValidated_SAMLProviderConfig_identity_provider_type_choices: Text requires
+        value in choices_SAMLProviderConfig_identity_provider_type.values()
+
+    public intent Valid_ProviderConfig_icon_image_ConstructorLength: Text requires length(value) <=
+        100
+
+    public intent Valid_OAuth2ProviderConfig_icon_image_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_SAMLProviderConfig_icon_image_ConstructorLength: Text requires length(value)
+        <= 100
+
+    public intent Valid_SAMLProviderData_sso_url_ConstructorLength: Text requires length(value) <=
+        200
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonUtil {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record RateLimitConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_RateLimitConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse ratelimitconfiguration_set
+        enabled: Boolean default false
+    }
+    public resource RateLimitConfigurationRows of RateLimitConfiguration {
+        identity(id) generated
+    }
+    signature Lifecycle_RateLimitConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_RateLimitConfiguration: Lifecycle_RateLimitConfiguration
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonXblockDjango {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record XBlockConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_XBlockConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse xblockconfiguration_set
+        enabled: Boolean default false
+        column_name: Valid_XBlockConfiguration_column_name_Length
+        deprecated: Boolean default false
+    }
+    public resource XBlockConfigurationRows of XBlockConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_XBlockConfiguration_column_name_Length: Text requires length(value) <= 255
+
+    public record XBlockStudioConfigurationFlag {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_XBlockStudioConfigurationFlag.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse xblockstudioconfigurationflag_set
+        enabled: Boolean default false
+    }
+    public resource XBlockStudioConfigurationFlagRows of XBlockStudioConfigurationFlag {
+        identity(id) generated
+    }
+
+    public record XBlockStudioConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_XBlockStudioConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse xblockstudioconfiguration_set
+        enabled: Boolean default false
+        column_name: Valid_XBlockStudioConfiguration_column_name_Length
+        template: Valid_XBlockStudioConfiguration_template_Length default ""
+        support_level: Valid_XBlockStudioConfiguration_support_level_Length default
+            sourceDefaults_XBlockStudioConfiguration.
+        default_XBlockStudioConfiguration_support_level()
+    }
+    public resource XBlockStudioConfigurationRows of XBlockStudioConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_XBlockStudioConfiguration_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_XBlockStudioConfiguration_template_Length: Text requires length(value) <=
+        255
+    public intent Valid_XBlockStudioConfiguration_support_level_Length: Text requires length(value)
+        <= 2
+    signature SourceDefaults_XBlockStudioConfiguration {
+        method default_XBlockStudioConfiguration_support_level() returns Text
+    }
+    requires context sourceDefaults_XBlockStudioConfiguration:
+        SourceDefaults_XBlockStudioConfiguration
+    signature Lifecycle_XBlockConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_XBlockConfiguration: Lifecycle_XBlockConfiguration
+
+    signature Lifecycle_XBlockStudioConfigurationFlag {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_XBlockStudioConfigurationFlag:
+        Lifecycle_XBlockStudioConfigurationFlag
+
+    signature Lifecycle_XBlockStudioConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_XBlockStudioConfiguration: Lifecycle_XBlockStudioConfiguration
+
+    public intent SourceValidated_XBlockStudioConfiguration_support_level_choices: Text requires
+        value in {"fs", "ps", "us"}
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsBranding {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record BrandingInfoConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BrandingInfoConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse brandinginfoconfig_set
+        enabled: Boolean default false
+        configuration: Text
+    }
+    public resource BrandingInfoConfigRows of BrandingInfoConfig {
+        identity(id) generated
+    }
+
+    public record BrandingApiConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BrandingApiConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse brandingapiconfig_set
+        enabled: Boolean default false
+    }
+    public resource BrandingApiConfigRows of BrandingApiConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_BrandingInfoConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BrandingInfoConfig: Lifecycle_BrandingInfoConfig
+
+    signature Lifecycle_BrandingApiConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BrandingApiConfig: Lifecycle_BrandingApiConfig
+
+}
+
+instance C_348a2a910a2e8b = OpenEdxEdxPlatformCommonThirdPartyAuth
+export C_348a2a910a2e8b
+
+instance C_c9ed9615694f51 = OpenEdxEdxPlatformCommonUtil
+export C_c9ed9615694f51
+
+instance C_3c418598e84977 = OpenEdxEdxPlatformCommonXblockDjango
+export C_3c418598e84977
+
+instance C_4a1b90a053cdf2 = OpenEdxEdxPlatformLmsBranding
+export C_4a1b90a053cdf2

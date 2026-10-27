@@ -1,0 +1,1835 @@
+import "values.garns" as V
+
+// Field.choices domains apply to explicit validation, not unconditional stored-row checks.
+export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
+    public record ChoiceDomain1 {
+        f_type: Text
+        rule: f_type == "recovery_codes" or
+            f_type == "totp" or
+            f_type == "webauthn"
+    }
+    public record ChoiceDomain2 {
+        f_event: Text
+        rule: f_event == "dawn_astronomical" or
+            f_event == "dawn_civil" or
+            f_event == "dawn_nautical" or
+            f_event == "dusk_astronomical" or
+            f_event == "dusk_civil" or
+            f_event == "dusk_nautical" or
+            f_event == "solar_noon" or
+            f_event == "sunrise" or
+            f_event == "sunset"
+    }
+    public record ChoiceDomain3 {
+        f_period: Text
+        rule: f_period == "days" or
+            f_period == "hours" or
+            f_period == "minutes" or
+            f_period == "seconds" or
+            f_period == "microseconds"
+    }
+    public record ChoiceDomain4 {
+        f_action_flag: Integer
+        rule: f_action_flag == 1 or
+            f_action_flag == 2 or
+            f_action_flag == 3
+    }
+    public record ChoiceDomain5 {
+        f_business_type: Text
+        rule: f_business_type == "individual" or
+            f_business_type == "company" or
+            f_business_type == "non_profit" or
+            f_business_type == "government_entity" or
+            f_business_type == ""
+    }
+    public record ChoiceDomain6 {
+        f_type: Text
+        rule: f_type == "standard" or
+            f_type == "express" or
+            f_type == "custom"
+    }
+    public record ChoiceDomain7 {
+        f_type: Text
+        rule: f_type == "publishable" or
+            f_type == "secret" or
+            f_type == "restricted"
+    }
+    public record ChoiceDomain8 {
+        f_duration: Text
+        rule: f_duration == "once" or
+            f_duration == "repeating" or
+            f_duration == "forever"
+    }
+    public record ChoiceDomain9 {
+        f_billing_reason: Text
+        rule: f_billing_reason == "subscription_cycle" or
+            f_billing_reason == "subscription_create" or
+            f_billing_reason == "subscription_update" or
+            f_billing_reason == "subscription" or
+            f_billing_reason == "manual" or
+            f_billing_reason == "upcoming" or
+            f_billing_reason == "subscription_threshold" or
+            f_billing_reason == "automatic_pending_invoice_item_invoice" or
+            f_billing_reason == ""
+    }
+    public record ChoiceDomain10 {
+        f_collection_method: optional<Text>
+        rule: f_collection_method == null or
+            f_collection_method == "charge_automatically" or
+            f_collection_method == "send_invoice"
+    }
+    public record ChoiceDomain11 {
+        f_customer_tax_exempt: Text
+        rule: f_customer_tax_exempt == "none" or
+            f_customer_tax_exempt == "exempt" or
+            f_customer_tax_exempt == "reverse"
+    }
+    public record ChoiceDomain12 {
+        f_status: Text
+        rule: f_status == "draft" or
+            f_status == "open" or
+            f_status == "paid" or
+            f_status == "uncollectible" or
+            f_status == "void" or
+            f_status == ""
+    }
+    public record ChoiceDomain13 {
+        f_billing_reason: Text
+        rule: f_billing_reason == "subscription_cycle" or
+            f_billing_reason == "subscription_create" or
+            f_billing_reason == "subscription_update" or
+            f_billing_reason == "subscription" or
+            f_billing_reason == "manual" or
+            f_billing_reason == "upcoming" or
+            f_billing_reason == "subscription_threshold" or
+            f_billing_reason == "automatic_pending_invoice_item_invoice" or
+            f_billing_reason == ""
+    }
+    public record ChoiceDomain14 {
+        f_collection_method: optional<Text>
+        rule: f_collection_method == null or
+            f_collection_method == "charge_automatically" or
+            f_collection_method == "send_invoice"
+    }
+    public record ChoiceDomain15 {
+        f_customer_tax_exempt: Text
+        rule: f_customer_tax_exempt == "none" or
+            f_customer_tax_exempt == "exempt" or
+            f_customer_tax_exempt == "reverse"
+    }
+    public record ChoiceDomain16 {
+        f_status: Text
+        rule: f_status == "draft" or
+            f_status == "open" or
+            f_status == "paid" or
+            f_status == "uncollectible" or
+            f_status == "void" or
+            f_status == ""
+    }
+    public record ChoiceDomain17 {
+        f_billing_reason: Text
+        rule: f_billing_reason == "subscription_cycle" or
+            f_billing_reason == "subscription_create" or
+            f_billing_reason == "subscription_update" or
+            f_billing_reason == "subscription" or
+            f_billing_reason == "manual" or
+            f_billing_reason == "upcoming" or
+            f_billing_reason == "subscription_threshold" or
+            f_billing_reason == "automatic_pending_invoice_item_invoice" or
+            f_billing_reason == ""
+    }
+    public record ChoiceDomain18 {
+        f_collection_method: optional<Text>
+        rule: f_collection_method == null or
+            f_collection_method == "charge_automatically" or
+            f_collection_method == "send_invoice"
+    }
+    public record ChoiceDomain19 {
+        f_customer_tax_exempt: Text
+        rule: f_customer_tax_exempt == "none" or
+            f_customer_tax_exempt == "exempt" or
+            f_customer_tax_exempt == "reverse"
+    }
+    public record ChoiceDomain20 {
+        f_status: Text
+        rule: f_status == "draft" or
+            f_status == "open" or
+            f_status == "paid" or
+            f_status == "uncollectible" or
+            f_status == "void" or
+            f_status == ""
+    }
+    public record ChoiceDomain21 {
+        f_type: Text
+        rule: f_type == "invoiceitem" or
+            f_type == "subscription"
+    }
+    public record ChoiceDomain22 {
+        f_type: Text
+        rule: f_type == "invoice_item" or
+            f_type == "line_item" or
+            f_type == "unsupported"
+    }
+    public record ChoiceDomain23 {
+        f_aggregate_usage: Text
+        rule: f_aggregate_usage == "last_during_period" or
+            f_aggregate_usage == "last_ever" or
+            f_aggregate_usage == "max" or
+            f_aggregate_usage == "sum" or
+            f_aggregate_usage == ""
+    }
+    public record ChoiceDomain24 {
+        f_billing_scheme: Text
+        rule: f_billing_scheme == "per_unit" or
+            f_billing_scheme == "tiered" or
+            f_billing_scheme == ""
+    }
+    public record ChoiceDomain25 {
+        f_interval: Text
+        rule: f_interval == "day" or
+            f_interval == "week" or
+            f_interval == "month" or
+            f_interval == "year"
+    }
+    public record ChoiceDomain26 {
+        f_tiers_mode: optional<Text>
+        rule: f_tiers_mode == null or
+            f_tiers_mode == "graduated" or
+            f_tiers_mode == "volume" or
+            f_tiers_mode == ""
+    }
+    public record ChoiceDomain27 {
+        f_usage_type: Text
+        rule: f_usage_type == "metered" or
+            f_usage_type == "licensed"
+    }
+    public record ChoiceDomain28 {
+        f_collection_method: Text
+        rule: f_collection_method == "charge_automatically" or
+            f_collection_method == "send_invoice"
+    }
+    public record ChoiceDomain29 {
+        f_proration_behavior: Text
+        rule: f_proration_behavior == "create_prorations" or
+            f_proration_behavior == "always_invoice" or
+            f_proration_behavior == "none" or
+            f_proration_behavior == ""
+    }
+    public record ChoiceDomain30 {
+        f_status: Text
+        rule: f_status == "incomplete" or
+            f_status == "incomplete_expired" or
+            f_status == "trialing" or
+            f_status == "active" or
+            f_status == "past_due" or
+            f_status == "canceled" or
+            f_status == "unpaid"
+    }
+    public record ChoiceDomain31 {
+        f_proration_behavior: Text
+        rule: f_proration_behavior == "create_prorations" or
+            f_proration_behavior == "always_invoice" or
+            f_proration_behavior == "none" or
+            f_proration_behavior == ""
+    }
+    public record ChoiceDomain32 {
+        f_end_behavior: Text
+        rule: f_end_behavior == "release" or
+            f_end_behavior == "cancel"
+    }
+    public record ChoiceDomain33 {
+        f_status: Text
+        rule: f_status == "not_started" or
+            f_status == "active" or
+            f_status == "completed" or
+            f_status == "released" or
+            f_status == "canceled"
+    }
+    public record ChoiceDomain34 {
+        f_type: Text
+        rule: f_type == "fixed_amount"
+    }
+    public record ChoiceDomain35 {
+        f_tax_behavior: Text
+        rule: f_tax_behavior == "inclusive" or
+            f_tax_behavior == "exclusive" or
+            f_tax_behavior == "unspecified"
+    }
+    public record ChoiceDomain36 {
+        f_type: Text
+        rule: f_type == "ae_trn" or
+            f_type == "au_abn" or
+            f_type == "br_cnp" or
+            f_type == "br_cpf" or
+            f_type == "ca_bn" or
+            f_type == "ca_qst" or
+            f_type == "ch_vat" or
+            f_type == "cl_tin" or
+            f_type == "es_cif" or
+            f_type == "eu_vat" or
+            f_type == "hk_br" or
+            f_type == "id_npw" or
+            f_type == "in_gst" or
+            f_type == "jp_cn" or
+            f_type == "jp_rn" or
+            f_type == "kr_brn" or
+            f_type == "li_uid" or
+            f_type == "mx_rfc" or
+            f_type == "my_frp" or
+            f_type == "my_itn" or
+            f_type == "my_sst" or
+            f_type == "no_vat" or
+            f_type == "nz_gst" or
+            f_type == "ru_inn" or
+            f_type == "ru_kpp" or
+            f_type == "sa_vat" or
+            f_type == "sg_gst" or
+            f_type == "sg_uen" or
+            f_type == "th_vat" or
+            f_type == "tw_vat" or
+            f_type == "us_ein" or
+            f_type == "za_vat" or
+            f_type == "unknown"
+    }
+    public record ChoiceDomain37 {
+        f_action: Text
+        rule: f_action == "increment" or
+            f_action == "set"
+    }
+    public record ChoiceDomain38 {
+        f_billing_address_collection: Text
+        rule: f_billing_address_collection == "auto" or
+            f_billing_address_collection == "required" or
+            f_billing_address_collection == ""
+    }
+    public record ChoiceDomain39 {
+        f_mode: Text
+        rule: f_mode == "payment" or
+            f_mode == "setup" or
+            f_mode == "subscription" or
+            f_mode == ""
+    }
+    public record ChoiceDomain40 {
+        f_payment_status: optional<Text>
+        rule: f_payment_status == null or
+            f_payment_status == "paid" or
+            f_payment_status == "unpaid" or
+            f_payment_status == "no_payment_required" or
+            f_payment_status == ""
+    }
+    public record ChoiceDomain41 {
+        f_status: optional<Text>
+        rule: f_status == null or
+            f_status == "open" or
+            f_status == "complete" or
+            f_status == "expired" or
+            f_status == ""
+    }
+    public record ChoiceDomain42 {
+        f_submit_type: Text
+        rule: f_submit_type == "auto" or
+            f_submit_type == "book" or
+            f_submit_type == "donate" or
+            f_submit_type == "pay" or
+            f_submit_type == ""
+    }
+    public record ChoiceDomain43 {
+        f_source_type: Text
+        rule: f_source_type == "card" or
+            f_source_type == "bank_account" or
+            f_source_type == "bitcoin_receiver" or
+            f_source_type == "alipay_account"
+    }
+    public record ChoiceDomain44 {
+        f_reporting_category: Text
+        rule: f_reporting_category == "advance" or
+            f_reporting_category == "advance_funding" or
+            f_reporting_category == "anticipation_repayment" or
+            f_reporting_category == "charge" or
+            f_reporting_category == "charge_failure" or
+            f_reporting_category == "connect_collection_transfer" or
+            f_reporting_category == "connect_reserved_funds" or
+            f_reporting_category == "dispute" or
+            f_reporting_category == "dispute_reversal" or
+            f_reporting_category == "fee" or
+            f_reporting_category == "issuing_authorization_hold" or
+            f_reporting_category == "issuing_authorization_release" or
+            f_reporting_category == "issuing_dispute" or
+            f_reporting_category == "issuing_transaction" or
+            f_reporting_category == "other_adjustment" or
+            f_reporting_category == "partial_capture_reversal" or
+            f_reporting_category == "payout" or
+            f_reporting_category == "payout_reversal" or
+            f_reporting_category == "platform_earning" or
+            f_reporting_category == "platform_earning_refund" or
+            f_reporting_category == "refund" or
+            f_reporting_category == "refund_failure" or
+            f_reporting_category == "risk_reserved_funds" or
+            f_reporting_category == "tax" or
+            f_reporting_category == "topup" or
+            f_reporting_category == "topup_reversal" or
+            f_reporting_category == "transfer" or
+            f_reporting_category == "transfer_reversal"
+    }
+    public record ChoiceDomain45 {
+        f_status: Text
+        rule: f_status == "available" or
+            f_status == "pending"
+    }
+    public record ChoiceDomain46 {
+        f_type: Text
+        rule: f_type == "adjustment" or
+            f_type == "advance" or
+            f_type == "advance_funding" or
+            f_type == "anticipation_repayment" or
+            f_type == "application_fee" or
+            f_type == "application_fee_refund" or
+            f_type == "balance_transfer_inbound" or
+            f_type == "balance_transfer_outbound" or
+            f_type == "charge" or
+            f_type == "connect_collection_transfer" or
+            f_type == "contribution" or
+            f_type == "issuing_authorization_hold" or
+            f_type == "issuing_authorization_release" or
+            f_type == "issuing_dispute" or
+            f_type == "issuing_transaction" or
+            f_type == "network_cost" or
+            f_type == "payment" or
+            f_type == "payment_failure_refund" or
+            f_type == "payment_refund" or
+            f_type == "payout" or
+            f_type == "payout_cancel" or
+            f_type == "payout_failure" or
+            f_type == "refund" or
+            f_type == "refund_failure" or
+            f_type == "reserve_transaction" or
+            f_type == "reserved_funds" or
+            f_type == "stripe_fee" or
+            f_type == "stripe_fx_fee" or
+            f_type == "tax_fee" or
+            f_type == "topup" or
+            f_type == "topup_reversal" or
+            f_type == "transfer" or
+            f_type == "transfer_cancel" or
+            f_type == "transfer_failure" or
+            f_type == "transfer_refund" or
+            f_type == "validation"
+    }
+    public record ChoiceDomain47 {
+        f_failure_code: Text
+        rule: f_failure_code == "account_already_exists" or
+            f_failure_code == "account_country_invalid_address" or
+            f_failure_code == "account_invalid" or
+            f_failure_code == "account_number_invalid" or
+            f_failure_code == "alipay_upgrade_required" or
+            f_failure_code == "amount_too_large" or
+            f_failure_code == "amount_too_small" or
+            f_failure_code == "api_key_expired" or
+            f_failure_code == "balance_insufficient" or
+            f_failure_code == "bank_account_exists" or
+            f_failure_code == "bank_account_unusable" or
+            f_failure_code == "bank_account_unverified" or
+            f_failure_code == "bitcoin_upgrade_required" or
+            f_failure_code == "card_declined" or
+            f_failure_code == "charge_already_captured" or
+            f_failure_code == "charge_already_refunded" or
+            f_failure_code == "charge_disputed" or
+            f_failure_code == "charge_exceeds_source_limit" or
+            f_failure_code == "charge_expired_for_capture" or
+            f_failure_code == "country_unsupported" or
+            f_failure_code == "coupon_expired" or
+            f_failure_code == "customer_max_subscriptions" or
+            f_failure_code == "email_invalid" or
+            f_failure_code == "expired_card" or
+            f_failure_code == "idempotency_key_in_use" or
+            f_failure_code == "incorrect_address" or
+            f_failure_code == "incorrect_cvc" or
+            f_failure_code == "incorrect_number" or
+            f_failure_code == "incorrect_zip" or
+            f_failure_code == "instant_payouts_unsupported" or
+            f_failure_code == "invalid_card_type" or
+            f_failure_code == "invalid_charge_amount" or
+            f_failure_code == "invalid_cvc" or
+            f_failure_code == "invalid_expiry_month" or
+            f_failure_code == "invalid_expiry_year" or
+            f_failure_code == "invalid_number" or
+            f_failure_code == "invalid_source_usage" or
+            f_failure_code == "invoice_no_customer_line_items" or
+            f_failure_code == "invoice_no_subscription_line_items" or
+            f_failure_code == "invoice_not_editable" or
+            f_failure_code == "invoice_upcoming_none" or
+            f_failure_code == "livemode_mismatch" or
+            f_failure_code == "missing" or
+            f_failure_code == "not_allowed_on_standard_account" or
+            f_failure_code == "order_creation_failed" or
+            f_failure_code == "order_required_settings" or
+            f_failure_code == "order_status_invalid" or
+            f_failure_code == "order_upstream_timeout" or
+            f_failure_code == "out_of_inventory" or
+            f_failure_code == "parameter_invalid_empty" or
+            f_failure_code == "parameter_invalid_integer" or
+            f_failure_code == "parameter_invalid_string_blank" or
+            f_failure_code == "parameter_invalid_string_empty" or
+            f_failure_code == "parameter_missing" or
+            f_failure_code == "parameter_unknown" or
+            f_failure_code == "parameters_exclusive" or
+            f_failure_code == "payment_intent_authentication_failure" or
+            f_failure_code == "payment_intent_incompatible_payment_method" or
+            f_failure_code == "payment_intent_invalid_parameter" or
+            f_failure_code == "payment_intent_payment_attempt_failed" or
+            f_failure_code == "payment_intent_unexpected_state" or
+            f_failure_code == "payment_method_unactivated" or
+            f_failure_code == "payment_method_unexpected_state" or
+            f_failure_code == "payouts_not_allowed" or
+            f_failure_code == "platform_api_key_expired" or
+            f_failure_code == "postal_code_invalid" or
+            f_failure_code == "processing_error" or
+            f_failure_code == "product_inactive" or
+            f_failure_code == "rate_limit" or
+            f_failure_code == "resource_already_exists" or
+            f_failure_code == "resource_missing" or
+            f_failure_code == "routing_number_invalid" or
+            f_failure_code == "secret_key_required" or
+            f_failure_code == "sepa_unsupported_account" or
+            f_failure_code == "shipping_calculation_failed" or
+            f_failure_code == "sku_inactive" or
+            f_failure_code == "state_unsupported" or
+            f_failure_code == "tax_id_invalid" or
+            f_failure_code == "taxes_calculation_failed" or
+            f_failure_code == "testmode_charges_only" or
+            f_failure_code == "tls_version_unsupported" or
+            f_failure_code == "token_already_used" or
+            f_failure_code == "token_in_use" or
+            f_failure_code == "transfers_not_allowed" or
+            f_failure_code == "upstream_order_creation_failed" or
+            f_failure_code == "url_invalid" or
+            f_failure_code == "invalid_swipe_data" or
+            f_failure_code == ""
+    }
+    public record ChoiceDomain48 {
+        f_status: Text
+        rule: f_status == "succeeded" or
+            f_status == "pending" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain49 {
+        f_status: Text
+        rule: f_status == "active" or
+            f_status == "inactive" or
+            f_status == "pending"
+    }
+    public record ChoiceDomain50 {
+        f_type: Text
+        rule: f_type == "multi_use" or
+            f_type == "single_use"
+    }
+    public record ChoiceDomain51 {
+        f_type: Text
+        rule: f_type == "good" or
+            f_type == "service"
+    }
+    public record ChoiceDomain52 {
+        f_tax_exempt: Text
+        rule: f_tax_exempt == "none" or
+            f_tax_exempt == "exempt" or
+            f_tax_exempt == "reverse"
+    }
+    public record ChoiceDomain53 {
+        f_reason: Text
+        rule: f_reason == "duplicate" or
+            f_reason == "fraudulent" or
+            f_reason == "subscription_canceled" or
+            f_reason == "product_unacceptable" or
+            f_reason == "product_not_received" or
+            f_reason == "unrecognized" or
+            f_reason == "credit_not_processed" or
+            f_reason == "general" or
+            f_reason == "incorrect_account_details" or
+            f_reason == "insufficient_funds" or
+            f_reason == "bank_cannot_process" or
+            f_reason == "debit_not_authorized" or
+            f_reason == "customer_initiated"
+    }
+    public record ChoiceDomain54 {
+        f_status: Text
+        rule: f_status == "warning_needs_response" or
+            f_status == "warning_under_review" or
+            f_status == "warning_closed" or
+            f_status == "needs_response" or
+            f_status == "under_review" or
+            f_status == "charge_refunded" or
+            f_status == "won" or
+            f_status == "lost"
+    }
+    public record ChoiceDomain55 {
+        f_purpose: Text
+        rule: f_purpose == "account_requirement" or
+            f_purpose == "additional_verification" or
+            f_purpose == "business_icon" or
+            f_purpose == "business_logo" or
+            f_purpose == "customer_signature" or
+            f_purpose == "credit_note" or
+            f_purpose == "dispute_evidence" or
+            f_purpose == "document_provider_identity_document" or
+            f_purpose == "finance_report_run" or
+            f_purpose == "identity_document" or
+            f_purpose == "identity_document_downloadable" or
+            f_purpose == "invoice_statement" or
+            f_purpose == "pci_document" or
+            f_purpose == "selfie" or
+            f_purpose == "sigma_scheduled_query" or
+            f_purpose == "tax_document_user_upload"
+    }
+    public record ChoiceDomain56 {
+        f_type: Text
+        rule: f_type == "pdf" or
+            f_type == "jpg" or
+            f_type == "png" or
+            f_type == "csv" or
+            f_type == "xls" or
+            f_type == "xlsx" or
+            f_type == "docx"
+    }
+    public record ChoiceDomain57 {
+        f_cancellation_reason: Text
+        rule: f_cancellation_reason == "duplicate" or
+            f_cancellation_reason == "fraudulent" or
+            f_cancellation_reason == "abandoned" or
+            f_cancellation_reason == "requested_by_customer" or
+            f_cancellation_reason == "failed_invoice" or
+            f_cancellation_reason == "void_invoice" or
+            f_cancellation_reason == "automatic" or
+            f_cancellation_reason == ""
+    }
+    public record ChoiceDomain58 {
+        f_capture_method: Text
+        rule: f_capture_method == "automatic" or
+            f_capture_method == "manual" or
+            f_capture_method == "automatic_async"
+    }
+    public record ChoiceDomain59 {
+        f_confirmation_method: Text
+        rule: f_confirmation_method == "automatic" or
+            f_confirmation_method == "manual"
+    }
+    public record ChoiceDomain60 {
+        f_setup_future_usage: optional<Text>
+        rule: f_setup_future_usage == null or
+            f_setup_future_usage == "on_session" or
+            f_setup_future_usage == "off_session" or
+            f_setup_future_usage == ""
+    }
+    public record ChoiceDomain61 {
+        f_status: Text
+        rule: f_status == "requires_payment_method" or
+            f_status == "requires_confirmation" or
+            f_status == "requires_action" or
+            f_status == "processing" or
+            f_status == "requires_capture" or
+            f_status == "canceled" or
+            f_status == "succeeded"
+    }
+    public record ChoiceDomain62 {
+        f_cancellation_reason: Text
+        rule: f_cancellation_reason == "abandoned" or
+            f_cancellation_reason == "requested_by_customer" or
+            f_cancellation_reason == "duplicate" or
+            f_cancellation_reason == ""
+    }
+    public record ChoiceDomain63 {
+        f_status: Text
+        rule: f_status == "requires_payment_method" or
+            f_status == "requires_confirmation" or
+            f_status == "requires_action" or
+            f_status == "processing" or
+            f_status == "canceled" or
+            f_status == "succeeded"
+    }
+    public record ChoiceDomain64 {
+        f_usage: Text
+        rule: f_usage == "on_session" or
+            f_usage == "off_session"
+    }
+    public record ChoiceDomain65 {
+        f_failure_code: Text
+        rule: f_failure_code == "account_closed" or
+            f_failure_code == "account_frozen" or
+            f_failure_code == "bank_account_restricted" or
+            f_failure_code == "bank_ownership_changed" or
+            f_failure_code == "could_not_process" or
+            f_failure_code == "debit_not_authorized" or
+            f_failure_code == "declined" or
+            f_failure_code == "insufficient_funds" or
+            f_failure_code == "invalid_account_number" or
+            f_failure_code == "incorrect_account_holder_name" or
+            f_failure_code == "incorrect_account_holder_address" or
+            f_failure_code == "incorrect_account_holder_tax_id" or
+            f_failure_code == "invalid_currency" or
+            f_failure_code == "no_account" or
+            f_failure_code == "unsupported_card" or
+            f_failure_code == ""
+    }
+    public record ChoiceDomain66 {
+        f_method: Text
+        rule: f_method == "standard" or
+            f_method == "instant"
+    }
+    public record ChoiceDomain67 {
+        f_source_type: Text
+        rule: f_source_type == "bank_account" or
+            f_source_type == "fpx" or
+            f_source_type == "card"
+    }
+    public record ChoiceDomain68 {
+        f_status: Text
+        rule: f_status == "paid" or
+            f_status == "pending" or
+            f_status == "in_transit" or
+            f_status == "canceled" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain69 {
+        f_type: Text
+        rule: f_type == "bank_account" or
+            f_type == "card"
+    }
+    public record ChoiceDomain70 {
+        f_type: Text
+        rule: f_type == "one_time" or
+            f_type == "recurring"
+    }
+    public record ChoiceDomain71 {
+        f_billing_scheme: Text
+        rule: f_billing_scheme == "per_unit" or
+            f_billing_scheme == "tiered" or
+            f_billing_scheme == ""
+    }
+    public record ChoiceDomain72 {
+        f_tiers_mode: optional<Text>
+        rule: f_tiers_mode == null or
+            f_tiers_mode == "graduated" or
+            f_tiers_mode == "volume" or
+            f_tiers_mode == ""
+    }
+    public record ChoiceDomain73 {
+        f_failure_reason: Text
+        rule: f_failure_reason == "lost_or_stolen_card" or
+            f_failure_reason == "expired_or_canceled_card" or
+            f_failure_reason == "unknown" or
+            f_failure_reason == ""
+    }
+    public record ChoiceDomain74 {
+        f_reason: Text
+        rule: f_reason == "duplicate" or
+            f_reason == "fraudulent" or
+            f_reason == "requested_by_customer" or
+            f_reason == "expired_uncaptured_charge" or
+            f_reason == ""
+    }
+    public record ChoiceDomain75 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "succeeded" or
+            f_status == "failed" or
+            f_status == "canceled" or
+            f_status == ""
+    }
+    public record ChoiceDomain76 {
+        f_status: Text
+        rule: f_status == "requires_input" or
+            f_status == "processing" or
+            f_status == "verified" or
+            f_status == "canceled"
+    }
+    public record ChoiceDomain77 {
+        f_type: Text
+        rule: f_type == "document" or
+            f_type == "id_number"
+    }
+    public record ChoiceDomain78 {
+        f_type: Text
+        rule: f_type == "document" or
+            f_type == "id_number"
+    }
+    public record ChoiceDomain79 {
+        f_account_holder_type: Text
+        rule: f_account_holder_type == "individual" or
+            f_account_holder_type == "company"
+    }
+    public record ChoiceDomain80 {
+        f_status: Text
+        rule: f_status == "new" or
+            f_status == "validated" or
+            f_status == "verified" or
+            f_status == "verification_failed" or
+            f_status == "errored"
+    }
+    public record ChoiceDomain81 {
+        f_address_line1_check: Text
+        rule: f_address_line1_check == "pass" or
+            f_address_line1_check == "fail" or
+            f_address_line1_check == "unavailable" or
+            f_address_line1_check == "unchecked" or
+            f_address_line1_check == ""
+    }
+    public record ChoiceDomain82 {
+        f_address_zip_check: Text
+        rule: f_address_zip_check == "pass" or
+            f_address_zip_check == "fail" or
+            f_address_zip_check == "unavailable" or
+            f_address_zip_check == "unchecked" or
+            f_address_zip_check == ""
+    }
+    public record ChoiceDomain83 {
+        f_brand: Text
+        rule: f_brand == "American Express" or
+            f_brand == "Diners Club" or
+            f_brand == "Discover" or
+            f_brand == "JCB" or
+            f_brand == "MasterCard" or
+            f_brand == "UnionPay" or
+            f_brand == "Visa" or
+            f_brand == "Unknown"
+    }
+    public record ChoiceDomain84 {
+        f_cvc_check: Text
+        rule: f_cvc_check == "pass" or
+            f_cvc_check == "fail" or
+            f_cvc_check == "unavailable" or
+            f_cvc_check == "unchecked" or
+            f_cvc_check == ""
+    }
+    public record ChoiceDomain85 {
+        f_funding: Text
+        rule: f_funding == "credit" or
+            f_funding == "debit" or
+            f_funding == "prepaid" or
+            f_funding == "unknown"
+    }
+    public record ChoiceDomain86 {
+        f_tokenization_method: Text
+        rule: f_tokenization_method == "apple_pay" or
+            f_tokenization_method == "android_pay" or
+            f_tokenization_method == ""
+    }
+    public record ChoiceDomain87 {
+        f_flow: Text
+        rule: f_flow == "redirect" or
+            f_flow == "receiver" or
+            f_flow == "code_verification" or
+            f_flow == "none"
+    }
+    public record ChoiceDomain88 {
+        f_status: Text
+        rule: f_status == "canceled" or
+            f_status == "chargeable" or
+            f_status == "consumed" or
+            f_status == "failed" or
+            f_status == "pending"
+    }
+    public record ChoiceDomain89 {
+        f_type: Text
+        rule: f_type == "ach_credit_transfer" or
+            f_type == "ach_debit" or
+            f_type == "acss_debit" or
+            f_type == "alipay" or
+            f_type == "au_becs_debit" or
+            f_type == "bancontact" or
+            f_type == "bitcoin" or
+            f_type == "card" or
+            f_type == "card_present" or
+            f_type == "eps" or
+            f_type == "giropay" or
+            f_type == "ideal" or
+            f_type == "klarna" or
+            f_type == "multibanco" or
+            f_type == "p24" or
+            f_type == "paper_check" or
+            f_type == "sepa_credit_transfer" or
+            f_type == "sepa_debit" or
+            f_type == "sofort" or
+            f_type == "three_d_secure" or
+            f_type == "wechat"
+    }
+    public record ChoiceDomain90 {
+        f_usage: Text
+        rule: f_usage == "reusable" or
+            f_usage == "single_use"
+    }
+    public record ChoiceDomain91 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "succeeded" or
+            f_status == "chargeable" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain92 {
+        f_type: Text
+        rule: f_type == "acss_debit" or
+            f_type == "affirm" or
+            f_type == "afterpay_clearpay" or
+            f_type == "alipay" or
+            f_type == "au_becs_debit" or
+            f_type == "bacs_debit" or
+            f_type == "bancontact" or
+            f_type == "blik" or
+            f_type == "boleto" or
+            f_type == "card" or
+            f_type == "card_present" or
+            f_type == "cashapp" or
+            f_type == "customer_balance" or
+            f_type == "eps" or
+            f_type == "fpx" or
+            f_type == "giropay" or
+            f_type == "grabpay" or
+            f_type == "ideal" or
+            f_type == "interac_present" or
+            f_type == "klarna" or
+            f_type == "konbini" or
+            f_type == "link" or
+            f_type == "oxxo" or
+            f_type == "p24" or
+            f_type == "paynow" or
+            f_type == "paypal" or
+            f_type == "pix" or
+            f_type == "promptpay" or
+            f_type == "sepa_debit" or
+            f_type == "sofort" or
+            f_type == "us_bank_account" or
+            f_type == "wechat_pay" or
+            f_type == "zip"
+    }
+    public record ChoiceDomain93 {
+        f_status: Text
+        rule: f_status == "canceled" or
+            f_status == "failed" or
+            f_status == "timed_out"
+    }
+    public record ChoiceDomain94 {
+        f_status: Text
+        rule: f_status == "enabled" or
+            f_status == "disabled"
+    }
+    public record ChoiceDomain95 {
+        f_djstripe_validation_method: Text
+        rule: f_djstripe_validation_method == "verify_signature" or
+            f_djstripe_validation_method == "retrieve_event" or
+            f_djstripe_validation_method == "none"
+    }
+    public record ChoiceDomain96 {
+        f_slug: Text
+        rule: f_slug == "logo" or
+            f_slug == "logo_small" or
+            f_slug == "login_background" or
+            f_slug == "login_supporting_image" or
+            f_slug == "common_passwords_file"
+    }
+    public record ChoiceDomain97 {
+        f_action: Text
+        rule: f_action == "add-media" or
+            f_action == "add-submission" or
+            f_action == "admin-create" or
+            f_action == "admin-update" or
+            f_action == "admin-delete" or
+            f_action == "allow-anonymous-submissions" or
+            f_action == "archive" or
+            f_action == "auth" or
+            f_action == "auth-failed" or
+            f_action == "bulk-processing" or
+            f_action == "clone-permissions" or
+            f_action == "connect-project" or
+            f_action == "create" or
+            f_action == "deactivation" or
+            f_action == "delete" or
+            f_action == "delete-media" or
+            f_action == "delete-service" or
+            f_action == "delete-submission" or
+            f_action == "deploy" or
+            f_action == "disable-sharing" or
+            f_action == "disallow-anonymous-submissions" or
+            f_action == "disconnect-project" or
+            f_action == "enable-sharing" or
+            f_action == "export" or
+            f_action == "in-trash" or
+            f_action == "modify-imported-fields" or
+            f_action == "modify-service" or
+            f_action == "modify-sharing" or
+            f_action == "modify-submission" or
+            f_action == "modify-qa-data" or
+            f_action == "modify-automatic-qa-data" or
+            f_action == "modify-user-permissions" or
+            f_action == "provisioning" or
+            f_action == "provisioning-error" or
+            f_action == "put-back" or
+            f_action == "redeploy" or
+            f_action == "register-service" or
+            f_action == "remove" or
+            f_action == "replace-form" or
+            f_action == "reprovisioning" or
+            f_action == "share-form-publicly" or
+            f_action == "share-data-publicly" or
+            f_action == "unarchive" or
+            f_action == "unshare-form-publicly" or
+            f_action == "unshare-data-publicly" or
+            f_action == "unverify-automatic-qa-data" or
+            f_action == "unverify-manual-qa-data" or
+            f_action == "update" or
+            f_action == "update-constance" or
+            f_action == "update-content" or
+            f_action == "update-name" or
+            f_action == "update-settings" or
+            f_action == "update-qa" or
+            f_action == "transfer" or
+            f_action == "verify-automatic-qa-data" or
+            f_action == "verify-manual-qa-data" or
+            f_action == "view-data"
+    }
+    public record ChoiceDomain98 {
+        f_log_type: Text
+        rule: f_log_type == "access" or
+            f_log_type == "admin-interface" or
+            f_log_type == "project-history" or
+            f_log_type == "data-editing" or
+            f_log_type == "user-management" or
+            f_log_type == "asset-management" or
+            f_log_type == "submission-management" or
+            f_log_type == "attachment-management"
+    }
+    public record ChoiceDomain99 {
+        f_action: Text
+        rule: f_action == "add-media" or
+            f_action == "add-submission" or
+            f_action == "admin-create" or
+            f_action == "admin-update" or
+            f_action == "admin-delete" or
+            f_action == "allow-anonymous-submissions" or
+            f_action == "archive" or
+            f_action == "auth" or
+            f_action == "auth-failed" or
+            f_action == "bulk-processing" or
+            f_action == "clone-permissions" or
+            f_action == "connect-project" or
+            f_action == "create" or
+            f_action == "deactivation" or
+            f_action == "delete" or
+            f_action == "delete-media" or
+            f_action == "delete-service" or
+            f_action == "delete-submission" or
+            f_action == "deploy" or
+            f_action == "disable-sharing" or
+            f_action == "disallow-anonymous-submissions" or
+            f_action == "disconnect-project" or
+            f_action == "enable-sharing" or
+            f_action == "export" or
+            f_action == "in-trash" or
+            f_action == "modify-imported-fields" or
+            f_action == "modify-service" or
+            f_action == "modify-sharing" or
+            f_action == "modify-submission" or
+            f_action == "modify-qa-data" or
+            f_action == "modify-automatic-qa-data" or
+            f_action == "modify-user-permissions" or
+            f_action == "provisioning" or
+            f_action == "provisioning-error" or
+            f_action == "put-back" or
+            f_action == "redeploy" or
+            f_action == "register-service" or
+            f_action == "remove" or
+            f_action == "replace-form" or
+            f_action == "reprovisioning" or
+            f_action == "share-form-publicly" or
+            f_action == "share-data-publicly" or
+            f_action == "unarchive" or
+            f_action == "unshare-form-publicly" or
+            f_action == "unshare-data-publicly" or
+            f_action == "unverify-automatic-qa-data" or
+            f_action == "unverify-manual-qa-data" or
+            f_action == "update" or
+            f_action == "update-constance" or
+            f_action == "update-content" or
+            f_action == "update-name" or
+            f_action == "update-settings" or
+            f_action == "update-qa" or
+            f_action == "transfer" or
+            f_action == "verify-automatic-qa-data" or
+            f_action == "verify-manual-qa-data" or
+            f_action == "view-data"
+    }
+    public record ChoiceDomain100 {
+        f_log_type: Text
+        rule: f_log_type == "access" or
+            f_log_type == "admin-interface" or
+            f_log_type == "project-history" or
+            f_log_type == "data-editing" or
+            f_log_type == "user-management" or
+            f_log_type == "asset-management" or
+            f_log_type == "submission-management" or
+            f_log_type == "attachment-management"
+    }
+    public record ChoiceDomain101 {
+        f_action: Text
+        rule: f_action == "add-media" or
+            f_action == "add-submission" or
+            f_action == "admin-create" or
+            f_action == "admin-update" or
+            f_action == "admin-delete" or
+            f_action == "allow-anonymous-submissions" or
+            f_action == "archive" or
+            f_action == "auth" or
+            f_action == "auth-failed" or
+            f_action == "bulk-processing" or
+            f_action == "clone-permissions" or
+            f_action == "connect-project" or
+            f_action == "create" or
+            f_action == "deactivation" or
+            f_action == "delete" or
+            f_action == "delete-media" or
+            f_action == "delete-service" or
+            f_action == "delete-submission" or
+            f_action == "deploy" or
+            f_action == "disable-sharing" or
+            f_action == "disallow-anonymous-submissions" or
+            f_action == "disconnect-project" or
+            f_action == "enable-sharing" or
+            f_action == "export" or
+            f_action == "in-trash" or
+            f_action == "modify-imported-fields" or
+            f_action == "modify-service" or
+            f_action == "modify-sharing" or
+            f_action == "modify-submission" or
+            f_action == "modify-qa-data" or
+            f_action == "modify-automatic-qa-data" or
+            f_action == "modify-user-permissions" or
+            f_action == "provisioning" or
+            f_action == "provisioning-error" or
+            f_action == "put-back" or
+            f_action == "redeploy" or
+            f_action == "register-service" or
+            f_action == "remove" or
+            f_action == "replace-form" or
+            f_action == "reprovisioning" or
+            f_action == "share-form-publicly" or
+            f_action == "share-data-publicly" or
+            f_action == "unarchive" or
+            f_action == "unshare-form-publicly" or
+            f_action == "unshare-data-publicly" or
+            f_action == "unverify-automatic-qa-data" or
+            f_action == "unverify-manual-qa-data" or
+            f_action == "update" or
+            f_action == "update-constance" or
+            f_action == "update-content" or
+            f_action == "update-name" or
+            f_action == "update-settings" or
+            f_action == "update-qa" or
+            f_action == "transfer" or
+            f_action == "verify-automatic-qa-data" or
+            f_action == "verify-manual-qa-data" or
+            f_action == "view-data"
+    }
+    public record ChoiceDomain102 {
+        f_log_type: Text
+        rule: f_log_type == "access" or
+            f_log_type == "admin-interface" or
+            f_log_type == "project-history" or
+            f_log_type == "data-editing" or
+            f_log_type == "user-management" or
+            f_log_type == "asset-management" or
+            f_log_type == "submission-management" or
+            f_log_type == "attachment-management"
+    }
+    public record ChoiceDomain103 {
+        f_message_type: optional<Text>
+        rule: f_message_type == null or
+            f_message_type == "transfer" or
+            f_message_type == "managed_sso_reminder" or
+            f_message_type == ""
+    }
+    public record ChoiceDomain104 {
+        f_export_type: Text
+        rule: f_export_type == "xml" or
+            f_export_type == "json"
+    }
+    public record ChoiceDomain105 {
+        f_auth_level: Text
+        rule: f_auth_level == "no_auth" or
+            f_auth_level == "basic_auth"
+    }
+    public record ChoiceDomain106 {
+        f_status: Integer
+        rule: f_status == 0 or
+            f_status == 1 or
+            f_status == 3 or
+            f_status == 2
+    }
+    public record ChoiceDomain107 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "in_progress" or
+            f_status == "failed" or
+            f_status == "completed"
+    }
+    public record ChoiceDomain108 {
+        f_status: optional<Text>
+        rule: f_status == null or
+            f_status == "enqueued" or
+            f_status == "failed" or
+            f_status == "sent" or
+            f_status == "stale" or
+            f_status == ""
+    }
+    public record ChoiceDomain109 {
+        f_delete_status: optional<Text>
+        rule: f_delete_status == null or
+            f_delete_status == "deleted" or
+            f_delete_status == "soft-deleted" or
+            f_delete_status == "pending-delete"
+    }
+    public record ChoiceDomain110 {
+        f_country: Text
+        rule: f_country == "AF" or
+            f_country == "AL" or
+            f_country == "DZ" or
+            f_country == "AS" or
+            f_country == "AD" or
+            f_country == "AO" or
+            f_country == "AI" or
+            f_country == "AQ" or
+            f_country == "AG" or
+            f_country == "AR" or
+            f_country == "AM" or
+            f_country == "AW" or
+            f_country == "AU" or
+            f_country == "AT" or
+            f_country == "AZ" or
+            f_country == "BS" or
+            f_country == "BH" or
+            f_country == "BD" or
+            f_country == "BB" or
+            f_country == "BY" or
+            f_country == "BE" or
+            f_country == "BZ" or
+            f_country == "BJ" or
+            f_country == "BM" or
+            f_country == "BT" or
+            f_country == "BO" or
+            f_country == "BQ" or
+            f_country == "BA" or
+            f_country == "BW" or
+            f_country == "BR" or
+            f_country == "IO" or
+            f_country == "BN" or
+            f_country == "BG" or
+            f_country == "BF" or
+            f_country == "BI" or
+            f_country == "KH" or
+            f_country == "CM" or
+            f_country == "CA" or
+            f_country == "CV" or
+            f_country == "KY" or
+            f_country == "CF" or
+            f_country == "TD" or
+            f_country == "CL" or
+            f_country == "CN" or
+            f_country == "CX" or
+            f_country == "CC" or
+            f_country == "CO" or
+            f_country == "KM" or
+            f_country == "CG" or
+            f_country == "CD" or
+            f_country == "CK" or
+            f_country == "CR" or
+            f_country == "CI" or
+            f_country == "HR" or
+            f_country == "CU" or
+            f_country == "CW" or
+            f_country == "CY" or
+            f_country == "CZ" or
+            f_country == "DK" or
+            f_country == "DJ" or
+            f_country == "DM" or
+            f_country == "DO" or
+            f_country == "EC" or
+            f_country == "EG" or
+            f_country == "SV" or
+            f_country == "GQ" or
+            f_country == "ER" or
+            f_country == "EE" or
+            f_country == "ET" or
+            f_country == "FK" or
+            f_country == "FO" or
+            f_country == "FJ" or
+            f_country == "FI" or
+            f_country == "FR" or
+            f_country == "GF" or
+            f_country == "PF" or
+            f_country == "TF" or
+            f_country == "GA" or
+            f_country == "GM" or
+            f_country == "GE" or
+            f_country == "DE" or
+            f_country == "GH" or
+            f_country == "GI" or
+            f_country == "GR" or
+            f_country == "GL" or
+            f_country == "GD" or
+            f_country == "GP" or
+            f_country == "GU" or
+            f_country == "GT" or
+            f_country == "GG" or
+            f_country == "GN" or
+            f_country == "GW" or
+            f_country == "GY" or
+            f_country == "HT" or
+            f_country == "HM" or
+            f_country == "VA" or
+            f_country == "HN" or
+            f_country == "HK" or
+            f_country == "HU" or
+            f_country == "IS" or
+            f_country == "IN" or
+            f_country == "ID" or
+            f_country == "XZ" or
+            f_country == "IR" or
+            f_country == "IQ" or
+            f_country == "IE" or
+            f_country == "IM" or
+            f_country == "IL" or
+            f_country == "IT" or
+            f_country == "JM" or
+            f_country == "JP" or
+            f_country == "JE" or
+            f_country == "JO" or
+            f_country == "KZ" or
+            f_country == "KE" or
+            f_country == "KI" or
+            f_country == "KP" or
+            f_country == "KR" or
+            f_country == "XK" or
+            f_country == "KW" or
+            f_country == "KG" or
+            f_country == "LA" or
+            f_country == "LV" or
+            f_country == "LB" or
+            f_country == "LS" or
+            f_country == "LR" or
+            f_country == "LY" or
+            f_country == "LI" or
+            f_country == "LT" or
+            f_country == "LU" or
+            f_country == "MO" or
+            f_country == "MK" or
+            f_country == "MG" or
+            f_country == "MW" or
+            f_country == "MY" or
+            f_country == "MV" or
+            f_country == "ML" or
+            f_country == "MT" or
+            f_country == "MH" or
+            f_country == "MQ" or
+            f_country == "MR" or
+            f_country == "MU" or
+            f_country == "YT" or
+            f_country == "MX" or
+            f_country == "FM" or
+            f_country == "MD" or
+            f_country == "MC" or
+            f_country == "MN" or
+            f_country == "ME" or
+            f_country == "MS" or
+            f_country == "MA" or
+            f_country == "MZ" or
+            f_country == "MM" or
+            f_country == "NA" or
+            f_country == "NR" or
+            f_country == "NP" or
+            f_country == "NL" or
+            f_country == "NC" or
+            f_country == "NZ" or
+            f_country == "NI" or
+            f_country == "NE" or
+            f_country == "NG" or
+            f_country == "NU" or
+            f_country == "NF" or
+            f_country == "MP" or
+            f_country == "NO" or
+            f_country == "OM" or
+            f_country == "PK" or
+            f_country == "PW" or
+            f_country == "PS" or
+            f_country == "PA" or
+            f_country == "PG" or
+            f_country == "PY" or
+            f_country == "PE" or
+            f_country == "PH" or
+            f_country == "PN" or
+            f_country == "PL" or
+            f_country == "PT" or
+            f_country == "PR" or
+            f_country == "QA" or
+            f_country == "RE" or
+            f_country == "RO" or
+            f_country == "RU" or
+            f_country == "RW" or
+            f_country == "SH" or
+            f_country == "KN" or
+            f_country == "LC" or
+            f_country == "PM" or
+            f_country == "VC" or
+            f_country == "WS" or
+            f_country == "SM" or
+            f_country == "ST" or
+            f_country == "SA" or
+            f_country == "SN" or
+            f_country == "RS" or
+            f_country == "SC" or
+            f_country == "SL" or
+            f_country == "SG" or
+            f_country == "SX" or
+            f_country == "SK" or
+            f_country == "SI" or
+            f_country == "SB" or
+            f_country == "SO" or
+            f_country == "ZA" or
+            f_country == "GS" or
+            f_country == "SS" or
+            f_country == "ES" or
+            f_country == "LK" or
+            f_country == "SD" or
+            f_country == "SR" or
+            f_country == "SJ" or
+            f_country == "SZ" or
+            f_country == "SE" or
+            f_country == "CH" or
+            f_country == "SY" or
+            f_country == "TW" or
+            f_country == "TJ" or
+            f_country == "TZ" or
+            f_country == "TH" or
+            f_country == "TL" or
+            f_country == "TG" or
+            f_country == "TK" or
+            f_country == "TO" or
+            f_country == "TT" or
+            f_country == "TN" or
+            f_country == "TR" or
+            f_country == "TM" or
+            f_country == "TC" or
+            f_country == "TV" or
+            f_country == "UG" or
+            f_country == "UA" or
+            f_country == "AE" or
+            f_country == "GB" or
+            f_country == "US" or
+            f_country == "UM" or
+            f_country == "UY" or
+            f_country == "UZ" or
+            f_country == "VU" or
+            f_country == "VE" or
+            f_country == "VN" or
+            f_country == "VG" or
+            f_country == "VI" or
+            f_country == "WF" or
+            f_country == "EH" or
+            f_country == "YE" or
+            f_country == "ZM" or
+            f_country == "ZW" or
+            f_country == "ZZ" or
+            f_country == ""
+    }
+    public record ChoiceDomain111 {
+        f_export_type: Text
+        rule: f_export_type == "xls" or
+            f_export_type == "csv" or
+            f_export_type == "zip"
+    }
+    public record ChoiceDomain112 {
+        f_organization_type: Text
+        rule: f_organization_type == "non-profit" or
+            f_organization_type == "government" or
+            f_organization_type == "educational" or
+            f_organization_type == "commercial" or
+            f_organization_type == "none"
+    }
+    public record ChoiceDomain113 {
+        f_organization_type: Text
+        rule: f_organization_type == "non-profit" or
+            f_organization_type == "government" or
+            f_organization_type == "educational" or
+            f_organization_type == "commercial" or
+            f_organization_type == "none"
+    }
+    public record ChoiceDomain114 {
+        f_status: Text
+        rule: f_status == "accepted" or
+            f_status == "cancelled" or
+            f_status == "declined" or
+            f_status == "expired" or
+            f_status == "pending" or
+            f_status == "resent"
+    }
+    public record ChoiceDomain115 {
+        f_invitee_role: Text
+        rule: f_invitee_role == "admin" or
+            f_invitee_role == "member"
+    }
+    public record ChoiceDomain116 {
+        f_status: Text
+        rule: f_status == "accepted" or
+            f_status == "cancelled" or
+            f_status == "complete" or
+            f_status == "declined" or
+            f_status == "expired" or
+            f_status == "failed" or
+            f_status == "in_progress" or
+            f_status == "pending"
+    }
+    public record ChoiceDomain117 {
+        f_invite_type: Text
+        rule: f_invite_type == "org-membership" or
+            f_invite_type == "user-ownership-transfer"
+    }
+    public record ChoiceDomain118 {
+        f_status: Text
+        rule: f_status == "accepted" or
+            f_status == "cancelled" or
+            f_status == "complete" or
+            f_status == "declined" or
+            f_status == "expired" or
+            f_status == "failed" or
+            f_status == "in_progress" or
+            f_status == "pending"
+    }
+    public record ChoiceDomain119 {
+        f_invite_type: Text
+        rule: f_invite_type == "org-membership" or
+            f_invite_type == "user-ownership-transfer"
+    }
+    public record ChoiceDomain120 {
+        f_invite_type: Text
+        rule: f_invite_type == "org-membership" or
+            f_invite_type == "user-ownership-transfer"
+    }
+    public record ChoiceDomain121 {
+        f_status: Text
+        rule: f_status == "cancelled" or
+            f_status == "failed" or
+            f_status == "in_progress" or
+            f_status == "pending" or
+            f_status == "success"
+    }
+    public record ChoiceDomain122 {
+        f_status_type: Text
+        rule: f_status_type == "attachments" or
+            f_status_type == "media_files" or
+            f_status_type == "global" or
+            f_status_type == "submissions"
+    }
+    public record ChoiceDomain123 {
+        f_level: Text
+        rule: f_level == "error" or
+            f_level == "info" or
+            f_level == "warning"
+    }
+    public record ChoiceDomain124 {
+        f_limit_type: Text
+        rule: f_limit_type == "submission" or
+            f_limit_type == "storage_bytes" or
+            f_limit_type == "mt_characters" or
+            f_limit_type == "asr_seconds" or
+            f_limit_type == "llm_requests" or
+            f_limit_type == "log_lookback_days"
+    }
+    public record ChoiceDomain125 {
+        f_action: Text
+        rule: f_action == "manual_transcription" or
+            f_action == "manual_translation" or
+            f_action == "automatic_google_translation" or
+            f_action == "automatic_google_transcription" or
+            f_action == "manual_qual" or
+            f_action == "automatic_bedrock_qual"
+    }
+    public record ChoiceDomain126 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "in_progress" or
+            f_status == "complete" or
+            f_status == "cancelled"
+    }
+    public record ChoiceDomain127 {
+        f_action_id: Text
+        rule: f_action_id == "manual_transcription" or
+            f_action_id == "manual_translation" or
+            f_action_id == "automatic_google_translation" or
+            f_action_id == "automatic_google_transcription" or
+            f_action_id == "manual_qual" or
+            f_action_id == "automatic_bedrock_qual"
+    }
+    public record ChoiceDomain128 {
+        f_action_id: Text
+        rule: f_action_id == "manual_transcription" or
+            f_action_id == "manual_translation" or
+            f_action_id == "automatic_google_translation" or
+            f_action_id == "automatic_google_transcription" or
+            f_action_id == "manual_qual" or
+            f_action_id == "automatic_bedrock_qual"
+    }
+    public record ChoiceDomain129 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "in_progress" or
+            f_status == "complete" or
+            f_status == "failed" or
+            f_status == "cancelled"
+    }
+    public record ChoiceDomain130 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "in_progress" or
+            f_status == "completed" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain131 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "in_progress" or
+            f_status == "completed" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain132 {
+        f_status: Text
+        rule: f_status == "pending" or
+            f_status == "in_progress" or
+            f_status == "completed" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain133 {
+        f_status: Text
+        rule: f_status == "in_progress" or
+            f_status == "pending" or
+            f_status == "retry" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain134 {
+        f_status: Text
+        rule: f_status == "in_progress" or
+            f_status == "pending" or
+            f_status == "retry" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain135 {
+        f_status: Text
+        rule: f_status == "in_progress" or
+            f_status == "pending" or
+            f_status == "retry" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain136 {
+        f_status: Text
+        rule: f_status == "in_progress" or
+            f_status == "pending" or
+            f_status == "retry" or
+            f_status == "failed"
+    }
+    public record ChoiceDomain137 {
+        f_status: Text
+        rule: f_status == "in_progress" or
+            f_status == "completed" or
+            f_status == "aborted"
+    }
+    public record ChoiceDomain138 {
+        f_asset_type: Text
+        rule: f_asset_type == "text" or
+            f_asset_type == "empty" or
+            f_asset_type == "question" or
+            f_asset_type == "block" or
+            f_asset_type == "survey" or
+            f_asset_type == "template" or
+            f_asset_type == "collection"
+    }
+    public record ChoiceDomain139 {
+        f__deployment_status: optional<Text>
+        rule: f__deployment_status == null or
+            f__deployment_status == "archived" or
+            f__deployment_status == "deployed" or
+            f__deployment_status == "draft" or
+            f__deployment_status == ""
+    }
+    public record ChoiceDomain140 {
+        f_file_type: Text
+        rule: f_file_type == "map_layer" or
+            f_file_type == "form_media" or
+            f_file_type == "paired_data"
+    }
+    public record ChoiceDomain141 {
+        f_type: Text
+        rule: f_type == "text" or
+            f_type == "single_select" or
+            f_type == "multi_select"
+    }
+    public record ChoiceDomain142 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain143 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain144 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain145 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain146 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain147 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain148 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain149 {
+        f_status: Text
+        rule: f_status == "created" or
+            f_status == "processing" or
+            f_status == "complete" or
+            f_status == "error"
+    }
+    public record ChoiceDomain150 {
+        f_format_type: Text
+        rule: f_format_type == "csv" or
+            f_format_type == "xlsx"
+    }
+    public record ChoiceDomain151 {
+        f_client_type: Text
+        rule: f_client_type == "confidential" or
+            f_client_type == "public"
+    }
+    public record ChoiceDomain152 {
+        f_authorization_grant_type: Text
+        rule: f_authorization_grant_type == "authorization-code" or
+            f_authorization_grant_type == "urn:ietf:params:oauth:grant-type:device_code" or
+            f_authorization_grant_type == "implicit" or
+            f_authorization_grant_type == "password" or
+            f_authorization_grant_type == "client-credentials" or
+            f_authorization_grant_type == "openid-hybrid"
+    }
+    public record ChoiceDomain153 {
+        f_algorithm: Text
+        rule: f_algorithm == "" or
+            f_algorithm == "RS256" or
+            f_algorithm == "HS256" or
+            f_algorithm == ""
+    }
+    public record ChoiceDomain154 {
+        f_client_type: Text
+        rule: f_client_type == "confidential" or
+            f_client_type == "public"
+    }
+    public record ChoiceDomain155 {
+        f_authorization_grant_type: Text
+        rule: f_authorization_grant_type == "authorization-code" or
+            f_authorization_grant_type == "urn:ietf:params:oauth:grant-type:device_code" or
+            f_authorization_grant_type == "implicit" or
+            f_authorization_grant_type == "password" or
+            f_authorization_grant_type == "client-credentials" or
+            f_authorization_grant_type == "openid-hybrid"
+    }
+    public record ChoiceDomain156 {
+        f_algorithm: Text
+        rule: f_algorithm == "" or
+            f_algorithm == "RS256" or
+            f_algorithm == "HS256" or
+            f_algorithm == ""
+    }
+    public record ChoiceDomain157 {
+        f_code_challenge_method: Text
+        rule: f_code_challenge_method == "plain" or
+            f_code_challenge_method == "S256" or
+            f_code_challenge_method == ""
+    }
+    public record ChoiceDomain158 {
+        f_code_challenge_method: Text
+        rule: f_code_challenge_method == "plain" or
+            f_code_challenge_method == "S256" or
+            f_code_challenge_method == ""
+    }
+    public record ChoiceDomain159 {
+        f_status: Text
+        rule: f_status == "authorized" or
+            f_status == "authorization-pending" or
+            f_status == "expired" or
+            f_status == "denied" or
+            f_status == ""
+    }
+    public record ChoiceDomain160 {
+        f_status: Text
+        rule: f_status == "authorized" or
+            f_status == "authorization-pending" or
+            f_status == "expired" or
+            f_status == "denied" or
+            f_status == ""
+    }
+    public record ChoiceDomain161 {
+        f_email_name: Text
+        rule: f_email_name == "email_confirmation_signup_message"
+    }
+    public record ChoiceDomain162 {
+        f_section_name: Text
+        rule: f_section_name == "subject" or
+            f_section_name == "section_one" or
+            f_section_name == "section_two"
+    }
+    public record ChoiceDomain163 {
+        f_query: optional<Text>
+        rule: f_query == null or
+            f_query == "users_above_80_percent_storage" or
+            f_query == "users_above_90_percent_storage" or
+            f_query == "users_above_100_percent_storage" or
+            f_query == "users_inactive_for_365_days" or
+            f_query == "users_active_within_365_days" or
+            f_query == "users_above_80_percent_submissions" or
+            f_query == "users_above_90_percent_submissions" or
+            f_query == "users_above_100_percent_submissions" or
+            f_query == "users_above_80_percent_nlp_usage" or
+            f_query == "users_above_90_percent_nlp_usage" or
+            f_query == "users_above_100_percent_nlp_usage" or
+            f_query == "users_above_80_percent_autoqa_usage" or
+            f_query == "users_above_90_percent_autoqa_usage" or
+            f_query == "users_above_100_percent_autoqa_usage" or
+            f_query == "test_users" or
+            f_query == ""
+    }
+    public record ProjectViewPermissionElement {
+        f_value: Text
+        rule: f_value == "change_metadata_asset" or
+            f_value == "view_asset" or f_value == "view_submissions"
+    }
+}

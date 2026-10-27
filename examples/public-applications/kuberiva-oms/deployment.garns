@@ -1,0 +1,48 @@
+// Separate durable worlds preserve the source's PostgreSQL/Mongo transaction boundary.
+import "relational.garns" as Sql
+import "documents.garns" as Mongo
+assembly OmsSql {
+    instance database = Sql.OmsRelational
+}
+assembly OmsMongo {
+    instance documents = Mongo.OmsDocuments
+}
+export world OmsSqlWorld {
+    assembly OmsSql
+    durability durable
+    writers governed
+    publication local_atomic
+}
+export world OmsMongoWorld {
+    assembly OmsMongo
+    durability durable
+    writers governed
+    publication local_atomic
+}
+
+import "providers.garns" as Providers
+assembly OmsObjectStorage {
+    instance objects = Providers.OmsObjects
+}
+assembly OmsRedisCache {
+    instance cache = Providers.OmsCache
+}
+assembly OmsSearchProjection {
+    instance provider = Providers.OmsSearch
+}
+export world OmsObjectWorld {
+    assembly OmsObjectStorage
+    durability durable
+    writers governed
+    publication local_atomic
+}
+export world OmsCacheWorld {
+    assembly OmsRedisCache
+    writers governed
+    publication local_atomic
+}
+export world OmsSearchWorld {
+    assembly OmsSearchProjection
+    writers governed
+    publication local_atomic
+}

@@ -1,0 +1,161 @@
+// Persisted payload and directly supporting builder projections; never extra tables.
+export module OutreachCrawlPayloads {
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    primitive Timestamp { }
+    primitive ObjectId { }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:22; persistence_update_contract.
+    record Payload22C11_SqlCrawlingRepoRow {
+        added: list<JsonDocument>
+        removed: list<JsonDocument>
+        changed: list<JsonDocument>
+        unchanged: list<JsonDocument>
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:46; persistence_update_contract.
+    record Payload46C8_SqlCrawlingRepoRow {
+        lease_owner: Text
+        lease_expires_at: JsonDocument
+        heartbeat_at: Timestamp
+        status: Text
+        started_at: JsonDocument
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:68; persistence_update_contract.
+    record Payload68C8_SqlCrawlingRepoRow {
+        heartbeat_at: Timestamp
+        lease_expires_at: JsonDocument
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:116; persistence_update_contract.
+    record Payload116C8_SqlCrawlingRepoRow {
+        status: Text
+        completed_at: null
+        lease_owner: null
+        lease_expires_at: null
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:211; persistence_update_contract.
+    record Payload211C8_SqlCrawlingRepoRow {
+        pages_succeeded: JsonDocument
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:270; persistence_update_contract.
+    record Payload270C12_SqlCrawlingRepoRow {
+        state: Text
+        available_at: optional Timestamp
+        lease_owner: null
+        lease_expires_at: null
+        last_error: Text
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:292; persistence_update_contract.
+    record Payload292C16_SqlCrawlingRepoRow {
+        crawl_status: Text
+        crawl_progress: Integer
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:393; persistence_update_contract.
+    record Payload393C8_SqlCrawlingRepoRow {
+        status: Text
+        completed_at: Timestamp
+        lease_owner: null
+        lease_expires_at: null
+        metrics: object<Text, JsonDocument>
+        diff_summary: object<Text, list<Text>>
+    }
+
+    // backend/app/services/crawling/crawl.py:205; stored_field:metrics.
+    record Payload205C11_CrawlRow {
+        sitemaps_attempted: Integer
+        urls_discovered: Integer
+        truncated: Boolean
+        sitemap_cap: JsonDocument
+        url_cap: JsonDocument
+    }
+
+    // backend/app/services/crawling/crawl.py:1366; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1366C15_CrawlRow {
+        total_domains: Integer
+        crawled_domains: Integer
+        skipped_domains: Integer
+        total_pages: Integer
+        results: list<JsonDocument>
+    }
+
+    // backend/app/services/crawling/crawl.py:1441; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1441C11_CrawlRow {
+        total_domains: Integer
+        crawled_domains: Integer
+        skipped_domains: Integer
+        total_pages: JsonDocument
+        results: list<JsonDocument>
+    }
+
+    // backend/app/services/crawling/deduplicate.py:41; raw_mongo:update_one.
+    record Payload41C20_DeduplicateRow {
+        domain: Text
+        crawled_at: Timestamp
+        last_updated: Timestamp
+    }
+
+    // backend/app/services/crawling/deduplicate.py:67; raw_mongo:update_one.
+    record Payload67C20_DeduplicateRow {
+        domain: Text
+        extracted_at: Timestamp
+        features: object<Text, JsonDocument>
+    }
+
+    // backend/app/services/crawling/deduplicate.py:225; raw_mongo:insert_one, raw_mongo:update_one,
+    // writer_argument:save_dedup_r.
+    record Payload225C15_DeduplicateRow {
+        company_name: Text
+        title: Text
+        description: Text
+        emails: list<JsonDocument>
+        social: object<Text, JsonDocument>
+    }
+
+    // backend/app/services/crawling/deduplicate.py:567; raw_mongo:insert_one,
+    // writer_argument:save_dedup_result.result.
+    record Payload567C26_DeduplicateRow {
+        pattern: JsonDocument
+        homepage: Float64
+        total: JsonDocument
+    }
+
+    // backend/app/services/crawling/deduplicate.py:578; raw_mongo:insert_one,
+    // writer_argument:save_dedup_result.result.
+    record Payload578C20_DeduplicateRow {
+        new_company_name: JsonDocument
+        new_emails: JsonDocument
+        new_social: JsonDocument
+    }
+
+    // backend/app/services/crawling/deduplicate.py:574; raw_mongo:insert_one,
+    // writer_argument:save_dedup_result.result.
+    record Payload574C13_DeduplicateRow {
+        domain: Text
+        checked_at: Timestamp
+        scores: object<Text, JsonDocument>
+        evidence: Payload578C20_DeduplicateRow
+    }
+
+    // backend/app/services/crawling/deduplicate.py:586; raw_mongo:insert_one,
+    // writer_argument:save_dedup_result.result.
+    record Payload586C22_DeduplicateRow {
+        status: Text
+        action: Text
+        primary_domain: JsonDocument
+    }
+
+    // backend/app/services/crawling/deduplicate.py:597; raw_mongo:insert_one,
+    // writer_argument:save_dedup_result.result.
+    record Payload597C22_DeduplicateRow {
+        status: Text
+        action: Text
+    }
+}

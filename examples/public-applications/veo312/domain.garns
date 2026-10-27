@@ -1,0 +1,98 @@
+// Independent synthetic render queue; upstream has no supplied license text.
+module RenderExample {
+    primitive Text { }
+    primitive Boolean { }
+    primitive Count { minimum 0 }
+    primitive Instant { }
+    enum State { waiting, working, ready, failed }
+    record Creator { code: Text immutable }
+    resource Creators of Creator { identity (code) supplied }
+    record Film {
+        code: Text immutable
+        identity creator: identity<Creators>
+        name: Text
+        instructions: Text
+        imageRef: Text optional
+        state: State
+        outputRef: Text optional
+        created: Instant
+    }
+    resource Films of Film { identity (code) supplied }
+    record ProgressNote {
+        code: Text immutable
+        identity film: identity<Films>
+        sequence: Count
+        message: Text
+        recorded: Instant
+    }
+    resource ProgressNotes of ProgressNote {
+        identity (code) supplied
+        unique (film, sequence)
+    }
+    requires context creator: identity<Creators>
+    requires context renderWorker: Boolean
+    requires task render(film: identity<Films>)
+    signature Clock {
+        method now() returns Instant
+    }
+    requires context clock: Clock
+    query MyFilms() {
+        from Films as f
+        where f.creator == creator
+        show code = f.code, name = f.name, state = f.state, output = f.outputRef
+        order f.created descending
+        bounded 100
+    }
+    query Progress(film: identity<Films>) {
+        authority { film.creator == creator }
+        from ProgressNotes as n
+        where n.film == film
+        show message = n.message, recorded = n.recorded
+        order n.sequence ascending
+        bounded 100
+    }
+    operation CreateFilm(code: Text, name: Text, prompt: Text) {
+        effects {
+            let film = new Films {
+                code = code, creator = creator, name = name, instructions = prompt,
+                state = State.waiting, created = clock.now()
+            }
+        }
+        after_commit { enqueue render { film = film } }
+    }
+    operation Rename(film: identity<Films>, name: Text) {
+        authority { film.creator == creator }
+        effects { set film { name = name } }
+    }
+    operation Retry(film: identity<Films>) {
+        authority { film.creator == creator }
+        require { film.state == State.failed }
+        effects { set film { state = State.waiting } }
+        after_commit { enqueue render { film = film } }
+    }
+    operation Begin(film: identity<Films>) {
+        authority { renderWorker }
+        require { film.state == State.waiting }
+        effects { set film { state = State.working } }
+    }
+    operation Fail(film: identity<Films>) {
+        authority { renderWorker }
+        require { film.state == State.working }
+        effects { set film { state = State.failed } }
+    }
+    operation RecordProgress(film: identity<Films>, code: Text, sequence: Count, message: Text) {
+        authority { renderWorker }
+        require { film.state == State.working }
+        effects {
+            new ProgressNotes {
+                code = code, film = film, sequence = sequence,
+                message = message, recorded = clock.now()
+            }
+        }
+    }
+    operation Publish(film: identity<Films>, output: Text) {
+        authority { renderWorker }
+        require { film.state == State.working }
+        effects { set film { state = State.ready, outputRef = output } }
+    }
+}

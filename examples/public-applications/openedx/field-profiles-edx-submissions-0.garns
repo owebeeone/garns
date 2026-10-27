@@ -1,0 +1,29 @@
+import "schema-edx-submissions-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_submissions_0 {
+    instance Profile_06289e09db43a0 = F.DjangoFieldContract<Text, Text>
+    instance Profile_ba82335e4810c2 = F.DjangoFieldContract<R0.C_633264783802dc.Instant, R0.
+        C_633264783802dc.Instant>
+    instance Profile_4952013ed77ef7 = F.DjangoFieldContract<R0.C_633264783802dc.Instant, R0.
+        C_633264783802dc.Instant>
+    instance Profile_eecdc51cbc7a97 = F.DjangoFieldContract<R0.C_633264783802dc.Instant, R0.
+        C_633264783802dc.Instant>
+    instance Profile_5844b2f66b0645 = F.DjangoFieldContract<identity<R0.C_633264783802dc.
+        StudentItemRows>, identity<R0.C_633264783802dc.StudentItemRows>>
+    instance Profile_241b2adb88b6be = F.DjangoFieldContract<R0.C_633264783802dc.JsonValue, Text>
+    instance Profile_1d288f88df6b34 = F.DjangoFieldContract<optional<identity<R0.C_633264783802dc.
+        TeamSubmissionRows>>, optional<identity<R0.C_633264783802dc.TeamSubmissionRows>>>
+    instance Profile_a7c9cca89958b7 = F.DjangoFieldContract<optional<identity<R0.C_633264783802dc.
+        SubmissionRows>>, optional<identity<R0.C_633264783802dc.SubmissionRows>>>
+    instance Profile_2498b858beea8d = F.DjangoFieldContract<identity<R0.C_633264783802dc.
+        StudentItemRows>, identity<R0.C_633264783802dc.StudentItemRows>>
+    instance Profile_d3ba1bb408beaa = F.DjangoFieldContract<identity<R0.C_633264783802dc.ScoreRows>,
+        identity<R0.C_633264783802dc.ScoreRows>>
+    instance Profile_a1854c81b51c2a = F.DjangoFieldContract<identity<R0.C_633264783802dc.
+        SubmissionRows>, identity<R0.C_633264783802dc.SubmissionRows>>
+    instance Profile_d809ef424ee454 = F.DjangoFieldContract<optional<identity<R0.C_633264783802dc.
+        ExternalGraderDetailRows>>, optional<identity<R0.C_633264783802dc.
+        ExternalGraderDetailRows>>>
+}

@@ -1,0 +1,61 @@
+import "schema-django-0.garns" as R0
+import "schema-edx-organizations-0.garns" as R1
+import "schema-edx-platform-11.garns" as R2
+import "schema-lti-consumer-xblock-0.garns" as R3
+import "schema-openedx-core-1.garns" as R4
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_11 {
+    instance Profile_1e73042d9e1922 = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_301dfe3568607c = F.DjangoFieldContract<identity<R1.C_0a49f382a04bc1.
+        OrganizationRows>, identity<R1.C_0a49f382a04bc1.OrganizationRows>>
+    instance Profile_eda2060036d5ad = F.DjangoFieldContract<identity<R2.C_f6284787ee2813.
+        ContentLibraryRows>, identity<R2.C_f6284787ee2813.ContentLibraryRows>>
+    instance Profile_588c4af15cb93e = F.DjangoFieldContract<optional<identity<R0.C_defb84e7dd9f5f.
+        GroupRows>>, optional<identity<R0.C_defb84e7dd9f5f.GroupRows>>>
+    instance Profile_235e5bf5744fc7 = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_55051aaf07baac = F.DjangoFieldContract<R2.C_ff4524c4df7215.Instant, R2.
+        C_ff4524c4df7215.Instant>
+    instance Profile_95769503cbc1ca = F.DjangoFieldContract<Text, Text>
+    instance Profile_bccb170b2b23ee = F.DjangoFieldContract<Text, Text>
+    instance Profile_02d701ac20e7ae = F.DjangoFieldContract<optional<object<Text, R2.
+        C_ff4524c4df7215.JsonValue>>, optional<Text>>
+    instance Profile_5a37a40783d6d1 = F.DjangoFieldContract<identity<R2.C_ff4524c4df7215.
+        StagedContentRows>, identity<R2.C_ff4524c4df7215.StagedContentRows>>
+    instance Profile_7455a07850c8f6 = F.DjangoFieldContract<identity<R4.C_b19d9a7d9b2f30.
+        TaxonomyRows>, identity<R4.C_b19d9a7d9b2f30.TaxonomyRows>>
+    instance Profile_95e987eb421cb9 = F.DjangoFieldContract<R2.C_dd5947c39775c6.Instant, R2.
+        C_dd5947c39775c6.Instant>
+    instance Profile_26a3326c19b997 = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_2040e1d9489f88 = F.DjangoFieldContract<R2.C_7194cb66f44caa.Instant, R2.
+        C_7194cb66f44caa.Instant>
+    instance Profile_279502a6b3e3fb = F.DjangoFieldContract<R2.C_d68f3a63ada73c.Instant, R2.
+        C_d68f3a63ada73c.Instant>
+    instance Profile_4af02912b361c5 = F.DjangoFieldContract<R2.C_d68f3a63ada73c.Instant, R2.
+        C_d68f3a63ada73c.Instant>
+    instance Profile_c75ba17f9b1f99 = F.DjangoFieldContract<R2.C_c8e9067c1e218d.Instant, R2.
+        C_c8e9067c1e218d.Instant>
+    instance Profile_0b5b37b9d27bcd = F.DjangoFieldContract<identity<R2.C_d9268de76384cf.
+        CourseUserGroupRows>, identity<R2.C_d9268de76384cf.CourseUserGroupRows>>
+    instance Profile_c6b53263e1cf49 = F.DjangoFieldContract<identity<R2.C_d9268de76384cf.
+        CourseUserGroupRows>, identity<R2.C_d9268de76384cf.CourseUserGroupRows>>
+    instance Profile_17a5a3067aff51 = F.DjangoFieldContract<R2.C_d9268de76384cf.Instant, R2.
+        C_d9268de76384cf.Instant>
+    instance Profile_9c29ecf2a8fcd3 = F.DjangoFieldContract<R2.C_626319e7dc61af.Instant, R2.
+        C_626319e7dc61af.Instant>
+    instance Profile_b2b5ab0b1d645a = F.DjangoFieldContract<R2.C_626319e7dc61af.Instant, R2.
+        C_626319e7dc61af.Instant>
+    instance Profile_468d5b435855fe = F.DjangoFieldContract<optional<identity<R3.C_209e2aa5d26d6c.
+        LtiConfigurationRows>>, optional<identity<R3.C_209e2aa5d26d6c.LtiConfigurationRows>>>
+    instance Profile_9f28fc7378b7e0 = F.DjangoFieldContract<R2.C_2a9eb2db782605.Instant, R2.
+        C_2a9eb2db782605.Instant>
+    instance Profile_cd5f81672a107b = F.DjangoFieldContract<R2.C_9ecae9839247f8.Instant, R2.
+        C_9ecae9839247f8.Instant>
+    instance Profile_578519c1a733fa = F.DjangoFieldContract<identity<R2.C_d9268de76384cf.
+        CourseUserGroupRows>, identity<R2.C_d9268de76384cf.CourseUserGroupRows>>
+    instance Profile_3d6dea0ff12171 = F.DjangoFieldContract<R2.C_d68f3a63ada73c.Instant, R2.
+        C_d68f3a63ada73c.Instant>
+    instance Profile_6d6db53783f90d = F.DjangoFieldContract<R2.C_626319e7dc61af.Instant, R2.
+        C_626319e7dc61af.Instant>
+}

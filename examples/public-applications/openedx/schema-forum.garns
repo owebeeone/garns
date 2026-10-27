@@ -1,0 +1,323 @@
+import "schema-django-0.garns" as Django
+import "field-contracts.garns" as F
+export module OpenEdxForum {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+public primitive Instant { epoch unix unit microsecond zone utc }
+public type JsonValue = null | Boolean | ExactNumber | Text | list<JsonValue> | object<Text,
+        JsonValue>
+signature Lifecycle { method now() returns Instant }
+requires context lifecycle: Lifecycle
+public record ForumUser {
+id: StoredMySQLAutoField key
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse forum deletion cascade
+default_sort_key: Bound_ForumUser_default_sort_key default "date"
+}
+public resource ForumUserRows of ForumUser {
+identity(id) generated
+unique(user)
+}
+public intent Bound_ForumUser_default_sort_key: Text requires length(value) <= 25
+public record CourseStat {
+id: StoredMySQLAutoField key
+course_id: Bound_CourseStat_course_id
+active_flags: StoredMySQLIntegerField default 0
+inactive_flags: StoredMySQLIntegerField default 0
+threads: StoredMySQLIntegerField default 0
+responses: StoredMySQLIntegerField default 0
+replies: StoredMySQLIntegerField default 0
+last_activity_at: optional<Instant> default null
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse course_stats deletion cascade
+}
+public resource CourseStatRows of CourseStat {
+identity(id) generated
+unique(user, course_id)
+}
+public intent Bound_CourseStat_course_id: Text requires length(value) <= 255
+public record Content {
+author: identity<Django.C_defb84e7dd9f5f.UserRows> inverse content_set deletion cascade
+author_username: optional<Bound_Content_author_username>
+retired_username: optional<Bound_Content_retired_username>
+course_id: Bound_Content_course_id
+body: Text
+visible: Boolean default true
+endorsed: Boolean default false
+anonymous: Boolean default false
+anonymous_to_peers: Boolean default false
+group_id: optional<StoredMySQLPositiveIntegerField>
+created_at: Instant assigned lifecycle.now() on create
+updated_at: Instant assigned lifecycle.now() on create, change
+}
+public intent Bound_Content_author_username: Text requires length(value) <= 255
+public intent Bound_Content_retired_username: Text requires length(value) <= 255
+public intent Bound_Content_course_id: Text requires length(value) <= 255
+public intent Bound_Content_group_id: Integer requires value >= 0
+public record CommentThread {
+id: StoredMySQLAutoField key
+author: identity<Django.C_defb84e7dd9f5f.UserRows> inverse commentthread_set deletion cascade
+author_username: optional<Bound_CommentThread_author_username>
+retired_username: optional<Bound_CommentThread_retired_username>
+course_id: Bound_CommentThread_course_id
+body: Text
+visible: Boolean default true
+endorsed: Boolean default false
+anonymous: Boolean default false
+anonymous_to_peers: Boolean default false
+group_id: optional<StoredMySQLPositiveIntegerField>
+created_at: Instant assigned lifecycle.now() on create
+updated_at: Instant assigned lifecycle.now() on create, change
+title: Bound_CommentThread_title
+thread_type: Bound_CommentThread_thread_type default "discussion"
+column_context: Bound_CommentThread_context default "course"
+closed: Boolean default false
+pinned: Boolean default false
+last_activity_at: optional<Instant>
+close_reason_code: optional<Bound_CommentThread_close_reason_code>
+closed_by: optional<identity<Django.C_defb84e7dd9f5f.UserRows>> inverse threads_closed deletion
+        detach
+commentable_id: optional<Bound_CommentThread_commentable_id> default null
+}
+public resource CommentThreadRows of CommentThread {
+identity(id) generated
+}
+public intent Bound_CommentThread_author_username: Text requires length(value) <= 255
+public intent Bound_CommentThread_retired_username: Text requires length(value) <= 255
+public intent Bound_CommentThread_course_id: Text requires length(value) <= 255
+public intent Bound_CommentThread_group_id: Integer requires value >= 0
+public intent Bound_CommentThread_title: Text requires length(value) <= 1024
+public intent Bound_CommentThread_thread_type: Text requires length(value) <= 50
+public intent Bound_CommentThread_context: Text requires length(value) <= 50
+public intent Bound_CommentThread_close_reason_code: Text requires length(value) <= 255
+public intent Bound_CommentThread_commentable_id: Text requires length(value) <= 255
+public intent Validated_CommentThread_thread_type: Text requires value in {"question", "discussion"}
+public intent Validated_CommentThread_context: Text requires value in {"course", "standalone"}
+public record Comment {
+id: StoredMySQLAutoField key
+author: identity<Django.C_defb84e7dd9f5f.UserRows> inverse comment_set deletion cascade
+author_username: optional<Bound_Comment_author_username>
+retired_username: optional<Bound_Comment_retired_username>
+course_id: Bound_Comment_course_id
+body: Text
+visible: Boolean default true
+endorsed: Boolean default false
+anonymous: Boolean default false
+anonymous_to_peers: Boolean default false
+group_id: optional<StoredMySQLPositiveIntegerField>
+created_at: Instant assigned lifecycle.now() on create
+updated_at: Instant assigned lifecycle.now() on create, change
+endorsement: JsonValue default {}
+sort_key: optional<Bound_Comment_sort_key>
+child_count: StoredMySQLPositiveIntegerField default 0
+comment_thread: identity<C_8be7d16d0a43a6.CommentThreadRows> inverse comment_set deletion cascade
+parent: optional<identity<C_8be7d16d0a43a6.CommentRows>> inverse comment_set deletion cascade
+depth: StoredMySQLPositiveIntegerField default 0
+}
+public resource CommentRows of Comment {
+identity(id) generated
+}
+public intent Bound_Comment_author_username: Text requires length(value) <= 255
+public intent Bound_Comment_retired_username: Text requires length(value) <= 255
+public intent Bound_Comment_course_id: Text requires length(value) <= 255
+public intent Bound_Comment_group_id: Integer requires value >= 0
+public intent Bound_Comment_sort_key: Text requires length(value) <= 255
+public intent Bound_Comment_child_count: Integer requires value >= 0
+public intent Bound_Comment_depth: Integer requires value >= 0
+public record EditHistory {
+id: StoredMySQLAutoField key
+reason_code: optional<Bound_EditHistory_reason_code>
+original_body: Text
+editor: identity<Django.C_defb84e7dd9f5f.UserRows> inverse edithistory_set deletion cascade
+created_at: Instant assigned lifecycle.now() on create
+content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows> inverse edithistory_set deletion
+        cascade
+content_object_id: StoredMySQLPositiveIntegerField
+}
+public resource EditHistoryRows of EditHistory {
+identity(id) generated
+}
+public intent Bound_EditHistory_reason_code: Text requires length(value) <= 100
+public intent Bound_EditHistory_content_object_id: Integer requires value >= 0
+public intent Validated_EditHistory_reason_code: Text requires value in {"grammar-spelling",
+        "needs-clarity", "academic-integrity", "inappropriate-language", "format-change",
+        "post-type-change", "contains-pii", "violates-guidelines"}
+public record AbuseFlagger {
+id: StoredMySQLAutoField key
+content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows> inverse abuseflagger_set deletion
+        cascade
+content_object_id: StoredMySQLPositiveIntegerField
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse abuseflagger_set deletion cascade
+flagged_at: Instant default lifecycle.now()
+}
+public resource AbuseFlaggerRows of AbuseFlagger {
+identity(id) generated
+unique(user, content_type, content_object_id)
+}
+public intent Bound_AbuseFlagger_content_object_id: Integer requires value >= 0
+public record HistoricalAbuseFlagger {
+id: StoredMySQLAutoField key
+content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows> inverse historicalabuseflagger_set
+        deletion cascade
+content_object_id: StoredMySQLPositiveIntegerField
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse historicalabuseflagger_set deletion cascade
+flagged_at: Instant default lifecycle.now()
+}
+public resource HistoricalAbuseFlaggerRows of HistoricalAbuseFlagger {
+identity(id) generated
+unique(user, content_type, content_object_id)
+}
+public intent Bound_HistoricalAbuseFlagger_content_object_id: Integer requires value >= 0
+public record ReadState {
+id: StoredMySQLAutoField key
+course_id: Bound_ReadState_course_id
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse read_states deletion cascade
+}
+public resource ReadStateRows of ReadState {
+identity(id) generated
+unique(course_id, user)
+}
+public intent Bound_ReadState_course_id: Text requires length(value) <= 255
+public record LastReadTime {
+id: StoredMySQLAutoField key
+read_state: identity<C_8be7d16d0a43a6.ReadStateRows> inverse last_read_times deletion cascade
+comment_thread: identity<C_8be7d16d0a43a6.CommentThreadRows> inverse lastreadtime_set deletion
+        cascade
+timestamp: Instant
+}
+public resource LastReadTimeRows of LastReadTime {
+identity(id) generated
+unique(read_state, comment_thread)
+}
+public record UserVote {
+id: StoredMySQLAutoField key
+user: identity<Django.C_defb84e7dd9f5f.UserRows> inverse uservote_set deletion cascade
+content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows> inverse uservote_set deletion
+        cascade
+content_object_id: StoredMySQLPositiveIntegerField
+vote: StoredMySQLIntegerField
+}
+public resource UserVoteRows of UserVote {
+identity(id) generated
+unique(user, content_type, content_object_id)
+}
+public intent Bound_UserVote_content_object_id: Integer requires value >= 0
+public intent Validated_UserVote_vote: Integer requires value in {-1, 1}
+public record Subscription {
+id: StoredMySQLAutoField key
+subscriber: identity<Django.C_defb84e7dd9f5f.UserRows> inverse subscription_set deletion cascade
+source_content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows> inverse subscription_set
+        deletion cascade
+source_object_id: StoredMySQLPositiveIntegerField
+created_at: Instant assigned lifecycle.now() on create
+updated_at: Instant assigned lifecycle.now() on create, change
+}
+public resource SubscriptionRows of Subscription {
+identity(id) generated
+unique(subscriber, source_content_type, source_object_id)
+}
+public intent Bound_Subscription_source_object_id: Integer requires value >= 0
+public record MongoContent {
+id: StoredMySQLAutoField key
+content_type: optional<identity<Django.C_d787ade0fa89ab.ContentTypeRows>> inverse mongocontent_set
+        deletion cascade
+content_object_id: optional<StoredMySQLPositiveIntegerField>
+mongo_id: Bound_MongoContent_mongo_id
+}
+public resource MongoContentRows of MongoContent {
+identity(id) generated
+unique(mongo_id)
+}
+public intent Bound_MongoContent_content_object_id: Integer requires value >= 0
+public intent Bound_MongoContent_mongo_id: Text requires length(value) <= 50
+instance Provider_2876814bd7 = F.DjangoFieldContract<Integer, Integer>
+instance Provider_cdb57ac37a = F.DjangoFieldContract<identity<Django.C_defb84e7dd9f5f.UserRows>,
+        Integer>
+instance Provider_f2c55e1f7b = F.DjangoFieldContract<Bound_ForumUser_default_sort_key, Text>
+instance Provider_70dc0a74c6 = F.DjangoFieldContract<Bound_CourseStat_course_id, Text>
+instance Provider_af545d4d01 = F.DjangoFieldContract<optional<Instant>, optional<Instant>>
+instance Provider_87864cb8d5 = F.DjangoFieldContract<optional<Bound_Content_author_username>,
+        optional<Text>>
+instance Provider_9abbeef89f = F.DjangoFieldContract<optional<Bound_Content_retired_username>,
+        optional<Text>>
+instance Provider_4c828969a2 = F.DjangoFieldContract<Bound_Content_course_id, Text>
+instance Provider_71988c4d8e = F.DjangoFieldContract<Text, Text>
+instance Provider_a066ff9210 = F.DjangoFieldContract<Boolean, Boolean>
+instance Provider_d76536218d = F.DjangoFieldContract<optional<Bound_Content_group_id>,
+        optional<Bound_Content_group_id>>
+instance Provider_e2861894f0 = F.DjangoFieldContract<Instant, Instant>
+instance Provider_6c32e2f551 = F.DjangoFieldContract<optional<Bound_CommentThread_author_username>,
+        optional<Text>>
+instance Provider_0a267b03d2 = F.DjangoFieldContract<optional<Bound_CommentThread_retired_username>,
+        optional<Text>>
+instance Provider_57f77c4247 = F.DjangoFieldContract<Bound_CommentThread_course_id, Text>
+instance Provider_cc2f9f80b6 = F.DjangoFieldContract<optional<Bound_CommentThread_group_id>,
+        optional<Bound_CommentThread_group_id>>
+instance Provider_1295d9c7f6 = F.DjangoFieldContract<Bound_CommentThread_title, Text>
+instance Provider_b1acccda9d = F.DjangoFieldContract<Bound_CommentThread_thread_type, Text>
+instance Provider_c5579accd5 = F.DjangoFieldContract<Bound_CommentThread_context, Text>
+instance Provider_e2d1f1853c = F.
+        DjangoFieldContract<optional<Bound_CommentThread_close_reason_code>,
+        optional<Bound_CommentThread_close_reason_code>>
+instance Provider_fe47af5337 = F.DjangoFieldContract<optional<identity<Django.C_defb84e7dd9f5f.
+        UserRows>>, optional<Integer>>
+instance Provider_cc3498ba89 = F.DjangoFieldContract<optional<Bound_CommentThread_commentable_id>,
+        optional<Text>>
+instance Provider_ca994812e5 = F.DjangoFieldContract<optional<Bound_Comment_author_username>,
+        optional<Text>>
+instance Provider_b9cee84e77 = F.DjangoFieldContract<optional<Bound_Comment_retired_username>,
+        optional<Text>>
+instance Provider_29b38a15d3 = F.DjangoFieldContract<Bound_Comment_course_id, Text>
+instance Provider_28966edc6e = F.DjangoFieldContract<optional<Bound_Comment_group_id>,
+        optional<Bound_Comment_group_id>>
+instance Provider_2e8ca24927 = F.DjangoFieldContract<JsonValue, JsonValue>
+instance Provider_eeda17d9c4 = F.DjangoFieldContract<optional<Bound_Comment_sort_key>,
+        optional<Text>>
+instance Provider_afe3397c5f = F.DjangoFieldContract<Bound_Comment_child_count,
+        Bound_Comment_child_count>
+instance Provider_e72b9df275 = F.DjangoFieldContract<identity<C_8be7d16d0a43a6.CommentThreadRows>,
+        Integer>
+instance Provider_634cbab8b4 = F.DjangoFieldContract<optional<identity<C_8be7d16d0a43a6.
+        CommentRows>>, optional<Integer>>
+instance Provider_9178d29904 = F.DjangoFieldContract<Bound_Comment_depth, Bound_Comment_depth>
+instance Provider_802c25442a = F.DjangoFieldContract<optional<Bound_EditHistory_reason_code>,
+        optional<Text>>
+instance Provider_78a9f60313 = F.DjangoFieldContract<identity<Django.C_d787ade0fa89ab.
+        ContentTypeRows>, Integer>
+instance Provider_0b9cbef9f0 = F.DjangoFieldContract<Bound_EditHistory_content_object_id,
+        Bound_EditHistory_content_object_id>
+instance Provider_f89950ce1e = F.DjangoFieldContract<Bound_AbuseFlagger_content_object_id,
+        Bound_AbuseFlagger_content_object_id>
+instance Provider_d4fdcef7b4 = F.DjangoFieldContract<Bound_HistoricalAbuseFlagger_content_object_id,
+        Bound_HistoricalAbuseFlagger_content_object_id>
+instance Provider_54c8889142 = F.DjangoFieldContract<Bound_ReadState_course_id, Text>
+instance Provider_bf95893691 = F.DjangoFieldContract<identity<C_8be7d16d0a43a6.ReadStateRows>,
+        Integer>
+instance Provider_3d97668434 = F.DjangoFieldContract<Bound_UserVote_content_object_id,
+        Bound_UserVote_content_object_id>
+instance Provider_aec65b8198 = F.DjangoFieldContract<Bound_Subscription_source_object_id,
+        Bound_Subscription_source_object_id>
+instance Provider_5bf9aac986 = F.DjangoFieldContract<optional<identity<Django.C_d787ade0fa89ab.
+        ContentTypeRows>>, optional<Integer>>
+instance Provider_d2e37dcf78 = F.DjangoFieldContract<optional<Bound_MongoContent_content_object_id>,
+        optional<Bound_MongoContent_content_object_id>>
+instance Provider_ccd9a0d9f2 = F.DjangoFieldContract<Bound_MongoContent_mongo_id, Text>
+public record GenericContentKey { content_type: identity<Django.C_d787ade0fa89ab.ContentTypeRows>;
+        object_id: Integer }
+public record ProviderFailure { exception: Text; message: Text }
+public signature GenericContent {
+method resolve(key: GenericContentKey) returns optional<JsonValue> throws ProviderFailure
+method assign(key: GenericContentKey, value: JsonValue) returns null throws ProviderFailure
+}
+requires context genericContent: GenericContent
+public signature ContentLifecycle {
+method author_username(author: identity<Django.C_defb84e7dd9f5f.UserRows>, retired: optional<Text>)
+        returns Text throws ProviderFailure
+}
+requires context contentLifecycle: ContentLifecycle
+}
+instance C_8be7d16d0a43a6 = OpenEdxForum
+export C_8be7d16d0a43a6

@@ -1,0 +1,96 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxWhenEdxWhen {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DatePolicy {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_DatePolicy.default_DatePolicy_created() assigned
+            lifecycle_DatePolicy.next_created() on create
+        modified: Instant default sourceDefaults_DatePolicy.default_DatePolicy_modified() assigned
+            lifecycle_DatePolicy.next_modified() on create, change
+        abs_date: optional<Instant>
+        rel_date: optional<Duration>
+    }
+    public resource DatePolicyRows of DatePolicy {
+        identity(id) generated
+    }
+    signature SourceDefaults_DatePolicy {
+        method default_DatePolicy_created() returns Instant
+        method default_DatePolicy_modified() returns Instant
+    }
+    requires context sourceDefaults_DatePolicy: SourceDefaults_DatePolicy
+
+    public record ContentDate {
+        id: StoredMySQLAutoField key
+        course_id: Valid_ContentDate_course_id_Length
+        policy: identity<C_63fe7609f6cd24.DatePolicyRows> deletion cascade inverse contentdate_set
+        location: optional<Valid_ContentDate_location_Length> default null
+        column_field: Valid_ContentDate_column_field_Length default ""
+        active: Boolean default true
+        block_type: optional<Valid_ContentDate_block_type_Length>
+        assignment_title: Valid_ContentDate_assignment_title_Length default ""
+        course_name: Valid_ContentDate_course_name_Length default ""
+        subsection_name: Valid_ContentDate_subsection_name_Length default ""
+    }
+    public resource ContentDateRows of ContentDate {
+        identity(id) generated
+        unique(policy, location, column_field)
+    }
+    public intent Valid_ContentDate_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_location_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_column_field_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_block_type_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_assignment_title_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_course_name_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_subsection_name_Length: Text requires length(value) <= 255
+
+    public record UserDate {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_UserDate.default_UserDate_created() assigned
+            lifecycle_UserDate.next_created() on create
+        modified: Instant default sourceDefaults_UserDate.default_UserDate_modified() assigned
+            lifecycle_UserDate.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userdate_set
+        content_date: identity<C_63fe7609f6cd24.ContentDateRows> deletion cascade inverse
+        userdate_set
+        abs_date: optional<Instant>
+        rel_date: optional<Duration>
+        reason: Text default ""
+        actor: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> default null
+        deletion
+            cascade inverse actor
+        first_component_block_id: optional<Valid_UserDate_first_component_block_id_Length>
+        is_content_gated: Boolean default false
+    }
+    public resource UserDateRows of UserDate {
+        identity(id) generated
+    }
+    public intent Valid_UserDate_first_component_block_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_UserDate {
+        method default_UserDate_created() returns Instant
+        method default_UserDate_modified() returns Instant
+    }
+    requires context sourceDefaults_UserDate: SourceDefaults_UserDate
+    signature Lifecycle_DatePolicy {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DatePolicy: Lifecycle_DatePolicy
+
+    signature Lifecycle_UserDate {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserDate: Lifecycle_UserDate
+
+}
+
+instance C_63fe7609f6cd24 = OpenEdxEdxWhenEdxWhen
+export C_63fe7609f6cd24

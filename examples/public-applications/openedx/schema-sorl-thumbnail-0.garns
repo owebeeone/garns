@@ -1,0 +1,19 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxSorlThumbnailSorlThumbnail {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record KVStore {
+        column_key: Valid_KVStore_column_key_Length key
+        column_value: Text
+    }
+    public resource KVStoreRows of KVStore {
+        identity(column_key) supplied
+    }
+    public intent Valid_KVStore_column_key_Length: Text requires length(value) <= 200
+}
+
+instance C_12b111839a6dda = OpenEdxSorlThumbnailSorlThumbnail
+export C_12b111839a6dda

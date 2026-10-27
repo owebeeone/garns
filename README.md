@@ -9,6 +9,7 @@ python -m pip install -r requirements.txt
 python -m garns check tests/frontend_fixtures --require-complete
 python -m garns parse tests/fixtures
 python -m garns tests/fixtures/catalogue.garns --dump-tree
+python -m garns check examples/public-applications/kobo --require-complete
 python -m unittest discover -s tests -v
 ```
 
@@ -20,7 +21,14 @@ The CLI parses each file in a subprocess with a default 256 KiB byte limit and 3
 
 Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy bare-path invocations) checks syntax only, so unresolved names may still parse. `check` follows imports, detects unresolved/duplicate/inaccessible names, checks template arguments and inherited contracts, and emits `garns.frontend.v1` reports with `--json`. `passed` means no diagnostics; `complete` additionally requires no dependent obligations. Open generic definitions may pass while remaining incomplete. `--require-complete` returns status 3 for that condition, status 1 for semantic diagnostics and status 2 for input/parser errors. Status zero with that flag establishes completion only for the frontend's admitted checks, not runtime executability. The validator does not execute operations or compile a general lowering IR. Promotion preserves the experimental syntax baseline; it does not promise every historical language version. See [promotion evidence](PARSER_PROMOTION.md) for compatibility coverage and [the starting brief](../docs/ParserStartingBrief.md) for the component boundary.
 
+The [public application corpus](examples/public-applications/README.md) adds independently
+authored, source-inventoried persistence schemas and explicit semantic gaps for public
+projects. Its per-application assessments pin public sources, document license evidence,
+correct unverified architecture claims, and state coverage limits. It is admitted by the
+existing test suite with a separate semantic compiler check per application. Coverage records
+distinguish strict completion from retained open generic obligations; admission does not establish
+full source fidelity or runtime execution.
 
 ## Frontend structure and template modules
 
-See [frontend structure](FRONTEND_STRUCTURE.md) for the stages, source ownership and the distinction between a declaration, a template binding environment and a selected instance. [Promotion evidence](FRONTEND_PROMOTION.md) records inherited-module tests and current limits.
+See [frontend structure](FRONTEND_STRUCTURE.md) for the stages, source ownership and the distinction between a declaration, a template binding environment and a selected instance. [Promotion evidence](FRONTEND_PROMOTION.md) records inherited-module tests and current limits. The public application corpus remains separately authored work; syntax acceptance does not prove semantic completeness.

@@ -1,0 +1,8 @@
+import "schema-django-config-models-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_config_models_0 {
+    instance Profile_964eea0d5ac23b = F.DjangoFieldContract<R0.C_dcb1c5b37fb271.Instant, R0.
+        C_dcb1c5b37fb271.Instant>
+}

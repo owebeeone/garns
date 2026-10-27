@@ -1,0 +1,174 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxOrganizationsOrganizations {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Organization {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_Organization.default_Organization_created() assigned
+            lifecycle_Organization.next_created() on create
+        modified: Instant default sourceDefaults_Organization.default_Organization_modified()
+            assigned lifecycle_Organization.next_modified() on create, change
+        column_name: Valid_Organization_column_name_Length
+        short_name: Valid_Organization_short_name_Length
+        description: optional<Text>
+        logo: optional<Valid_Organization_logo_Length>
+        active: Boolean default true
+    }
+    public resource OrganizationRows of Organization {
+        identity(id) generated
+        unique(short_name)
+    }
+    public intent Valid_Organization_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_Organization_short_name_Length: Text requires length(value) <= 255
+    public intent Valid_Organization_logo_Length: Text requires length(value) <= 255
+    signature SourceDefaults_Organization {
+        method default_Organization_created() returns Instant
+        method default_Organization_modified() returns Instant
+    }
+    requires context sourceDefaults_Organization: SourceDefaults_Organization
+
+    public record OrganizationCourse {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_OrganizationCourse.default_OrganizationCourse_created() assigned
+            lifecycle_OrganizationCourse.next_created() on create
+        modified: Instant default
+            sourceDefaults_OrganizationCourse.default_OrganizationCourse_modified() assigned
+            lifecycle_OrganizationCourse.next_modified() on create, change
+        course_id: Valid_OrganizationCourse_course_id_Length
+        organization: identity<C_0a49f382a04bc1.OrganizationRows>
+        deletion
+            cascade inverse organizationcourse_set
+        active: Boolean default true
+    }
+    public resource OrganizationCourseRows of OrganizationCourse {
+        identity(id) generated
+        unique(course_id, organization)
+    }
+    public intent Valid_OrganizationCourse_course_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_OrganizationCourse {
+        method default_OrganizationCourse_created() returns Instant
+        method default_OrganizationCourse_modified() returns Instant
+    }
+    requires context sourceDefaults_OrganizationCourse: SourceDefaults_OrganizationCourse
+
+    public record HistoricalOrganization {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalOrganization.default_HistoricalOrganization_created()
+        modified: Instant default
+            sourceDefaults_HistoricalOrganization.default_HistoricalOrganization_modified()
+        column_name: Valid_HistoricalOrganization_column_name_ConstructorLength
+        short_name: Valid_HistoricalOrganization_short_name_ConstructorLength
+        description: optional<Text>
+        logo: optional<Text>
+        active: Boolean default true
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason:
+        optional<Valid_HistoricalOrganization_history_change_reason_ConstructorLength>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalOrganizationRows of HistoricalOrganization {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalOrganization_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalOrganization_short_name_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalOrganization_logo_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalOrganization_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalOrganization {
+        method default_HistoricalOrganization_created() returns Instant
+        method default_HistoricalOrganization_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalOrganization: SourceDefaults_HistoricalOrganization
+
+    public record HistoricalOrganizationCourse {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalOrganizationCourse.
+        default_HistoricalOrganizationCourse_created()
+        modified: Instant default
+            sourceDefaults_HistoricalOrganizationCourse.
+        default_HistoricalOrganizationCourse_modified()
+        course_id: Valid_HistoricalOrganizationCourse_course_id_ConstructorLength
+        organization: optional<StoredMySQLAutoField>
+        active: Boolean default true
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_f1d75ada195cb9>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalOrganizationCourseRows of HistoricalOrganizationCourse {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalOrganizationCourse_course_id_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalOrganizationCourse_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalOrganizationCourse {
+        method default_HistoricalOrganizationCourse_created() returns Instant
+        method default_HistoricalOrganizationCourse_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalOrganizationCourse:
+        SourceDefaults_HistoricalOrganizationCourse
+    signature Lifecycle_Organization {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Organization: Lifecycle_Organization
+
+    signature Lifecycle_OrganizationCourse {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_OrganizationCourse: Lifecycle_OrganizationCourse
+
+    signature Lifecycle_HistoricalOrganization {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalOrganization: Lifecycle_HistoricalOrganization
+
+    signature Lifecycle_HistoricalOrganizationCourse {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalOrganizationCourse: Lifecycle_HistoricalOrganizationCourse
+
+    public intent Valid_HistoricalOrganization_column_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalOrganization_short_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalOrganization_logo_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalOrganization_history_change_reason_ConstructorLength: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalOrganizationCourse_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_f1d75ada195cb9: Text
+        requires length(value) <= 100
+
+}
+
+instance C_0a49f382a04bc1 = OpenEdxEdxOrganizationsOrganizations
+export C_0a49f382a04bc1

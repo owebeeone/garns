@@ -1,0 +1,713 @@
+import "values.garns" as V
+import "structured_values.garns" as T
+
+// Named properties from shipped JSON Schema fragments; combinator gaps are explicit.
+export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
+    public record DocumentShape1 {
+        f__actionConfigs: optional<object<Text, V.KoboValues.JsonValue>>
+        f__version: optional<Text>
+    }
+    public record DocumentShape2 {
+        f__version: optional<S.JsonValue>
+    }
+    public record DocumentShape3 {
+        f__versions: optional<list<DocumentShape5>>
+        f__dateCreated: S.Timestamp
+        f__dateModified: S.Timestamp
+    }
+    public record DocumentShape4 {
+        f__versions: optional<list<DocumentShape6>>
+        f__dateCreated: S.Timestamp
+        f__dateModified: S.Timestamp
+    }
+    public record DocumentShape5 {
+        f__data: optional<DocumentShape34 | DocumentShape35>
+        f__dateCreated: S.Timestamp
+        f__dateAccepted: optional<S.Timestamp>
+        f__uuid: Text
+    }
+    public record DocumentShape6 {
+        f__data: optional<DocumentShape34 | DocumentShape35>
+        f__dateCreated: S.Timestamp
+        f__dateAccepted: optional<S.Timestamp>
+        f__uuid: Text
+        f__dependency: optional<DocumentShape7>
+    }
+    public record DocumentShape7 {
+        f__uuid: Text
+        f__actionId: Text
+    }
+    public record DocumentShape8 {
+        f__data: optional<DocumentShape9>
+    }
+    public record DocumentShape9 {
+        f_value: null
+    }
+    public record DocumentShape10 {
+        f_uuid: optional<Text>
+        f_value: optional<S.JsonValue>
+        f_verified: optional<Boolean>
+    }
+    public record DocumentShape11 {
+        f_value: optional<Integer | null>
+    }
+    public record DocumentShape12 {
+        f_value: optional<Text>
+    }
+    public record DocumentShape13 {
+        f_value: optional<list<Text>>
+    }
+    public record DocumentShape14 {
+        f_value: optional<list<Text>>
+    }
+    public record DocumentShape15 {
+        f_value: optional<Text>
+    }
+    public record DocumentShape16 {
+        f_labels: object<Text, Text>
+        f_uuid: Text
+        f_options: optional<object<Text, V.KoboValues.JsonValue>>
+        f_hint: optional<DocumentShape17>
+    }
+    public record DocumentShape17 {
+        f_labels: optional<object<Text, Text>>
+    }
+    public record DocumentShape18 {
+        f_uuid: Text
+        f_type: Text
+        f_labels: object<Text, Text>
+        f_hint: optional<DocumentShape17>
+        f_choices: optional<list<S.JsonValue>>
+        f_options: optional<object<Text, V.KoboValues.JsonValue>>
+    }
+    public record DocumentShape19 {
+        f_options: DocumentShape22
+    }
+    public record DocumentShape20 {
+        f_type: optional<Text>
+    }
+    public record DocumentShape21 {
+        f__versions: optional<list<DocumentShape24>>
+        f__dateCreated: S.Timestamp
+        f__dateModified: S.Timestamp
+    }
+    public record DocumentShape22 {
+        f_deleted: Boolean
+    }
+    public record DocumentShape23 {
+        f_uuid: optional<S.JsonValue>
+    }
+    public record DocumentShape24 {
+        f__data: T.KoboStructuredValues<S>.QualitativeAnswer
+        f__dateCreated: S.Timestamp
+        f__dateVerified: optional<S.Timestamp>
+        f__uuid: Text
+        f_verified: optional<Boolean>
+    }
+    public record DocumentShape25 {
+        f_uuid: Text
+        f_verified: optional<Boolean>
+    }
+    public record DocumentShape26 {
+        f_uuid: Text
+    }
+    public record DocumentShape27 {
+        f_status: Text
+    }
+    public record DocumentShape28 {
+        f_status: Text
+    }
+    public record DocumentShape29 {
+        f_status: Text
+    }
+    public record DocumentShape30 {
+        f__versions: optional<list<DocumentShape31>>
+        f__dateCreated: S.Timestamp
+        f__dateModified: S.Timestamp
+    }
+    public record DocumentShape31 {
+        f__data: T.KoboStructuredValues<S>.AutomaticQualitativeAnswer
+        f__dateCreated: S.Timestamp
+        f__dateVerified: optional<S.Timestamp>
+        f__uuid: Text
+        f_verified: Boolean
+        f__dependency: optional<DocumentShape32>
+    }
+    public record DocumentShape32 {
+        f__uuid: Text
+        f__actionId: Text
+    }
+    public record DocumentShape33 {
+        f_language: Text
+    }
+    public record DocumentShape34 {
+        f_language: Text
+        f_locale: optional<Text | null>
+        f_value: Text | null
+    }
+    public record DocumentShape35 {
+        f_language: Text
+        f_locale: optional<Text | null>
+        f_status: Text
+        f_value: optional<Text | null>
+        f_error: optional<Text>
+        f_accepted: optional<Boolean>
+        f_bulk_action_uid: optional<Text>
+    }
+    public record DocumentShape36 {
+        f_language: Text
+        f_locale: optional<Text | null>
+        f_value: null
+        f_accepted: optional<Boolean>
+        f_auto_accept: optional<Boolean>
+        f_bulk_action_uid: optional<Text>
+    }
+    public record DocumentShape37 {
+        f_status: Text
+    }
+    public record DocumentShape38 {
+        f_status: Text
+    }
+    public record DocumentShape39 {
+        f_status: Text
+    }
+    public record DocumentShape40 {
+        f_status: Text
+    }
+    public record DocumentShape41 {
+        f_status: Text
+    }
+    public record DocumentShape42 {
+        f_value: null
+    }
+    public record DocumentShape43 {
+        f_default: Text
+    }
+    public record DocumentShape44 {
+        f_name: Text
+        f_required: Boolean
+        f_label: optional<DocumentShape45>
+        f_scim_mapping: optional<Text>
+        f_scim_value_mapping: optional<object<Text, Text>>
+    }
+    public record DocumentShape45 {
+        f_default: Text
+    }
+
+    public record SchemaValue1 {
+        f_value: object<Text, V.KoboValues.JsonValue>
+    }
+    public record SchemaValue2 {
+        f_value: Text
+        rule: (f_value == "20250820")
+    }
+    public record SchemaValue3 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue4 {
+        f_value: Text
+        rule: (f_value == "in_progress" or f_value == "complete" or f_value == "failed"
+                or f_value == "deleted")
+    }
+    public record SchemaValue5 {
+        f_value: list<DocumentShape5>
+        rule: (length(f_value) >= 1)
+    }
+    public record SchemaValue6 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue7 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue8 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue9 {
+        f_value: Text
+    }
+    public record SchemaValue10 {
+        f_value: list<DocumentShape6>
+        rule: (length(f_value) >= 1)
+    }
+    public record SchemaValue11 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue12 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue13 {
+        f_value: DocumentShape21
+    }
+    public record SchemaValue14 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue15 {
+        f_value: Text
+    }
+    public record SchemaValue16 {
+        f_value: DocumentShape5
+    }
+    public record SchemaValue17 {
+        f_value: DocumentShape6
+    }
+    public record SchemaValue18 {
+        f_value: DocumentShape34 | DocumentShape35
+    }
+    public record SchemaValue19 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue20 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue21 {
+        f_value: Text
+    }
+    public record SchemaValue22 {
+        f_value: DocumentShape34 | DocumentShape35
+    }
+    public record SchemaValue23 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue24 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue25 {
+        f_value: Text
+    }
+    public record SchemaValue26 {
+        f_value: Text
+    }
+    public record SchemaValue27 {
+        f_value: Text
+    }
+    public record SchemaValue28 {
+        f_value: null
+    }
+    public record SchemaValue29 {
+        f_value: Text
+        rule: (f_value == "in_progress" or f_value == "complete" or f_value == "failed"
+                or f_value == "deleted")
+    }
+    public record SchemaValue30 {
+        f_value: object<Text, Text>
+    }
+    public record SchemaValue31 {
+        f_value: list<DocumentShape19>
+    }
+    public record SchemaValue32 {
+        f_value: Text
+        rule: (f_value == "qualInteger" or f_value == "qualSelectMultiple"
+                or f_value == "qualSelectOne" or f_value == "qualTags"
+                or f_value == "qualText" or f_value == "qualNote")
+    }
+    public record SchemaValue33 {
+        f_value: Text
+        rule: (f_value == "qualSelectMultiple" or f_value == "qualSelectOne")
+    }
+    public record SchemaValue34 {
+        f_value: Text
+    }
+    public record SchemaValue35 {
+        f_value: DocumentShape18
+    }
+    public record SchemaValue36 {
+        f_value: DocumentShape10
+    }
+    public record SchemaValue37 {
+        f_value: Text
+    }
+    public record SchemaValue38 {
+        f_value: Boolean
+    }
+    public record SchemaValue39 {
+        f_value: Integer | null
+    }
+    public record SchemaValue40 {
+        f_value: Text
+    }
+    public record SchemaValue41 {
+        f_value: list<Text>
+    }
+    public record SchemaValue42 {
+        f_value: list<Text>
+    }
+    public record SchemaValue43 {
+        f_value: Text
+    }
+    public record SchemaValue44 {
+        f_value: object<Text, Text>
+    }
+    public record SchemaValue45 {
+        f_value: Text
+    }
+    public record SchemaValue46 {
+        f_value: object<Text, V.KoboValues.JsonValue>
+    }
+    public record SchemaValue47 {
+        f_value: DocumentShape17
+    }
+    public record SchemaValue48 {
+        f_value: object<Text, Text>
+    }
+    public record SchemaValue49 {
+        f_value: Text
+    }
+    public record SchemaValue50 {
+        f_value: Text
+    }
+    public record SchemaValue51 {
+        f_value: Text
+    }
+    public record SchemaValue52 {
+        f_value: object<Text, Text>
+    }
+    public record SchemaValue53 {
+        f_value: DocumentShape17
+    }
+    public record SchemaValue54 {
+        f_value: list<S.JsonValue>
+    }
+    public record SchemaValue55 {
+        f_value: object<Text, V.KoboValues.JsonValue>
+    }
+    public record SchemaValue56 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue57 {
+        f_value: Text
+    }
+    public record SchemaValue58 {
+        f_value: DocumentShape21
+    }
+    public record SchemaValue59 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue60 {
+        f_value: Text
+    }
+    public record SchemaValue61 {
+        f_value: Text
+        rule: (length(f_value) >= 1)
+    }
+    public record SchemaValue62 {
+        f_value: Text
+    }
+    public record SchemaValue63 {
+        f_value: Text
+    }
+    public record SchemaValue64 {
+        f_value: DocumentShape10
+    }
+    public record SchemaValue65 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue66 {
+        f_value: list<Text>
+    }
+    public record SchemaValue67 {
+        f_value: list<S.JsonValue>
+    }
+    public record SchemaValue68 {
+        f_value: Text
+    }
+    public record SchemaValue69 {
+        f_value: list<DocumentShape24>
+        rule: (length(f_value) >= 1)
+    }
+    public record SchemaValue70 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue71 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue72 {
+        f_value: Boolean
+        rule: (f_value == true)
+    }
+    public record SchemaValue73 {
+        f_value: DocumentShape16
+    }
+    public record SchemaValue74 {
+        f_value: list<DocumentShape19>
+    }
+    public record SchemaValue75 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue76 {
+        f_value: T.KoboStructuredValues<S>.QualitativeAnswer
+    }
+    public record SchemaValue77 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue78 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue79 {
+        f_value: Text
+    }
+    public record SchemaValue80 {
+        f_value: Boolean
+    }
+    public record SchemaValue81 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue82 {
+        f_value: list<DocumentShape26>
+    }
+    public record SchemaValue83 {
+        f_value: Text
+    }
+    public record SchemaValue84 {
+        f_value: Text
+    }
+    public record SchemaValue85 {
+        f_value: Text
+        rule: (f_value == "complete" or f_value == "failed")
+    }
+    public record SchemaValue86 {
+        f_value: Text
+    }
+    public record SchemaValue87 {
+        f_value: Text
+    }
+    public record SchemaValue88 {
+        f_value: Boolean
+    }
+    public record SchemaValue89 {
+        f_value: Text
+    }
+    public record SchemaValue90 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue91 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue92 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue93 {
+        f_value: DocumentShape30
+    }
+    public record SchemaValue94 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue95 {
+        f_value: Text
+    }
+    public record SchemaValue96 {
+        f_value: Text
+    }
+    public record SchemaValue97 {
+        f_value: Text
+        rule: (f_value == "complete")
+    }
+    public record SchemaValue98 {
+        f_value: Text
+        rule: (f_value == "failed")
+    }
+    public record SchemaValue99 {
+        f_value: Text
+        rule: (f_value == "failed")
+    }
+    public record SchemaValue100 {
+        f_value: list<DocumentShape31>
+        rule: (length(f_value) >= 1)
+    }
+    public record SchemaValue101 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue102 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue103 {
+        f_value: T.KoboStructuredValues<S>.AutomaticQualitativeAnswer
+    }
+    public record SchemaValue104 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue105 {
+        f_value: S.Timestamp
+    }
+    public record SchemaValue106 {
+        f_value: Text
+    }
+    public record SchemaValue107 {
+        f_value: Boolean
+    }
+    public record SchemaValue108 {
+        f_value: Text
+    }
+    public record SchemaValue109 {
+        f_value: Text
+    }
+    public record SchemaValue110 {
+        f_value: list<DocumentShape33>
+    }
+    public record SchemaValue111 {
+        f_value: Text
+    }
+    public record SchemaValue112 {
+        f_value: Text
+    }
+    public record SchemaValue113 {
+        f_value: Text | null
+    }
+    public record SchemaValue114 {
+        f_value: Text | null
+    }
+    public record SchemaValue115 {
+        f_value: Text
+    }
+    public record SchemaValue116 {
+        f_value: Text | null
+    }
+    public record SchemaValue117 {
+        f_value: Text | null
+    }
+    public record SchemaValue118 {
+        f_value: Text
+    }
+    public record SchemaValue119 {
+        f_value: Text | null
+    }
+    public record SchemaValue120 {
+        f_value: Text
+    }
+    public record SchemaValue121 {
+        f_value: Text | null
+    }
+    public record SchemaValue122 {
+        f_value: Text
+    }
+    public record SchemaValue123 {
+        f_value: Boolean
+    }
+    public record SchemaValue124 {
+        f_value: Text
+    }
+    public record SchemaValue125 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue126 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue127 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue128 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue129 {
+        f_value: S.JsonValue
+    }
+    public record SchemaValue130 {
+        f_value: Text
+    }
+    public record SchemaValue131 {
+        f_value: Text | null
+    }
+    public record SchemaValue132 {
+        f_value: Text
+        rule: (f_value == "in_progress" or f_value == "complete" or f_value == "failed"
+                or f_value == "deleted")
+    }
+    public record SchemaValue133 {
+        f_value: Text | null
+    }
+    public record SchemaValue134 {
+        f_value: Text
+    }
+    public record SchemaValue135 {
+        f_value: Boolean
+    }
+    public record SchemaValue136 {
+        f_value: Text
+    }
+    public record SchemaValue137 {
+        f_value: Text
+    }
+    public record SchemaValue138 {
+        f_value: Text | null
+    }
+    public record SchemaValue139 {
+        f_value: null
+    }
+    public record SchemaValue140 {
+        f_value: Boolean
+    }
+    public record SchemaValue141 {
+        f_value: Boolean
+    }
+    public record SchemaValue142 {
+        f_value: Text
+    }
+    public record SchemaValue143 {
+        f_value: Text
+    }
+    public record SchemaValue144 {
+        f_value: Text | null
+    }
+    public record SchemaValue145 {
+        f_value: Boolean
+        rule: (f_value == true)
+    }
+    public record SchemaValue146 {
+        f_value: Boolean
+    }
+    public record SchemaValue147 {
+        f_value: null
+    }
+    public record SchemaValue148 {
+        f_value: Text
+    }
+    public record SchemaValue149 {
+        f_value: DocumentShape42
+    }
+    public record SchemaValue150 {
+        f_value: Text
+        rule: (f_value == "complete")
+    }
+    public record SchemaValue151 {
+        f_value: Text
+        rule: (f_value == "in_progress" or f_value == "failed")
+    }
+    public record SchemaValue152 {
+        f_value: Text
+        rule: (f_value == "deleted")
+    }
+    public record SchemaValue153 {
+        f_value: Text
+        rule: (f_value == "failed")
+    }
+    public record SchemaValue154 {
+        f_value: Text
+        rule: (f_value == "complete")
+    }
+    public record SchemaValue155 {
+        f_value: null
+    }
+    public record SchemaValue156 {
+        f_value: list<DocumentShape44>
+    }
+    public record SchemaValue157 {
+        f_value: Text
+    }
+    public record SchemaValue158 {
+        f_value: Text
+    }
+    public record SchemaValue159 {
+        f_value: Boolean
+    }
+    public record SchemaValue160 {
+        f_value: Text
+    }
+    public record SchemaValue161 {
+        f_value: object<Text, Text>
+    }
+    public record SchemaValue162 {
+        f_value: Text
+    }
+    public record SchemaValue163 {
+        f_value: Text
+    }
+}

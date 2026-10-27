@@ -1,0 +1,397 @@
+import "persisted-values.garns" as Values
+import "persisted-shapes.garns" as Shapes
+
+module PersistedContractValues {
+    instance V = Values.PersistedValues
+    instance H = Shapes.PersistedShapes
+
+    public record SendDocumentDeletedEmailsJobDefinitionSchemaMeta {
+        emailId: optional Text
+        emailReplyTo: optional Text
+        language: optional Text
+    }
+
+    public record SendDocumentDeletedEmailsJobDefinitionSchemaRecipients {
+        email: Text
+        name: Text
+    }
+
+    public record SendDocumentDeletedEmailsJobDefinitionSchema {
+        teamId: ExactNumber
+        documentName: Text
+        inviterName: optional Text
+        inviterEmail: Text
+        meta: SendDocumentDeletedEmailsJobDefinitionSchemaMeta | null
+        recipients: list<SendDocumentDeletedEmailsJobDefinitionSchemaRecipients>
+    }
+
+    public record SendDocumentCancelledEmailsJobDefinitionSchema {
+        documentId: ExactNumber
+        cancellationReason: optional Text
+        requestMetadata: optional H.JsonValue
+    }
+    public enum SendOrganisationLimitAlertEmailJobDefinitionSchemaCounter { document, email, api }
+    public enum SendOrganisationLimitAlertEmailJobDefinitionSchemaKind { rateLimit, quota,
+        quotaNearing }
+
+    public record SendOrganisationLimitAlertEmailJobDefinitionSchema {
+        organisationId: Text
+        counter: SendOrganisationLimitAlertEmailJobDefinitionSchemaCounter
+        kind: SendOrganisationLimitAlertEmailJobDefinitionSchemaKind
+        period: Text
+    }
+
+    public record SendRecipientRemovedEmailJobDefinitionSchema {
+        envelopeId: Text
+        recipientEmail: Text
+        recipientName: Text
+        inviterName: optional Text
+    }
+
+    public record SendAccountDisabledEmailJobDefinitionSchema {
+        userId: ExactNumber
+        reason: Text
+        envelopeId: optional Text
+        rule { reason == "SIGNING_REQUEST_REPORTED" }
+    }
+
+    public record SendDocumentPendingEmailJobDefinitionSchema {
+        envelopeId: Text
+        recipientId: ExactNumber
+    }
+
+    public record SendTeamDeletedEmailJobDefinitionSchemaTeam {
+        name: Text
+        url: Text
+    }
+
+    public record SendTeamDeletedEmailJobDefinitionSchemaMembersItem {
+        id: ExactNumber
+        name: Text
+        email: Text
+    }
+
+    public record SendTeamDeletedEmailJobDefinitionSchema {
+        organisationId: Text
+        team: SendTeamDeletedEmailJobDefinitionSchemaTeam
+        members: list<SendTeamDeletedEmailJobDefinitionSchemaMembersItem>
+    }
+    public type Ip = Text
+
+    public record RequestMetadata {
+        ipAddress: optional Ip
+        userAgent: optional Text
+    }
+
+    public record SendDocumentCompletedEmailsJobDefinitionSchema {
+        envelopeId: Text
+        requestMetadata: optional RequestMetadata
+    }
+
+    public record SendAdminRecipientRemovedEmailsJobDefinitionSchema {
+        envelopeId: Text
+        recipientEmail: Text
+        recipientName: Text
+        notifyRecipient: Boolean
+    }
+
+    public record SendRecipientSignedEmailJobDefinitionSchema {
+        documentId: ExactNumber
+        recipientId: ExactNumber
+    }
+
+    public record SendOrganisationMemberJoinedEmailJobDefinitionSchema {
+        organisationId: Text
+        memberUserId: ExactNumber
+    }
+
+    public record SendDocumentCreatedFromDirectTemplateEmailJobDefinitionSchema {
+        envelopeId: Text
+        recipientId: ExactNumber
+    }
+
+    public record SendConfirmationEmailJobDefinitionSchema {
+        email: Text
+        force: optional Boolean
+    }
+
+    public record SendSigningRejectionEmailsJobDefinitionSchema {
+        documentId: ExactNumber
+        recipientId: ExactNumber
+    }
+
+    public record SendOrganisationLimitsUpdatedEmailJobDefinitionSchema {
+        organisationId: Text
+    }
+    public enum PasswordChangeSource { RESET, UPDATE }
+
+    public record SendPasswordResetSuccessEmailJobDefinitionSchema {
+        userId: ExactNumber
+        source: optional PasswordChangeSource
+    }
+
+    public record SendOrganisationMemberLeftEmailJobDefinitionSchema {
+        organisationId: Text
+        memberUserId: ExactNumber
+    }
+
+    public record SendSigningEmailJobDefinitionSchema {
+        userId: ExactNumber
+        documentId: ExactNumber
+        recipientId: ExactNumber
+        requestMetadata: optional RequestMetadata
+    }
+
+    public record SendAdminUserCreatedEmailJobDefinitionSchema {
+        userId: ExactNumber
+    }
+
+    public record SendOwnerRecipientExpiredEmailJobDefinitionSchema {
+        recipientId: ExactNumber
+        envelopeId: Text
+    }
+
+    public record ExecuteWebhookJobDefinitionSchema {
+        event: V.WebhookTriggerEvents
+        webhookId: Text
+        data: optional H.JsonValue
+        requestMetadata: optional RequestMetadata
+    }
+
+    public record ProcessRecipientExpiredJobDefinitionSchema {
+        recipientId: ExactNumber
+    }
+
+    public record SendSigningRemindersSweepJobDefinitionSchema {
+    }
+
+    public record ProcessSigningReminderJobDefinitionSchema {
+        recipientId: ExactNumber
+    }
+
+    public record CleanupAuthHandoffsJobDefinitionSchema {
+    }
+
+    public record SealDocumentJobDefinitionSchema {
+        documentId: ExactNumber
+        sendEmail: optional Boolean
+        isResealing: optional Boolean
+        requestMetadata: optional RequestMetadata
+    }
+
+    public record AlertOrganisationSeatDriftJobDefinitionSchema {
+    }
+
+    public record AdminDeleteOrganisationJobDefinitionSchema {
+        organisationId: Text
+        sendEmailToOwner: Boolean
+        requestedByUserId: ExactNumber
+    }
+
+    public record SyncEmailDomainsJobDefinitionSchema {
+    }
+
+    public record BulkSendTemplateJobDefinitionSchema {
+        userId: ExactNumber
+        teamId: ExactNumber
+        templateId: ExactNumber
+        csvContent: Text
+        sendImmediately: Boolean
+        requestMetadata: optional RequestMetadata
+    }
+
+    public record CleanupRateLimitsJobDefinitionSchema {
+    }
+
+    public record CancelOrganisationSubscriptionJobDefinitionSchema {
+        stripeSubscriptionId: Text
+        organisationId: Text
+    }
+
+    public record SyncOrganisationSeatsJobDefinitionSchema {
+        organisationId: Text
+    }
+
+    public record BackportSubscriptionClaimJobDefinitionSchemaFlags {
+        unlimitedDocuments: optional Boolean
+        allowCustomBranding: optional Boolean
+        hidePoweredBy: optional Boolean
+        embedAuthoring: optional Boolean
+        embedAuthoringWhiteLabel: optional Boolean
+        embedSigning: optional Boolean
+        embedSigningWhiteLabel: optional Boolean
+        cfr21: optional Boolean
+        hipaa: optional Boolean
+        signingReminders: optional Boolean
+        cscQesSigning: optional Boolean
+        rule { unlimitedDocuments == null or (unlimitedDocuments == true) }
+        rule { allowCustomBranding == null or (allowCustomBranding == true) }
+        rule { hidePoweredBy == null or (hidePoweredBy == true) }
+        rule { embedAuthoring == null or (embedAuthoring == true) }
+        rule { embedAuthoringWhiteLabel == null or (embedAuthoringWhiteLabel == true) }
+        rule { embedSigning == null or (embedSigning == true) }
+        rule { embedSigningWhiteLabel == null or (embedSigningWhiteLabel == true) }
+        rule { cfr21 == null or (cfr21 == true) }
+        rule { hipaa == null or (hipaa == true) }
+        rule { signingReminders == null or (signingReminders == true) }
+        rule { cscQesSigning == null or (cscQesSigning == true) }
+    }
+
+    public record BackportSubscriptionClaimJobDefinitionSchema {
+        subscriptionClaimId: Text
+        flags: BackportSubscriptionClaimJobDefinitionSchemaFlags
+    }
+
+    public record SealDocumentSweepJobDefinitionSchema {
+    }
+
+    public record ExpireRecipientsSweepJobDefinitionSchema {
+    }
+    public type SessionToken = Text
+
+    public record EmbedSessionStoredPayload {
+        userId: Integer
+        sessionId: Text
+        sessionToken: optional SessionToken
+        rule { userId > 0 }
+        rule { length(sessionId) >= 1 }
+    }
+
+    public record EmbedCscServicePayload {
+        recipientToken: Text
+        expiresAt: V.Instant
+        rule { length(recipientToken) >= 1 }
+    }
+
+    public record EmbedCscSadPayload {
+        sessionId: Text
+        expiresAt: V.Instant
+        rule { length(sessionId) >= 1 }
+    }
+
+    public record EmbedCscBlockingErrorPayload {
+        code: Text
+        recipientToken: Text
+        rule { length(code) >= 1 }
+        rule { length(recipientToken) >= 1 }
+    }
+
+    public record EmbedFailedPayload {
+    }
+    public enum OrganisationAccountLinkMetadataType { link, create }
+
+    public record OrganisationAccountLinkMetadataOauthConfig {
+        providerAccountId: Text
+        accessToken: Text
+        expiresAt: ExactNumber
+        idToken: Text
+    }
+
+    public record OrganisationAccountLinkMetadata {
+        type: OrganisationAccountLinkMetadataType
+        userId: ExactNumber
+        organisationId: Text
+        oauthConfig: OrganisationAccountLinkMetadataOauthConfig
+    }
+
+    public record TriggerWebhookBody {
+        event: V.WebhookTriggerEvents
+        data: optional H.JsonValue
+        userId: ExactNumber
+        teamId: ExactNumber
+    }
+    public type BackgroundPayload = SendDocumentDeletedEmailsJobDefinitionSchema |
+        SendDocumentCancelledEmailsJobDefinitionSchema |
+        SendOrganisationLimitAlertEmailJobDefinitionSchema |
+        SendRecipientRemovedEmailJobDefinitionSchema | SendAccountDisabledEmailJobDefinitionSchema |
+        SendDocumentPendingEmailJobDefinitionSchema | SendTeamDeletedEmailJobDefinitionSchema |
+        SendDocumentCompletedEmailsJobDefinitionSchema |
+        SendAdminRecipientRemovedEmailsJobDefinitionSchema |
+        SendRecipientSignedEmailJobDefinitionSchema |
+        SendOrganisationMemberJoinedEmailJobDefinitionSchema |
+        SendDocumentCreatedFromDirectTemplateEmailJobDefinitionSchema |
+        SendConfirmationEmailJobDefinitionSchema | SendSigningRejectionEmailsJobDefinitionSchema |
+        SendOrganisationLimitsUpdatedEmailJobDefinitionSchema |
+        SendPasswordResetSuccessEmailJobDefinitionSchema |
+        SendOrganisationMemberLeftEmailJobDefinitionSchema | SendSigningEmailJobDefinitionSchema |
+        SendAdminUserCreatedEmailJobDefinitionSchema |
+        SendOwnerRecipientExpiredEmailJobDefinitionSchema | ExecuteWebhookJobDefinitionSchema |
+        ProcessRecipientExpiredJobDefinitionSchema | SendSigningRemindersSweepJobDefinitionSchema |
+        ProcessSigningReminderJobDefinitionSchema | CleanupAuthHandoffsJobDefinitionSchema |
+        SealDocumentJobDefinitionSchema | AlertOrganisationSeatDriftJobDefinitionSchema |
+        AdminDeleteOrganisationJobDefinitionSchema | SyncEmailDomainsJobDefinitionSchema |
+        BulkSendTemplateJobDefinitionSchema | CleanupRateLimitsJobDefinitionSchema |
+        CancelOrganisationSubscriptionJobDefinitionSchema | SyncOrganisationSeatsJobDefinitionSchema
+        | BackportSubscriptionClaimJobDefinitionSchema | SealDocumentSweepJobDefinitionSchema |
+        ExpireRecipientsSweepJobDefinitionSchema
+    public type AuthHandoffPayload = EmbedSessionStoredPayload | EmbedCscServicePayload |
+        EmbedCscSadPayload | EmbedCscBlockingErrorPayload | EmbedFailedPayload
+
+    public record WebhookRecipient {
+        id: ExactNumber
+        envelopeId: Text
+        documentId: ExactNumber | null
+        templateId: ExactNumber | null
+        email: Text
+        name: Text
+        token: Text
+        documentDeletedAt: V.Instant | null
+        expiresAt: V.Instant | null
+        expirationNotifiedAt: V.Instant | null
+        signedAt: V.Instant | null
+        authOptions: optional H.JsonValue
+        signingOrder: ExactNumber | null
+        rejectionReason: Text | null
+        role: V.RecipientRole
+        readStatus: V.ReadStatus
+        signingStatus: V.SigningStatus
+        sendStatus: V.SendStatus
+    }
+
+    public record WebhookDocumentMeta {
+        id: Text
+        subject: Text | null
+        message: Text | null
+        timezone: Text
+        dateFormat: Text
+        redirectUrl: Text | null
+        signingOrder: V.DocumentSigningOrder
+        allowDictateNextSigner: Boolean
+        typedSignatureEnabled: Boolean
+        uploadSignatureEnabled: Boolean
+        drawSignatureEnabled: Boolean
+        language: Text
+        distributionMethod: V.DocumentDistributionMethod
+        emailSettings: optional H.JsonValue
+    }
+
+    public record WebhookDocument {
+        id: ExactNumber
+        envelopeId: Text
+        externalId: Text | null
+        userId: ExactNumber
+        authOptions: optional H.JsonValue
+        formValues: optional H.JsonValue
+        visibility: V.DocumentVisibility
+        title: Text
+        status: V.DocumentStatus
+        createdAt: V.Instant
+        updatedAt: V.Instant
+        completedAt: V.Instant | null
+        deletedAt: V.Instant | null
+        teamId: ExactNumber | null
+        templateId: ExactNumber | null
+        source: V.DocumentSource
+        documentMeta: WebhookDocumentMeta | null
+        recipients: list<WebhookRecipient>
+        Recipient: list<WebhookRecipient>
+    }
+
+    public record WebhookPayload {
+        event: V.WebhookTriggerEvents
+        payload: WebhookDocument
+        createdAt: Text
+        webhookEndpoint: Text
+    }
+}
+export PersistedContractValues

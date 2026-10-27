@@ -1,0 +1,35 @@
+import "schema-edx-enterprise-3.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_enterprise_3 {
+    instance Profile_494bfbf9d91c38 = F.DjangoFieldContract<R0.C_5ff974b2af5db3.Instant, R0.
+        C_5ff974b2af5db3.Instant>
+    instance Profile_d441cbdb86e5bb = F.DjangoFieldContract<R0.C_5ff974b2af5db3.Instant, R0.
+        C_5ff974b2af5db3.Instant>
+    instance Profile_e4854a5457e29b = F.DjangoFieldContract<R0.C_5ff974b2af5db3.Instant, R0.
+        C_5ff974b2af5db3.Instant>
+    instance Profile_45ee9002f08ca6 = F.DjangoFieldContract<optional<R0.C_5ff974b2af5db3.Instant>,
+        optional<R0.C_5ff974b2af5db3.Instant>>
+    instance Profile_7dc437879abd5f = F.DjangoFieldContract<optional<identity<R0.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>>,
+        optional<identity<R0.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>>>
+    instance Profile_4854a0e43e08b8 = F.DjangoFieldContract<R0.C_afb293211b8ef0.Instant, R0.
+        C_afb293211b8ef0.Instant>
+    instance Profile_2fe7ceac11ed3a = F.DjangoFieldContract<R0.C_afb293211b8ef0.Instant, R0.
+        C_afb293211b8ef0.Instant>
+    instance Profile_c216763a527121 = F.DjangoFieldContract<optional<R0.C_afb293211b8ef0.Instant>,
+        optional<R0.C_afb293211b8ef0.Instant>>
+    instance Profile_04cf2f8ea7ea36 = F.DjangoFieldContract<R0.C_c1c1ecb17378d6.Instant, R0.
+        C_c1c1ecb17378d6.Instant>
+    instance Profile_f08d9feeada672 = F.DjangoFieldContract<R0.C_c1c1ecb17378d6.Instant, R0.
+        C_c1c1ecb17378d6.Instant>
+    instance Profile_42f269f0beb451 = F.DjangoFieldContract<optional<R0.C_c1c1ecb17378d6.Instant>,
+        optional<R0.C_c1c1ecb17378d6.Instant>>
+    instance Profile_65c3ba92807f97 = F.DjangoFieldContract<object<Text, R0.C_c1c1ecb17378d6.
+        JsonValue>, Text>
+    instance Profile_50ceadb104d6f4 = F.DjangoFieldContract<identity<R0.C_c1c1ecb17378d6.
+        ContentMetadataItemTransmissionRows>, identity<R0.C_c1c1ecb17378d6.
+        ContentMetadataItemTransmissionRows>>
+}

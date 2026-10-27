@@ -1,0 +1,49 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonBox<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/box/models.py:101 model
+    public record BoxNodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse addons_box_node_settings
+            deletion cascade }
+        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+            addons_box_node_settings deletion cascade }
+        folder_id: optional<Text>
+        folder_name: optional<Text>
+        folder_path: optional<Text>
+        identity user_settings: optional<identity<BoxUserSettingsRows>> { inverse nodesettings_set
+            deletion cascade }
+        id: T.Signed32
+    }
+    public resource BoxNodeSettingsRows of BoxNodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/box/models.py:78 model
+    public record BoxUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_box_user_settings
+            deletion cascade }
+        oauth_grants: T.DateTimeAwareDocument default {}
+        id: T.Signed32
+    }
+    public resource BoxUserSettingsRows of BoxUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

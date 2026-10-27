@@ -1,0 +1,27 @@
+// Value domains use builtin carriers; host codecs preserve native database representations.
+export module OmsValues {
+    requires pure function nativeTimestamp(value: Text) returns Boolean
+    requires pure function nativeDate(value: Text) returns Boolean
+    public intent Uuid: Text requires matches(value,
+        "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    public intent ObjectId: Text requires matches(value, "^[0-9a-fA-F]{24}$")
+    public predicate TimestampDomain(value: Text) = nativeTimestamp(value)
+    public intent Timestamp: Text requires TimestampDomain
+    public predicate DateDomain(value: Text) = nativeDate(value)
+    public intent CalendarDate: Text requires DateDomain
+    requires pure function nativeDecimal128(value: Text) returns Boolean
+    public predicate Decimal128Domain(value: Text) = nativeDecimal128(value)
+    public intent Decimal128: Text requires Decimal128Domain
+    public intent BsonDate: Integer
+    public value BsonBinary { body: Bytes subtype: Integer }
+    public value BsonRegex { pattern: Text options: Text }
+    public value BsonTimestamp { seconds: Integer increment: Integer }
+    public value BsonJavascript { code: Text scope: optional<object<Text, BsonValue>> }
+    public value BsonDbPointer { namespace: Text id: ObjectId }
+    public enum BsonSentinel { undefined, min_key, max_key }
+    public type BsonValue = Text | Integer | Float64 | Boolean | null | ObjectId | BsonDate
+        | Decimal128 | BsonBinary | BsonRegex | BsonTimestamp | BsonJavascript | BsonDbPointer
+        | BsonSentinel | list<BsonValue> | object<Text, BsonValue>
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+}

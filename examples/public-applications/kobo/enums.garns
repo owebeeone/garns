@@ -1,0 +1,965 @@
+// Source enum symbols and wire values are independently mapped in inventory.json.
+export module KoboEnumerations {
+    public enum Enum1 {
+        v_USERNAME,
+        v_EMAIL,
+        v_USERNAME_EMAIL
+    }
+    public enum Enum2 {
+        v_USERNAME,
+        v_EMAIL,
+        v_PHONE
+    }
+    public enum Enum3 {
+        v_MANDATORY,
+        v_OPTIONAL,
+        v_NONE
+    }
+    public enum Enum4 {
+        v_LOGIN_BY_CODE,
+        v_VERIFY_EMAIL,
+        v_VERIFY_PHONE
+    }
+    public enum Enum5 {
+        v_MFA_SIGNUP_WEBAUTHN,
+        v_MFA_AUTHENTICATE,
+        v_MFA_TRUST
+    }
+    public enum Enum6 {
+        v_RECOVERY_CODES,
+        v_TOTP,
+        v_WEBAUTHN
+    }
+    public enum Enum7 {
+        v_NEVER,
+        v_ALLOW,
+        v_ALWAYS
+    }
+    public enum Enum8 {
+        v_publishable,
+        v_secret,
+        v_restricted
+    }
+    public enum Enum9 {
+        v_account_already_exists,
+        v_account_country_invalid_address,
+        v_account_invalid,
+        v_account_number_invalid,
+        v_alipay_upgrade_required,
+        v_amount_too_large,
+        v_amount_too_small,
+        v_api_key_expired,
+        v_balance_insufficient,
+        v_bank_account_exists,
+        v_bank_account_unusable,
+        v_bank_account_unverified,
+        v_bitcoin_upgrade_required,
+        v_card_declined,
+        v_charge_already_captured,
+        v_charge_already_refunded,
+        v_charge_disputed,
+        v_charge_exceeds_source_limit,
+        v_charge_expired_for_capture,
+        v_country_unsupported,
+        v_coupon_expired,
+        v_customer_max_subscriptions,
+        v_email_invalid,
+        v_expired_card,
+        v_idempotency_key_in_use,
+        v_incorrect_address,
+        v_incorrect_cvc,
+        v_incorrect_number,
+        v_incorrect_zip,
+        v_instant_payouts_unsupported,
+        v_invalid_card_type,
+        v_invalid_charge_amount,
+        v_invalid_cvc,
+        v_invalid_expiry_month,
+        v_invalid_expiry_year,
+        v_invalid_number,
+        v_invalid_source_usage,
+        v_invoice_no_customer_line_items,
+        v_invoice_no_subscription_line_items,
+        v_invoice_not_editable,
+        v_invoice_upcoming_none,
+        v_livemode_mismatch,
+        v_missing,
+        v_not_allowed_on_standard_account,
+        v_order_creation_failed,
+        v_order_required_settings,
+        v_order_status_invalid,
+        v_order_upstream_timeout,
+        v_out_of_inventory,
+        v_parameter_invalid_empty,
+        v_parameter_invalid_integer,
+        v_parameter_invalid_string_blank,
+        v_parameter_invalid_string_empty,
+        v_parameter_missing,
+        v_parameter_unknown,
+        v_parameters_exclusive,
+        v_payment_intent_authentication_failure,
+        v_payment_intent_incompatible_payment_method,
+        v_payment_intent_invalid_parameter,
+        v_payment_intent_payment_attempt_failed,
+        v_payment_intent_unexpected_state,
+        v_payment_method_unactivated,
+        v_payment_method_unexpected_state,
+        v_payouts_not_allowed,
+        v_platform_api_key_expired,
+        v_postal_code_invalid,
+        v_processing_error,
+        v_product_inactive,
+        v_rate_limit,
+        v_resource_already_exists,
+        v_resource_missing,
+        v_routing_number_invalid,
+        v_secret_key_required,
+        v_sepa_unsupported_account,
+        v_shipping_calculation_failed,
+        v_sku_inactive,
+        v_state_unsupported,
+        v_tax_id_invalid,
+        v_taxes_calculation_failed,
+        v_testmode_charges_only,
+        v_tls_version_unsupported,
+        v_token_already_used,
+        v_token_in_use,
+        v_transfers_not_allowed,
+        v_upstream_order_creation_failed,
+        v_url_invalid,
+        v_invalid_swipe_data
+    }
+    public enum Enum10 {
+        v_standard,
+        v_express,
+        v_custom
+    }
+    public enum Enum11 {
+        v_advance,
+        v_advance_funding,
+        v_anticipation_repayment,
+        v_charge,
+        v_charge_failure,
+        v_connect_collection_transfer,
+        v_connect_reserved_funds,
+        v_dispute,
+        v_dispute_reversal,
+        v_fee,
+        v_issuing_authorization_hold,
+        v_issuing_authorization_release,
+        v_issuing_dispute,
+        v_issuing_transaction,
+        v_other_adjustment,
+        v_partial_capture_reversal,
+        v_payout,
+        v_payout_reversal,
+        v_platform_earning,
+        v_platform_earning_refund,
+        v_refund,
+        v_refund_failure,
+        v_risk_reserved_funds,
+        v_tax,
+        v_topup,
+        v_topup_reversal,
+        v_transfer,
+        v_transfer_reversal
+    }
+    public enum Enum12 {
+        v_available,
+        v_pending
+    }
+    public enum Enum13 {
+        v_adjustment,
+        v_advance,
+        v_advance_funding,
+        v_anticipation_repayment,
+        v_application_fee,
+        v_application_fee_refund,
+        v_balance_transfer_inbound,
+        v_balance_transfer_outbound,
+        v_charge,
+        v_connect_collection_transfer,
+        v_contribution,
+        v_issuing_authorization_hold,
+        v_issuing_authorization_release,
+        v_issuing_dispute,
+        v_issuing_transaction,
+        v_network_cost,
+        v_payment,
+        v_payment_failure_refund,
+        v_payment_refund,
+        v_payout,
+        v_payout_cancel,
+        v_payout_failure,
+        v_refund,
+        v_refund_failure,
+        v_reserve_transaction,
+        v_reserved_funds,
+        v_stripe_fee,
+        v_stripe_fx_fee,
+        v_tax_fee,
+        v_topup,
+        v_topup_reversal,
+        v_transfer,
+        v_transfer_cancel,
+        v_transfer_failure,
+        v_transfer_refund,
+        v_validation
+    }
+    public enum Enum14 {
+        v_individual,
+        v_company
+    }
+    public enum Enum15 {
+        v_new,
+        v_validated,
+        v_verified,
+        v_verification_failed,
+        v_errored
+    }
+    public enum Enum16 {
+        v_per_unit,
+        v_tiered
+    }
+    public enum Enum17 {
+        v_individual,
+        v_company,
+        v_non_profit,
+        v_government_entity
+    }
+    public enum Enum18 {
+        v_automatic,
+        v_manual,
+        v_automatic_async
+    }
+    public enum Enum19 {
+        v_pass_,
+        v_fail,
+        v_unavailable,
+        v_unchecked
+    }
+    public enum Enum20 {
+        v_AmericanExpress,
+        v_DinersClub,
+        v_Discover,
+        v_JCB,
+        v_MasterCard,
+        v_UnionPay,
+        v_Visa,
+        v_Unknown
+    }
+    public enum Enum21 {
+        v_credit,
+        v_debit,
+        v_prepaid,
+        v_unknown
+    }
+    public enum Enum22 {
+        v_apple_pay,
+        v_android_pay
+    }
+    public enum Enum23 {
+        v_succeeded,
+        v_pending,
+        v_failed
+    }
+    public enum Enum24 {
+        v_open,
+        v_complete,
+        v_expired
+    }
+    public enum Enum25 {
+        v_paid,
+        v_unpaid,
+        v_no_payment_required
+    }
+    public enum Enum26 {
+        v_automatic,
+        v_manual
+    }
+    public enum Enum27 {
+        v_once,
+        v_repeating,
+        v_forever
+    }
+    public enum Enum28 {
+        v_none,
+        v_exempt,
+        v_reverse
+    }
+    public enum Enum29 {
+        v_duplicate,
+        v_fraudulent,
+        v_subscription_canceled,
+        v_product_unacceptable,
+        v_product_not_received,
+        v_unrecognized,
+        v_credit_not_processed,
+        v_general,
+        v_incorrect_account_details,
+        v_insufficient_funds,
+        v_bank_cannot_process,
+        v_debit_not_authorized,
+        v_customer_initiated
+    }
+    public enum Enum30 {
+        v_warning_needs_response,
+        v_warning_under_review,
+        v_warning_closed,
+        v_needs_response,
+        v_under_review,
+        v_charge_refunded,
+        v_won,
+        v_lost
+    }
+    public enum Enum31 {
+        v_account_requirement,
+        v_additional_verification,
+        v_business_icon,
+        v_business_logo,
+        v_customer_signature,
+        v_credit_note,
+        v_dispute_evidence,
+        v_document_provider_identity_document,
+        v_finance_report_run,
+        v_identity_document,
+        v_identity_document_downloadable,
+        v_invoice_statement,
+        v_pci_document,
+        v_selfie,
+        v_sigma_scheduled_query,
+        v_tax_document_user_upload
+    }
+    public enum Enum32 {
+        v_pdf,
+        v_jpg,
+        v_png,
+        v_csv,
+        v_xls,
+        v_xlsx,
+        v_docx
+    }
+    public enum Enum33 {
+        v_subscription_cycle,
+        v_subscription_create,
+        v_subscription_update,
+        v_subscription,
+        v_manual,
+        v_upcoming,
+        v_subscription_threshold,
+        v_automatic_pending_invoice_item_invoice
+    }
+    public enum Enum34 {
+        v_charge_automatically,
+        v_send_invoice
+    }
+    public enum Enum35 {
+        v_draft,
+        v_open,
+        v_paid,
+        v_uncollectible,
+        v_void
+    }
+    public enum Enum36 {
+        v_invoice_item,
+        v_line_item,
+        v_unsupported
+    }
+    public enum Enum37 {
+        v_on_session,
+        v_off_session
+    }
+    public enum Enum38 {
+        v_requires_payment_method,
+        v_requires_confirmation,
+        v_requires_action,
+        v_processing,
+        v_canceled
+    }
+    public enum Enum39 {
+        v_invoiceitem,
+        v_subscription
+    }
+    public enum Enum40 {
+        v_active,
+        v_inactive,
+        v_pending
+    }
+    public enum Enum41 {
+        v_multi_use,
+        v_single_use
+    }
+    public enum Enum42 {
+        v_open,
+        v_submitted,
+        v_processing,
+        v_complete,
+        v_canceled
+    }
+    public enum Enum43 {
+        v_requires_payment_method,
+        v_requires_confirmation,
+        v_requires_action,
+        v_processing,
+        v_requires_capture,
+        v_canceled,
+        v_succeeded
+    }
+    public enum Enum44 {
+        v_requires_payment_method,
+        v_requires_confirmation,
+        v_requires_action,
+        v_processing,
+        v_canceled,
+        v_succeeded
+    }
+    public enum Enum45 {
+        v_acss_debit,
+        v_affirm,
+        v_afterpay_clearpay,
+        v_alipay,
+        v_au_becs_debit,
+        v_bacs_debit,
+        v_bancontact,
+        v_blik,
+        v_boleto,
+        v_card,
+        v_card_present,
+        v_cashapp,
+        v_customer_balance,
+        v_eps,
+        v_fpx,
+        v_giropay,
+        v_grabpay,
+        v_ideal,
+        v_interac_present,
+        v_klarna,
+        v_konbini,
+        v_link,
+        v_oxxo,
+        v_p24,
+        v_paynow,
+        v_paypal,
+        v_pix,
+        v_promptpay,
+        v_sepa_debit,
+        v_sofort,
+        v_us_bank_account,
+        v_wechat_pay,
+        v_zip
+    }
+    public enum Enum46 {
+        v_account_closed,
+        v_account_frozen,
+        v_bank_account_restricted,
+        v_bank_ownership_changed,
+        v_could_not_process,
+        v_debit_not_authorized,
+        v_declined,
+        v_insufficient_funds,
+        v_invalid_account_number,
+        v_incorrect_account_holder_name,
+        v_incorrect_account_holder_address,
+        v_incorrect_account_holder_tax_id,
+        v_invalid_currency,
+        v_no_account,
+        v_unsupported_card
+    }
+    public enum Enum47 {
+        v_standard,
+        v_instant
+    }
+    public enum Enum48 {
+        v_bank_account,
+        v_fpx,
+        v_card
+    }
+    public enum Enum49 {
+        v_paid,
+        v_pending,
+        v_in_transit,
+        v_canceled,
+        v_failed
+    }
+    public enum Enum50 {
+        v_bank_account,
+        v_card
+    }
+    public enum Enum51 {
+        v_duplicate,
+        v_fraudulent,
+        v_abandoned,
+        v_requested_by_customer,
+        v_failed_invoice,
+        v_void_invoice,
+        v_automatic
+    }
+    public enum Enum52 {
+        v_last_during_period,
+        v_last_ever,
+        v_max,
+        v_sum
+    }
+    public enum Enum53 {
+        v_day,
+        v_week,
+        v_month,
+        v_year
+    }
+    public enum Enum54 {
+        v_graduated,
+        v_volume
+    }
+    public enum Enum55 {
+        v_one_time,
+        v_recurring
+    }
+    public enum Enum56 {
+        v_metered,
+        v_licensed
+    }
+    public enum Enum57 {
+        v_good,
+        v_service
+    }
+    public enum Enum58 {
+        v_abandoned,
+        v_requested_by_customer,
+        v_duplicate
+    }
+    public enum Enum59 {
+        v_canceled,
+        v_failed,
+        v_timed_out
+    }
+    public enum Enum60 {
+        v_redirect,
+        v_receiver,
+        v_code_verification,
+        v_none
+    }
+    public enum Enum61 {
+        v_canceled,
+        v_chargeable,
+        v_consumed,
+        v_failed,
+        v_pending
+    }
+    public enum Enum62 {
+        v_ach_credit_transfer,
+        v_ach_debit,
+        v_acss_debit,
+        v_alipay,
+        v_au_becs_debit,
+        v_bancontact,
+        v_bitcoin,
+        v_card,
+        v_card_present,
+        v_eps,
+        v_giropay,
+        v_ideal,
+        v_klarna,
+        v_multibanco,
+        v_p24,
+        v_paper_check,
+        v_sepa_credit_transfer,
+        v_sepa_debit,
+        v_sofort,
+        v_three_d_secure,
+        v_wechat
+    }
+    public enum Enum63 {
+        v_card,
+        v_bank_account,
+        v_bitcoin_receiver,
+        v_alipay_account
+    }
+    public enum Enum64 {
+        v_lost_or_stolen_card,
+        v_expired_or_canceled_card,
+        v_unknown
+    }
+    public enum Enum65 {
+        v_duplicate,
+        v_fraudulent,
+        v_requested_by_customer,
+        v_expired_uncaptured_charge
+    }
+    public enum Enum66 {
+        v_pending,
+        v_succeeded,
+        v_failed,
+        v_canceled
+    }
+    public enum Enum67 {
+        v_auto,
+        v_required
+    }
+    public enum Enum68 {
+        v_payment,
+        v_setup,
+        v_subscription
+    }
+    public enum Enum69 {
+        v_reusable,
+        v_single_use
+    }
+    public enum Enum70 {
+        v_pending,
+        v_succeeded,
+        v_failed
+    }
+    public enum Enum71 {
+        v_user_abort,
+        v_declined,
+        v_processing_error
+    }
+    public enum Enum72 {
+        v_pending,
+        v_succeeded,
+        v_not_required,
+        v_failed
+    }
+    public enum Enum73 {
+        v_pending,
+        v_succeeded,
+        v_chargeable,
+        v_failed
+    }
+    public enum Enum74 {
+        v_auto,
+        v_book,
+        v_donate,
+        v_pay
+    }
+    public enum Enum75 {
+        v_release,
+        v_cancel
+    }
+    public enum Enum76 {
+        v_not_started,
+        v_active,
+        v_completed,
+        v_released,
+        v_canceled
+    }
+    public enum Enum77 {
+        v_incomplete,
+        v_incomplete_expired,
+        v_trialing,
+        v_active,
+        v_past_due,
+        v_canceled,
+        v_unpaid
+    }
+    public enum Enum78 {
+        v_create_prorations,
+        v_always_invoice,
+        v_none
+    }
+    public enum Enum79 {
+        v_fixed_amount
+    }
+    public enum Enum80 {
+        v_inclusive,
+        v_exclusive,
+        v_unspecified
+    }
+    public enum Enum81 {
+        v_ae_trn,
+        v_au_abn,
+        v_br_cnp,
+        v_br_cpf,
+        v_ca_bn,
+        v_ca_qst,
+        v_ch_vat,
+        v_cl_tin,
+        v_es_cif,
+        v_eu_vat,
+        v_hk_br,
+        v_id_npw,
+        v_in_gst,
+        v_jp_cn,
+        v_jp_rn,
+        v_kr_brn,
+        v_li_uid,
+        v_mx_rfc,
+        v_my_frp,
+        v_my_itn,
+        v_my_sst,
+        v_no_vat,
+        v_nz_gst,
+        v_ru_inn,
+        v_ru_kpp,
+        v_sa_vat,
+        v_sg_gst,
+        v_sg_uen,
+        v_th_vat,
+        v_tw_vat,
+        v_us_ein,
+        v_za_vat,
+        v_unknown
+    }
+    public enum Enum82 {
+        v_increment,
+        v_set
+    }
+    public enum Enum83 {
+        v_requires_input,
+        v_processing,
+        v_verified,
+        v_canceled
+    }
+    public enum Enum84 {
+        v_document,
+        v_id_number
+    }
+    public enum Enum85 {
+        v_enabled,
+        v_disabled
+    }
+    public enum Enum86 {
+        v_verify_signature,
+        v_retrieve_event,
+        v_none
+    }
+    public enum Enum87 {
+        v_alipay_account,
+        v_card,
+        v_bank_account,
+        v_source
+    }
+    public enum Enum88 {
+        v_UPDATED,
+        v_DELETED
+    }
+    public enum Enum89 {
+        v_LOGO,
+        v_LOGO_SMALL,
+        v_LOGIN_BACKGROUND,
+        v_LOGIN_SUPPORTING_IMAGE,
+        v_COMMON_PASSWORDS_FILE
+    }
+    public enum Enum90 {
+        v_ACTIVATION_EMAIL
+    }
+    public enum Enum91 {
+        v_SUBJECT,
+        v_SECTION_ONE,
+        v_SECTION_TWO
+    }
+    public enum Enum92 {
+        v_ADD_MEDIA,
+        v_ADD_SUBMISSION,
+        v_ADMIN_CREATE,
+        v_ADMIN_UPDATE,
+        v_ADMIN_DELETE,
+        v_ALLOW_ANONYMOUS_SUBMISSIONS,
+        v_ARCHIVE,
+        v_AUTH,
+        v_AUTH_FAILED,
+        v_BULK_PROCESSING,
+        v_CLONE_PERMISSIONS,
+        v_CONNECT_PROJECT,
+        v_CREATE,
+        v_DEACTIVATION,
+        v_DELETE,
+        v_DELETE_MEDIA,
+        v_DELETE_SERVICE,
+        v_DELETE_SUBMISSION,
+        v_DEPLOY,
+        v_DISABLE_SHARING,
+        v_DISALLOW_ANONYMOUS_SUBMISSIONS,
+        v_DISCONNECT_PROJECT,
+        v_ENABLE_SHARING,
+        v_EXPORT,
+        v_IN_TRASH,
+        v_MODIFY_IMPORTED_FIELDS,
+        v_MODIFY_SERVICE,
+        v_MODIFY_SHARING,
+        v_MODIFY_SUBMISSION,
+        v_MODIFY_QA_DATA,
+        v_MODIFY_AUTOMATIC_QA_DATA,
+        v_MODIFY_USER_PERMISSIONS,
+        v_PROVISIONING,
+        v_PROVISIONING_ERROR,
+        v_PUT_BACK,
+        v_REDEPLOY,
+        v_REGISTER_SERVICE,
+        v_REMOVE,
+        v_REPLACE_FORM,
+        v_REPROVISIONING,
+        v_SHARE_FORM_PUBLICLY,
+        v_SHARE_DATA_PUBLICLY,
+        v_UNARCHIVE,
+        v_UNSHARE_FORM_PUBLICLY,
+        v_UNSHARE_DATA_PUBLICLY,
+        v_UNVERIFY_AUTOMATIC_QA_DATA,
+        v_UNVERIFY_MANUAL_QA_DATA,
+        v_UPDATE,
+        v_UPDATE_CONSTANCE,
+        v_UPDATE_CONTENT,
+        v_UPDATE_NAME,
+        v_UPDATE_SETTINGS,
+        v_UPDATE_QA,
+        v_TRANSFER,
+        v_VERIFY_AUTOMATIC_QA_DATA,
+        v_VERIFY_MANUAL_QA_DATA,
+        v_VIEW_DATA
+    }
+    public enum Enum93 {
+        v_ACCESS,
+        v_ADMIN_INTERFACE,
+        v_PROJECT_HISTORY,
+        v_DATA_EDITING,
+        v_USER_MANAGEMENT,
+        v_ASSET_MANAGEMENT,
+        v_SUBMISSION_MANAGEMENT,
+        v_ATTACHMENT_MANAGEMENT
+    }
+    public enum Enum94 {
+        v_TRANSFER,
+        v_MANAGED_SSO_REMINDER
+    }
+    public enum Enum95 {
+        v_FAILED,
+        v_PENDING,
+        v_PROCESSING,
+        v_SUCCESS
+    }
+    public enum Enum96 {
+        v_CREATED,
+        v_IN_PROGRESS,
+        v_FAILED,
+        v_COMPLETED
+    }
+    public enum Enum97 {
+        v_ENQUEUED,
+        v_FAILED,
+        v_SENT,
+        v_STALE
+    }
+    public enum Enum98 {
+        v_DELETED,
+        v_SOFT_DELETED,
+        v_PENDING_DELETE
+    }
+    public enum Enum99 {
+        v_SUBMISSION,
+        v_STORAGE_BYTES,
+        v_MT_CHARACTERS,
+        v_ASR_SECONDS,
+        v_LLM_REQUESTS,
+        v_LOG_LOOKBACK_DAYS
+    }
+    public enum Enum100 {
+        v_NON_PROFIT,
+        v_GOVERNMENT,
+        v_EDUCATIONAL,
+        v_COMMERCIAL,
+        v_NONE
+    }
+    public enum Enum101 {
+        v_ACCEPTED,
+        v_CANCELLED,
+        v_DECLINED,
+        v_EXPIRED,
+        v_PENDING,
+        v_RESENT
+    }
+    public enum Enum102 {
+        v_ACCEPTED,
+        v_CANCELLED,
+        v_COMPLETE,
+        v_DECLINED,
+        v_EXPIRED,
+        v_FAILED,
+        v_IN_PROGRESS,
+        v_PENDING
+    }
+    public enum Enum103 {
+        v_CANCELLED,
+        v_FAILED,
+        v_IN_PROGRESS,
+        v_PENDING,
+        v_SUCCESS
+    }
+    public enum Enum104 {
+        v_ERROR,
+        v_INFO,
+        v_WARNING
+    }
+    public enum Enum105 {
+        v_ATTACHMENTS,
+        v_MEDIA_FILES,
+        v_GLOBAL,
+        v_SUBMISSIONS
+    }
+    public enum Enum106 {
+        v_ORG_MEMBERSHIP,
+        v_USER_OWNERSHIP_TRANSFER
+    }
+    public enum Enum107 {
+        v_ACCEPTANCE,
+        v_VERIFICATION
+    }
+    public enum Enum108 {
+        v_MANUAL_TRANSCRIPTION,
+        v_MANUAL_TRANSLATION,
+        v_AUTOMATIC_GOOGLE_TRANSLATION,
+        v_AUTOMATIC_GOOGLE_TRANSCRIPTION,
+        v_MANUAL_QUAL,
+        v_AUTOMATIC_BEDROCK_QUAL
+    }
+    public enum Enum109 {
+        v_PENDING,
+        v_IN_PROGRESS,
+        v_COMPLETE,
+        v_CANCELLED
+    }
+    public enum Enum110 {
+        v_PENDING,
+        v_IN_PROGRESS,
+        v_COMPLETE,
+        v_FAILED,
+        v_CANCELLED
+    }
+    public enum Enum111 {
+        v_PENDING,
+        v_IN_PROGRESS,
+        v_COMPLETED,
+        v_FAILED
+    }
+    public enum Enum112 {
+        v_IN_PROGRESS,
+        v_PENDING,
+        v_RETRY,
+        v_FAILED
+    }
+    public enum Enum113 {
+        v_IN_PROGRESS,
+        v_COMPLETED,
+        v_ABORTED
+    }
+    public enum Enum114 {
+        v_ARCHIVED,
+        v_DEPLOYED,
+        v_DRAFT
+    }
+    public enum Enum115 {
+        v_TEXT,
+        v_SINGLE_SELECT,
+        v_MULTI_SELECT
+    }
+    public enum Enum116 {
+        v_CREATED,
+        v_PROCESSING,
+        v_COMPLETE,
+        v_ERROR
+    }
+    public enum Enum117 {
+        v_RAISE,
+        v_IGNORE,
+        v_RENAME
+    }
+}

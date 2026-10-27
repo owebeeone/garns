@@ -1,0 +1,150 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxSocialAuthAppDjangoSocialDjango {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+        65535
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AbstractUserSocialAuth {
+        user: Integer deletion cascade inverse social_auth
+        provider: Valid_AbstractUserSocialAuth_provider_Length
+        uid: Text
+        extra_data: object<Text, JsonValue> default {}
+        created: Instant assigned lifecycle_AbstractUserSocialAuth.next_created() on create
+        modified: Instant assigned lifecycle_AbstractUserSocialAuth.next_modified() on create,
+            change
+    }
+    public intent Valid_AbstractUserSocialAuth_provider_Length: Text requires length(value) <= 32
+
+    public record UserSocialAuth {
+        id: StoredMySQLAutoField key
+        user: Integer deletion cascade inverse social_auth
+        provider: Valid_UserSocialAuth_provider_Length
+        uid: Text
+        extra_data: object<Text, JsonValue> default {}
+        created: Instant assigned lifecycle_UserSocialAuth.next_created() on create
+        modified: Instant assigned lifecycle_UserSocialAuth.next_modified() on create, change
+    }
+    public resource UserSocialAuthRows of UserSocialAuth {
+        identity(id) generated
+        unique(provider, uid)
+    }
+    public intent Valid_UserSocialAuth_provider_Length: Text requires length(value) <= 32
+
+    public record Nonce {
+        id: StoredMySQLAutoField key
+        server_url: Text
+        timestamp: StoredMySQLIntegerField
+        salt: Valid_Nonce_salt_Length
+    }
+    public resource NonceRows of Nonce {
+        identity(id) generated
+        unique(server_url, timestamp, salt)
+    }
+    public intent Valid_Nonce_salt_Length: Text requires length(value) <= 65
+
+    public record Association {
+        id: StoredMySQLAutoField key
+        server_url: Text
+        handle: Text
+        secret: Valid_Association_secret_Length
+        issued: StoredMySQLIntegerField
+        lifetime: StoredMySQLIntegerField
+        assoc_type: Valid_Association_assoc_type_Length
+    }
+    public resource AssociationRows of Association {
+        identity(id) generated
+        unique(server_url, handle)
+    }
+    public intent Valid_Association_secret_Length: Text requires length(value) <= 255
+    public intent Valid_Association_assoc_type_Length: Text requires length(value) <= 64
+
+    public record Code {
+        id: StoredMySQLAutoField key
+        email: Text
+        code: Valid_Code_code_Length
+        verified: Boolean default false
+        timestamp: Instant assigned lifecycle_Code.next_timestamp() on create
+    }
+    public resource CodeRows of Code {
+        identity(id) generated
+        unique(email, code)
+    }
+    public intent Valid_Code_code_Length: Text requires length(value) <= 32
+
+    public record Partial {
+        id: StoredMySQLAutoField key
+        token: Valid_Partial_token_Length
+        next_step: StoredMySQLPositiveSmallIntegerField default 0
+        backend: Valid_Partial_backend_Length
+        data: JsonValue default {}
+        timestamp: Instant assigned lifecycle_Partial.next_timestamp() on create
+    }
+    public resource PartialRows of Partial {
+        identity(id) generated
+    }
+    public intent Valid_Partial_token_Length: Text requires length(value) <= 32
+    public intent Valid_Partial_backend_Length: Text requires length(value) <= 32
+    signature Lifecycle_AbstractUserSocialAuth {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AbstractUserSocialAuth: Lifecycle_AbstractUserSocialAuth
+
+    signature Lifecycle_UserSocialAuth {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserSocialAuth: Lifecycle_UserSocialAuth
+
+    signature Lifecycle_Code {
+        method next_timestamp() returns Instant
+    }
+    requires context lifecycle_Code: Lifecycle_Code
+
+    signature Lifecycle_Partial {
+        method next_timestamp() returns Instant
+    }
+    requires context lifecycle_Partial: Lifecycle_Partial
+
+    requires value sourceLength_AbstractUserSocialAuth_uid: Integer
+
+    public intent SourceValidated_AbstractUserSocialAuth_uid_max_length: Text requires length(value)
+        <= sourceLength_AbstractUserSocialAuth_uid
+
+    requires value sourceLength_UserSocialAuth_uid: Integer
+
+    public intent SourceValidated_UserSocialAuth_uid_max_length: Text requires length(value) <=
+        sourceLength_UserSocialAuth_uid
+
+    requires value sourceLength_Nonce_server_url: Integer
+
+    public intent SourceValidated_Nonce_server_url_max_length: Text requires length(value) <=
+        sourceLength_Nonce_server_url
+
+    requires value sourceLength_Association_server_url: Integer
+
+    public intent SourceValidated_Association_server_url_max_length: Text requires length(value) <=
+        sourceLength_Association_server_url
+
+    requires value sourceLength_Association_handle: Integer
+
+    public intent SourceValidated_Association_handle_max_length: Text requires length(value) <=
+        sourceLength_Association_handle
+
+    requires value sourceLength_Code_email: Integer
+
+    public intent SourceValidated_Code_email_max_length: Text requires length(value) <=
+        sourceLength_Code_email
+
+}
+
+instance C_f53fe82022ef51 = OpenEdxSocialAuthAppDjangoSocialDjango
+export C_f53fe82022ef51

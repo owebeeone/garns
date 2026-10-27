@@ -1,0 +1,14 @@
+import "schema-edx-organizations-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_organizations_0 {
+    instance Profile_d3c6a66837605b = F.DjangoFieldContract<R0.C_0a49f382a04bc1.Instant, R0.
+        C_0a49f382a04bc1.Instant>
+    instance Profile_0275f0c114f3b8 = F.DjangoFieldContract<R0.C_0a49f382a04bc1.Instant, R0.
+        C_0a49f382a04bc1.Instant>
+    instance Profile_0dc5f49cdae0b6 = F.DjangoFieldContract<identity<R0.C_0a49f382a04bc1.
+        OrganizationRows>, identity<R0.C_0a49f382a04bc1.OrganizationRows>>
+    instance Profile_1ceddcc1e2b905 = F.DjangoFieldContract<R0.C_0a49f382a04bc1.Instant, R0.
+        C_0a49f382a04bc1.Instant>
+}

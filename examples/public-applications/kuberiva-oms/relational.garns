@@ -1,0 +1,1840 @@
+import "carriers.garns" as Values
+export module OmsRelational {
+    public enum NumericSpecial { NaN }
+    public type SqlNumericValue = ExactNumber | NumericSpecial
+    requires pure function binary64(value: SqlNumericValue) returns Float64
+    requires pure function coerceDecimal(value: SqlNumericValue, precision: Integer,
+        scale: Integer) returns SqlNumericValue
+    requires pure function firstTrackingItems(events: JsonValue) returns JsonValue
+    requires pure function sumPaymentAmounts(values: list<{amount: SqlNumericValue}>)
+        returns Float64
+    public signature UuidFactory { method freshUuidV4() returns Uuid }
+    requires context ids: UuidFactory
+    public type Uuid = Values.OmsValues.Uuid
+    public type ObjectId = Values.OmsValues.ObjectId
+    public type Timestamp = Values.OmsValues.Timestamp
+    public type CalendarDate = Values.OmsValues.CalendarDate
+    public type JsonValue = Values.OmsValues.JsonValue
+    public type BsonValue = Values.OmsValues.BsonValue
+    public intent Decimal14_2: SqlNumericValue requires
+        value == NumericSpecial.NaN or (value > -1000000000000 and value < 1000000000000 and
+            value % 0.01 == 0)
+    public intent Decimal12_2: SqlNumericValue requires
+        value == NumericSpecial.NaN or (value > -10000000000 and value < 10000000000 and value
+            % 0.01 == 0)
+    public intent Decimal10_3: SqlNumericValue requires
+        value == NumericSpecial.NaN or (value > -10000000 and value < 10000000 and value %
+            0.001 == 0)
+    public intent Decimal10_2: SqlNumericValue requires
+        value == NumericSpecial.NaN or (value > -100000000 and value < 100000000 and value %
+            0.01 == 0)
+    public enum ProposalType { SOURCING_RULE, CUSTOM_ATTRIBUTE, SCHEMA_MIGRATION, UI_WIDGET,
+            CONFIG_CHANGE, SOURCING_EXPERIMENT }
+    public enum ProposalStatus { PENDING, APPROVED, REJECTED, APPLIED, ROLLED_BACK }
+    public enum AttributeDataType { STRING, NUMBER, BOOLEAN, ENUM, DATE }
+    public enum WidgetType { METRIC_CARD, TIME_SERIES, BAR_CHART, TABLE, DISTRIBUTION }
+    public enum ExperimentStatus { RUNNING, PAUSED, COMPLETED }
+    public enum PlatformRole { PLATFORM_OWNER, SUPERADMIN, USER }
+    public enum AccountType { PROSPECT, ACTIVE, INACTIVE, ON_HOLD }
+    public enum PricingTier { STANDARD, BRONZE, SILVER, GOLD, PLATINUM }
+    public enum PaymentTerms { PREPAID, NET_15, NET_30, NET_60, NET_90, COD, UPON_RECEIPT }
+    public enum ContactRole { PRIMARY, BILLING, SHIPPING, TECHNICAL, OTHER }
+    public enum AddressType { BILLING, SHIPPING, BOTH }
+    public enum BrandTenantMode { B2C_ONLY, B2B_ONLY, HYBRID }
+    public enum InventoryMode { SHARED, ISOLATED }
+    public enum ConnectorType { SHOPIFY, WOOCOMMERCE, AMAZON_SP, MAGENTO, BIGCOMMERCE, FEDEX,
+            UPS, DHL, CUSTOM }
+    public enum ConnectorDirection { INBOUND, OUTBOUND, BIDIRECTIONAL }
+    public enum ConnectorStatus { ACTIVE, INACTIVE, ERROR }
+    public enum InventoryAdjustmentReason { RECEIVED, SOLD, RETURNED, DAMAGED, CYCLE_COUNT,
+            TRANSFER_IN, TRANSFER_OUT, RESERVED, RESERVATION_RELEASED, CORRECTION }
+    public enum InvoiceStatus { DRAFT, SENT, PAID, OVERDUE, VOID }
+    public enum PaymentMethod { CHECK, WIRE, ACH, CREDIT_CARD, CASH, OTHER }
+    public enum CreditMemoStatus { DRAFT, ISSUED, APPLIED, VOID }
+    public enum PipelineType { ORDER, RETURN }
+    public enum NodeType { DISTRIBUTION_CENTER, RETAIL_STORE, DARK_STORE, WAREHOUSE, PICKUP_POINT }
+    public enum NodeStatus { ACTIVE, INACTIVE, MAINTENANCE, CLOSED }
+    public enum OrderChannel { WEB, MOBILE, POS, API, MARKETPLACE, B2B, EDI, WHOLESALE }
+    public enum OrderType { RETAIL, WHOLESALE, B2B, INTERNAL }
+    public enum ApprovalStatus { NOT_REQUIRED, PENDING, APPROVED, REJECTED }
+    public enum FulfillmentType { SHIP_TO_HOME, STORE_PICKUP, SHIP_FROM_STORE, CURBSIDE_PICKUP,
+            SAME_DAY_DELIVERY, FREIGHT, DROP_SHIP }
+    public enum OrderStatus { PENDING, CONFIRMED, SOURCING, SOURCED, BACKORDERED, PICKING,
+            PACKING, READY_TO_SHIP, SHIPPED, PARTIALLY_SHIPPED, OUT_FOR_DELIVERY,
+            PARTIALLY_DELIVERED, DELIVERED, READY_FOR_PICKUP, PICKED_UP, CANCELLED, RETURNED,
+            REFUNDED, FAILED }
+    public enum OrderItemStatus { PENDING, ALLOCATED, BACKORDERED, PICKING, PACKING,
+            READY_TO_SHIP, SHIPPED, PARTIALLY_SHIPPED, OUT_FOR_DELIVERY, PARTIALLY_DELIVERED,
+            DELIVERED, CANCELLED }
+    public enum PaymentStatus { PENDING, AUTHORIZED, CAPTURED, FAILED, REFUNDED,
+            PARTIALLY_REFUNDED }
+    public enum AllocationStatus { PENDING, ALLOCATED, PICKING, PACKED, SHIPPED, DELIVERED,
+            CANCELLED, FAILED }
+    public enum ShipmentStatus { PENDING, LABEL_CREATED, PICKED_UP, IN_TRANSIT,
+            OUT_FOR_DELIVERY, DELIVERED, EXCEPTION, RETURNED }
+    public enum TenantMode { B2C_ONLY, B2B_ONLY, HYBRID }
+    public enum EnvironmentType { DEV, QA, STAGING, PROD }
+    public enum EnvironmentStatus { PROVISIONING, ACTIVE, SUSPENDED, ARCHIVED }
+    public enum EnvironmentRole { OWNER, ADMIN, MEMBER, VIEWER }
+    public enum OrgRole { ORG_OWNER, ORG_ADMIN, ORG_MEMBER }
+    public enum ReturnReason { DEFECTIVE, WRONG_ITEM, NOT_AS_DESCRIBED, CHANGED_MIND,
+            DUPLICATE_ORDER, DAMAGED_IN_TRANSIT, OTHER }
+    public enum ReturnStatus { REQUESTED, APPROVED, REJECTED, IN_TRANSIT, RECEIVED, RESTOCKED,
+            COMPLETED }
+    public enum ReturnCondition { NEW, GOOD, FAIR, DAMAGED, UNSELLABLE }
+    public enum RefundMethod { ORIGINAL_PAYMENT, STORE_CREDIT, BANK_TRANSFER, CHECK, OTHER }
+    public enum RefundStatus { PENDING, PROCESSING, COMPLETED, FAILED }
+    public enum SourcingStrategy { DISTANCE_OPTIMAL, COST_OPTIMAL, STORE_NEAREST,
+            INVENTORY_RESERVATION, LEAST_COST_SPLIT, AI_ADAPTIVE, AI_HYBRID }
+    public enum ConditionOperator { EQUALS, NOT_EQUALS, GREATER_THAN, LESS_THAN,
+            GREATER_THAN_OR_EQUAL, LESS_THAN_OR_EQUAL, IN, NOT_IN, CONTAINS, STARTS_WITH }
+    public record CustomStatus {
+        key: Text
+        label: Text
+        description: Text default ""
+        color: Text default "#6b7280"
+        rule: length(key) >= 1
+        rule: length(key) <= 50
+        rule: matches(key, "^[A-Z0-9_]+$")
+        rule: length(label) >= 1
+        rule: length(label) <= 100
+    }
+    public record SourcingCondition {
+        field: Text
+        operator: ConditionOperator
+        value: JsonValue
+    }
+    public record SourcingTarget {
+        type: Text
+        id: Uuid
+        priority: Integer default 1
+    }
+    public record ShippedItem {
+        sku: Text
+        quantity: Integer
+        allocation_id: Uuid
+        node_id: optional<Uuid>
+    }
+    public record TrackingEntry {
+        timestamp: Timestamp
+        status: Text
+        location: Text
+        description: Text
+        items: optional<list<ShippedItem>>
+    }
+    public record ShopifyConfig {
+        shop_url: optional<Text>
+        access_token: optional<Text>
+        webhook_secret: optional<Text>
+        api_version: optional<Text>
+        primary_location_id: optional<Text>
+    }
+    public record AmazonConfig {
+        client_id: optional<Text>
+        client_secret: optional<Text>
+        refresh_token: optional<Text>
+        region: optional<Text>
+        marketplace_id: optional<Text>
+        api_version: optional<Text>
+        seller_id: optional<Text>
+    }
+    public record ExperimentFilter {
+        channel: optional<Text>
+        fulfillment_type: optional<Text>
+        region: optional<Text>
+        amount_min: optional<Float64>
+        amount_max: optional<Float64>
+    }
+    public record ExperimentArm {
+        count: Integer
+        avg_outcome_score: Float64
+        avg_delivery_hours: Float64
+    }
+    public record SourcingProposal {
+        name: Text
+        description: Text
+        priority: Integer
+        strategy: Text
+        conditions: list<SourcingCondition>
+        max_split_nodes: Integer
+        is_active: Boolean
+        cluster_key: Text
+    }
+    public record RuleRollback {
+        rule_id: Uuid
+    }
+    public record AllocationMetadata {
+        distance_miles: Float64
+        estimated_cost: Float64
+        strategy: Text
+    }
+    public value AIProposal_updated_at_OmittedOnUpdate { id: Uuid }
+    public value CustomAttributeDefinition_updated_at_OmittedOnUpdate { id: Uuid }
+    public value UIWidget_updated_at_OmittedOnUpdate { id: Uuid }
+    public value AIExperiment_updated_at_OmittedOnUpdate { id: Uuid }
+    public value UserGroup_updated_at_OmittedOnUpdate { id: Uuid }
+    public value User_updated_at_OmittedOnUpdate { id: Uuid }
+    public value CustomerAccount_updated_at_OmittedOnUpdate { id: Uuid }
+    public value CustomerAccount_contacts_Orphaned { id: Uuid }
+    public value CustomerAccount_contacts_ParentDeleteChild { id: Uuid }
+    public value CustomerAccount_addresses_Orphaned { id: Uuid }
+    public value CustomerAccount_addresses_ParentDeleteChild { id: Uuid }
+    public value AccountContact_updated_at_OmittedOnUpdate { id: Uuid }
+    public value AccountAddress_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Brand_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Brand_config_Orphaned { id: Uuid }
+    public value Brand_config_ParentDeleteChild { id: Uuid }
+    public value Brand_brand_nodes_Orphaned { id: Uuid }
+    public value Brand_brand_nodes_ParentDeleteChild { id: Uuid }
+    public value BrandConfig_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Connector_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Connector_events_Orphaned { id: Uuid }
+    public value Connector_events_ParentDeleteChild { id: Uuid }
+    public value ConnectorInventoryMapping_updated_at_OmittedOnUpdate { id: Uuid }
+    public value CustomerProfile_updated_at_OmittedOnUpdate { id: Uuid }
+    public value CustomerProfile_addresses_Orphaned { id: Uuid }
+    public value CustomerProfile_addresses_ParentDeleteChild { id: Uuid }
+    public value CustomerProfileAddress_updated_at_OmittedOnUpdate { id: Uuid }
+    public value InventoryItem_updated_at_OmittedOnUpdate { id: Uuid }
+    public value InventoryItem_adjustments_Orphaned { id: Uuid }
+    public value InventoryItem_adjustments_ParentDeleteChild { id: Uuid }
+    public value InventoryReservation_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Invoice_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Invoice_line_items_Orphaned { id: Uuid }
+    public value Invoice_line_items_ParentDeleteChild { id: Uuid }
+    public value Invoice_payments_Orphaned { id: Uuid }
+    public value Invoice_payments_ParentDeleteChild { id: Uuid }
+    public value CreditMemo_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Lifecycle_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Lifecycle_steps_Orphaned { id: Uuid }
+    public value Lifecycle_steps_ParentDeleteChild { id: Uuid }
+    public value FulfillmentNode_updated_at_OmittedOnUpdate { id: Uuid }
+    public value FulfillmentNode_inventory_items_Orphaned { id: Uuid }
+    public value FulfillmentNode_inventory_items_ParentDeleteChild { id: Uuid }
+    public value Order_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Order_line_items_Orphaned { id: Uuid }
+    public value Order_line_items_ParentDeleteChild { id: Uuid }
+    public value Order_fulfillment_allocations_Orphaned { id: Uuid }
+    public value Order_fulfillment_allocations_ParentDeleteChild { id: Uuid }
+    public value Order_shipments_Orphaned { id: Uuid }
+    public value Order_shipments_ParentDeleteChild { id: Uuid }
+    public value Order_webhook_events_Orphaned { id: Uuid }
+    public value Order_webhook_events_ParentDeleteChild { id: Uuid }
+    public value Shipment_updated_at_OmittedOnUpdate { id: Uuid }
+    public value WebhookEndpoint_updated_at_OmittedOnUpdate { id: Uuid }
+    public value WebhookEndpoint_events_Orphaned { id: Uuid }
+    public value WebhookEndpoint_events_ParentDeleteChild { id: Uuid }
+    public value WebhookEvent_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Organization_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Organization_environments_Orphaned { id: Uuid }
+    public value Organization_environments_ParentDeleteChild { id: Uuid }
+    public value Organization_org_member_roles_Orphaned { id: Uuid }
+    public value Organization_org_member_roles_ParentDeleteChild { id: Uuid }
+    public value Environment_updated_at_OmittedOnUpdate { id: Uuid }
+    public value Environment_member_roles_Orphaned { id: Uuid }
+    public value Environment_member_roles_ParentDeleteChild { id: Uuid }
+    public value OrderReturn_updated_at_OmittedOnUpdate { id: Uuid }
+    public value OrderReturn_items_Orphaned { id: Uuid }
+    public value OrderReturn_items_ParentDeleteChild { id: Uuid }
+    public value Refund_updated_at_OmittedOnUpdate { id: Uuid }
+    public value DistributionGroup_updated_at_OmittedOnUpdate { id: Uuid }
+    public value DistributionGroup_members_Orphaned { id: Uuid }
+    public value DistributionGroup_members_ParentDeleteChild { id: Uuid }
+    public value SourcingRule_updated_at_OmittedOnUpdate { id: Uuid }
+    public record AIProposal {
+        id: Uuid default ids.freshUuidV4()
+        proposal_type: ProposalType
+        title: Text
+        description: optional<Text>
+        rationale: optional<Text>
+        confidence_score: optional<Float64> default 0.0
+        proposal_data: SourcingProposal | JsonValue
+        status: ProposalStatus default ProposalStatus.PENDING
+        generated_by: optional<Text>
+        approved_by: optional<Text>
+        applied_at: optional<Timestamp>
+        rollback_data: optional<RuleRollback | JsonValue>
+        rejection_reason: optional<Text>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on AIProposal_updated_at_OmittedOnUpdate(id) {
+            set AIProposalRows for id { updated_at = transaction_time() }
+        }
+        rule: length(title) <= 500
+        rule: absent(generated_by) or length(generated_by) <= 100
+        rule: absent(approved_by) or length(approved_by) <= 200
+    }
+    public resource AIProposalRows of AIProposal {
+        identity (id) generated
+    }
+    public record CustomAttributeDefinition {
+        id: Uuid default ids.freshUuidV4()
+        entity_type: Text
+        attribute_key: Text
+        attribute_label: Text
+        data_type: AttributeDataType
+        enum_values: optional<list<Text> | JsonValue>
+        is_required: optional<Boolean> default false
+        default_value: optional<JsonValue>
+        is_searchable: optional<Boolean> default false
+        display_order: optional<Integer> default 0
+        is_active: optional<Boolean> default true
+        created_by: optional<Text>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on CustomAttributeDefinition_updated_at_OmittedOnUpdate(id) {
+            set CustomAttributeDefinitionRows for id { updated_at = transaction_time() }
+        }
+        rule: length(entity_type) <= 50
+        rule: length(attribute_key) <= 100
+        rule: length(attribute_label) <= 200
+        rule: absent(display_order) or (display_order >= -2147483648 and display_order <=
+            2147483647)
+        rule: absent(created_by) or length(created_by) <= 200
+    }
+    public resource CustomAttributeDefinitionRows of CustomAttributeDefinition {
+        identity (id) generated
+        unique (entity_type, attribute_key)
+    }
+    public record UIWidget {
+        id: Uuid default ids.freshUuidV4()
+        widget_key: Text
+        title: Text
+        widget_type: WidgetType
+        page_target: optional<Text> default "dashboard"
+        config: JsonValue
+        display_order: optional<Integer> default 0
+        is_active: optional<Boolean> default true
+        created_by: optional<Text>
+        proposal_id: optional<identity<AIProposalRows>> deletion restrict
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on UIWidget_updated_at_OmittedOnUpdate(id) {
+            set UIWidgetRows for id { updated_at = transaction_time() }
+        }
+        rule: length(widget_key) <= 100
+        rule: length(title) <= 200
+        rule: absent(page_target) or length(page_target) <= 100
+        rule: absent(display_order) or (display_order >= -2147483648 and display_order <=
+            2147483647)
+        rule: absent(created_by) or length(created_by) <= 200
+    }
+    public resource UIWidgetRows of UIWidget {
+        identity (id) generated
+        unique (widget_key)
+    }
+    public record AIExperiment {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        description: optional<Text>
+        strategy_a: Text
+        strategy_b: Text
+        traffic_split_pct: optional<Float64> default 10.0
+        filter_conditions: optional<ExperimentFilter | object<Text, JsonValue>> default {}
+        status: ExperimentStatus default ExperimentStatus.RUNNING
+        started_at: optional<Timestamp> default transaction_time()
+        ended_at: optional<Timestamp>
+        winner: optional<Text>
+        results: optional<object<Text, ExperimentArm> | JsonValue>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on AIExperiment_updated_at_OmittedOnUpdate(id) {
+            set AIExperimentRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: length(strategy_a) <= 50
+        rule: length(strategy_b) <= 50
+        rule: absent(winner) or length(winner) <= 50
+    }
+    public resource AIExperimentRows of AIExperiment {
+        identity (id) generated
+    }
+    public record SourcingOutcomeLabel {
+        id: Uuid default ids.freshUuidV4()
+        order_id: identity<OrderRows> deletion restrict
+        allocation_id: optional<identity<FulfillmentAllocationRows>> deletion restrict
+        strategy_used: optional<Text>
+        experiment_id: optional<identity<AIExperimentRows>> deletion restrict
+        outcome_score: optional<Float64>
+        delivery_hours_actual: optional<Float64>
+        cost_variance_pct: optional<Float64>
+        was_backordered: optional<Boolean> default false
+        was_returned: optional<Boolean> default false
+        labeled_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        rule: absent(strategy_used) or length(strategy_used) <= 50
+    }
+    public resource SourcingOutcomeLabelRows of SourcingOutcomeLabel {
+        identity (id) generated
+    }
+    public record ApiKey {
+        id: Uuid default ids.freshUuidV4()
+        key_prefix: Text
+        key_hash: Text
+        name: Text
+        owner_user_id: optional<identity<UserRows>> deletion detach
+        scopes: list<Text> | JsonValue default []
+        is_active: Boolean default true
+        expires_at: optional<Timestamp>
+        last_used_at: optional<Timestamp>
+        created_at: Timestamp default transaction_time()
+        rule: length(key_prefix) <= 12
+        rule: length(key_hash) <= 64
+        rule: length(name) <= 200
+    }
+    public resource ApiKeyRows of ApiKey {
+        identity (id) generated
+        unique (key_hash)
+    }
+    public record UserGroup {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        description: optional<Text>
+        permissions: list<Text> | JsonValue default []
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        on UserGroup_updated_at_OmittedOnUpdate(id) {
+            set UserGroupRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 100
+        rule: absent(description) or length(description) <= 500
+    }
+    public resource UserGroupRows of UserGroup {
+        identity (id) generated
+        unique (name)
+        unique (name)
+    }
+    public record User {
+        id: Uuid default ids.freshUuidV4()
+        email: Text
+        full_name: optional<Text>
+        hashed_password: Text
+        is_active: Boolean default true
+        is_superadmin: Boolean default false
+        platform_role: optional<Text>
+        group_id: optional<identity<UserGroupRows>> inverse users deletion restrict
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived group = group_id
+        derived effective_platform_role = present(platform_role) ? platform_role :
+            (is_superadmin ? "SUPERADMIN" : "USER")
+        on User_updated_at_OmittedOnUpdate(id) {
+            set UserRows for id { updated_at = transaction_time() }
+        }
+        rule: length(email) <= 255
+        rule: absent(full_name) or length(full_name) <= 255
+        rule: length(hashed_password) <= 255
+        rule: absent(platform_role) or length(platform_role) <= 20
+    }
+    public resource UserRows of User {
+        identity (id) generated
+        unique (email)
+        unique (email)
+    }
+    public record CustomerAccount {
+        id: Uuid default ids.freshUuidV4()
+        account_number: Text
+        company_name: Text
+        trading_name: optional<Text>
+        industry: optional<Text>
+        website: optional<Text>
+        account_type: AccountType default AccountType.PROSPECT
+        contact_name: optional<Text>
+        contact_email: optional<Text>
+        contact_phone: optional<Text>
+        credit_limit: optional<Decimal14_2> default 0
+        credit_used: optional<Decimal14_2> default 0
+        payment_terms: optional<Text> default "PREPAID"
+        pricing_tier: PricingTier default PricingTier.STANDARD
+        tax_exempt: optional<Boolean> default false
+        tax_exempt_id: optional<Text>
+        billing_name: optional<Text>
+        billing_address1: optional<Text>
+        billing_address2: optional<Text>
+        billing_city: optional<Text>
+        billing_state: optional<Text>
+        billing_postal_code: optional<Text>
+        billing_country: optional<Text> default "US"
+        account_manager_id: optional<identity<UserRows>> deletion restrict
+        brand_id: optional<identity<BrandRows>> inverse customer_accounts deletion restrict
+        parent_account_id: optional<identity<CustomerAccountRows>>
+            inverse child_accounts deletion restrict
+        approval_threshold: optional<Decimal14_2>
+        notes: optional<Text>
+        metadata_: optional<JsonValue> default {}
+        is_active: Boolean default true
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived brand = brand_id
+        derived account_manager = account_manager_id
+        derived credit_remaining = binary64(present(credit_limit) ? credit_limit : 0) -
+            binary64(present(credit_used) ? credit_used : 0)
+        derived available_credit = credit_remaining > 0 ? credit_remaining : 0
+        on CustomerAccount_updated_at_OmittedOnUpdate(id) {
+            set CustomerAccountRows for id { updated_at = transaction_time() }
+        }
+        rule: length(account_number) <= 50
+        rule: length(company_name) <= 300
+        rule: absent(trading_name) or length(trading_name) <= 300
+        rule: absent(industry) or length(industry) <= 100
+        rule: absent(website) or length(website) <= 300
+        rule: absent(contact_name) or length(contact_name) <= 200
+        rule: absent(contact_email) or length(contact_email) <= 255
+        rule: absent(contact_phone) or length(contact_phone) <= 30
+        rule: absent(payment_terms) or length(payment_terms) <= 20
+        rule: absent(tax_exempt_id) or length(tax_exempt_id) <= 100
+        rule: absent(billing_name) or length(billing_name) <= 200
+        rule: absent(billing_address1) or length(billing_address1) <= 255
+        rule: absent(billing_address2) or length(billing_address2) <= 255
+        rule: absent(billing_city) or length(billing_city) <= 100
+        rule: absent(billing_state) or length(billing_state) <= 100
+        rule: absent(billing_postal_code) or length(billing_postal_code) <= 20
+        rule: absent(billing_country) or length(billing_country) <= 3
+    }
+    public resource CustomerAccountRows of CustomerAccount {
+        identity (id) generated
+        unique (account_number)
+    }
+    public record AccountContact {
+        id: Uuid default ids.freshUuidV4()
+        customer_account_id: identity<CustomerAccountRows> inverse contacts deletion cascade
+        role: ContactRole default ContactRole.OTHER
+        first_name: Text
+        last_name: Text
+        email: optional<Text>
+        phone: optional<Text>
+        title: optional<Text>
+        is_primary: Boolean default false
+        receives_invoices: Boolean default false
+        receives_order_updates: Boolean default true
+        is_active: Boolean default true
+        notes: optional<Text>
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived customer_account = customer_account_id
+        on CustomerAccount_contacts_Orphaned(id) { remove AccountContactRows for id }
+        on CustomerAccount_contacts_ParentDeleteChild(id) {
+            remove AccountContactRows for id
+        }
+        on AccountContact_updated_at_OmittedOnUpdate(id) {
+            set AccountContactRows for id { updated_at = transaction_time() }
+        }
+        rule: length(first_name) <= 100
+        rule: length(last_name) <= 100
+        rule: absent(email) or length(email) <= 255
+        rule: absent(phone) or length(phone) <= 30
+        rule: absent(title) or length(title) <= 100
+    }
+    public resource AccountContactRows of AccountContact {
+        identity (id) generated
+    }
+    public record AccountAddress {
+        id: Uuid default ids.freshUuidV4()
+        customer_account_id: identity<CustomerAccountRows> inverse addresses deletion cascade
+        address_type: AddressType default AddressType.SHIPPING
+        label: optional<Text>
+        address1: Text
+        address2: optional<Text>
+        city: Text
+        state: optional<Text>
+        postal_code: Text
+        country: Text default "US"
+        latitude: optional<Float64>
+        longitude: optional<Float64>
+        is_default: Boolean default false
+        is_active: Boolean default true
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived customer_account = customer_account_id
+        on CustomerAccount_addresses_Orphaned(id) { remove AccountAddressRows for id }
+        on CustomerAccount_addresses_ParentDeleteChild(id) {
+            remove AccountAddressRows for id
+        }
+        on AccountAddress_updated_at_OmittedOnUpdate(id) {
+            set AccountAddressRows for id { updated_at = transaction_time() }
+        }
+        rule: absent(label) or length(label) <= 100
+        rule: length(address1) <= 255
+        rule: absent(address2) or length(address2) <= 255
+        rule: length(city) <= 100
+        rule: absent(state) or length(state) <= 100
+        rule: length(postal_code) <= 20
+        rule: length(country) <= 3
+    }
+    public resource AccountAddressRows of AccountAddress {
+        identity (id) generated
+    }
+    public record Brand {
+        id: Uuid default ids.freshUuidV4()
+        slug: Text
+        name: Text
+        tenant_mode: BrandTenantMode default BrandTenantMode.HYBRID
+        description: optional<Text>
+        is_active: Boolean default true
+        inventory_mode: Text default "SHARED"
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived config = Brand_config_first(Brand_config_rows(id))
+        on Brand_updated_at_OmittedOnUpdate(id) {
+            set BrandRows for id { updated_at = transaction_time() }
+        }
+        rule: length(slug) <= 80
+        rule: length(name) <= 200
+        rule: length(inventory_mode) <= 20
+    }
+    public resource BrandRows of Brand {
+        identity (id) generated
+        unique (slug)
+        unique (slug)
+    }
+    public record BrandConfig {
+        id: Uuid default ids.freshUuidV4()
+        brand_id: identity<BrandRows> inverse config deletion cascade
+        default_currency: Text default "USD"
+        default_locale: Text default "en-US"
+        sla_ship_hours: Integer default 48
+        sla_deliver_days: Integer default 5
+        return_window_days: Integer default 30
+        logo_url: optional<Text>
+        support_email: optional<Text>
+        support_phone: optional<Text>
+        default_fulfillment_type: optional<Text>
+        auto_approve_orders: Boolean default false
+        ai_sourcing_enabled: Boolean default true
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived brand = brand_id
+        on Brand_config_Orphaned(id) { remove BrandConfigRows for id }
+        on Brand_config_ParentDeleteChild(id) {
+            remove BrandConfigRows for id
+        }
+        on BrandConfig_updated_at_OmittedOnUpdate(id) {
+            set BrandConfigRows for id { updated_at = transaction_time() }
+        }
+        rule: length(default_currency) <= 3
+        rule: length(default_locale) <= 10
+        rule: sla_ship_hours >= -2147483648 and sla_ship_hours <= 2147483647
+        rule: sla_deliver_days >= -2147483648 and sla_deliver_days <= 2147483647
+        rule: return_window_days >= -2147483648 and return_window_days <= 2147483647
+        rule: absent(support_email) or length(support_email) <= 255
+        rule: absent(support_phone) or length(support_phone) <= 50
+        rule: absent(default_fulfillment_type) or length(default_fulfillment_type) <= 50
+    }
+    public resource BrandConfigRows of BrandConfig {
+        identity (id) generated
+        unique (brand_id)
+    }
+    public record BrandNode {
+        id: Uuid default ids.freshUuidV4()
+        brand_id: identity<BrandRows> inverse brand_nodes deletion cascade
+        node_id: identity<FulfillmentNodeRows> deletion cascade
+        priority: Integer default 100
+        is_active: Boolean default true
+        max_daily_orders: optional<Integer>
+        created_at: Timestamp default transaction_time()
+        derived brand = brand_id
+        derived node = node_id
+        on Brand_brand_nodes_Orphaned(id) { remove BrandNodeRows for id }
+        on Brand_brand_nodes_ParentDeleteChild(id) {
+            remove BrandNodeRows for id
+        }
+        rule: priority >= -2147483648 and priority <= 2147483647
+        rule: absent(max_daily_orders) or (max_daily_orders >= -2147483648 and max_daily_orders
+            <= 2147483647)
+    }
+    public resource BrandNodeRows of BrandNode {
+        identity (id) generated
+        unique (brand_id, node_id)
+    }
+    public record Connector {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        connector_type: ConnectorType
+        direction: ConnectorDirection default ConnectorDirection.BIDIRECTIONAL
+        status: ConnectorStatus default ConnectorStatus.INACTIVE
+        config: optional<ShopifyConfig | AmazonConfig | object<Text, JsonValue>> default {}
+        orders_received: optional<Integer> default 0
+        orders_synced: optional<Integer> default 0
+        last_error: optional<Text>
+        last_error_at: optional<Timestamp>
+        last_synced_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        brand_id: optional<identity<BrandRows>> inverse connectors deletion restrict
+        derived brand = brand_id
+        on Connector_updated_at_OmittedOnUpdate(id) {
+            set ConnectorRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: absent(orders_received) or (orders_received >= -2147483648 and orders_received <=
+            2147483647)
+        rule: absent(orders_synced) or (orders_synced >= -2147483648 and orders_synced <=
+            2147483647)
+    }
+    public resource ConnectorRows of Connector {
+        identity (id) generated
+    }
+    public record ConnectorEvent {
+        id: Uuid default ids.freshUuidV4()
+        connector_id: identity<ConnectorRows> inverse events deletion restrict
+        order_id: optional<identity<OrderRows>> deletion restrict
+        external_order_id: optional<Text>
+        event_type: Text
+        direction: Text
+        status: Text
+        payload: optional<JsonValue>
+        response: optional<JsonValue>
+        error_message: optional<Text>
+        created_at: optional<Timestamp> default transaction_time()
+        derived connector = connector_id
+        on Connector_events_Orphaned(id) { remove ConnectorEventRows for id }
+        on Connector_events_ParentDeleteChild(id) {
+            remove ConnectorEventRows for id
+        }
+        rule: absent(external_order_id) or length(external_order_id) <= 200
+        rule: length(event_type) <= 100
+        rule: length(direction) <= 20
+        rule: length(status) <= 20
+    }
+    public resource ConnectorEventRows of ConnectorEvent {
+        identity (id) generated
+    }
+    public record ConnectorInventoryMapping {
+        id: Uuid default ids.freshUuidV4()
+        connector_id: identity<ConnectorRows> deletion cascade
+        inventory_item_id: identity<InventoryItemRows> deletion cascade
+        sku: Text
+        shopify_inventory_item_id: optional<Text>
+        shopify_location_id: optional<Text>
+        amazon_asin: optional<Text>
+        amazon_fnsku: optional<Text>
+        platform_sku: optional<Text>
+        extra: optional<JsonValue> default {}
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on ConnectorInventoryMapping_updated_at_OmittedOnUpdate(id) {
+            set ConnectorInventoryMappingRows for id { updated_at = transaction_time() }
+        }
+        rule: length(sku) <= 100
+        rule: absent(shopify_inventory_item_id) or length(shopify_inventory_item_id) <= 100
+        rule: absent(shopify_location_id) or length(shopify_location_id) <= 100
+        rule: absent(amazon_asin) or length(amazon_asin) <= 20
+        rule: absent(amazon_fnsku) or length(amazon_fnsku) <= 20
+        rule: absent(platform_sku) or length(platform_sku) <= 200
+    }
+    public resource ConnectorInventoryMappingRows of ConnectorInventoryMapping {
+        identity (id) generated
+        unique (connector_id, inventory_item_id)
+    }
+    public record CustomerProfile {
+        id: Uuid default ids.freshUuidV4()
+        email: Text
+        first_name: optional<Text>
+        last_name: optional<Text>
+        phone: optional<Text>
+        brand_id: optional<identity<BrandRows>> deletion restrict
+        tags: optional<list<Text> | JsonValue> default []
+        email_opt_in: Boolean default true
+        sms_opt_in: Boolean default false
+        preferred_language: Text default "en"
+        total_orders: Integer default 0
+        total_spent: Decimal14_2 default 0
+        last_order_at: optional<Timestamp>
+        is_active: Boolean default true
+        notes: optional<Text>
+        metadata_: optional<JsonValue> default {}
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived brand = brand_id
+        on CustomerProfile_updated_at_OmittedOnUpdate(id) {
+            set CustomerProfileRows for id { updated_at = transaction_time() }
+        }
+        rule: length(email) <= 255
+        rule: absent(first_name) or length(first_name) <= 100
+        rule: absent(last_name) or length(last_name) <= 100
+        rule: absent(phone) or length(phone) <= 30
+        rule: length(preferred_language) <= 10
+        rule: total_orders >= -2147483648 and total_orders <= 2147483647
+    }
+    public resource CustomerProfileRows of CustomerProfile {
+        identity (id) generated
+        unique (email, brand_id)
+    }
+    public record CustomerProfileAddress {
+        id: Uuid default ids.freshUuidV4()
+        customer_id: identity<CustomerProfileRows> inverse addresses deletion cascade
+        label: optional<Text>
+        is_default: Boolean default false
+        first_name: optional<Text>
+        last_name: optional<Text>
+        address1: Text
+        address2: optional<Text>
+        city: Text
+        state: optional<Text>
+        postal_code: Text
+        country: Text default "US"
+        phone: optional<Text>
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived customer = customer_id
+        on CustomerProfile_addresses_Orphaned(id) { remove CustomerProfileAddressRows for id }
+        on CustomerProfile_addresses_ParentDeleteChild(id) {
+            remove CustomerProfileAddressRows for id
+        }
+        on CustomerProfileAddress_updated_at_OmittedOnUpdate(id) {
+            set CustomerProfileAddressRows for id { updated_at = transaction_time() }
+        }
+        rule: absent(label) or length(label) <= 100
+        rule: absent(first_name) or length(first_name) <= 100
+        rule: absent(last_name) or length(last_name) <= 100
+        rule: length(address1) <= 255
+        rule: absent(address2) or length(address2) <= 255
+        rule: length(city) <= 100
+        rule: absent(state) or length(state) <= 100
+        rule: length(postal_code) <= 20
+        rule: length(country) <= 3
+        rule: absent(phone) or length(phone) <= 30
+    }
+    public resource CustomerProfileAddressRows of CustomerProfileAddress {
+        identity (id) generated
+    }
+    public record InventoryItem {
+        id: Uuid default ids.freshUuidV4()
+        node_id: identity<FulfillmentNodeRows> inverse inventory_items deletion restrict
+        sku: Text
+        product_name: optional<Text>
+        quantity_on_hand: Integer default 0
+        quantity_reserved: Integer default 0
+        quantity_available: Integer default 0
+        quantity_on_order: optional<Integer> default 0
+        reorder_point: optional<Integer> default 10
+        reorder_quantity: optional<Integer> default 100
+        unit_cost: optional<Float64> default 0.0
+        weight_lbs: optional<Float64> default 0.0
+        brand_id: optional<identity<BrandRows>> deletion restrict
+        is_active: optional<Boolean> default true
+        last_counted_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived node = node_id
+        on InventoryItem_updated_at_OmittedOnUpdate(id) {
+            set InventoryItemRows for id { updated_at = transaction_time() }
+        }
+        on FulfillmentNode_inventory_items_Orphaned(id) { remove InventoryItemRows for id }
+        on FulfillmentNode_inventory_items_ParentDeleteChild(id) {
+            remove InventoryItemRows for id
+        }
+        rule: length(sku) <= 100
+        rule: absent(product_name) or length(product_name) <= 300
+        rule: quantity_on_hand >= -2147483648 and quantity_on_hand <= 2147483647
+        rule: quantity_reserved >= -2147483648 and quantity_reserved <= 2147483647
+        rule: quantity_available >= -2147483648 and quantity_available <= 2147483647
+        rule: absent(quantity_on_order) or (quantity_on_order >= -2147483648 and
+            quantity_on_order <= 2147483647)
+        rule: absent(reorder_point) or (reorder_point >= -2147483648 and reorder_point <=
+            2147483647)
+        rule: absent(reorder_quantity) or (reorder_quantity >= -2147483648 and reorder_quantity
+            <= 2147483647)
+    }
+    public resource InventoryItemRows of InventoryItem {
+        identity (id) generated
+        unique (node_id, sku)
+    }
+    public record InventoryAdjustment {
+        id: Uuid default ids.freshUuidV4()
+        inventory_item_id: identity<InventoryItemRows> inverse adjustments deletion restrict
+        reason: InventoryAdjustmentReason
+        quantity_delta: Integer
+        quantity_before: Integer
+        quantity_after: Integer
+        reference_id: optional<Text>
+        notes: optional<Text>
+        created_by: optional<Text> default "system"
+        created_at: optional<Timestamp> default transaction_time()
+        derived inventory_item = inventory_item_id
+        on InventoryItem_adjustments_Orphaned(id) { remove InventoryAdjustmentRows for id }
+        on InventoryItem_adjustments_ParentDeleteChild(id) {
+            remove InventoryAdjustmentRows for id
+        }
+        rule: quantity_delta >= -2147483648 and quantity_delta <= 2147483647
+        rule: quantity_before >= -2147483648 and quantity_before <= 2147483647
+        rule: quantity_after >= -2147483648 and quantity_after <= 2147483647
+        rule: absent(reference_id) or length(reference_id) <= 100
+        rule: absent(created_by) or length(created_by) <= 100
+    }
+    public resource InventoryAdjustmentRows of InventoryAdjustment {
+        identity (id) generated
+    }
+    public record InventoryReservation {
+        id: Uuid default ids.freshUuidV4()
+        order_id: Uuid
+        order_item_id: Uuid
+        node_id: identity<FulfillmentNodeRows> deletion restrict
+        sku: Text
+        quantity_reserved: Integer
+        status: optional<Text> default "ACTIVE"
+        expires_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on InventoryReservation_updated_at_OmittedOnUpdate(id) {
+            set InventoryReservationRows for id { updated_at = transaction_time() }
+        }
+        rule: length(sku) <= 100
+        rule: quantity_reserved >= -2147483648 and quantity_reserved <= 2147483647
+        rule: absent(status) or length(status) <= 50
+    }
+    public resource InventoryReservationRows of InventoryReservation {
+        identity (id) generated
+    }
+    public record Invoice {
+        id: Uuid default ids.freshUuidV4()
+        invoice_number: Text
+        customer_account_id: identity<CustomerAccountRows> deletion restrict
+        order_id: optional<identity<OrderRows>> deletion restrict
+        status: InvoiceStatus default InvoiceStatus.DRAFT
+        subtotal: Decimal12_2
+        tax_amount: Decimal12_2 default 0
+        total_amount: Decimal12_2
+        currency: Text default "USD"
+        issued_date: CalendarDate
+        due_date: CalendarDate
+        paid_date: optional<CalendarDate>
+        payment_terms: Text
+        notes: optional<Text>
+        metadata_: optional<JsonValue> default {}
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived customer_account = customer_account_id
+        derived order = order_id
+        derived amount_paid = sumPaymentAmounts(InvoiceAmountRows(id))
+        derived remaining_due = binary64(present(total_amount) ? total_amount : 0) - amount_paid
+        derived amount_due = remaining_due > 0 ? remaining_due : 0
+        on Invoice_updated_at_OmittedOnUpdate(id) {
+            set InvoiceRows for id { updated_at = transaction_time() }
+        }
+        rule: length(invoice_number) <= 50
+        rule: length(currency) <= 3
+        rule: length(payment_terms) <= 20
+    }
+    public resource InvoiceRows of Invoice {
+        identity (id) generated
+        unique (invoice_number)
+    }
+    public record InvoiceLineItem {
+        id: Uuid default ids.freshUuidV4()
+        invoice_id: identity<InvoiceRows> inverse line_items deletion cascade
+        order_item_id: optional<identity<OrderItemRows>> deletion restrict
+        sku: Text
+        description: Text
+        quantity: Decimal10_3
+        unit_price: Decimal12_2
+        discount_amount: Decimal12_2 default 0
+        tax_amount: Decimal12_2 default 0
+        line_total: Decimal12_2
+        created_at: Timestamp default transaction_time()
+        derived invoice = invoice_id
+        on Invoice_line_items_Orphaned(id) { remove InvoiceLineItemRows for id }
+        on Invoice_line_items_ParentDeleteChild(id) {
+            remove InvoiceLineItemRows for id
+        }
+        rule: length(sku) <= 100
+        rule: length(description) <= 500
+    }
+    public resource InvoiceLineItemRows of InvoiceLineItem {
+        identity (id) generated
+    }
+    public record InvoicePayment {
+        id: Uuid default ids.freshUuidV4()
+        invoice_id: identity<InvoiceRows> inverse payments deletion cascade
+        amount: Decimal12_2
+        payment_date: CalendarDate
+        payment_method: PaymentMethod
+        reference_number: optional<Text>
+        notes: optional<Text>
+        recorded_by_id: optional<identity<UserRows>> deletion restrict
+        created_at: Timestamp default transaction_time()
+        derived invoice = invoice_id
+        on Invoice_payments_Orphaned(id) { remove InvoicePaymentRows for id }
+        on Invoice_payments_ParentDeleteChild(id) {
+            remove InvoicePaymentRows for id
+        }
+        rule: absent(reference_number) or length(reference_number) <= 100
+    }
+    public resource InvoicePaymentRows of InvoicePayment {
+        identity (id) generated
+    }
+    public record CreditMemo {
+        id: Uuid default ids.freshUuidV4()
+        memo_number: Text
+        customer_account_id: identity<CustomerAccountRows> deletion restrict
+        invoice_id: optional<identity<InvoiceRows>> deletion restrict
+        order_id: optional<identity<OrderRows>> deletion restrict
+        status: CreditMemoStatus default CreditMemoStatus.DRAFT
+        amount: Decimal12_2
+        currency: Text default "USD"
+        reason: Text
+        notes: optional<Text>
+        issued_date: optional<CalendarDate>
+        applied_date: optional<CalendarDate>
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived customer_account = customer_account_id
+        derived invoice = invoice_id
+        on CreditMemo_updated_at_OmittedOnUpdate(id) {
+            set CreditMemoRows for id { updated_at = transaction_time() }
+        }
+        rule: length(memo_number) <= 50
+        rule: length(currency) <= 3
+        rule: length(reason) <= 500
+    }
+    public resource CreditMemoRows of CreditMemo {
+        identity (id) generated
+        unique (memo_number)
+        unique (memo_number)
+    }
+    public record Lifecycle {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        description: optional<Text>
+        pipeline_type: Text default "ORDER"
+        fulfillment_types: optional<list<Text> | JsonValue> default []
+        channels: optional<list<Text> | JsonValue> default []
+        order_type: optional<Text>
+        brand_id: optional<identity<BrandRows>> deletion restrict
+        custom_statuses: optional<list<CustomStatus> | JsonValue> default []
+        is_active: Boolean default true
+        is_default: Boolean default false
+        created_by: optional<Text> default "system"
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived brand = brand_id
+        on Lifecycle_updated_at_OmittedOnUpdate(id) {
+            set LifecycleRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: length(pipeline_type) <= 20
+        rule: absent(order_type) or length(order_type) <= 20
+        rule: absent(created_by) or length(created_by) <= 100
+    }
+    public resource LifecycleRows of Lifecycle {
+        identity (id) generated
+    }
+    public record LifecycleStep {
+        id: Uuid default ids.freshUuidV4()
+        lifecycle_id: identity<LifecycleRows> inverse steps deletion cascade
+        status: Text
+        label: Text
+        description: optional<Text> default ""
+        step_order: Integer default 0
+        allowed_next_statuses: optional<list<Text> | JsonValue> default []
+        action_type: optional<Text>
+        sla_hours: optional<Float64>
+        derived lifecycle = lifecycle_id
+        on Lifecycle_steps_Orphaned(id) { remove LifecycleStepRows for id }
+        on Lifecycle_steps_ParentDeleteChild(id) {
+            remove LifecycleStepRows for id
+        }
+        rule: length(status) <= 50
+        rule: length(label) <= 200
+        rule: step_order >= -2147483648 and step_order <= 2147483647
+        rule: absent(action_type) or length(action_type) <= 100
+    }
+    public resource LifecycleStepRows of LifecycleStep {
+        identity (id) generated
+    }
+    public record FulfillmentNode {
+        id: Uuid default ids.freshUuidV4()
+        code: Text
+        name: Text
+        node_type: NodeType
+        status: NodeStatus default NodeStatus.ACTIVE
+        address_line1: optional<Text>
+        address_line2: optional<Text>
+        city: optional<Text>
+        state: optional<Text>
+        postal_code: optional<Text>
+        country: optional<Text> default "US"
+        latitude: Float64
+        longitude: Float64
+        can_ship: optional<Boolean> default true
+        can_pickup: optional<Boolean> default false
+        can_curbside: optional<Boolean> default false
+        can_same_day: optional<Boolean> default false
+        daily_order_capacity: optional<Integer> default 500
+        current_daily_orders: optional<Integer> default 0
+        avg_processing_hours: optional<Float64> default 24.0
+        shipping_cost_multiplier: optional<Float64> default 1.0
+        metadata_: optional<JsonValue> default {}
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on FulfillmentNode_updated_at_OmittedOnUpdate(id) {
+            set FulfillmentNodeRows for id { updated_at = transaction_time() }
+        }
+        rule: length(code) <= 50
+        rule: length(name) <= 200
+        rule: absent(address_line1) or length(address_line1) <= 255
+        rule: absent(address_line2) or length(address_line2) <= 255
+        rule: absent(city) or length(city) <= 100
+        rule: absent(state) or length(state) <= 100
+        rule: absent(postal_code) or length(postal_code) <= 20
+        rule: absent(country) or length(country) <= 3
+        rule: absent(daily_order_capacity) or (daily_order_capacity >= -2147483648 and
+            daily_order_capacity <= 2147483647)
+        rule: absent(current_daily_orders) or (current_daily_orders >= -2147483648 and
+            current_daily_orders <= 2147483647)
+    }
+    public resource FulfillmentNodeRows of FulfillmentNode {
+        identity (id) generated
+        unique (code)
+        unique (code)
+    }
+    public record Order {
+        id: Uuid default ids.freshUuidV4()
+        order_number: Text
+        channel: OrderChannel
+        order_type: Text default "RETAIL"
+        fulfillment_type: FulfillmentType
+        status: OrderStatus default OrderStatus.CONFIRMED
+        payment_status: optional<PaymentStatus> default PaymentStatus.PENDING
+        customer_id: optional<Text>
+        customer_email: Text
+        customer_phone: optional<Text>
+        customer_name: optional<Text>
+        customer_account_id: optional<identity<CustomerAccountRows>>
+            inverse orders deletion restrict
+        po_number: optional<Text>
+        payment_terms: Text default "PREPAID"
+        approval_status: Text default "NOT_REQUIRED"
+        approved_by_id: optional<identity<UserRows>> deletion restrict
+        approved_at: optional<Timestamp>
+        payment_due_date: optional<Timestamp>
+        billing_name: optional<Text>
+        billing_address1: optional<Text>
+        billing_address2: optional<Text>
+        billing_city: optional<Text>
+        billing_state: optional<Text>
+        billing_postal_code: optional<Text>
+        billing_country: optional<Text> default "US"
+        subtotal: optional<Decimal12_2> default 0
+        tax_amount: optional<Decimal12_2> default 0
+        shipping_amount: optional<Decimal12_2> default 0
+        discount_amount: optional<Decimal12_2> default 0
+        total_amount: Decimal12_2
+        currency: optional<Text> default "USD"
+        shipping_name: optional<Text>
+        shipping_address1: optional<Text>
+        shipping_address2: optional<Text>
+        shipping_city: optional<Text>
+        shipping_state: optional<Text>
+        shipping_postal_code: optional<Text>
+        shipping_country: optional<Text> default "US"
+        shipping_latitude: optional<Float64>
+        shipping_longitude: optional<Float64>
+        pickup_node_id: optional<identity<FulfillmentNodeRows>> deletion restrict
+        pickup_ready_at: optional<Timestamp>
+        sourcing_rule_id: optional<identity<SourcingRuleRows>> deletion restrict
+        sourcing_completed_at: optional<Timestamp>
+        lifecycle_id: optional<identity<LifecycleRows>> deletion restrict
+        external_order_id: optional<Text>
+        connector_id: optional<identity<ConnectorRows>> deletion restrict
+        tags: optional<list<Text> | JsonValue> default []
+        notes: optional<Text>
+        metadata_: optional<JsonValue> default {}
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        confirmed_at: optional<Timestamp>
+        cancelled_at: optional<Timestamp>
+        delivered_at: optional<Timestamp>
+        backordered_since: optional<Timestamp>
+        brand_id: optional<identity<BrandRows>> inverse orders deletion restrict
+        seller_brand_id: optional<identity<BrandRows>> inverse seller_orders deletion restrict
+        derived brand = brand_id
+        derived seller_brand = seller_brand_id
+        derived customer_account = customer_account_id
+        derived approved_by = approved_by_id
+        on Order_updated_at_OmittedOnUpdate(id) {
+            set OrderRows for id { updated_at = transaction_time() }
+        }
+        rule: length(order_number) <= 50
+        rule: length(order_type) <= 20
+        rule: absent(customer_id) or length(customer_id) <= 100
+        rule: length(customer_email) <= 255
+        rule: absent(customer_phone) or length(customer_phone) <= 30
+        rule: absent(customer_name) or length(customer_name) <= 200
+        rule: absent(po_number) or length(po_number) <= 100
+        rule: length(payment_terms) <= 20
+        rule: length(approval_status) <= 20
+        rule: absent(billing_name) or length(billing_name) <= 200
+        rule: absent(billing_address1) or length(billing_address1) <= 255
+        rule: absent(billing_address2) or length(billing_address2) <= 255
+        rule: absent(billing_city) or length(billing_city) <= 100
+        rule: absent(billing_state) or length(billing_state) <= 100
+        rule: absent(billing_postal_code) or length(billing_postal_code) <= 20
+        rule: absent(billing_country) or length(billing_country) <= 3
+        rule: absent(currency) or length(currency) <= 3
+        rule: absent(shipping_name) or length(shipping_name) <= 200
+        rule: absent(shipping_address1) or length(shipping_address1) <= 255
+        rule: absent(shipping_address2) or length(shipping_address2) <= 255
+        rule: absent(shipping_city) or length(shipping_city) <= 100
+        rule: absent(shipping_state) or length(shipping_state) <= 100
+        rule: absent(shipping_postal_code) or length(shipping_postal_code) <= 20
+        rule: absent(shipping_country) or length(shipping_country) <= 3
+        rule: absent(external_order_id) or length(external_order_id) <= 200
+    }
+    public resource OrderRows of Order {
+        identity (id) generated
+        unique (order_number)
+        unique (order_number)
+    }
+    public record OrderItem {
+        id: Uuid default ids.freshUuidV4()
+        order_id: identity<OrderRows> inverse line_items deletion restrict
+        sku: Text
+        product_name: Text
+        quantity: Integer
+        quantity_pending: optional<Integer> default 0
+        quantity_allocated: optional<Integer> default 0
+        quantity_backordered: optional<Integer> default 0
+        quantity_shipped: optional<Integer> default 0
+        quantity_delivered: optional<Integer> default 0
+        quantity_fulfilled: optional<Integer> default 0
+        status: optional<OrderItemStatus> default OrderItemStatus.PENDING
+        unit_price: Decimal12_2
+        discount_amount: optional<Decimal12_2> default 0
+        tax_amount: optional<Decimal12_2> default 0
+        total_price: Decimal12_2
+        weight_lbs: optional<Float64> default 0.0
+        metadata_: optional<JsonValue> default {}
+        derived order = order_id
+        on Order_line_items_Orphaned(id) { remove OrderItemRows for id }
+        on Order_line_items_ParentDeleteChild(id) {
+            remove OrderItemRows for id
+        }
+        rule: length(sku) <= 100
+        rule: length(product_name) <= 300
+        rule: quantity >= -2147483648 and quantity <= 2147483647
+        rule: absent(quantity_pending) or (quantity_pending >= -2147483648 and quantity_pending
+            <= 2147483647)
+        rule: absent(quantity_allocated) or (quantity_allocated >= -2147483648 and
+            quantity_allocated <= 2147483647)
+        rule: absent(quantity_backordered) or (quantity_backordered >= -2147483648 and
+            quantity_backordered <= 2147483647)
+        rule: absent(quantity_shipped) or (quantity_shipped >= -2147483648 and quantity_shipped
+            <= 2147483647)
+        rule: absent(quantity_delivered) or (quantity_delivered >= -2147483648 and
+            quantity_delivered <= 2147483647)
+        rule: absent(quantity_fulfilled) or (quantity_fulfilled >= -2147483648 and
+            quantity_fulfilled <= 2147483647)
+    }
+    public resource OrderItemRows of OrderItem {
+        identity (id) generated
+    }
+    public record FulfillmentAllocation {
+        id: Uuid default ids.freshUuidV4()
+        order_id: identity<OrderRows> inverse fulfillment_allocations deletion restrict
+        order_item_id: optional<identity<OrderItemRows>>
+            inverse fulfillment_allocations deletion restrict
+        node_id: identity<FulfillmentNodeRows> inverse fulfillment_allocations deletion restrict
+        sku: Text
+        quantity_allocated: Integer
+        status: optional<AllocationStatus> default AllocationStatus.PENDING
+        allocated_at: optional<Timestamp> default transaction_time()
+        picking_started_at: optional<Timestamp>
+        packed_at: optional<Timestamp>
+        shipped_at: optional<Timestamp>
+        delivered_at: optional<Timestamp>
+        cancelled_at: optional<Timestamp>
+        sourcing_score: optional<Float64>
+        sourcing_metadata: optional<AllocationMetadata | object<Text, JsonValue>> default {}
+        derived order = order_id
+        derived order_item = order_item_id
+        derived node = node_id
+        on Order_fulfillment_allocations_Orphaned(id) { remove FulfillmentAllocationRows for id }
+        on Order_fulfillment_allocations_ParentDeleteChild(id) {
+            remove FulfillmentAllocationRows for id
+        }
+        rule: length(sku) <= 100
+        rule: quantity_allocated >= -2147483648 and quantity_allocated <= 2147483647
+    }
+    public resource FulfillmentAllocationRows of FulfillmentAllocation {
+        identity (id) generated
+    }
+    public record Shipment {
+        id: Uuid default ids.freshUuidV4()
+        order_id: identity<OrderRows> inverse shipments deletion restrict
+        allocation_id: optional<identity<FulfillmentAllocationRows>> deletion restrict
+        tracking_number: optional<Text>
+        carrier: optional<Text>
+        service_level: optional<Text>
+        status: optional<ShipmentStatus> default ShipmentStatus.PENDING
+        label_url: optional<Text>
+        label_created_at: optional<Timestamp>
+        tracking_events: optional<list<TrackingEntry> | JsonValue> default []
+        shipped_at: optional<Timestamp>
+        estimated_delivery_at: optional<Timestamp>
+        actual_delivery_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        shipping_cost: optional<Decimal10_2> default 0
+        derived order = order_id
+        derived line_items = firstTrackingItems(present(tracking_events) ? tracking_events : [])
+        on Order_shipments_Orphaned(id) { remove ShipmentRows for id }
+        on Order_shipments_ParentDeleteChild(id) {
+            remove ShipmentRows for id
+        }
+        on Shipment_updated_at_OmittedOnUpdate(id) {
+            set ShipmentRows for id { updated_at = transaction_time() }
+        }
+        rule: absent(tracking_number) or length(tracking_number) <= 200
+        rule: absent(carrier) or length(carrier) <= 100
+        rule: absent(service_level) or length(service_level) <= 100
+    }
+    public resource ShipmentRows of Shipment {
+        identity (id) generated
+    }
+    public record WebhookEndpoint {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        url: Text
+        secret: Text
+        is_active: optional<Boolean> default true
+        event_types: optional<list<Text> | JsonValue> default []
+        headers: optional<object<Text, Text> | JsonValue> default {}
+        retry_count: optional<Integer> default 0
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        on WebhookEndpoint_updated_at_OmittedOnUpdate(id) {
+            set WebhookEndpointRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: length(secret) <= 200
+        rule: absent(retry_count) or (retry_count >= -2147483648 and retry_count <= 2147483647)
+    }
+    public resource WebhookEndpointRows of WebhookEndpoint {
+        identity (id) generated
+    }
+    public record WebhookEvent {
+        id: Uuid default ids.freshUuidV4()
+        endpoint_id: identity<WebhookEndpointRows> inverse events deletion restrict
+        order_id: optional<identity<OrderRows>> inverse webhook_events deletion restrict
+        event_type: Text
+        payload: JsonValue
+        status: optional<Text> default "PENDING"
+        attempt_count: optional<Integer> default 0
+        next_retry_at: optional<Timestamp>
+        last_response_code: optional<Integer>
+        last_response_body: optional<Text>
+        delivered_at: optional<Timestamp>
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived endpoint = endpoint_id
+        derived order = order_id
+        on Order_webhook_events_Orphaned(id) { remove WebhookEventRows for id }
+        on Order_webhook_events_ParentDeleteChild(id) {
+            remove WebhookEventRows for id
+        }
+        on WebhookEndpoint_events_Orphaned(id) { remove WebhookEventRows for id }
+        on WebhookEndpoint_events_ParentDeleteChild(id) {
+            remove WebhookEventRows for id
+        }
+        on WebhookEvent_updated_at_OmittedOnUpdate(id) {
+            set WebhookEventRows for id { updated_at = transaction_time() }
+        }
+        rule: length(event_type) <= 100
+        rule: absent(status) or length(status) <= 50
+        rule: absent(attempt_count) or (attempt_count >= -2147483648 and attempt_count <=
+            2147483647)
+        rule: absent(last_response_code) or (last_response_code >= -2147483648 and
+            last_response_code <= 2147483647)
+    }
+    public resource WebhookEventRows of WebhookEvent {
+        identity (id) generated
+    }
+    public record Organization {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        slug: Text
+        description: optional<Text>
+        is_active: Boolean default true
+        tenant_mode: Text default "HYBRID"
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        on Organization_updated_at_OmittedOnUpdate(id) {
+            set OrganizationRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: length(slug) <= 80
+        rule: length(tenant_mode) <= 20
+    }
+    public resource OrganizationRows of Organization {
+        identity (id) generated
+        unique (slug)
+        unique (slug)
+    }
+    public record Environment {
+        id: Uuid default ids.freshUuidV4()
+        organization_id: identity<OrganizationRows> inverse environments deletion cascade
+        name: Text
+        slug: Text
+        env_type: EnvironmentType default EnvironmentType.DEV
+        status: EnvironmentStatus default EnvironmentStatus.PROVISIONING
+        db_name: Text
+        mongo_events_db: Text
+        mongo_ai_db: Text
+        es_index_prefix: Text
+        pg_host: optional<Text>
+        pg_port: optional<Text>
+        pg_user: optional<Text>
+        pg_password: optional<Text>
+        base_url: optional<Text>
+        is_default: Boolean default false
+        provisioned_at: optional<Timestamp>
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived organization = organization_id
+        on Organization_environments_Orphaned(id) { remove EnvironmentRows for id }
+        on Organization_environments_ParentDeleteChild(id) {
+            remove EnvironmentRows for id
+        }
+        on Environment_updated_at_OmittedOnUpdate(id) {
+            set EnvironmentRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: length(slug) <= 80
+        rule: length(db_name) <= 200
+        rule: length(mongo_events_db) <= 200
+        rule: length(mongo_ai_db) <= 200
+        rule: length(es_index_prefix) <= 200
+        rule: absent(pg_host) or length(pg_host) <= 255
+        rule: absent(pg_port) or length(pg_port) <= 10
+        rule: absent(pg_user) or length(pg_user) <= 100
+        rule: absent(pg_password) or length(pg_password) <= 255
+        rule: absent(base_url) or length(base_url) <= 500
+    }
+    public resource EnvironmentRows of Environment {
+        identity (id) generated
+        unique (db_name)
+        unique (organization_id, slug)
+    }
+    public record UserEnvironmentRole {
+        id: Uuid default ids.freshUuidV4()
+        user_id: identity<UserRows> deletion cascade
+        environment_id: identity<EnvironmentRows> inverse member_roles deletion cascade
+        role: EnvironmentRole default EnvironmentRole.MEMBER
+        granted_by: optional<identity<UserRows>> deletion detach
+        created_at: Timestamp default transaction_time()
+        derived environment = environment_id
+        on Environment_member_roles_Orphaned(id) { remove UserEnvironmentRoleRows for id }
+        on Environment_member_roles_ParentDeleteChild(id) {
+            remove UserEnvironmentRoleRows for id
+        }
+    }
+    public resource UserEnvironmentRoleRows of UserEnvironmentRole {
+        identity (id) generated
+        unique (user_id, environment_id)
+    }
+    public record UserOrganizationRole {
+        id: Uuid default ids.freshUuidV4()
+        user_id: identity<UserRows> deletion cascade
+        organization_id: identity<OrganizationRows> inverse org_member_roles deletion cascade
+        role: OrgRole default OrgRole.ORG_MEMBER
+        granted_by: optional<identity<UserRows>> deletion detach
+        created_at: Timestamp default transaction_time()
+        derived organization = organization_id
+        on Organization_org_member_roles_Orphaned(id) { remove UserOrganizationRoleRows for id }
+        on Organization_org_member_roles_ParentDeleteChild(id) {
+            remove UserOrganizationRoleRows for id
+        }
+    }
+    public resource UserOrganizationRoleRows of UserOrganizationRole {
+        identity (id) generated
+        unique (user_id, organization_id)
+    }
+    public record OrderReturn {
+        id: Uuid default ids.freshUuidV4()
+        return_number: Text
+        order_id: identity<OrderRows> deletion restrict
+        status: ReturnStatus default ReturnStatus.REQUESTED
+        reason: ReturnReason
+        customer_notes: optional<Text>
+        staff_notes: optional<Text>
+        return_tracking_number: optional<Text>
+        return_carrier: optional<Text>
+        received_at: optional<Timestamp>
+        restocked_at: optional<Timestamp>
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived order = order_id
+        derived refund = OrderReturn_refund_first(OrderReturn_refund_rows(id))
+        on OrderReturn_updated_at_OmittedOnUpdate(id) {
+            set OrderReturnRows for id { updated_at = transaction_time() }
+        }
+        rule: length(return_number) <= 50
+        rule: absent(return_tracking_number) or length(return_tracking_number) <= 100
+        rule: absent(return_carrier) or length(return_carrier) <= 50
+    }
+    public resource OrderReturnRows of OrderReturn {
+        identity (id) generated
+        unique (return_number)
+        unique (return_number)
+    }
+    public record ReturnItem {
+        id: Uuid default ids.freshUuidV4()
+        return_id: identity<OrderReturnRows> inverse items deletion cascade
+        order_item_id: optional<identity<OrderItemRows>> deletion restrict
+        sku: Text
+        description: Text
+        quantity_requested: Decimal10_3
+        quantity_received: optional<Decimal10_3>
+        condition: optional<ReturnCondition>
+        restock: Boolean default true
+        created_at: Timestamp default transaction_time()
+        derived order_return = return_id
+        on OrderReturn_items_Orphaned(id) { remove ReturnItemRows for id }
+        on OrderReturn_items_ParentDeleteChild(id) {
+            remove ReturnItemRows for id
+        }
+        rule: length(sku) <= 100
+        rule: length(description) <= 500
+    }
+    public resource ReturnItemRows of ReturnItem {
+        identity (id) generated
+    }
+    public record Refund {
+        id: Uuid default ids.freshUuidV4()
+        refund_number: Text
+        order_id: identity<OrderRows> deletion restrict
+        return_id: optional<identity<OrderReturnRows>> inverse refund deletion restrict
+        status: RefundStatus default RefundStatus.PENDING
+        refund_method: RefundMethod
+        amount: Decimal12_2
+        currency: Text default "USD"
+        transaction_id: optional<Text>
+        reason: Text
+        notes: optional<Text>
+        processed_at: optional<Timestamp>
+        processed_by_id: optional<identity<UserRows>> deletion restrict
+        created_at: Timestamp default transaction_time()
+        updated_at: Timestamp default transaction_time()
+        derived order = order_id
+        derived order_return = return_id
+        derived processed_by = processed_by_id
+        on Refund_updated_at_OmittedOnUpdate(id) {
+            set RefundRows for id { updated_at = transaction_time() }
+        }
+        rule: length(refund_number) <= 50
+        rule: length(currency) <= 3
+        rule: absent(transaction_id) or length(transaction_id) <= 200
+        rule: length(reason) <= 500
+    }
+    public resource RefundRows of Refund {
+        identity (id) generated
+        unique (refund_number)
+        unique (refund_number)
+    }
+    public record DistributionGroup {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        description: optional<Text>
+        is_active: Boolean default true
+        brand_id: optional<identity<BrandRows>> deletion restrict
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived brand = brand_id
+        on DistributionGroup_updated_at_OmittedOnUpdate(id) {
+            set DistributionGroupRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+    }
+    public resource DistributionGroupRows of DistributionGroup {
+        identity (id) generated
+    }
+    public record DistributionGroupMember {
+        id: Uuid default ids.freshUuidV4()
+        group_id: identity<DistributionGroupRows> inverse members deletion cascade
+        node_id: identity<FulfillmentNodeRows> deletion cascade
+        priority: Integer default 1
+        derived group = group_id
+        derived node = node_id
+        on DistributionGroup_members_Orphaned(id) { remove DistributionGroupMemberRows for id }
+        on DistributionGroup_members_ParentDeleteChild(id) {
+            remove DistributionGroupMemberRows for id
+        }
+        rule: priority >= -2147483648 and priority <= 2147483647
+    }
+    public resource DistributionGroupMemberRows of DistributionGroupMember {
+        identity (id) generated
+        unique (group_id, node_id)
+    }
+    public record SourcingRule {
+        id: Uuid default ids.freshUuidV4()
+        name: Text
+        description: optional<Text>
+        priority: Integer default 100
+        is_active: optional<Boolean> default true
+        strategy: SourcingStrategy
+        conditions: optional<list<SourcingCondition> | JsonValue> default []
+        allowed_node_types: optional<list<Text> | JsonValue> default []
+        excluded_node_ids: optional<list<Uuid> | JsonValue> default []
+        required_capabilities: optional<list<Text> | JsonValue> default []
+        sourcing_targets: optional<list<SourcingTarget> | JsonValue> default []
+        max_split_nodes: optional<Integer> default 3
+        max_distance_km: optional<Float64>
+        cost_weight: optional<Float64> default 0.5
+        distance_weight: optional<Float64> default 0.5
+        brand_id: optional<identity<BrandRows>> inverse sourcing_rules deletion restrict
+        created_by: optional<Text> default "system"
+        created_at: optional<Timestamp> default transaction_time()
+        updated_at: optional<Timestamp> default transaction_time()
+        derived brand = brand_id
+        on SourcingRule_updated_at_OmittedOnUpdate(id) {
+            set SourcingRuleRows for id { updated_at = transaction_time() }
+        }
+        rule: length(name) <= 200
+        rule: priority >= -2147483648 and priority <= 2147483647
+        rule: absent(max_split_nodes) or (max_split_nodes >= -2147483648 and max_split_nodes <=
+            2147483647)
+        rule: absent(created_by) or length(created_by) <= 100
+    }
+    public resource SourcingRuleRows of SourcingRule {
+        identity (id) generated
+    }
+    public record UserBrandRole {
+        id: Uuid default ids.freshUuidV4()
+        user_id: identity<UserRows> deletion cascade
+        brand_id: identity<BrandRows> deletion cascade
+        environment_id: identity<EnvironmentRows> deletion cascade
+        role: Text
+        created_at: Timestamp default transaction_time()
+        created_by_id: optional<identity<UserRows>> deletion detach
+        rule: length(role) <= 20
+    }
+    public resource UserBrandRoleRows of UserBrandRole {
+        identity (id) generated
+        unique (user_id, brand_id, environment_id)
+    }
+    query InvoiceAmountRows(invoice_id: Uuid) {
+        from InvoicePaymentRows as payment
+        where payment.invoice_id.id == invoice_id
+        show amount = payment.amount
+    }
+    public query UserGroup_users(owner: identity<UserGroupRows>) {
+        from UserRows as related
+        where related.group_id == owner
+        show related
+    }
+    public query CustomerAccount_orders(owner: identity<CustomerAccountRows>) {
+        from OrderRows as related
+        where related.customer_account_id == owner
+        show related
+    }
+    public query CustomerAccount_child_accounts(owner: identity<CustomerAccountRows>) {
+        from CustomerAccountRows as child
+        where child.parent_account_id == owner
+        show child
+    }
+    public query CustomerAccount_contacts(owner: identity<CustomerAccountRows>) {
+        from AccountContactRows as related
+        where related.customer_account_id == owner
+        show related
+    }
+    public query CustomerAccount_addresses(owner: identity<CustomerAccountRows>) {
+        from AccountAddressRows as related
+        where related.customer_account_id == owner
+        show related
+    }
+    public query Brand_orders(owner: identity<BrandRows>) {
+        from OrderRows as related
+        where related.brand_id == owner
+        show related
+    }
+    public query Brand_seller_orders(owner: identity<BrandRows>) {
+        from OrderRows as related
+        where related.seller_brand_id == owner
+        show related
+    }
+    public query Brand_sourcing_rules(owner: identity<BrandRows>) {
+        from SourcingRuleRows as related
+        where related.brand_id == owner
+        show related
+    }
+    public query Brand_customer_accounts(owner: identity<BrandRows>) {
+        from CustomerAccountRows as related
+        where related.brand_id == owner
+        show related
+    }
+    public query Brand_connectors(owner: identity<BrandRows>) {
+        from ConnectorRows as related
+        where related.brand_id == owner
+        show related
+    }
+    requires pure function Brand_config_first(rows: list<BrandConfig>) returns optional<BrandConfig>
+    query Brand_config_rows(owner_id: Uuid) {
+        from BrandConfigRows as related
+        where related.brand_id.id == owner_id
+        show related
+    }
+    public query Brand_brand_nodes(owner: identity<BrandRows>) {
+        from BrandNodeRows as related
+        where related.brand_id == owner
+        show related
+    }
+    public query Connector_events(owner: identity<ConnectorRows>) {
+        from ConnectorEventRows as related
+        where related.connector_id == owner
+        show related
+    }
+    public query CustomerProfile_addresses(owner: identity<CustomerProfileRows>) {
+        from CustomerProfileAddressRows as related
+        where related.customer_id == owner
+        show related
+    }
+    public query InventoryItem_adjustments(owner: identity<InventoryItemRows>) {
+        from InventoryAdjustmentRows as related
+        where related.inventory_item_id == owner
+        show related
+    }
+    public query Invoice_line_items(owner: identity<InvoiceRows>) {
+        from InvoiceLineItemRows as related
+        where related.invoice_id == owner
+        show related
+    }
+    public query Invoice_payments(owner: identity<InvoiceRows>) {
+        from InvoicePaymentRows as related
+        where related.invoice_id == owner
+        show related
+    }
+    public query Lifecycle_steps(owner: identity<LifecycleRows>) {
+        from LifecycleStepRows as related
+        where related.lifecycle_id == owner
+        show related
+        order related.step_order ascending
+    }
+    public query FulfillmentNode_inventory_items(owner: identity<FulfillmentNodeRows>) {
+        from InventoryItemRows as related
+        where related.node_id == owner
+        show related
+    }
+    public query FulfillmentNode_fulfillment_allocations(owner: identity<FulfillmentNodeRows>) {
+        from FulfillmentAllocationRows as related
+        where related.node_id == owner
+        show related
+    }
+    public query Order_line_items(owner: identity<OrderRows>) {
+        from OrderItemRows as related
+        where related.order_id == owner
+        show related
+    }
+    public query Order_fulfillment_allocations(owner: identity<OrderRows>) {
+        from FulfillmentAllocationRows as related
+        where related.order_id == owner
+        show related
+    }
+    public query Order_shipments(owner: identity<OrderRows>) {
+        from ShipmentRows as related
+        where related.order_id == owner
+        show related
+    }
+    public query Order_webhook_events(owner: identity<OrderRows>) {
+        from WebhookEventRows as related
+        where related.order_id == owner
+        show related
+    }
+    public query OrderItem_fulfillment_allocations(owner: identity<OrderItemRows>) {
+        from FulfillmentAllocationRows as related
+        where related.order_item_id == owner
+        show related
+    }
+    public query WebhookEndpoint_events(owner: identity<WebhookEndpointRows>) {
+        from WebhookEventRows as related
+        where related.endpoint_id == owner
+        show related
+    }
+    public query Organization_environments(owner: identity<OrganizationRows>) {
+        from EnvironmentRows as related
+        where related.organization_id == owner
+        show related
+    }
+    public query Organization_org_member_roles(owner: identity<OrganizationRows>) {
+        from UserOrganizationRoleRows as related
+        where related.organization_id == owner
+        show related
+    }
+    public query Environment_member_roles(owner: identity<EnvironmentRows>) {
+        from UserEnvironmentRoleRows as related
+        where related.environment_id == owner
+        show related
+    }
+    public query OrderReturn_items(owner: identity<OrderReturnRows>) {
+        from ReturnItemRows as related
+        where related.return_id == owner
+        show related
+    }
+    requires pure function OrderReturn_refund_first(rows: list<Refund>) returns optional<Refund>
+    query OrderReturn_refund_rows(owner_id: Uuid) {
+        from RefundRows as related
+        where related.return_id.id == owner_id
+        show related
+    }
+    public query DistributionGroup_members(owner: identity<DistributionGroupRows>) {
+        from DistributionGroupMemberRows as related
+        where related.group_id == owner
+        show related
+        order related.priority ascending
+    }
+    requires task task_carrier_book_shipment(order_id: identity<OrderRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_carrier_simulate_delivery(order_id: identity<OrderRows>,
+            shipment_id: identity<ShipmentRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_carrier_sync_all_tracking()
+    requires task task_carrier_process_packed_allocations_without_shipments()
+    requires task task_connectors_sync_fulfillment_to_connector(order_id: identity<OrderRows>)
+    requires task task_connectors_sync_order_cancel_to_connector(order_id: identity<OrderRows>)
+    requires task task_connectors_poll_amazon_orders()
+    requires task task_fulfillment_start_picking(order_id: identity<OrderRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_fulfillment_complete_packing(order_id: identity<OrderRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_fulfillment_reset_node_daily_counters()
+    requires task task_inventory_sync_push_inventory_to_connectors(inventory_item_id: Text,
+            quantity_available: Integer)
+    requires task task_invoices_auto_create_invoice(order_id: identity<OrderRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_invoices_escalate_overdue_invoices()
+    requires task task_learning_label_sourcing_outcomes(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_learning_discover_patterns(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_learning_update_node_performance(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_learning_evaluate_ai_experiments(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_learning_label_sourcing_outcomes_fanout()
+    requires task task_learning_discover_patterns_fanout()
+    requires task task_learning_update_node_performance_fanout()
+    requires task task_learning_evaluate_ai_experiments_fanout()
+    requires task task_notifications_send_order_confirmation(order_id: identity<OrderRows>)
+    requires task task_notifications_send_packing_notification(order_id: identity<OrderRows>)
+    requires task task_notifications_send_shipment_notification(order_id: identity<OrderRows>,
+            tracking_number: Text, carrier: Text, est_delivery: Text)
+    requires task task_notifications_send_delivery_notification(order_id: identity<OrderRows>)
+    requires task task_notifications_send_pickup_ready_notification(order_id: identity<OrderRows>)
+    requires task task_notifications_send_cancellation_notification(order_id:
+            identity<OrderRows>, reason: Text)
+    requires task task_notifications_send_approval_request_notification(order_id:
+            identity<OrderRows>, account_name: Text, total_amount: Float64, order_number: Text)
+    requires task task_sla_check_sla_breaches(environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_sla_check_sla_breaches_fanout()
+    requires task task_sourcing_source_order(order_id: identity<OrderRows>,
+            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_sourcing_retry_backordered_orders(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_sourcing_source_pending_orders(environment_id:
+            optional<identity<EnvironmentRows>>)
+    requires task task_sourcing_source_pending_orders_fanout()
+    requires task task_sourcing_retry_backordered_orders_fanout()
+    requires task task_webhooks_dispatch_webhook(order_id: identity<OrderRows>, event_type: Text)
+    requires task task_webhooks_retry_failed_webhooks()
+    requires task task_webhooks_retry_webhook_event(event_id: Text)
+}

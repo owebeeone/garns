@@ -1,0 +1,767 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-10.garns" as S17
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCourseHomeApi {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DisableProgressPageStackedConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DisableProgressPageStackedConfig.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse disableprogresspagestackedconfig_set
+        enabled: optional<Boolean> default null
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse disableprogresspagestackedconfig_set
+        org: optional<Valid_DisableProgressPageStackedConfig_org_Length>
+        org_course: optional<Valid_DisableProgressPageStackedConfig_org_course_Length>
+        course:
+            optional<identity<S17.C_0a68f44fa071a8.
+        CourseOverviewRows>> inverse disableprogresspagestackedconfig_set
+        disabled: optional<Boolean> default null
+    }
+    public resource DisableProgressPageStackedConfigRows of DisableProgressPageStackedConfig {
+        identity(id) generated
+    }
+    public intent Valid_DisableProgressPageStackedConfig_org_Length: Text requires length(value) <=
+        255
+    public intent Valid_DisableProgressPageStackedConfig_org_course_Length: Text requires
+        length(value) <= 255
+    signature Lifecycle_DisableProgressPageStackedConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DisableProgressPageStackedConfig:
+        Lifecycle_DisableProgressPageStackedConfig
+
+    signature Validation_DisableProgressPageStackedConfig_validators_org_course { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_DisableProgressPageStackedConfig_validators_org_course:
+        Validation_DisableProgressPageStackedConfig_validators_org_course
+
+    public intent SourceValidated_DisableProgressPageStackedConfig_validators_org_course: Text
+        requires validation_DisableProgressPageStackedConfig_validators_org_course.accepts(value)
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCourseware {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+        65535
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+        18446744073709551615
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record StudentModule {
+        id: StoredMySQLUnsignedBigIntAutoField key
+        module_type: Valid_StudentModule_module_type_Length
+        module_state_key: Valid_StudentModule_module_state_key_Length
+        student: StoredMySQLAutoField deletion cascade inverse studentmodule_set
+        course_id: Valid_StudentModule_course_id_Length
+        column_state: optional<Text>
+        grade: optional<Float64>
+        max_grade: optional<Float64>
+        done: Valid_StudentModule_done_Length default "na"
+        created: Instant assigned lifecycle_StudentModule.next_created() on create
+        modified: Instant assigned lifecycle_StudentModule.next_modified() on create, change
+    }
+    public resource StudentModuleRows of StudentModule {
+        identity(id) generated
+        unique(student, module_state_key, course_id)
+    }
+    public intent Valid_StudentModule_module_type_Length: Text requires length(value) <= 32
+    public intent Valid_StudentModule_module_state_key_Length: Text requires length(value) <= 255
+    public intent Valid_StudentModule_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_StudentModule_done_Length: Text requires length(value) <= 8
+
+    public record BaseStudentModuleHistory {
+        version: optional<Valid_BaseStudentModuleHistory_version_Length>
+        created: Instant
+        column_state: optional<Text>
+        grade: optional<Float64>
+        max_grade: optional<Float64>
+    }
+    public intent Valid_BaseStudentModuleHistory_version_Length: Text requires length(value) <= 255
+
+    public record StudentModuleHistory {
+        id: StoredMySQLAutoField key
+        version: optional<Valid_StudentModuleHistory_version_Length>
+        created: Instant
+        column_state: optional<Text>
+        grade: optional<Float64>
+        max_grade: optional<Float64>
+        student_module: StoredMySQLUnsignedBigIntAutoField deletion cascade inverse
+        studentmodulehistory_set
+    }
+    public resource StudentModuleHistoryRows of StudentModuleHistory {
+        identity(id) generated
+    }
+    public intent Valid_StudentModuleHistory_version_Length: Text requires length(value) <= 255
+
+    public record XBlockFieldBase {
+        field_name: Valid_XBlockFieldBase_field_name_Length
+        column_value: Text default "null"
+        created: Instant assigned lifecycle_XBlockFieldBase.next_created() on create
+        modified: Instant assigned lifecycle_XBlockFieldBase.next_modified() on create, change
+    }
+    public intent Valid_XBlockFieldBase_field_name_Length: Text requires length(value) <= 64
+
+    public record XModuleUserStateSummaryField {
+        id: StoredMySQLAutoField key
+        field_name: Valid_XModuleUserStateSummaryField_field_name_Length
+        column_value: Text default "null"
+        created: Instant assigned lifecycle_XModuleUserStateSummaryField.next_created() on create
+        modified: Instant assigned lifecycle_XModuleUserStateSummaryField.next_modified() on create,
+            change
+        usage_id: Valid_XModuleUserStateSummaryField_usage_id_Length
+    }
+    public resource XModuleUserStateSummaryFieldRows of XModuleUserStateSummaryField {
+        identity(id) generated
+        unique(usage_id, field_name)
+    }
+    public intent Valid_XModuleUserStateSummaryField_field_name_Length: Text requires length(value)
+        <= 64
+    public intent Valid_XModuleUserStateSummaryField_usage_id_Length: Text requires length(value) <=
+        255
+
+    public record XModuleStudentPrefsField {
+        id: StoredMySQLAutoField key
+        field_name: Valid_XModuleStudentPrefsField_field_name_Length
+        column_value: Text default "null"
+        created: Instant assigned lifecycle_XModuleStudentPrefsField.next_created() on create
+        modified: Instant assigned lifecycle_XModuleStudentPrefsField.next_modified() on create,
+            change
+        module_type: Valid_XModuleStudentPrefsField_module_type_Length
+        student: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        xmodulestudentprefsfield_set
+    }
+    public resource XModuleStudentPrefsFieldRows of XModuleStudentPrefsField {
+        identity(id) generated
+        unique(student, module_type, field_name)
+    }
+    public intent Valid_XModuleStudentPrefsField_field_name_Length: Text requires length(value) <=
+        64
+    public intent Valid_XModuleStudentPrefsField_module_type_Length: Text requires length(value) <=
+        64
+
+    public record XModuleStudentInfoField {
+        id: StoredMySQLAutoField key
+        field_name: Valid_XModuleStudentInfoField_field_name_Length
+        column_value: Text default "null"
+        created: Instant assigned lifecycle_XModuleStudentInfoField.next_created() on create
+        modified: Instant assigned lifecycle_XModuleStudentInfoField.next_modified() on create,
+            change
+        student: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        xmodulestudentinfofield_set
+    }
+    public resource XModuleStudentInfoFieldRows of XModuleStudentInfoField {
+        identity(id) generated
+        unique(student, field_name)
+    }
+    public intent Valid_XModuleStudentInfoField_field_name_Length: Text requires length(value) <= 64
+
+    public record OfflineComputedGrade {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        offlinecomputedgrade_set
+        course_id: Valid_OfflineComputedGrade_course_id_Length
+        created: optional<Instant> assigned lifecycle_OfflineComputedGrade.next_created() on create
+        updated: Instant assigned lifecycle_OfflineComputedGrade.next_updated() on create, change
+        gradeset: optional<Text>
+    }
+    public resource OfflineComputedGradeRows of OfflineComputedGrade {
+        identity(id) generated
+        unique(user, course_id)
+    }
+    public intent Valid_OfflineComputedGrade_course_id_Length: Text requires length(value) <= 255
+
+    public record OfflineComputedGradeLog {
+        id: StoredMySQLAutoField key
+        course_id: Valid_OfflineComputedGradeLog_course_id_Length
+        created: optional<Instant> assigned lifecycle_OfflineComputedGradeLog.next_created() on
+            create
+        seconds: StoredMySQLIntegerField default 0
+        nstudents: StoredMySQLIntegerField default 0
+    }
+    public resource OfflineComputedGradeLogRows of OfflineComputedGradeLog {
+        identity(id) generated
+    }
+    public intent Valid_OfflineComputedGradeLog_course_id_Length: Text requires length(value) <= 255
+
+    public record StudentFieldOverride {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_StudentFieldOverride.default_StudentFieldOverride_created() assigned
+            lifecycle_StudentFieldOverride.next_created() on create
+        modified: Instant default
+            sourceDefaults_StudentFieldOverride.default_StudentFieldOverride_modified() assigned
+            lifecycle_StudentFieldOverride.next_modified() on create, change
+        course_id: Valid_StudentFieldOverride_course_id_Length
+        location: Valid_StudentFieldOverride_location_Length
+        student: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        studentfieldoverride_set
+        column_field: Valid_StudentFieldOverride_column_field_Length
+        column_value: Text default "null"
+    }
+    public resource StudentFieldOverrideRows of StudentFieldOverride {
+        identity(id) generated
+        unique(course_id, column_field, location, student)
+    }
+    public intent Valid_StudentFieldOverride_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_StudentFieldOverride_location_Length: Text requires length(value) <= 255
+    public intent Valid_StudentFieldOverride_column_field_Length: Text requires length(value) <= 255
+    signature SourceDefaults_StudentFieldOverride {
+        method default_StudentFieldOverride_created() returns Instant
+        method default_StudentFieldOverride_modified() returns Instant
+    }
+    requires context sourceDefaults_StudentFieldOverride: SourceDefaults_StudentFieldOverride
+
+    public record DynamicUpgradeDeadlineConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_DynamicUpgradeDeadlineConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse dynamicupgradedeadlineconfiguration_set
+        enabled: Boolean default false
+        deadline_days: StoredMySQLPositiveSmallIntegerField default 21
+    }
+    public resource DynamicUpgradeDeadlineConfigurationRows of DynamicUpgradeDeadlineConfiguration {
+        identity(id) generated
+    }
+
+    public record CourseDynamicUpgradeDeadlineConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_CourseDynamicUpgradeDeadlineConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse coursedynamicupgradedeadlineconfiguration_set
+        enabled: Boolean default false
+        course_id: Valid_CourseDynamicUpgradeDeadlineConfiguration_course_id_Length
+        deadline_days: StoredMySQLPositiveSmallIntegerField default 21
+        opt_out: Boolean default false
+    }
+    public resource CourseDynamicUpgradeDeadlineConfigurationRows of
+        CourseDynamicUpgradeDeadlineConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_CourseDynamicUpgradeDeadlineConfiguration_course_id_Length: Text requires
+        length(value) <= 255
+
+    public record OrgDynamicUpgradeDeadlineConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_OrgDynamicUpgradeDeadlineConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse orgdynamicupgradedeadlineconfiguration_set
+        enabled: Boolean default false
+        org_id: Valid_OrgDynamicUpgradeDeadlineConfiguration_org_id_Length
+        deadline_days: StoredMySQLPositiveSmallIntegerField default 21
+        opt_out: Boolean default false
+    }
+    public resource OrgDynamicUpgradeDeadlineConfigurationRows of
+        OrgDynamicUpgradeDeadlineConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_OrgDynamicUpgradeDeadlineConfiguration_org_id_Length: Text requires
+        length(value) <= 255
+
+    public record LastSeenCoursewareTimezone {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        lastseencoursewaretimezone
+        last_seen_courseware_timezone:
+        Valid_LastSeenCoursewareTimezone_last_seen_courseware_timezone_Length
+    }
+    public resource LastSeenCoursewareTimezoneRows of LastSeenCoursewareTimezone {
+        identity(id) generated
+        unique(user)
+    }
+    public intent Valid_LastSeenCoursewareTimezone_last_seen_courseware_timezone_Length: Text
+        requires length(value) <= 255
+
+    public record FinancialAssistanceConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_FinancialAssistanceConfiguration.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse financialassistanceconfiguration_set
+        enabled: Boolean default false
+        api_base_url: Valid_FinancialAssistanceConfiguration_api_base_url_ConstructorLength
+        service_username: Valid_FinancialAssistanceConfiguration_service_username_Length default
+        "financial_assistance_service_user"
+        fa_backend_enabled_courses_percentage: StoredMySQLIntegerField default 0
+    }
+    public resource FinancialAssistanceConfigurationRows of FinancialAssistanceConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_FinancialAssistanceConfiguration_service_username_Length: Text requires
+        length(value) <= 100
+    signature Lifecycle_StudentModule {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_StudentModule: Lifecycle_StudentModule
+
+    signature Lifecycle_XBlockFieldBase {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XBlockFieldBase: Lifecycle_XBlockFieldBase
+
+    signature Lifecycle_XModuleUserStateSummaryField {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XModuleUserStateSummaryField: Lifecycle_XModuleUserStateSummaryField
+
+    signature Lifecycle_XModuleStudentPrefsField {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XModuleStudentPrefsField: Lifecycle_XModuleStudentPrefsField
+
+    signature Lifecycle_XModuleStudentInfoField {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XModuleStudentInfoField: Lifecycle_XModuleStudentInfoField
+
+    signature Lifecycle_OfflineComputedGrade {
+        method next_created() returns optional<Instant>
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_OfflineComputedGrade: Lifecycle_OfflineComputedGrade
+
+    signature Lifecycle_OfflineComputedGradeLog {
+        method next_created() returns optional<Instant>
+    }
+    requires context lifecycle_OfflineComputedGradeLog: Lifecycle_OfflineComputedGradeLog
+
+    signature Lifecycle_StudentFieldOverride {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_StudentFieldOverride: Lifecycle_StudentFieldOverride
+
+    signature Lifecycle_DynamicUpgradeDeadlineConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DynamicUpgradeDeadlineConfiguration:
+        Lifecycle_DynamicUpgradeDeadlineConfiguration
+
+    signature Lifecycle_CourseDynamicUpgradeDeadlineConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CourseDynamicUpgradeDeadlineConfiguration:
+        Lifecycle_CourseDynamicUpgradeDeadlineConfiguration
+
+    signature Lifecycle_OrgDynamicUpgradeDeadlineConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_OrgDynamicUpgradeDeadlineConfiguration:
+        Lifecycle_OrgDynamicUpgradeDeadlineConfiguration
+
+    signature Lifecycle_FinancialAssistanceConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_FinancialAssistanceConfiguration:
+        Lifecycle_FinancialAssistanceConfiguration
+
+    public intent SourceValidated_StudentModule_done_choices: Text requires value in {"na", "f",
+        "i"}
+
+    public intent Valid_FinancialAssistanceConfiguration_api_base_url_ConstructorLength: Text
+        requires length(value) <= 200
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCoursewarehistoryextended {
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+        18446744073709551615
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record StudentModuleHistoryExtended {
+        version: optional<Valid_StudentModuleHistoryExtended_version_Length>
+        created: Instant
+        column_state: optional<Text>
+        grade: optional<Float64>
+        max_grade: optional<Float64>
+        id: StoredMySQLUnsignedBigIntAutoField key
+        student_module: StoredMySQLUnsignedBigIntAutoField inverse studentmodulehistoryextended_set
+    }
+    public resource StudentModuleHistoryExtendedRows of StudentModuleHistoryExtended {
+        identity(id) generated
+    }
+    public intent Valid_StudentModuleHistoryExtended_version_Length: Text requires length(value) <=
+        255
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsExperiments {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+        65535
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ExperimentData {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_ExperimentData.default_ExperimentData_created()
+            assigned lifecycle_ExperimentData.next_created() on create
+        modified: Instant default sourceDefaults_ExperimentData.default_ExperimentData_modified()
+            assigned lifecycle_ExperimentData.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse experimentdata_set
+        experiment_id: StoredMySQLPositiveSmallIntegerField
+        column_key: Valid_ExperimentData_column_key_Length
+        column_value: Text
+    }
+    public resource ExperimentDataRows of ExperimentData {
+        identity(id) generated
+        unique(user, experiment_id, column_key)
+    }
+    public intent Valid_ExperimentData_column_key_Length: Text requires length(value) <= 255
+    signature SourceDefaults_ExperimentData {
+        method default_ExperimentData_created() returns Instant
+        method default_ExperimentData_modified() returns Instant
+    }
+    requires context sourceDefaults_ExperimentData: SourceDefaults_ExperimentData
+
+    public record ExperimentKeyValue {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_ExperimentKeyValue.default_ExperimentKeyValue_created() assigned
+            lifecycle_ExperimentKeyValue.next_created() on create
+        modified: Instant default
+            sourceDefaults_ExperimentKeyValue.default_ExperimentKeyValue_modified() assigned
+            lifecycle_ExperimentKeyValue.next_modified() on create, change
+        experiment_id: StoredMySQLPositiveSmallIntegerField
+        column_key: Valid_ExperimentKeyValue_column_key_Length
+        column_value: Text
+    }
+    public resource ExperimentKeyValueRows of ExperimentKeyValue {
+        identity(id) generated
+        unique(experiment_id, column_key)
+    }
+    public intent Valid_ExperimentKeyValue_column_key_Length: Text requires length(value) <= 255
+    signature SourceDefaults_ExperimentKeyValue {
+        method default_ExperimentKeyValue_created() returns Instant
+        method default_ExperimentKeyValue_modified() returns Instant
+    }
+    requires context sourceDefaults_ExperimentKeyValue: SourceDefaults_ExperimentKeyValue
+
+    public record HistoricalExperimentKeyValue {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalExperimentKeyValue.
+        default_HistoricalExperimentKeyValue_created()
+        modified: Instant default
+            sourceDefaults_HistoricalExperimentKeyValue.
+        default_HistoricalExperimentKeyValue_modified()
+        experiment_id: StoredMySQLPositiveSmallIntegerField
+        column_key: Valid_HistoricalExperimentKeyValue_column_key_ConstructorLength
+        column_value: Text
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_f0db93deb5bcb3>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalExperimentKeyValueRows of HistoricalExperimentKeyValue {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalExperimentKeyValue_column_key_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalExperimentKeyValue_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalExperimentKeyValue {
+        method default_HistoricalExperimentKeyValue_created() returns Instant
+        method default_HistoricalExperimentKeyValue_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalExperimentKeyValue:
+        SourceDefaults_HistoricalExperimentKeyValue
+    signature Lifecycle_ExperimentData {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ExperimentData: Lifecycle_ExperimentData
+
+    signature Lifecycle_ExperimentKeyValue {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ExperimentKeyValue: Lifecycle_ExperimentKeyValue
+
+    signature Lifecycle_HistoricalExperimentKeyValue {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalExperimentKeyValue: Lifecycle_HistoricalExperimentKeyValue
+
+    public intent Valid_HistoricalExperimentKeyValue_column_key_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_f0db93deb5bcb3: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsGradesConfig {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ComputeGradesSetting {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_ComputeGradesSetting.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse computegradessetting_set
+        enabled: Boolean default false
+        batch_size: StoredMySQLIntegerField default 100
+        course_ids: Text
+    }
+    public resource ComputeGradesSettingRows of ComputeGradesSetting {
+        identity(id) generated
+    }
+    signature Lifecycle_ComputeGradesSetting {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ComputeGradesSetting: Lifecycle_ComputeGradesSetting
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsGrades {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+        18446744073709551615
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record VisibleBlocks {
+        id: StoredMySQLAutoField key
+        blocks_json: Text
+        hashed: Valid_VisibleBlocks_hashed_Length
+        course_id: Valid_VisibleBlocks_course_id_Length
+    }
+    public resource VisibleBlocksRows of VisibleBlocks {
+        identity(id) generated
+        unique(hashed)
+    }
+    public intent Valid_VisibleBlocks_hashed_Length: Text requires length(value) <= 100
+    public intent Valid_VisibleBlocks_course_id_Length: Text requires length(value) <= 255
+
+    public record PersistentSubsectionGrade {
+        created: Instant default
+            sourceDefaults_PersistentSubsectionGrade.default_PersistentSubsectionGrade_created()
+            assigned lifecycle_PersistentSubsectionGrade.next_created() on create
+        modified: Instant default
+            sourceDefaults_PersistentSubsectionGrade.default_PersistentSubsectionGrade_modified()
+            assigned lifecycle_PersistentSubsectionGrade.next_modified() on create, change
+        id: StoredMySQLUnsignedBigIntAutoField key
+        user_id: StoredMySQLIntegerField
+        course_id: Valid_PersistentSubsectionGrade_course_id_Length
+        usage_key: Valid_PersistentSubsectionGrade_usage_key_Length
+        subtree_edited_timestamp: optional<Instant>
+        course_version: Valid_PersistentSubsectionGrade_course_version_Length
+        earned_all: Float64
+        possible_all: Float64
+        earned_graded: Float64
+        possible_graded: Float64
+        first_attempted: optional<Instant>
+        visible_blocks: identity<C_ef9431f4b6e939.VisibleBlocksRows> deletion
+        cascade inverse persistentsubsectiongrade_set
+    }
+    public resource PersistentSubsectionGradeRows of PersistentSubsectionGrade {
+        identity(id) generated
+        unique(course_id, user_id, usage_key)
+    }
+    public intent Valid_PersistentSubsectionGrade_course_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_PersistentSubsectionGrade_usage_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_PersistentSubsectionGrade_course_version_Length: Text requires length(value)
+        <= 255
+    signature SourceDefaults_PersistentSubsectionGrade {
+        method default_PersistentSubsectionGrade_created() returns Instant
+        method default_PersistentSubsectionGrade_modified() returns Instant
+    }
+    requires context sourceDefaults_PersistentSubsectionGrade:
+        SourceDefaults_PersistentSubsectionGrade
+
+    public record PersistentCourseGrade {
+        created: Instant default
+            sourceDefaults_PersistentCourseGrade.default_PersistentCourseGrade_created() assigned
+            lifecycle_PersistentCourseGrade.next_created() on create
+        modified: Instant default
+            sourceDefaults_PersistentCourseGrade.default_PersistentCourseGrade_modified() assigned
+            lifecycle_PersistentCourseGrade.next_modified() on create, change
+        id: StoredMySQLUnsignedBigIntAutoField key
+        user_id: StoredMySQLIntegerField
+        course_id: Valid_PersistentCourseGrade_course_id_Length
+        course_edited_timestamp: optional<Instant>
+        course_version: Valid_PersistentCourseGrade_course_version_Length
+        grading_policy_hash: Valid_PersistentCourseGrade_grading_policy_hash_Length
+        percent_grade: Float64
+        letter_grade: Valid_PersistentCourseGrade_letter_grade_Length
+        passed_timestamp: optional<Instant>
+    }
+    public resource PersistentCourseGradeRows of PersistentCourseGrade {
+        identity(id) generated
+        unique(course_id, user_id)
+    }
+    public intent Valid_PersistentCourseGrade_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_PersistentCourseGrade_course_version_Length: Text requires length(value) <=
+        255
+    public intent Valid_PersistentCourseGrade_grading_policy_hash_Length: Text requires
+        length(value) <= 255
+    public intent Valid_PersistentCourseGrade_letter_grade_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_PersistentCourseGrade {
+        method default_PersistentCourseGrade_created() returns Instant
+        method default_PersistentCourseGrade_modified() returns Instant
+    }
+    requires context sourceDefaults_PersistentCourseGrade: SourceDefaults_PersistentCourseGrade
+
+    public record PersistentSubsectionGradeOverride {
+        id: StoredMySQLAutoField key
+        grade: identity<C_ef9431f4b6e939.PersistentSubsectionGradeRows>
+        deletion cascade inverse override
+        created: Instant assigned lifecycle_PersistentSubsectionGradeOverride.next_created() on
+            create
+        modified: Instant assigned lifecycle_PersistentSubsectionGradeOverride.next_modified() on
+            create, change
+        earned_all_override: optional<Float64>
+        possible_all_override: optional<Float64>
+        earned_graded_override: optional<Float64>
+        possible_graded_override: optional<Float64>
+        system: optional<Valid_PersistentSubsectionGradeOverride_system_Length>
+        override_reason: optional<Valid_PersistentSubsectionGradeOverride_override_reason_Length>
+    }
+    public resource PersistentSubsectionGradeOverrideRows of PersistentSubsectionGradeOverride {
+        identity(id) generated
+        unique(grade)
+    }
+    public intent Valid_PersistentSubsectionGradeOverride_system_Length: Text requires length(value)
+        <= 100
+    public intent Valid_PersistentSubsectionGradeOverride_override_reason_Length: Text requires
+        length(value) <= 300
+
+    public record HistoricalPersistentSubsectionGradeOverride {
+        id: StoredMySQLIntegerField
+        grade: optional<StoredMySQLUnsignedBigIntAutoField>
+        created: Instant
+        modified: Instant
+        earned_all_override: optional<Float64>
+        possible_all_override: optional<Float64>
+        earned_graded_override: optional<Float64>
+        possible_graded_override: optional<Float64>
+        system: optional<ConstructorLength_2c7a8927a1ed33>
+        override_reason: optional<ConstructorLength_f19fe323e25908>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_c6cfcb66347e97>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalPersistentSubsectionGradeOverrideRows of
+        HistoricalPersistentSubsectionGradeOverride {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalPersistentSubsectionGradeOverride_system_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_8378d88921ab79: Text
+        requires length(value) <= 300
+    public intent Valid_HistoricalPersistentSubsectionGradeOverride_history_type_Choice: Text
+        requires value in {"+", "~", "-"}
+    signature Lifecycle_PersistentSubsectionGrade {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PersistentSubsectionGrade: Lifecycle_PersistentSubsectionGrade
+
+    signature Lifecycle_PersistentCourseGrade {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PersistentCourseGrade: Lifecycle_PersistentCourseGrade
+
+    signature Lifecycle_PersistentSubsectionGradeOverride {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PersistentSubsectionGradeOverride:
+        Lifecycle_PersistentSubsectionGradeOverride
+
+    signature Lifecycle_HistoricalPersistentSubsectionGradeOverride {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalPersistentSubsectionGradeOverride:
+        Lifecycle_HistoricalPersistentSubsectionGradeOverride
+
+    public intent ConstructorLength_2c7a8927a1ed33: Text
+        requires length(value) <= 100
+
+    public intent
+        ConstructorLength_f19fe323e25908: Text
+        requires length(value) <= 300
+
+    public intent
+        ConstructorLength_c6cfcb66347e97:
+        Text requires length(value) <= 100
+
+}
+
+instance C_6f08aa098f4da8 = OpenEdxEdxPlatformLmsCourseHomeApi
+export C_6f08aa098f4da8
+
+instance C_11df34e24e2716 = OpenEdxEdxPlatformLmsCourseware
+export C_11df34e24e2716
+
+instance C_86c366128df3e6 =
+        OpenEdxEdxPlatformLmsCoursewarehistoryextended
+export C_86c366128df3e6
+
+instance C_0ed8df7bb61ad2 = OpenEdxEdxPlatformLmsExperiments
+export C_0ed8df7bb61ad2
+
+instance C_73fdd5d6a491c4 = OpenEdxEdxPlatformLmsGradesConfig
+export C_73fdd5d6a491c4
+
+instance C_ef9431f4b6e939 = OpenEdxEdxPlatformLmsGrades
+export C_ef9431f4b6e939

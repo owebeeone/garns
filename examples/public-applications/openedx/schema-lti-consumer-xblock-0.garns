@@ -1,0 +1,278 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxLtiConsumerXblockLtiConsumerLtiXblock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LtiConsumerXBlock {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "LTI Consumer"
+        description: optional<Text> default ""
+        config_type: optional<Text> default "new"
+        lti_version: optional<Text> default "lti_1p1"
+        external_config: optional<Text> default null
+        lti_1p3_passport_id: optional<Text> default ""
+        lti_1p3_launch_url: optional<Text> default ""
+        lti_1p3_oidc_url: optional<Text> default ""
+        lti_1p3_redirect_uris: optional<list<JsonValue>> default []
+        lti_1p3_tool_key_mode: optional<Text> default "public_key"
+        lti_1p3_tool_keyset_url: optional<Text> default ""
+        lti_1p3_tool_public_key: optional<Text> default ""
+        lti_1p3_enable_nrps: Boolean default false
+        lti_advantage_deep_linking_enabled: Boolean default false
+        lti_advantage_deep_linking_launch_url: optional<Text> default ""
+        lti_advantage_ags_mode: optional<Text> default "declarative"
+        lti_id: optional<Text> default ""
+        launch_url: optional<Text> default ""
+        custom_parameters: optional<list<JsonValue>> default []
+        launch_target: optional<Text> default
+            sourceDefaults_LtiConsumerXBlock.default_LtiConsumerXBlock_launch_target()
+        button_text: optional<Text> default ""
+        inline_height: optional<Integer> default 800
+        modal_height: optional<Integer> default 80
+        modal_width: optional<Integer> default 80
+        has_score: Boolean default false
+        weight: optional<Float64> default 1.0
+        module_score: optional<Float64> default null
+        score_comment: optional<Text> default ""
+        hide_launch: Boolean default false
+        accept_grades_past_due: Boolean default true
+        ask_to_send_username: Boolean default false
+        ask_to_send_full_name: Boolean default false
+        ask_to_send_email: Boolean default false
+        enable_processors: Boolean default false
+    }
+    signature SourceDefaults_LtiConsumerXBlock {
+        method default_LtiConsumerXBlock_launch_target() returns Text
+    }
+    requires context sourceDefaults_LtiConsumerXBlock: SourceDefaults_LtiConsumerXBlock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxLtiConsumerXblockLtiConsumer {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Lti1p3Passport {
+        id: StoredMySQLAutoField key
+        column_name: optional<Valid_Lti1p3Passport_column_name_Length>
+        context_key: optional<Valid_Lti1p3Passport_context_key_Length>
+        passport_id: Text default sourceDefaults_Lti1p3Passport.default_Lti1p3Passport_passport_id()
+        lti_1p3_internal_private_key: Text
+        lti_1p3_internal_private_key_id: Valid_Lti1p3Passport_lti_1p3_internal_private_key_id_Length
+        lti_1p3_internal_public_jwk: Text
+        lti_1p3_client_id: Valid_Lti1p3Passport_lti_1p3_client_id_Length default
+            sourceDefaults_Lti1p3Passport.default_Lti1p3Passport_lti_1p3_client_id()
+        lti_1p3_tool_public_key: Text
+        lti_1p3_tool_keyset_url: Valid_Lti1p3Passport_lti_1p3_tool_keyset_url_Length
+    }
+    public resource Lti1p3PassportRows of Lti1p3Passport {
+        identity(id) generated
+        unique(passport_id)
+    }
+    public intent Valid_Lti1p3Passport_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_Lti1p3Passport_context_key_Length: Text requires length(value) <= 255
+    public intent Valid_Lti1p3Passport_lti_1p3_internal_private_key_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Lti1p3Passport_lti_1p3_client_id_Length: Text requires length(value) <= 255
+    public intent Valid_Lti1p3Passport_lti_1p3_tool_keyset_url_Length: Text requires length(value)
+        <= 255
+    signature SourceDefaults_Lti1p3Passport {
+        method default_Lti1p3Passport_passport_id() returns Text
+        method default_Lti1p3Passport_lti_1p3_client_id() returns Text
+    }
+    requires context sourceDefaults_Lti1p3Passport: SourceDefaults_Lti1p3Passport
+
+    public record LtiConfiguration {
+        id: StoredMySQLAutoField key
+        version: Valid_LtiConfiguration_version_Length default sourceDefaults_LtiConfiguration.
+        default_LtiConfiguration_version()
+        config_store: Valid_LtiConfiguration_config_store_Length default
+            sourceDefaults_LtiConfiguration.default_LtiConfiguration_config_store()
+        external_id: optional<Valid_LtiConfiguration_external_id_Length>
+        config_id: Text default sourceDefaults_LtiConfiguration.default_LtiConfiguration_config_id()
+        location: optional<Valid_LtiConfiguration_location_Length>
+        lti_config: object<Text, JsonValue> default {}
+        lti_1p1_launch_url: Valid_LtiConfiguration_lti_1p1_launch_url_Length
+        lti_1p1_client_key: Valid_LtiConfiguration_lti_1p1_client_key_Length
+        lti_1p1_client_secret: Valid_LtiConfiguration_lti_1p1_client_secret_Length
+        lti_1p3_passport: optional<identity<C_209e2aa5d26d6c.
+        Lti1p3PassportRows>>
+            deletion detach inverse lticonfiguration_set
+        lti_1p3_oidc_url: Valid_LtiConfiguration_lti_1p3_oidc_url_Length
+        lti_1p3_launch_url: Valid_LtiConfiguration_lti_1p3_launch_url_Length
+        lti_1p3_redirect_uris: list<Text> default []
+        lti_advantage_enable_nrps: Boolean default false
+        lti_advantage_deep_linking_enabled: Boolean default false
+        lti_advantage_deep_linking_launch_url:
+        Valid_LtiConfiguration_lti_advantage_deep_linking_launch_url_Length
+        lti_advantage_ags_mode: Valid_LtiConfiguration_lti_advantage_ags_mode_Length default
+            sourceDefaults_LtiConfiguration.default_LtiConfiguration_lti_advantage_ags_mode()
+        lti_1p3_proctoring_enabled: Boolean default false
+    }
+    public resource LtiConfigurationRows of LtiConfiguration {
+        identity(id) generated
+        unique(config_id)
+        unique(location)
+    }
+    public intent Valid_LtiConfiguration_version_Length: Text requires length(value) <= 10
+    public intent Valid_LtiConfiguration_config_store_Length: Text requires length(value) <= 255
+    public intent Valid_LtiConfiguration_external_id_Length: Text requires length(value) <= 255
+    public intent Valid_LtiConfiguration_location_Length: Text requires length(value) <= 255
+    public intent Valid_LtiConfiguration_lti_1p1_launch_url_Length: Text requires length(value) <=
+        255
+    public intent Valid_LtiConfiguration_lti_1p1_client_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_LtiConfiguration_lti_1p1_client_secret_Length: Text requires length(value)
+        <= 255
+    public intent Valid_LtiConfiguration_lti_1p3_oidc_url_Length: Text requires length(value) <= 255
+    public intent Valid_LtiConfiguration_lti_1p3_launch_url_Length: Text requires length(value) <=
+        255
+    public intent Valid_LtiConfiguration_lti_advantage_deep_linking_launch_url_Length: Text requires
+        length(value) <= 225
+    public intent Valid_LtiConfiguration_lti_advantage_ags_mode_Length: Text requires length(value)
+        <= 20
+    signature SourceDefaults_LtiConfiguration {
+        method default_LtiConfiguration_version() returns Text
+        method default_LtiConfiguration_config_store() returns Text
+        method default_LtiConfiguration_config_id() returns Text
+        method default_LtiConfiguration_lti_advantage_ags_mode() returns Text
+    }
+    requires context sourceDefaults_LtiConfiguration: SourceDefaults_LtiConfiguration
+
+    public record LtiAgsLineItem {
+        id: StoredMySQLAutoField key
+        lti_configuration:
+            optional<identity<C_209e2aa5d26d6c.LtiConfigurationRows>>
+        deletion
+            cascade inverse ltiagslineitem_set
+        resource_id: Valid_LtiAgsLineItem_resource_id_Length
+        resource_link_id: optional<Valid_LtiAgsLineItem_resource_link_id_Length>
+        label: Valid_LtiAgsLineItem_label_Length
+        score_maximum: StoredMySQLIntegerField
+        tag: Valid_LtiAgsLineItem_tag_Length
+        start_date_time: optional<Instant>
+        end_date_time: optional<Instant>
+    }
+    public resource LtiAgsLineItemRows of LtiAgsLineItem {
+        identity(id) generated
+    }
+    public intent Valid_LtiAgsLineItem_resource_id_Length: Text requires length(value) <= 255
+    public intent Valid_LtiAgsLineItem_resource_link_id_Length: Text requires length(value) <= 255
+    public intent Valid_LtiAgsLineItem_label_Length: Text requires length(value) <= 100
+    public intent Valid_LtiAgsLineItem_tag_Length: Text requires length(value) <= 50
+
+    public record LtiAgsScore {
+        id: StoredMySQLAutoField key
+        line_item: identity<C_209e2aa5d26d6c.LtiAgsLineItemRows>
+        deletion cascade inverse scores
+        timestamp: Instant
+        score_given: optional<Float64>
+        score_maximum: optional<Float64>
+        comment: optional<Text>
+        activity_progress: Valid_LtiAgsScore_activity_progress_Length
+        grading_progress: Valid_LtiAgsScore_grading_progress_Length
+        user_id: Valid_LtiAgsScore_user_id_Length
+    }
+    public resource LtiAgsScoreRows of LtiAgsScore {
+        identity(id) generated
+        unique(line_item, user_id)
+    }
+    public intent Valid_LtiAgsScore_activity_progress_Length: Text requires length(value) <= 20
+    public intent Valid_LtiAgsScore_grading_progress_Length: Text requires length(value) <= 20
+    public intent Valid_LtiAgsScore_user_id_Length: Text requires length(value) <= 255
+
+    public record LtiDlContentItem {
+        id: StoredMySQLAutoField key
+        lti_configuration:
+            optional<identity<C_209e2aa5d26d6c.LtiConfigurationRows>>
+        deletion
+            cascade inverse ltidlcontentitem_set
+        content_type: Valid_LtiDlContentItem_content_type_Length
+        attributes: JsonValue
+    }
+    public resource LtiDlContentItemRows of LtiDlContentItem {
+        identity(id) generated
+    }
+    public intent Valid_LtiDlContentItem_content_type_Length: Text requires length(value) <= 255
+
+    public record CourseAllowPIISharingInLTIFlag {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CourseAllowPIISharingInLTIFlag.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse courseallowpiisharinginltiflag_set
+        enabled: Boolean default false
+        course_id: Valid_CourseAllowPIISharingInLTIFlag_course_id_Length
+    }
+    public resource CourseAllowPIISharingInLTIFlagRows of CourseAllowPIISharingInLTIFlag {
+        identity(id) generated
+    }
+    public intent Valid_CourseAllowPIISharingInLTIFlag_course_id_Length: Text requires length(value)
+        <= 255
+    signature Lifecycle_CourseAllowPIISharingInLTIFlag {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CourseAllowPIISharingInLTIFlag:
+        Lifecycle_CourseAllowPIISharingInLTIFlag
+
+    public intent SourceValidated_LtiConfiguration_version_choices: Text requires value in
+        {"lti_1p1", "lti_1p3"}
+
+    public intent SourceValidated_LtiConfiguration_config_store_choices: Text requires value in
+        {"CONFIG_ON_XBLOCK", "CONFIG_ON_DB", "CONFIG_EXTERNAL"}
+
+    public intent SourceValidated_LtiConfiguration_lti_advantage_ags_mode_choices: Text requires
+        value in {"disabled", "declarative", "programmatic"}
+
+    signature Validation_LtiAgsScore_validators_score_given { method accepts(value: Float64) returns
+        Boolean }
+
+    requires context validation_LtiAgsScore_validators_score_given:
+        Validation_LtiAgsScore_validators_score_given
+
+    public intent SourceValidated_LtiAgsScore_validators_score_given: Float64 requires
+        validation_LtiAgsScore_validators_score_given.accepts(value)
+
+    signature Validation_LtiAgsScore_validators_score_maximum { method accepts(value: Float64)
+        returns Boolean }
+
+    requires context validation_LtiAgsScore_validators_score_maximum:
+        Validation_LtiAgsScore_validators_score_maximum
+
+    public intent SourceValidated_LtiAgsScore_validators_score_maximum: Float64 requires
+        validation_LtiAgsScore_validators_score_maximum.accepts(value)
+
+    public intent SourceValidated_LtiAgsScore_activity_progress_choices: Text requires value in
+        {"Initialized", "Started", "InProgress", "Submitted", "Completed"}
+
+    public intent SourceValidated_LtiAgsScore_grading_progress_choices: Text requires value in
+        {"FullyGraded", "Pending", "PendingManual", "Failed", "NotReady"}
+
+    public intent SourceValidated_LtiDlContentItem_content_type_choices: Text requires value in
+        {"link", "ltiResourceLink", "file", "html", "image"}
+
+    public intent Valid_Lti1p3Passport_passport_id_ConstructorLength: Text requires length(value) <=
+        32
+
+    public intent Valid_LtiConfiguration_config_id_ConstructorLength: Text requires length(value) <=
+        32
+
+}
+
+instance C_6b035a59d14f3a =
+        OpenEdxLtiConsumerXblockLtiConsumerLtiXblock
+export C_6b035a59d14f3a
+
+instance C_209e2aa5d26d6c = OpenEdxLtiConsumerXblockLtiConsumer
+export C_209e2aa5d26d6c

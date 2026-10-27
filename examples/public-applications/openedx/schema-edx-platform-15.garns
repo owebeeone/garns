@@ -1,0 +1,273 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-10.garns" as S17
+import "documents.garns" as D
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DiscountRestrictionConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DiscountRestrictionConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse discountrestrictionconfig_set
+        enabled: optional<Boolean> default null
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse discountrestrictionconfig_set
+        org: optional<Valid_DiscountRestrictionConfig_org_Length>
+        org_course: optional<Valid_DiscountRestrictionConfig_org_course_Length>
+        course:
+            optional<identity<S17.C_0a68f44fa071a8.
+        CourseOverviewRows>> inverse discountrestrictionconfig_set
+        disabled: optional<Boolean> default null
+    }
+    public resource DiscountRestrictionConfigRows of DiscountRestrictionConfig {
+        identity(id) generated
+    }
+    public intent Valid_DiscountRestrictionConfig_org_Length: Text requires length(value) <= 255
+    public intent Valid_DiscountRestrictionConfig_org_course_Length: Text requires length(value) <=
+        255
+
+    public record DiscountPercentageConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DiscountPercentageConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse discountpercentageconfig_set
+        enabled: optional<Boolean> default null
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse discountpercentageconfig_set
+        org: optional<Valid_DiscountPercentageConfig_org_Length>
+        org_course: optional<Valid_DiscountPercentageConfig_org_course_Length>
+        course:
+            optional<identity<S17.C_0a68f44fa071a8.
+        CourseOverviewRows>> inverse discountpercentageconfig_set
+        percentage: StoredMySQLPositiveIntegerField
+    }
+    public resource DiscountPercentageConfigRows of DiscountPercentageConfig {
+        identity(id) generated
+    }
+    public intent Valid_DiscountPercentageConfig_org_Length: Text requires length(value) <= 255
+    public intent Valid_DiscountPercentageConfig_org_course_Length: Text requires length(value) <=
+        255
+    signature Lifecycle_DiscountRestrictionConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DiscountRestrictionConfig: Lifecycle_DiscountRestrictionConfig
+
+    signature Lifecycle_DiscountPercentageConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DiscountPercentageConfig: Lifecycle_DiscountPercentageConfig
+
+    signature Validation_DiscountRestrictionConfig_validators_org_course { method accepts(value:
+        Text) returns Boolean }
+
+    requires context validation_DiscountRestrictionConfig_validators_org_course:
+        Validation_DiscountRestrictionConfig_validators_org_course
+
+    public intent SourceValidated_DiscountRestrictionConfig_validators_org_course: Text requires
+        validation_DiscountRestrictionConfig_validators_org_course.accepts(value)
+
+    signature Validation_DiscountPercentageConfig_validators_org_course { method accepts(value:
+        Text) returns Boolean }
+
+    requires context validation_DiscountPercentageConfig_validators_org_course:
+        Validation_DiscountPercentageConfig_validators_org_course
+
+    public intent SourceValidated_DiscountPercentageConfig_validators_org_course: Text requires
+        validation_DiscountPercentageConfig_validators_org_course.accepts(value)
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SurveyReport {
+        id: StoredMySQLAutoField key
+        courses_offered: StoredMySQLBigIntegerField default 0
+        learners: StoredMySQLBigIntegerField default 0
+        registered_learners: StoredMySQLBigIntegerField default 0
+        enrollments: StoredMySQLBigIntegerField default 0
+        generated_certificates: StoredMySQLBigIntegerField default 0
+        extra_data: object<Text, JsonValue> default {}
+        created_at: Instant assigned lifecycle_SurveyReport.next_created_at() on create, change
+        column_state: Valid_SurveyReport_column_state_Length default "processing"
+    }
+    public resource SurveyReportRows of SurveyReport {
+        identity(id) generated
+    }
+    public intent Valid_SurveyReport_column_state_Length: Text requires length(value) <= 24
+    public intent Valid_SurveyReport_column_state_Choice: Text requires value in {"processing",
+        "generated", "error"}
+
+    public record SurveyReportUpload {
+        id: StoredMySQLAutoField key
+        sent_at: Instant assigned lifecycle_SurveyReportUpload.next_sent_at() on create, change
+        report: identity<C_421571f26541b6.SurveyReportRows>
+        deletion
+            cascade inverse surveyreportupload_set
+        status_code: StoredMySQLIntegerField
+        request_details: optional<Valid_SurveyReportUpload_request_details_Length>
+    }
+    public resource SurveyReportUploadRows of SurveyReportUpload {
+        identity(id) generated
+    }
+    public intent Valid_SurveyReportUpload_request_details_Length: Text requires length(value) <=
+        255
+
+    public record SurveyReportAnonymousSiteID {
+        id: Text key default
+            sourceDefaults_SurveyReportAnonymousSiteID.default_SurveyReportAnonymousSiteID_id()
+    }
+    public resource SurveyReportAnonymousSiteIDRows of SurveyReportAnonymousSiteID {
+        identity(id) supplied
+    }
+    signature SourceDefaults_SurveyReportAnonymousSiteID {
+        method default_SurveyReportAnonymousSiteID_id() returns Text
+    }
+    requires context sourceDefaults_SurveyReportAnonymousSiteID:
+        SourceDefaults_SurveyReportAnonymousSiteID
+    signature Lifecycle_SurveyReport {
+        method next_created_at() returns Instant
+    }
+    requires context lifecycle_SurveyReport: Lifecycle_SurveyReport
+
+    signature Lifecycle_SurveyReportUpload {
+        method next_sent_at() returns Instant
+    }
+    requires context lifecycle_SurveyReportUpload: Lifecycle_SurveyReportUpload
+
+    public intent Valid_SurveyReportAnonymousSiteID_id_ConstructorLength: Text requires
+        length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleAnnotatableBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record _BuiltInAnnotatableBlock {
+        data: optional<Text> default
+            sourceDefaults__BuiltInAnnotatableBlock.default__BuiltInAnnotatableBlock_data()
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default "Annotation"
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+    signature SourceDefaults__BuiltInAnnotatableBlock {
+        method default__BuiltInAnnotatableBlock_data() returns Text
+    }
+    requires context sourceDefaults__BuiltInAnnotatableBlock:
+        SourceDefaults__BuiltInAnnotatableBlock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleCapaBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record _BuiltInProblemBlock {
+        data: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default "Blank Problem"
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        attempts: optional<Integer> default 0
+        max_attempts: optional<Integer> default null
+        grading_method: optional<Text> default "last_score"
+        due: optional<Instant> default null
+        graceperiod: optional<Duration> default null
+        show_correctness: optional<Text> default "always"
+        showanswer: optional<Text> default "finished"
+        attempts_before_showanswer_button: optional<Integer> default 0
+        force_save_button: Boolean default false
+        show_reset_button: Boolean default false
+        correct_map: optional<object<Text, JsonValue>> default {}
+        correct_map_history: optional<list<JsonValue>> default []
+        input_state: optional<object<Text, JsonValue>> default {}
+        student_answers: optional<object<Text, JsonValue>> default {}
+        student_answers_history: optional<list<JsonValue>> default []
+        score: optional<D.OpenEdxDocuments.Score> default null
+        score_history: optional<list<D.OpenEdxDocuments.Score>> default []
+        has_saved_answers: Boolean default false
+        done: Boolean default false
+        seed: optional<Integer> default null
+        last_submission_time: optional<Instant> default null
+        submission_wait_seconds: optional<Integer> default 0
+        weight: optional<Float64> default null
+        markdown: optional<Text> default null
+        source_code: optional<Text> default null
+        use_latex_compiler: Boolean default false
+        matlab_api_key: optional<Text> default null
+        markdown_edited: Boolean default false
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleConditionalBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ConditionalBlock {
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default "Conditional"
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        show_tag_list: optional<list<JsonValue>> default []
+        sources_list: optional<list<JsonValue>> default []
+        conditional_attr: optional<Text> default "correct"
+        conditional_value: optional<Text> default "True"
+        conditional_message: optional<Text> default
+            "You must complete {link} before you can access this unit."
+    }
+}
+
+instance C_31a89b5b12c6b5 =
+        OpenEdxEdxPlatformOpenedxFeaturesDiscounts
+export C_31a89b5b12c6b5
+
+instance C_421571f26541b6 =
+        OpenEdxEdxPlatformOpenedxFeaturesSurveyReport
+export C_421571f26541b6
+
+instance C_236f3835092dee =
+        OpenEdxEdxPlatformXmoduleAnnotatableBlock
+export C_236f3835092dee
+
+instance C_7048b58c6f647d = OpenEdxEdxPlatformXmoduleCapaBlock
+export C_7048b58c6f647d
+
+instance C_27c6a67cdf6cbc =
+        OpenEdxEdxPlatformXmoduleConditionalBlock
+export C_27c6a67cdf6cbc

@@ -1,0 +1,109 @@
+// Shared logical value domains and explicitly bound codecs; no provider implementation.
+export module OsfTypes {
+    public primitive Timestamp { base Text }
+    public primitive CalendarDate { base Text }
+    public primitive ClockTime { base Text }
+    public primitive YearMonth { base Text }
+    public primitive Uuid { base Text }
+    public primitive IpAddress { base Text }
+    public primitive TimeZone { base Text }
+    public primitive StoredFileName { base Text }
+    public primitive HostValue {}
+    public record GenericReference { contentType: Integer objectId: Text | Integer }
+    public record ResolvedExternalReference {
+        referent: optional<external resource>
+        rule: referent != null
+    }
+    public value JsonValue = null | Boolean | ExactNumber | Text
+        | list<JsonValue> | object<Text, JsonValue>
+    public value RichJson = null | Boolean | ExactNumber | Text | Timestamp
+        | CalendarDate | ClockTime
+        | list<RichJson> | object<Text, RichJson>
+    public record EncodedDateTime { type: Text default "encoded_datetime" value: Text }
+    public record EncodedDate { type: Text default "encoded_date" value: Text }
+    public record EncodedTime { type: Text default "encoded_time" value: Text }
+    public record EncodedDecimal { type: Text default "encoded_decimal" value: Text }
+    public signature RichJsonCodec {
+        method encode(value: RichJson) returns JsonValue
+        method decode(value: JsonValue) returns RichJson
+    }
+    requires context richJsonCodec: RichJsonCodec
+    public signature TextCodec {
+        method encode(value: Text) returns Text
+        method decode(value: Text) returns Text
+    }
+    public signature JsonCodec {
+        method encode(value: JsonValue) returns JsonValue
+        method decode(value: JsonValue) returns JsonValue
+    }
+    requires context textEncryptionCodec: TextCodec
+    requires context documentEncryptionCodec: JsonCodec
+    requires context lowercaseCodec: TextCodec
+    requires context lowercaseEmailCodec: TextCodec
+    public format EncryptedText: Text { canonical textEncryptionCodec }
+    public format EncryptedDocument: JsonValue { canonical documentEncryptionCodec }
+    public format LowercaseText: Text { canonical lowercaseCodec }
+    public format LowercaseEmailText: Text { canonical lowercaseEmailCodec }
+    public format DateTimeAwareDocument: RichJson {
+        unique_text_keys preserve_unknown missing_distinct_from_null canonical richJsonCodec
+    }
+    public signature DecimalStateHost {
+        method valid(value: ExactNumber, precision: Integer, scale: Integer) returns Boolean
+    }
+    requires context decimalState: DecimalStateHost
+    public intent BoundedLowercaseEmailText254: LowercaseEmailText requires length(value) <= 254
+    public intent BoundedLowercaseText255: LowercaseText requires length(value) <= 255
+    public intent BoundedStoredFileName100: StoredFileName requires length(value) <= 100
+    public intent BoundedText10: Text requires length(value) <= 10
+    public intent BoundedText100: Text requires length(value) <= 100
+    public intent BoundedText1000: Text requires length(value) <= 1000
+    public intent BoundedText1024: Text requires length(value) <= 1024
+    public intent BoundedText124: Text requires length(value) <= 124
+    public intent BoundedText127: Text requires length(value) <= 127
+    public intent BoundedText128: Text requires length(value) <= 128
+    public intent BoundedText15: Text requires length(value) <= 15
+    public intent BoundedText150: Text requires length(value) <= 150
+    public intent BoundedText16: Text requires length(value) <= 16
+    public intent BoundedText20: Text requires length(value) <= 20
+    public intent BoundedText200: Text requires length(value) <= 200
+    public intent BoundedText2048: Text requires length(value) <= 2048
+    public intent BoundedText24: Text requires length(value) <= 24
+    public intent BoundedText240: Text requires length(value) <= 240
+    public intent BoundedText25: Text requires length(value) <= 25
+    public intent BoundedText254: Text requires length(value) <= 254
+    public intent BoundedText255: Text requires length(value) <= 255
+    public intent BoundedText256: Text requires length(value) <= 256
+    public intent BoundedText30: Text requires length(value) <= 30
+    public intent BoundedText300: Text requires length(value) <= 300
+    public intent BoundedText31: Text requires length(value) <= 31
+    public intent BoundedText32: Text requires length(value) <= 32
+    public intent BoundedText40: Text requires length(value) <= 40
+    public intent BoundedText4200: Text requires length(value) <= 4200
+    public intent BoundedText45: Text requires length(value) <= 45
+    public intent BoundedText5: Text requires length(value) <= 5
+    public intent BoundedText50: Text requires length(value) <= 50
+    public intent BoundedText500: Text requires length(value) <= 500
+    public intent BoundedText512: Text requires length(value) <= 512
+    public intent BoundedText63: Text requires length(value) <= 63
+    public intent BoundedText64: Text requires length(value) <= 64
+    public intent BoundedText7: Text requires length(value) <= 7
+    public intent BoundedText70: Text requires length(value) <= 70
+    public intent BoundedText96: Text requires length(value) <= 96
+    public intent Decimal100Scale9: ExactNumber requires decimalState.valid(value, 100, 9)
+    public intent Decimal3Scale1: ExactNumber requires decimalState.valid(value, 3, 1)
+    public intent Decimal4Scale1: ExactNumber requires decimalState.valid(value, 4, 1)
+    public intent Decimal9Scale6: ExactNumber requires decimalState.valid(value, 9, 6)
+    public intent NonNegative16: Integer requires value >= 0 and value <= 32767
+    public intent NonNegative32: Integer requires value >= 0 and value <= 2147483647
+    public intent Signed16: Integer requires value >= -32768 and value <= 32767
+    public intent Signed32: Integer requires value >= -2147483648 and value <= 2147483647
+    public intent Signed64: Integer requires value >= -9223372036854775808 and value <=
+        9223372036854775807
+    // One shared ObjectId factory contract for the application and its addons.
+    public signature ObjectIdentifiers {
+        method generate_object_id() returns BoundedText24
+    }
+    public signature TimestampValidation {
+        method timestamp_has_offset(value: Timestamp) returns Boolean
+    }
+}

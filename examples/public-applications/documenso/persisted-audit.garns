@@ -1,0 +1,58 @@
+import "persisted-values.garns" as Values
+import "persisted-shapes.garns" as Shapes
+import "persisted-schema.garns" as Schema
+
+// User audit rows require a user; document audit rows retain a nullable envelope after deletion.
+module AuditProjection<type Subject, type Actor, type Timestamp, type Payload> {
+    public record Event {
+        subject: Subject
+        actor: optional Actor
+        occurredAt: Timestamp
+        payload: Payload
+    }
+}
+specialize<type Actor, type Timestamp, type Payload>
+module AuditProjection<Values.PersistedValues.EnvelopeId, Actor, Timestamp, Payload> {
+    public record Event {
+        subject: optional Values.PersistedValues.EnvelopeId
+        actor: optional Actor
+        occurredAt: Timestamp
+        payload: Payload
+        action: Text
+    }
+}
+
+module PersistedBundle {
+    instance Tables = Schema.PersistedSchema
+    instance DocumentAudit = AuditProjection<Values.PersistedValues.EnvelopeId, Tables.V.UserId,
+                                             Tables.V.Instant, Tables.H.DocumentAuditPayload>
+    public type DocumentAuditEvent = DocumentAudit.Event
+    instance UserAudit = AuditProjection<Tables.V.UserId, Tables.V.UserId,
+                                         Tables.V.Instant, Tables.V.UserSecurityAuditLogType>
+}
+module PersistedReads<module D: PersistedBundle.Surface> {
+    query DocumentAuditHistory(envelopeId: identity<D.Tables.EnvelopeRows>) {
+        from D.Tables.DocumentAuditLogRows as event
+        where event.envelopeId == envelopeId
+        show event.id, event.type, event.data, event.createdAt
+        order event.createdAt descending
+        bounded 100
+    }
+}
+assembly PersistedExample {
+    instance Data = PersistedBundle
+    instance Reads = PersistedReads<Data>
+}
+export world PersistedWorld {
+    assembly PersistedExample
+    durability durable
+    writers governed
+    publication strong
+}
+deployment PersistedIllustration {
+    world PersistedWorld
+    store Main = postgres
+    authority Main for PersistedExample.Data.Tables.*
+    publication local_atomic
+}
+export AuditProjection, PersistedBundle, PersistedReads

@@ -1,0 +1,333 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-10.garns" as S17
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseEnrollment {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse courseenrollment_set
+        course: Text inverse courseenrollment_set
+        created: optional<Instant> assigned lifecycle_CourseEnrollment.next_created() on create
+        is_active: Boolean default true
+        mode: Valid_CourseEnrollment_mode_Length default sourceDefaults_CourseEnrollment.
+        default_CourseEnrollment_mode()
+    }
+    public resource CourseEnrollmentRows of CourseEnrollment {
+        identity(id) generated
+        unique(user, course)
+    }
+    public intent Valid_CourseEnrollment_mode_Length: Text requires length(value) <= 100
+    signature SourceDefaults_CourseEnrollment {
+        method default_CourseEnrollment_mode() returns Text
+    }
+    requires context sourceDefaults_CourseEnrollment: SourceDefaults_CourseEnrollment
+
+    public record FBEEnrollmentExclusion {
+        id: StoredMySQLAutoField key
+        enrollment: identity<C_893d9a8c5c065b.
+        CourseEnrollmentRows> inverse fbeenrollmentexclusion
+    }
+    public resource FBEEnrollmentExclusionRows of FBEEnrollmentExclusion {
+        identity(id) generated
+        unique(enrollment)
+    }
+
+    public record ManualEnrollmentAudit {
+        id: StoredMySQLAutoField key
+        enrollment:
+            optional<identity<C_893d9a8c5c065b.
+        CourseEnrollmentRows>>
+            deletion cascade inverse manualenrollmentaudit_set
+        enrolled_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion cascade inverse manualenrollmentaudit_set
+        enrolled_email: Valid_ManualEnrollmentAudit_enrolled_email_Length
+        time_stamp: optional<Instant> assigned lifecycle_ManualEnrollmentAudit.next_time_stamp() on
+            create
+        state_transition: Valid_ManualEnrollmentAudit_state_transition_Length
+        reason: optional<Text>
+        role: optional<Valid_ManualEnrollmentAudit_role_Length>
+    }
+    public resource ManualEnrollmentAuditRows of ManualEnrollmentAudit {
+        identity(id) generated
+    }
+    public intent Valid_ManualEnrollmentAudit_enrolled_email_Length: Text requires length(value) <=
+        255
+    public intent Valid_ManualEnrollmentAudit_state_transition_Length: Text requires length(value)
+        <= 255
+    public intent Valid_ManualEnrollmentAudit_state_transition_Choice: Text requires value in
+        {"from unenrolled to allowed to enroll", "from allowed to enroll to enrolled",
+        "from enrolled to enrolled", "from enrolled to unenrolled", "from unenrolled to enrolled",
+        "from allowed to enroll to unenrolled", "from unenrolled to unenrolled", "N/A"}
+    public intent Valid_ManualEnrollmentAudit_role_Length: Text requires length(value) <= 64
+
+    public record CourseEnrollmentAllowed {
+        id: StoredMySQLAutoField key
+        email: Valid_CourseEnrollmentAllowed_email_Length
+        course_id: Valid_CourseEnrollmentAllowed_course_id_Length
+        auto_enroll: Boolean default 0
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse courseenrollmentallowed_set
+        created: optional<Instant> assigned lifecycle_CourseEnrollmentAllowed.next_created() on
+            create
+    }
+    public resource CourseEnrollmentAllowedRows of CourseEnrollmentAllowed {
+        identity(id) generated
+        unique(email, course_id)
+    }
+    public intent Valid_CourseEnrollmentAllowed_email_Length: Text requires length(value) <= 255
+    public intent Valid_CourseEnrollmentAllowed_course_id_Length: Text requires length(value) <= 255
+
+    public record CourseEnrollmentAttribute {
+        id: StoredMySQLAutoField key
+        enrollment: identity<C_893d9a8c5c065b.
+        CourseEnrollmentRows>
+            deletion cascade inverse attributes
+        namespace: Valid_CourseEnrollmentAttribute_namespace_Length
+        column_name: Valid_CourseEnrollmentAttribute_column_name_Length
+        column_value: Valid_CourseEnrollmentAttribute_column_value_Length
+    }
+    public resource CourseEnrollmentAttributeRows of CourseEnrollmentAttribute {
+        identity(id) generated
+    }
+    public intent Valid_CourseEnrollmentAttribute_namespace_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseEnrollmentAttribute_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseEnrollmentAttribute_column_value_Length: Text requires length(value)
+        <= 255
+
+    public record EnrollmentRefundConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_EnrollmentRefundConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse enrollmentrefundconfiguration_set
+        enabled: Boolean default false
+        refund_window_microseconds: StoredMySQLBigIntegerField default 1209600000000
+    }
+    public resource EnrollmentRefundConfigurationRows of EnrollmentRefundConfiguration {
+        identity(id) generated
+    }
+
+    public record BulkUnenrollConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BulkUnenrollConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse bulkunenrollconfiguration_set
+        enabled: Boolean default false
+        csv_file: Valid_BulkUnenrollConfiguration_csv_file_ConstructorLength
+    }
+    public resource BulkUnenrollConfigurationRows of BulkUnenrollConfiguration {
+        identity(id) generated
+    }
+
+    public record BulkChangeEnrollmentConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BulkChangeEnrollmentConfiguration.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse bulkchangeenrollmentconfiguration_set
+        enabled: Boolean default false
+        csv_file: Valid_BulkChangeEnrollmentConfiguration_csv_file_ConstructorLength
+    }
+    public resource BulkChangeEnrollmentConfigurationRows of BulkChangeEnrollmentConfiguration {
+        identity(id) generated
+    }
+
+    public record CourseEnrollmentCelebration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseEnrollmentCelebration.default_CourseEnrollmentCelebration_created()
+            assigned lifecycle_CourseEnrollmentCelebration.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseEnrollmentCelebration.
+        default_CourseEnrollmentCelebration_modified() assigned
+        lifecycle_CourseEnrollmentCelebration.next_modified() on create, change
+        enrollment: identity<C_893d9a8c5c065b.
+        CourseEnrollmentRows> inverse celebration deletion cascade
+        celebrate_first_section: Boolean default false
+        celebrate_weekly_goal: Boolean default false
+    }
+    public resource CourseEnrollmentCelebrationRows of CourseEnrollmentCelebration {
+        identity(id) generated
+        unique(enrollment)
+    }
+    signature SourceDefaults_CourseEnrollmentCelebration {
+        method default_CourseEnrollmentCelebration_created() returns Instant
+        method default_CourseEnrollmentCelebration_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseEnrollmentCelebration:
+        SourceDefaults_CourseEnrollmentCelebration
+
+    public record HistoricalCourseEnrollment {
+        id: StoredMySQLIntegerField
+        user: optional<StoredMySQLAutoField>
+        course: optional<Text>
+        created: optional<Instant>
+        is_active: Boolean default true
+        mode: Valid_HistoricalCourseEnrollment_mode_ConstructorLength default
+            sourceDefaults_HistoricalCourseEnrollment.default_HistoricalCourseEnrollment_mode()
+        history_id: Text key default enrollmentHistoryIdentity.nextId()
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_ac5d178e6a0ff3>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseEnrollmentRows of HistoricalCourseEnrollment {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseEnrollment_mode_Length: Text requires length(value) <= 100
+    public intent Valid_HistoricalCourseEnrollment_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalCourseEnrollment {
+        method default_HistoricalCourseEnrollment_mode() returns Text
+    }
+    requires context sourceDefaults_HistoricalCourseEnrollment:
+        SourceDefaults_HistoricalCourseEnrollment
+
+    public record HistoricalManualEnrollmentAudit {
+        id: StoredMySQLIntegerField
+        enrollment: optional<StoredMySQLAutoField>
+        enrolled_by: optional<StoredMySQLAutoField>
+        enrolled_email: Valid_HistoricalManualEnrollmentAudit_enrolled_email_ConstructorLength
+        time_stamp: optional<Instant>
+        state_transition: ConstructorLength_cdddf21609a49b
+        reason: optional<Text>
+        role: optional<Valid_HistoricalManualEnrollmentAudit_role_ConstructorLength>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_6c16d729f1a342>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalManualEnrollmentAuditRows of HistoricalManualEnrollmentAudit {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalManualEnrollmentAudit_enrolled_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalManualEnrollmentAudit_state_transition_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalManualEnrollmentAudit_state_transition_Choice: Text requires value
+        in {"from unenrolled to allowed to enroll", "from allowed to enroll to enrolled",
+        "from enrolled to enrolled", "from enrolled to unenrolled", "from unenrolled to enrolled",
+        "from allowed to enroll to unenrolled", "from unenrolled to unenrolled", "N/A"}
+    public intent Valid_HistoricalManualEnrollmentAudit_role_Length: Text requires length(value) <=
+        64
+    public intent Valid_HistoricalManualEnrollmentAudit_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature Lifecycle_CourseEnrollment {
+        method next_created() returns optional<Instant>
+    }
+    requires context lifecycle_CourseEnrollment: Lifecycle_CourseEnrollment
+
+    signature Lifecycle_ManualEnrollmentAudit {
+        method next_time_stamp() returns optional<Instant>
+    }
+    requires context lifecycle_ManualEnrollmentAudit: Lifecycle_ManualEnrollmentAudit
+
+    signature Lifecycle_CourseEnrollmentAllowed {
+        method next_created() returns optional<Instant>
+    }
+    requires context lifecycle_CourseEnrollmentAllowed: Lifecycle_CourseEnrollmentAllowed
+
+    signature Lifecycle_EnrollmentRefundConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_EnrollmentRefundConfiguration:
+        Lifecycle_EnrollmentRefundConfiguration
+
+    signature Lifecycle_BulkUnenrollConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BulkUnenrollConfiguration: Lifecycle_BulkUnenrollConfiguration
+
+    signature Lifecycle_BulkChangeEnrollmentConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BulkChangeEnrollmentConfiguration:
+        Lifecycle_BulkChangeEnrollmentConfiguration
+
+    signature Lifecycle_CourseEnrollmentCelebration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseEnrollmentCelebration: Lifecycle_CourseEnrollmentCelebration
+
+    signature Lifecycle_HistoricalCourseEnrollment {
+        method next_created() returns optional<Instant>
+    }
+    requires context lifecycle_HistoricalCourseEnrollment: Lifecycle_HistoricalCourseEnrollment
+
+    signature Lifecycle_HistoricalManualEnrollmentAudit {
+        method next_time_stamp() returns optional<Instant>
+    }
+    requires context lifecycle_HistoricalManualEnrollmentAudit:
+        Lifecycle_HistoricalManualEnrollmentAudit
+
+    signature EnrollmentHistoryIdentity { method nextId() returns Text }
+    requires context enrollmentHistoryIdentity: EnrollmentHistoryIdentity
+
+    signature Validation_BulkUnenrollConfiguration_validators_csv_file { method accepts(value: Text)
+        returns Boolean }
+
+    requires context validation_BulkUnenrollConfiguration_validators_csv_file:
+        Validation_BulkUnenrollConfiguration_validators_csv_file
+
+    public intent SourceValidated_BulkUnenrollConfiguration_validators_csv_file: Text requires
+        validation_BulkUnenrollConfiguration_validators_csv_file.accepts(value)
+
+    signature Validation_BulkChangeEnrollmentConfiguration_validators_csv_file { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_BulkChangeEnrollmentConfiguration_validators_csv_file:
+        Validation_BulkChangeEnrollmentConfiguration_validators_csv_file
+
+    public intent SourceValidated_BulkChangeEnrollmentConfiguration_validators_csv_file: Text
+        requires validation_BulkChangeEnrollmentConfiguration_validators_csv_file.accepts(value)
+
+    public intent Valid_BulkUnenrollConfiguration_csv_file_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_BulkChangeEnrollmentConfiguration_csv_file_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_HistoricalCourseEnrollment_mode_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_HistoricalCourseEnrollment_history_id_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_ac5d178e6a0ff3: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalManualEnrollmentAudit_enrolled_email_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_cdddf21609a49b: Text
+        requires length(value) <= 255
+
+    public intent Valid_HistoricalManualEnrollmentAudit_role_ConstructorLength: Text requires
+        length(value) <= 64
+
+    public intent ConstructorLength_6c16d729f1a342:
+        Text requires length(value) <= 100
+
+}
+
+instance C_893d9a8c5c065b =
+        OpenEdxEdxPlatformCommonStudentCourseEnrollment
+export C_893d9a8c5c065b

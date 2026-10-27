@@ -1,0 +1,15 @@
+import "schema-django-model-utils-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_model_utils_0 {
+    instance Profile_fb5d4b31e66d3a = F.DjangoFieldContract<R0.C_a491867a24c6cd.Instant, R0.
+        C_a491867a24c6cd.Instant>
+    instance Profile_b826cce3574e41 = F.DjangoFieldContract<R0.C_a491867a24c6cd.Instant, R0.
+        C_a491867a24c6cd.Instant>
+    instance Profile_19f10143035938 = F.DjangoFieldContract<optional<R0.C_a491867a24c6cd.Instant>,
+        optional<R0.C_a491867a24c6cd.Instant>>
+    instance Profile_c0c4e3bea79983 = F.DjangoFieldContract<R0.C_a491867a24c6cd.Instant, R0.
+        C_a491867a24c6cd.Instant>
+    instance Profile_28c8df41e6d201 = F.DjangoFieldContract<Text, Text>
+}

@@ -24,6 +24,13 @@ Some operations recur during lookup: inheritance can require resolving a templat
 
 Diagnostic symbol IDs use source paths/positions. They are not stable migration or wire identities.
 
+A top-level instance can be exported at its declaration:
+`export instance selected = Module<Arguments>`. This is equivalent to
+`instance selected = Module<Arguments>` followed by `export selected`.
+Importing or re-exporting that name preserves its selected instance identity and
+template bindings; it does not instantiate the module again or expose private members.
+The export modifier applies to the file boundary, not to nested module members.
+
 ## Template application
 
 `templates.apply` resolves the selected module, checks required/defaulted argument count, argument kinds and declared constraints, and binds actuals to formal identities in an environment. Dependent constraints are checked in that environment. Family arguments and full/partial specializations are handled through `specialization.py`; selection records retain evidence of the chosen declaration.

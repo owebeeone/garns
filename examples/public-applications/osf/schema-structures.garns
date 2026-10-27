@@ -1,0 +1,424 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+
+export module OsfStructures {
+    // Adapters for actual source validators; these are not supplied implementations.
+    // Invoke at the source validation boundary, after required/blank handling.
+    public signature ApplicationValidation {
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_DefaultFolderStorageLocation_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_FundingSource_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_ProfileEducation_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_ProfileEmployment_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_ProfileSocial_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_RegistrationFileReference_document(value: T.JsonValue) returns Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_RegistrationFileReference_file_hashes_document(value: T.JsonValue) returns
+            Boolean
+        // Validate the complete raw document against the source schema, including unknown keys.
+        method validate_RegistrationFileReference_file_urls_document(value: T.JsonValue) returns
+            Boolean
+    }
+    requires context validation: ApplicationValidation
+    // osf/models/validators.py:275 validated-document-shape
+    public record RegistrationFileReference_file_urls {
+        html: Text
+        download: Text optional
+    }
+    // osf/models/validators.py:293 validated-document-shape
+    public record RegistrationFileReference_file_hashes {
+        sha256: Text optional
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate RegistrationFileReference_file_hashes_sha256_json_schema_minLength(value: Text)
+        = length(value) >= 1
+    // osf/models/validators.py:268 validated-document-shape
+    public record RegistrationFileReference {
+        file_name: Text
+        file_id: Text
+        file_urls: RegistrationFileReference_file_urls
+        file_hashes: RegistrationFileReference_file_hashes
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate RegistrationFileReference_file_name_json_schema_minLength(value: Text) =
+        length(value) >= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate RegistrationFileReference_file_id_json_schema_minLength(value: Text) =
+        length(value) >= 1
+    // osf/models/validators.py:251 validated-document-shape
+    public record DefaultFolderStorageLocation {
+        service: T.JsonValue
+        folder: T.JsonValue
+        object: T.JsonValue
+    }
+    // osf/models/files.py:863 known-document-facet
+    public record ObservedFileMetadata {
+        size: Integer optional
+        contentType: Text optional
+        modified: Text optional
+        sha1: Text optional
+        sha256: Text optional
+        md5: Text optional
+        archive: T.JsonValue optional
+        vault: T.JsonValue optional
+    }
+    // website/search/elastic_search.py:360 derived-document-shape
+    public record SerializeNodeObject360 {
+        id: Text optional
+        contributors: list<SerializeNodeObject364> optional
+        title: Text optional
+        normalized_title: Text optional
+        category: Text optional
+        public: Boolean optional
+        tags: list<Text> optional
+        description: Text optional
+        url: optional<Text> optional
+        is_registration: Boolean optional
+        is_pending_registration: Boolean optional
+        is_retracted: Boolean optional
+        is_pending_retraction: Boolean optional
+        embargo_end_date: Text | Boolean optional
+        is_pending_embargo: Boolean optional
+        registered_date: optional<T.Timestamp> optional
+        wikis: object<Text, Text> optional
+        parent_id: optional<Text> optional
+        date_created: T.Timestamp optional
+        license: SearchLicenseProjection optional
+        affiliated_institutions: list<Text> optional
+        boost: Integer optional
+        extra_search_terms: Text optional
+    }
+    // website/search/elastic_search.py:364 derived-document-shape
+    public record SerializeNodeObject364 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:402 derived-document-shape
+    public record SerializePreprintObject402 {
+        id: Text optional
+        contributors: list<SerializePreprintObject405> optional
+        title: Text optional
+        normalized_title: Text optional
+        category: Text optional
+        public: Boolean optional
+        published: Boolean optional
+        is_retracted: Boolean optional
+        tags: list<Text> optional
+        description: Text optional
+        url: optional<Text> optional
+        date_created: T.Timestamp optional
+        license: SearchLicenseProjection optional
+        boost: Integer optional
+        extra_search_terms: Text optional
+    }
+    // website/search/elastic_search.py:405 derived-document-shape
+    public record SerializePreprintObject405 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:431 derived-document-shape
+    public record SerializeGroupObject431 {
+        id: Text optional
+        members: list<SerializeGroupObject434> optional
+        managers: list<SerializeGroupObject441> optional
+        title: Text optional
+        normalized_title: Text optional
+        category: Text optional
+        url: optional<Text> optional
+        date_created: T.Timestamp optional
+        boost: Integer optional
+        extra_search_terms: Text optional
+    }
+    // website/search/elastic_search.py:434 derived-document-shape
+    public record SerializeGroupObject434 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:441 derived-document-shape
+    public record SerializeGroupObject441 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:534 derived-document-shape
+    public record SerializeCollectionSubmissionContributorObject534 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:550 derived-document-shape
+    public record SerializeCollectionSubmissionObject550 {
+        id: Text optional
+        abstract: Text optional
+        contributors: list<SerializeCollectionSubmissionContributorObject534> optional
+        provider: optional<Text> optional
+        modified: T.Timestamp optional
+        created: T.Timestamp optional
+        collectedType: Text optional
+        status: Text optional
+        volume: Text optional
+        issue: Text optional
+        programArea: Text optional
+        schoolType: Text optional
+        studyDesign: Text optional
+        disease: Text optional
+        dataType: Text optional
+        gradeLevels: Text optional
+        subjects: list<Text> optional
+        title: Text optional
+        url: optional<Text> optional
+        tags: list<Text> optional
+        category: Text optional
+    }
+    // website/search/elastic_search.py:593 derived-document-shape
+    public record SerializeContributorsObject593 {
+        contributors: list<SerializeContributorsObject595> optional
+    }
+    // website/search/elastic_search.py:595 derived-document-shape
+    public record SerializeContributorsObject595 {
+        fullname: Text optional
+        url: optional<Text> optional
+    }
+    // website/search/elastic_search.py:641 derived-document-shape
+    public record UpdateUserObject641 {
+        id: Text optional
+        user: Text optional
+        normalized_user: Text optional
+        normalized_names: NormalizedSearchUserNames optional
+        names: SearchUserNames optional
+        job: Text optional
+        job_title: Text optional
+        all_jobs: list<Text> optional
+        school: Text optional
+        all_schools: list<Text> optional
+        category: Text optional
+        degree: Text optional
+        social: object<Text, Text | list<Text>> optional
+        boost: Integer optional
+    }
+    // website/search/elastic_search.py:690 derived-document-shape
+    public record UpdateFileObject690 {
+        id: Text optional
+        deep_url: optional<Text> optional
+        guid_url: optional<Text> optional
+        tags: list<Text> optional
+        name: Text optional
+        category: Text optional
+        node_url: optional<Text> optional
+        node_title: optional<Text> optional
+        parent_id: optional<Text> optional
+        is_registration: Boolean optional
+        is_retracted: Boolean optional
+        extra_search_terms: Text optional
+    }
+    // website/search/elastic_search.py:721 derived-document-shape
+    public record UpdateInstitutionObject721 {
+        id: Text optional
+        url: optional<Text> optional
+        logo_path: optional<Text> optional
+        category: Text optional
+        name: Text optional
+    }
+    // website/search/elastic_search.py:877 derived-document-shape
+    public record SerializeGuidMetadataObject877 {
+        title: optional<Text> optional
+        description: optional<Text> optional
+        language: optional<Text> optional
+        resource_type_general: optional<Text> optional
+        funder_name: list<Text> optional
+        funder_identifier: list<Text> optional
+        award_number: list<Text> optional
+        award_uri: list<Text> optional
+        award_title: list<Text> optional
+    }
+    // api/base/schemas/employment-schema.json:1 validated-document-shape
+    public record ProfileEmployment {
+        title: Text optional
+        startYear: Integer optional
+        startMonth: Integer optional
+        endMonth: Integer optional
+        endYear: Integer optional
+        ongoing: Boolean optional
+        department: Text optional
+        institution: Text
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_startYear_json_schema_minimum(value: Integer) = value >= 1900
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_startMonth_json_schema_minimum(value: Integer) = value >= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_startMonth_json_schema_maximum(value: Integer) = value <= 12
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_endMonth_json_schema_minimum(value: Integer) = value >= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_endMonth_json_schema_maximum(value: Integer) = value <= 12
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_endYear_json_schema_minimum(value: Integer) = value >= 1900
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEmployment_institution_json_schema_minLength(value: Text) =
+        length(value) >= 1
+    // api/base/schemas/education-schema.json:1 validated-document-shape
+    public record ProfileEducation {
+        degree: Text optional
+        startYear: Integer optional
+        startMonth: Integer optional
+        endMonth: Integer optional
+        endYear: Integer optional
+        ongoing: Boolean optional
+        department: Text optional
+        institution: Text
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_startYear_json_schema_minimum(value: Integer) = value >= 1900
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_startMonth_json_schema_minimum(value: Integer) = value >= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_startMonth_json_schema_maximum(value: Integer) = value <= 12
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_endMonth_json_schema_minimum(value: Integer) = value >= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_endMonth_json_schema_maximum(value: Integer) = value <= 12
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_endYear_json_schema_minimum(value: Integer) = value >= 1900
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileEducation_institution_json_schema_minLength(value: Text) = length(value)
+        >= 1
+    // api/base/schemas/social-schema.json:1 validated-document-shape
+    public record ProfileSocial {
+        researcherId: Text optional
+        baiduScholar: Text optional
+        twitter: list<Text> optional
+        ssrn: Text optional
+        impactStory: Text optional
+        researchGate: Text optional
+        github: list<Text> optional
+        scholar: Text optional
+        profileWebsites: list<Text> optional
+        linkedIn: list<Text> optional
+        academiaProfileID: Text optional
+        academiaInstitution: Text optional
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileSocial_twitter_json_schema_maxItems(value: list<Text>) = length(value)
+        <= 1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileSocial_github_json_schema_maxItems(value: list<Text>) = length(value) <=
+        1
+    // Input check only; the source validation call site determines enforcement.
+    public predicate ProfileSocial_linkedIn_json_schema_maxItems(value: list<Text>) = length(value)
+        <= 1
+    // osf/models/metadata.py:1 validated-document-shape
+    public record FundingSource {
+        funder_name: Text
+        funder_identifier: Text optional
+        funder_identifier_type: Text optional
+        award_number: Text optional
+        award_uri: Text optional
+        award_title: Text optional
+    }
+    // Input check only; the source validation call site determines enforcement.
+    public predicate FundingSource_funder_identifier_type_json_schema_enum(value: Text) = value ==
+        "ISNI" or value == "GRID" or value == "Crossref Funder ID" or value == "ROR" or value ==
+        "Other"
+    // osf/models/user.py:1802 known-document-facet
+    public record UnclaimedContributorRecord {
+        name: Text
+        referrer_id: Text
+        token: Text
+        expires: T.Timestamp
+        email: optional<Text>
+        claimer_email: optional<Text> optional
+        last_sent: optional<T.Timestamp> optional
+    }
+    // osf/models/user.py:1340 known-document-facet
+    public record EmailVerificationRecord {
+        email: Text
+        confirmed: Boolean
+        expiration: T.Timestamp
+        external_identity: optional<T.JsonValue>
+    }
+    // osf/models/user.py:254 known-document-facet
+    public record VerificationToken {
+        token: Text
+        expires: T.Timestamp
+    }
+    // osf/models/user.py:287 known-document-facet
+    public record ExternalIdentityToken {
+        access_token: Text
+        refresh_token: optional<Text> optional
+    }
+    // osf/models/licenses.py:16 derived-document-shape
+    public record SearchLicenseProjection {
+        id: Text optional
+        name: Text optional
+        text: Text optional
+        year: optional<Text> optional
+        copyright_holders: list<Text | null> optional
+    }
+    // website/search/elastic_search.py:629 derived-document-shape
+    public record SearchUserNames {
+        fullname: Text
+        given_name: Text
+        family_name: Text
+        middle_names: Text
+        suffix: Text
+    }
+    // website/search/elastic_search.py:637 derived-document-shape
+    public record NormalizedSearchUserNames {
+        fullname: Text optional
+        given_name: Text optional
+        family_name: Text optional
+        middle_names: Text optional
+        suffix: Text optional
+    }
+    public signature KnownDocumentHost {
+        method decode0(raw: T.RichJson) returns optional<DefaultFolderStorageLocation>
+        method decode1(raw: T.RichJson) returns optional<ObservedFileMetadata>
+        method decode2(raw: T.RichJson) returns optional<RegistrationFileReference>
+        method decode3(raw: T.RichJson) returns optional<list<ProfileEmployment>>
+        method decode4(raw: T.RichJson) returns optional<list<ProfileEducation>>
+        method decode5(raw: T.RichJson) returns optional<ProfileSocial>
+        method decode6(raw: T.RichJson) returns optional<list<FundingSource>>
+        method decode7(raw: T.RichJson) returns optional<object<Text, UnclaimedContributorRecord>>
+        method decode8(raw: T.RichJson) returns optional<object<Text, EmailVerificationRecord>>
+        method decode9(raw: T.RichJson) returns optional<optional<VerificationToken>>
+        method decode10(raw: T.RichJson) returns optional<object<Text, object<Text,
+            ExternalIdentityToken>>>
+    }
+    requires context documents: KnownDocumentHost
+    public query decode_FileVersion_location(raw: T.RichJson) {
+        show documents.decode0(raw)
+    }
+    public query decode_FileVersion_metadata(raw: T.RichJson) {
+        show documents.decode1(raw)
+    }
+    public query decode_Registration_registration_responses(raw: T.RichJson) {
+        show documents.decode2(raw)
+    }
+    public query decode_OSFUser_jobs(raw: T.RichJson) {
+        show documents.decode3(raw)
+    }
+    public query decode_OSFUser_schools(raw: T.RichJson) {
+        show documents.decode4(raw)
+    }
+    public query decode_OSFUser_social(raw: T.RichJson) {
+        show documents.decode5(raw)
+    }
+    public query decode_GuidMetadataRecord_funding_info(raw: T.RichJson) {
+        show documents.decode6(raw)
+    }
+    public query decode_OSFUser_unclaimed_records(raw: T.RichJson) {
+        show documents.decode7(raw)
+    }
+    public query decode_OSFUser_email_verifications(raw: T.RichJson) {
+        show documents.decode8(raw)
+    }
+    public query decode_OSFUser_verification_key_v2(raw: T.RichJson) {
+        show documents.decode9(raw)
+    }
+    public query decode_OSFUser_external_identity_tokens(raw: T.RichJson) {
+        show documents.decode10(raw)
+    }
+}

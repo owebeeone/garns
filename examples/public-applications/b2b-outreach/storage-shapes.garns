@@ -1,0 +1,501 @@
+// Independently expressed public persistence facts; see inventory.json and mapping.json.
+export module OutreachStorageShapes {
+    requires pure function validEmail(value: Text) returns Boolean
+    intent EmailAddress: Text requires validEmail(value)
+    requires pure function normalizeEmail(value: Text) returns EmailAddress
+
+    primitive Timestamp { }
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    signature PythonDefaultClock { method now() returns Timestamp }
+    requires context pythonDefaultClock: PythonDefaultClock
+    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    primitive ObjectId { }
+    requires pure function encodeObjectId(value: ObjectId) returns Text
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+
+    // backend/app/services/crawling/deduplicate.py:210; HomepageFeatures.
+    record HomepageFeaturesRow {
+        company_name: Text
+        title: Text
+        description: Text
+        emails: list<Text>
+        social: object<Text,Text>
+    }
+
+    // backend/app/services/crawling/deduplicate.py:570; DedupScores.
+    record DedupScoresRow {
+        pattern: optional Float64
+        homepage: optional Float64
+        total: optional Float64
+    }
+
+    // backend/app/services/crawling/deduplicate.py:581; DedupEvidence.
+    record DedupEvidenceRow {
+        new_company_name: optional Text
+        new_emails: list<Text>
+        new_social: object<Text,Text>
+    }
+
+    // backend/app/services/crawling/deduplicate.py:38; CrawledDomainDocument.
+    record CrawledDomainDocumentRow {
+        id: ObjectId
+        domain: Text
+        crawled_at: Timestamp
+        last_updated: Timestamp
+    }
+    resource CrawledDomainDocument of CrawledDomainDocumentRow {
+        identity (id) generated
+    }
+
+    // backend/app/services/crawling/deduplicate.py:64; HomepageFeatureDocument.
+    record HomepageFeatureDocumentRow {
+        id: ObjectId
+        domain: Text
+        extracted_at: Timestamp
+        features: HomepageFeaturesRow
+    }
+    resource HomepageFeatureDocument of HomepageFeatureDocumentRow {
+        identity (id) generated
+    }
+
+    // backend/app/services/crawling/deduplicate.py:577; DedupResultDocument.
+    record DedupResultDocumentRow {
+        id: ObjectId
+        domain: Text
+        checked_at: Timestamp
+        scores: DedupScoresRow
+        evidence: DedupEvidenceRow
+        status: Text
+        action: Text
+        primary_domain: optional Text
+    }
+    resource DedupResultDocument of DedupResultDocumentRow {
+        identity (id) generated
+    }
+
+    // backend/app/services/email/email_tracker.py:55; SentEmailEntry.
+    record SentEmailEntryRow {
+        domain: Text
+        recipient: Text
+        subject_line: Text
+        campaign_id: optional Text
+        sent_at: Text
+        status: Text
+        message_id: optional Text
+        error: optional Text
+        email_length: Integer
+        timestamp: Integer
+        metadata: optional JsonDocument
+    }
+
+    // backend/app/services/email/email_tracker.py:210; FileCampaign.
+    record FileCampaignRow {
+        campaign_id: Text
+        name: Text
+        description: Text
+        created_at: Text
+        domains: list<Text>
+        status: Text
+    }
+
+    // backend/app/services/email/email_whitelist.py:38; FileWhitelistEntry.
+    record FileWhitelistEntryRow {
+        email: Text
+        reason: Text
+        whitelisted_at: Text
+        timestamp: Integer
+        metadata: optional JsonDocument
+    }
+
+    // backend/app/services/email/email_verifier.py:216; VerificationChecks.
+    record VerificationChecksRow {
+        syntax: Boolean
+        dns_mx: Boolean
+        smtp: Boolean
+    }
+
+    // backend/app/services/email/email_verifier.py:66; FileValidationResult.
+    record FileValidationResultRow {
+        email: Text
+        is_valid: Boolean
+        checks: VerificationChecksRow
+        reason: optional Text
+        mx_records: list<Text>
+        smtp_response: optional Text
+        verified_at: Text
+        verification_time: Float64
+    }
+
+    // backend/app/services/email/email_verifier.py:388; FileBlacklistEntry.
+    record FileBlacklistEntryRow {
+        email: Text
+        reason: Text
+        blacklisted_at: Text
+        timestamp: Integer
+        metadata: optional JsonDocument
+    }
+
+    // backend/app/services/rag/rag.py:703; ChromaMetadata.
+    record ChromaMetadataRow {
+        domain: Text
+        content_hash: Text
+        tokens: Integer
+        url: optional Text
+        title: optional Text
+        chunk_index: optional Integer
+        total_chunks: optional Integer
+        depth: optional Integer
+        brand: optional Text
+        name: optional Text
+        category: optional Text
+        price: optional Text
+        company: optional Text
+    }
+
+    // backend/app/services/rag/rag.py:734; ChromaEmbedding.
+    record ChromaEmbeddingRow {
+        chunk_id: Text
+        document: Text
+        embedding: list<Float64>
+        metadata: ChromaMetadataRow
+    }
+    resource ChromaEmbedding of ChromaEmbeddingRow {
+        identity (chunk_id) supplied
+    }
+
+    // backend/app/services/discovery/search_orchestrator.py:289;
+    // DiscoveryCandidate.ranking_factors JSON.
+    record DiscoveryRankingFactorsRow {
+        appearances: Integer
+        engine_count: Integer
+        query_count: Integer
+        engine_agreement: Float64
+        query_agreement: Float64
+        reciprocal_rank: Float64
+        query_specificity: Float64
+        identity_match: Float64
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:21; CrawlRun.diff_summary JSON.
+    record CrawlPageDiffRow {
+        added: list<Text>
+        removed: list<Text>
+        changed: list<Text>
+        unchanged: list<Text>
+    }
+
+    // backend/app/services/rag/pipeline.py:208; legacy Company.embedding_stats JSON.
+    record EmbeddingStatsRow {
+        selected_documents: Integer
+        new_embeddings: Integer
+        skipped_embeddings: Integer
+        raw_pages_retained: Integer
+    }
+
+    // backend/app/services/rag/pipeline.py:180; MongoDB companies update overlay.
+    record LegacyCompanyEmbeddingOverlayRow {
+        embedding_status: Text
+        embedding_error: optional Text
+        embedding_stats: optional EmbeddingStatsRow
+        embedded_at: optional Timestamp
+        updated_at: Timestamp
+    }
+
+    // backend/app/services/vetting/host_capability.py:51; Redis discovery:host-
+    // capability:{host}; TTL 24h failure / 7d success; retry 6h.
+    record HostCapabilityStateRow {
+        consecutive_failures: Integer
+        last_failure_class: optional Text
+        last_status_code: optional Integer
+        patchright_outcome: optional Text
+        last_failure_at: optional Float64
+        retry_after_epoch: optional Float64
+        working_protocol: optional Text
+        last_success_at: optional Float64
+    }
+
+    // backend/app/db/mongodb_models.py:300; Campaign.stats default members.
+    record CampaignStatsDefaultRow {
+        total_companies: Integer
+        emails_generated: Integer
+        emails_sent: Integer
+        emails_opened: Integer
+        emails_clicked: Integer
+    }
+
+    intent MailPort: Integer requires value >= 1 and value <= 65535
+    record MailServerSettingsRow {
+        smtp_host: Text
+        smtp_port: MailPort default 587
+        smtp_username: Text
+        smtp_password: Text
+        smtp_security: MailSmtpSecurity default MailSmtpSecurity.starttls
+        from_email: EmailAddress
+        imap_host: Text
+        imap_port: MailPort default 993
+        imap_username: Text
+        imap_password: Text
+        imap_security: MailImapSecurity default MailImapSecurity.ssl
+    }
+    enum MailSmtpSecurity { starttls, ssl }
+    enum MailImapSecurity { starttls, ssl }
+
+    enum JobType { DISCOVERY, CRAWLING, EXTRACTION, ENRICHMENT, EMAIL_GENERATION, RAG_EMBEDDING }
+    requires pure function encodeJobType(value: JobType) returns Text
+
+    enum JobStatus { QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED }
+    requires pure function encodeJobStatus(value: JobStatus) returns Text
+
+    enum WebSocketEventType {
+        JOB_STARTED,
+        JOB_PROGRESS,
+        JOB_COMPLETED,
+        JOB_FAILED,
+        COMPANY_UPDATED,
+        COMPANY_LOCKED,
+        COMPANY_UNLOCKED,
+        NOTIFICATION,
+        USER_ACTIVITY,
+        CAMPAIGN_UPDATED,
+        EMAIL_DRAFT_UPDATED
+    }
+    requires pure function encodeWebSocketEventType(value: WebSocketEventType) returns Text
+
+    enum FetchDecision { ACCEPT, FALLBACK, STOP, SKIP }
+    requires pure function encodeFetchDecision(value: FetchDecision) returns Text
+
+    record CrawlBackupPageRow {
+        url: Text
+        domain: Text
+        title: optional Text
+        content: Text
+        content_hash: Text
+        depth: Integer
+        ts: Integer
+        fetch_strategy: Text
+        fallback_reason: optional Text
+        redirect_chain: optional list<JsonDocument>
+        fetch_metrics: optional JsonDocument
+    }
+
+    // Decoded JSON-in-Text columns of Company; storage remains Text in postgres.garns.
+    record CompanyDecodedPayloadsRow {
+        smykm_notes: optional list<Text>
+        vetting_details: optional JsonDocument
+    }
+    requires pure function encodeCompanyPayloads(value: CompanyDecodedPayloadsRow) returns Text
+
+    // Decoded JSON-in-Text columns of Contact; storage remains Text in postgres.garns.
+    record ContactDecodedPayloadsRow {
+        extra_metadata: optional object<Text, JsonDocument>
+    }
+    requires pure function encodeContactPayloads(value: ContactDecodedPayloadsRow) returns Text
+
+    // Decoded JSON-in-Text columns of Product; storage remains Text in postgres.garns.
+    record ProductDecodedPayloadsRow {
+        specs: optional object<Text, JsonDocument>
+        reviews: optional list<Text | object<Text, JsonDocument>>
+    }
+    requires pure function encodeProductPayloads(value: ProductDecodedPayloadsRow) returns Text
+
+    // Decoded JSON-in-Text columns of EmailVerification; storage remains Text in postgres.garns.
+    record EmailVerificationDecodedPayloadsRow {
+        checks_json: optional object<Text, Boolean>
+        mx_records: optional list<Text>
+    }
+    requires pure function encodeEmailVerificationPayloads(
+        value: EmailVerificationDecodedPayloadsRow)
+        returns Text
+
+    // Decoded JSON-in-Text columns of Blacklist; storage remains Text in postgres.garns.
+    record BlacklistDecodedPayloadsRow {
+        extra_metadata: optional object<Text, JsonDocument>
+    }
+    requires pure function encodeBlacklistPayloads(value: BlacklistDecodedPayloadsRow) returns Text
+
+    // Decoded JSON-in-Text columns of EmailDraft; storage remains Text in postgres.garns.
+    record EmailDraftDecodedPayloadsRow {
+        subject_lines: optional list<Text>
+    }
+    requires pure function encodeEmailDraftPayloads(value: EmailDraftDecodedPayloadsRow)
+        returns Text
+
+    // Decoded JSON-in-Text columns of Job; storage remains Text in postgres.garns.
+    record JobDecodedPayloadsRow {
+        config: optional JsonDocument
+        result: optional JsonDocument
+    }
+    requires pure function encodeJobPayloads(value: JobDecodedPayloadsRow) returns Text
+
+    // Decoded JSON-in-Text columns of EnrichmentHistory; storage remains Text in postgres.garns.
+    record EnrichmentHistoryDecodedPayloadsRow {
+        details: optional JsonDocument
+    }
+    requires pure function encodeEnrichmentHistoryPayloads(
+        value: EnrichmentHistoryDecodedPayloadsRow)
+        returns Text
+
+    // backend/celery_app/tasks.py:769; MongoDB extraction_cache; unique index cache_key at line770.
+    record ExtractionCacheDocumentRow {
+        id: ObjectId
+        cache_key: Text
+        kind: Text
+        result: JsonDocument
+        updated_at: Timestamp
+    }
+    resource ExtractionCacheDocument of ExtractionCacheDocumentRow {
+        identity (id) generated
+        unique (cache_key)
+    }
+
+    // backend/celery_app/tasks.py:919; raw companies.extraction_stats.
+    record ExtractionStatsRow {
+        raw_pages_retained: Integer
+        canonical_product_pages: Integer
+        deterministic_products: Integer
+        profile_llm_calls: Integer
+        product_llm_calls: Integer
+        cache_hits: Integer
+        crawl_run_id: optional Integer
+        crawl_version: optional Integer
+        crawl_complete: Boolean
+        crawl_metrics: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:919; MongoDB companies optional augmentation; not a new
+    // collection.
+    record LegacyCompanyExtractionOverlayRow {
+        extraction_stats: optional ExtractionStatsRow
+    }
+
+    // backend/app/services/vetting/rule_vet.py:34; normalized JSONL softvet read projection.
+    record SoftVettingFlagsRow {
+        has_product_schema: Boolean
+        has_cart: Boolean
+        has_platform_fp: Boolean
+    }
+
+    // backend/app/services/vetting/rule_vet.py:29; pipeline/cache/softvet_cache.jsonl accepted-row
+    // read shape.
+    record SoftVettingCacheRowRow {
+        domain: Text
+        result: optional SoftVettingFlagsRow
+    }
+
+    // backend/app/services/extraction/extract.py:261; profile builder main_contacts.
+    record MergedProfileContactsRow {
+        email: list<Text>
+        phone: list<Text>
+        address: list<Text>
+        contact_page: Text
+        whatsapp: optional list<Text>
+    }
+
+    // backend/app/services/extraction/extract.py:256; profile persisted through SQL shredding,
+    // legacy Mongo and file fallback.
+    record MergedCompanyProfileRow {
+        domain: Text
+        company: Text
+        description: Text
+        smykm_notes: list<Text>
+        main_contacts: MergedProfileContactsRow
+        social_media: object<Text, Text>
+        enrichment_status: optional JsonDocument
+        enriched_contacts: optional JsonDocument
+    }
+
+    // backend/app/schemas/job.py:142; serialized job configuration, not a SQL CHECK.
+    record PersistedDiscoveryJobConfigRow {
+        keywords: PersistedDiscoveryJobConfigKeywords
+        region: Text default "US"
+        search_engines: list<Text> default ["brave_api"]
+        depth: Text default "fast"
+        max_results: PersistedDiscoveryJobConfigMaxResults default 100
+        max_results_per_engine: PersistedDiscoveryJobConfigMaxResultsPerEngine default 50
+        search_concurrency: PersistedDiscoveryJobConfigSearchConcurrency default 6
+        max_queries: PersistedDiscoveryJobConfigMaxQueries default 25
+        negative_keywords: list<Text> default []
+        geo_regions: list<Text> default []
+        geo_tlds: list<Text> default []
+        min_ecommerce_keywords: PersistedDiscoveryJobConfigMinEcommerceKeywords default 2
+        min_relevance_score: PersistedDiscoveryJobConfigMinRelevanceScore default 0.3
+        proxy_mode: Text default "standard"
+    }
+    intent PersistedDiscoveryJobConfigKeywords: list<Text> requires length(value) >= 1
+    intent PersistedDiscoveryJobConfigMaxResults: Integer requires value >= 1 and value <= 1000
+    intent PersistedDiscoveryJobConfigMaxResultsPerEngine: Integer
+        requires value >= 1 and value <= 100
+    intent PersistedDiscoveryJobConfigSearchConcurrency: Integer requires value >= 1 and value <= 20
+    intent PersistedDiscoveryJobConfigMaxQueries: Integer requires value >= 1 and value <= 400
+    intent PersistedDiscoveryJobConfigMinEcommerceKeywords: Integer
+        requires value >= 1 and value <= 5
+    intent PersistedDiscoveryJobConfigMinRelevanceScore: Float64
+        requires value >= 0.0 and value <= 1.0
+
+    // backend/app/schemas/job.py:162; serialized job configuration, not a SQL CHECK.
+    record PersistedEnrichmentJobConfigRow {
+        company_ids: PersistedEnrichmentJobConfigCompanyIds
+        enrichment_types: list<Text> default ["contacts", "products", "social"]
+        deep_scan: Boolean default false
+        linkedin_enabled: Boolean default false
+    }
+    intent PersistedEnrichmentJobConfigCompanyIds: list<Text> requires length(value) >= 1
+
+    // backend/app/schemas/job.py:172; serialized job configuration, not a SQL CHECK.
+    record PersistedCrawlingJobConfigRow {
+        company_ids: PersistedCrawlingJobConfigCompanyIds
+        depth: PersistedCrawlingJobConfigDepth default 2
+        max_pages: PersistedCrawlingJobConfigMaxPages default 50
+        extract_contacts: Boolean default true
+        extract_products: Boolean default true
+        screenshot: Boolean default false
+    }
+    intent PersistedCrawlingJobConfigCompanyIds: list<Text> requires length(value) >= 1
+    intent PersistedCrawlingJobConfigDepth: Integer requires value >= 1 and value <= 5
+    intent PersistedCrawlingJobConfigMaxPages: Integer requires value >= 1 and value <= 500
+
+    // backend/app/schemas/discovery.py:8; serialized job configuration, not a SQL CHECK.
+    record AlternativeDiscoveryJobConfigRow {
+        keywords: list<Text>
+        search_engines: list<Text> default ["google"]
+        region: Text default "US"
+        max_results_per_engine: Integer default 50
+        proxy_mode: Text default "none"
+        proxies: optional list<Text> default null
+        google_api_key: optional Text default null
+        google_search_engine_id: optional Text default null
+        bing_api_key: optional Text default null
+    }
+
+    signature EnrichmentDefaults {
+        method foundAtWhenFalsey(supplied: optional Text) returns Text
+        method metadataWhenFalsey(supplied: optional object<Text, JsonDocument>)
+            returns object<Text, JsonDocument>
+    }
+    requires context enrichmentDefaults: EnrichmentDefaults
+
+    record EnrichedContactValueRow {
+        type: Text
+        value: Text
+        confidence: Float64
+        source: Text
+        verified: Boolean default false
+        found_at: Text
+        metadata: object<Text, JsonDocument>
+    }
+
+    record EnrichmentResultValueRow {
+        domain: Text
+        phones: list<EnrichedContactValueRow>
+        whatsapp: list<EnrichedContactValueRow>
+        linkedin_profiles: list<EnrichedContactValueRow>
+        social_media: object<Text, EnrichedContactValueRow>
+        sources_checked: list<Text>
+        search_mode: Text
+        contact_score: Text
+        enriched_at: Text
+        notes: Text default ""
+    }
+}

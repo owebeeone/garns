@@ -1,0 +1,273 @@
+// Separate MeshCentral SQL provider alternatives; db.js facts in inventory.json.
+
+export module MeshMariaDB {
+    public primitive SqlTime {}
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public intent StoredText32: Text requires length(value) <= 32
+    public intent StoredText64: Text requires length(value) <= 64
+    public intent StoredText255: Text requires length(value) <= 255
+    public intent StoredText256: Text requires length(value) <= 256
+    public record Row_main {
+        id: StoredText256
+        type: optional StoredText32
+        domain: optional StoredText64
+        extra: optional StoredText255
+        extraex: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_main of Row_main {
+        identity(id) supplied
+    }
+    public record Row_events {
+        id: Integer
+        time: optional SqlTime
+        domain: optional StoredText64
+        action: optional StoredText255
+        nodeid: optional StoredText255
+        userid: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_events of Row_events {
+        identity(id) generated
+    }
+    public record Row_eventids {
+        identity fkid: identity<Rows_events> { deletion cascade }
+        target: optional StoredText255
+    }
+    public resource Rows_eventids of Row_eventids {
+    }
+    public record Row_serverstats {
+        time: SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_serverstats of Row_serverstats {
+        identity(time) supplied
+    }
+    public record Row_power {
+        id: Integer
+        time: optional SqlTime
+        nodeid: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_power of Row_power {
+        identity(id) generated
+    }
+    public record Row_smbios {
+        id: StoredText255
+        time: optional SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_smbios of Row_smbios {
+        identity(id) supplied
+    }
+    public record Row_plugin {
+        id: Integer
+        doc: Json
+    }
+    public resource Rows_plugin of Row_plugin {
+        identity(id) generated
+    }
+    public record Row_pluginpermissions {
+        id: StoredText255
+        doc: Json
+    }
+    public resource Rows_pluginpermissions of Row_pluginpermissions {
+        identity(id) supplied
+    }
+}
+assembly MeshMariaDBApplication { instance data = MeshMariaDB }
+world MeshMariaDBWorld {
+    assembly MeshMariaDBApplication
+    durability durable
+    writers governed
+    publication local_atomic
+}
+representation_catalogue MeshMariaDBProviders { backend MariaDB {} }
+deployment MeshMariaDBDeployment {
+    world MeshMariaDBWorld
+    store database = MariaDB
+    authority database for MeshMariaDBApplication.data.*
+}
+
+export module MeshSQLite {
+    public primitive SqlTime {}
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public record Row_main {
+        id: Text
+        type: optional Text
+        domain: optional Text
+        extra: optional Text
+        extraex: optional Text
+        doc: Json
+    }
+    public resource Rows_main of Row_main {
+        identity(id) supplied
+    }
+    public record Row_events {
+        id: Integer
+        time: optional SqlTime
+        domain: optional Text
+        action: optional Text
+        nodeid: optional Text
+        userid: optional Text
+        doc: Json
+    }
+    public resource Rows_events of Row_events {
+        identity(id) generated
+    }
+    public record Row_eventids {
+        identity fkid: identity<Rows_events> { deletion cascade }
+        target: optional Text
+    }
+    public resource Rows_eventids of Row_eventids {
+    }
+    public record Row_serverstats {
+        time: optional SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_serverstats of Row_serverstats {
+        unique(time)
+    }
+    public record Row_power {
+        id: Integer
+        time: optional SqlTime
+        nodeid: optional Text
+        doc: Json
+    }
+    public resource Rows_power of Row_power {
+        identity(id) generated
+    }
+    public record Row_smbios {
+        id: optional Text
+        time: optional SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_smbios of Row_smbios {
+        unique(id)
+    }
+    public record Row_plugin {
+        id: Integer
+        doc: Json
+    }
+    public resource Rows_plugin of Row_plugin {
+        identity(id) generated
+    }
+    public record Row_pluginpermissions {
+        id: optional Text
+        doc: Json
+    }
+    public resource Rows_pluginpermissions of Row_pluginpermissions {
+        unique(id)
+    }
+}
+assembly MeshSQLiteApplication { instance data = MeshSQLite }
+world MeshSQLiteWorld {
+    assembly MeshSQLiteApplication
+    durability durable
+    writers governed
+    publication local_atomic
+}
+representation_catalogue MeshSQLiteProviders { backend SQLite {} }
+deployment MeshSQLiteDeployment {
+    world MeshSQLiteWorld
+    store database = SQLite
+    authority database for MeshSQLiteApplication.data.*
+}
+
+export module MeshPostgreSQL {
+    public primitive SqlTime {}
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public intent StoredText32: Text requires length(value) <= 32
+    public intent StoredText64: Text requires length(value) <= 64
+    public intent StoredText255: Text requires length(value) <= 255
+    public intent StoredText256: Text requires length(value) <= 256
+    public record Row_main {
+        id: StoredText256
+        type: optional StoredText32
+        domain: optional StoredText64
+        extra: optional StoredText255
+        extraex: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_main of Row_main {
+        identity(id) supplied
+    }
+    public record Row_events {
+        id: Integer
+        time: optional SqlTime
+        domain: optional StoredText64
+        action: optional StoredText255
+        nodeid: optional StoredText255
+        userid: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_events of Row_events {
+        identity(id) generated
+    }
+    public record Row_eventids {
+        identity fkid: identity<Rows_events> { deletion cascade }
+        target: optional StoredText255
+    }
+    public resource Rows_eventids of Row_eventids {
+    }
+    public record Row_serverstats {
+        time: SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_serverstats of Row_serverstats {
+        identity(time) supplied
+    }
+    public record Row_power {
+        id: Integer
+        time: optional SqlTime
+        nodeid: optional StoredText255
+        doc: Json
+    }
+    public resource Rows_power of Row_power {
+        identity(id) generated
+    }
+    public record Row_smbios {
+        id: StoredText255
+        time: optional SqlTime
+        expire: optional SqlTime
+        doc: Json
+    }
+    public resource Rows_smbios of Row_smbios {
+        identity(id) supplied
+    }
+    public record Row_plugin {
+        id: Integer
+        doc: Json
+    }
+    public resource Rows_plugin of Row_plugin {
+        identity(id) generated
+    }
+    public record Row_pluginpermissions {
+        id: StoredText255
+        doc: Json
+    }
+    public resource Rows_pluginpermissions of Row_pluginpermissions {
+        identity(id) supplied
+    }
+}
+assembly MeshPostgreSQLApplication { instance data = MeshPostgreSQL }
+world MeshPostgreSQLWorld {
+    assembly MeshPostgreSQLApplication
+    durability durable
+    writers governed
+    publication local_atomic
+}
+representation_catalogue MeshPostgreSQLProviders { backend PostgreSQL {} }
+deployment MeshPostgreSQLDeployment {
+    world MeshPostgreSQLWorld
+    store database = PostgreSQL
+    authority database for MeshPostgreSQLApplication.data.*
+}

@@ -1,0 +1,552 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AuthzCourseAuthoringMigrationRun {
+        id: StoredMySQLAutoField key
+        migration_type: Valid_AuthzCourseAuthoringMigrationRun_migration_type_Length
+        scope_type: Valid_AuthzCourseAuthoringMigrationRun_scope_type_Length
+        scope_key: Valid_AuthzCourseAuthoringMigrationRun_scope_key_Length
+        column_status: Valid_AuthzCourseAuthoringMigrationRun_column_status_Length default
+            sourceDefaults_AuthzCourseAuthoringMigrationRun.
+        default_AuthzCourseAuthoringMigrationRun_column_status()
+        created_at: Instant assigned lifecycle_AuthzCourseAuthoringMigrationRun.next_created_at() on
+            create
+        updated_at: Instant assigned lifecycle_AuthzCourseAuthoringMigrationRun.next_updated_at() on
+            create, change
+        completed_at: optional<Instant>
+        metadata: JsonValue default {}
+    }
+    public resource AuthzCourseAuthoringMigrationRunRows of AuthzCourseAuthoringMigrationRun {
+        identity(id) generated
+    }
+    public intent Valid_AuthzCourseAuthoringMigrationRun_migration_type_Length: Text requires
+        length(value) <= 20
+    public intent Valid_AuthzCourseAuthoringMigrationRun_scope_type_Length: Text requires
+        length(value) <= 20
+    public intent Valid_AuthzCourseAuthoringMigrationRun_scope_key_Length: Text requires
+        length(value) <= 255
+    public intent Valid_AuthzCourseAuthoringMigrationRun_column_status_Length: Text requires
+        length(value) <= 20
+    signature SourceDefaults_AuthzCourseAuthoringMigrationRun {
+        method default_AuthzCourseAuthoringMigrationRun_column_status() returns Text
+    }
+    requires context sourceDefaults_AuthzCourseAuthoringMigrationRun:
+        SourceDefaults_AuthzCourseAuthoringMigrationRun
+    signature Lifecycle_AuthzCourseAuthoringMigrationRun {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzCourseAuthoringMigrationRun:
+        Lifecycle_AuthzCourseAuthoringMigrationRun
+
+    public intent SourceValidated_AuthzCourseAuthoringMigrationRun_migration_type_choices: Text
+        requires value in {"forward", "rollback"}
+
+    public intent SourceValidated_AuthzCourseAuthoringMigrationRun_scope_type_choices: Text requires
+        value in {"course", "org"}
+
+    public intent SourceValidated_AuthzCourseAuthoringMigrationRun_column_status_choices: Text
+        requires value in {"running", "completed", "partial_success", "failed", "skipped"}
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzBase {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TimeStampedModel {
+        created_at: Instant assigned lifecycle_TimeStampedModel.next_created_at() on create
+        updated_at: Instant assigned lifecycle_TimeStampedModel.next_updated_at() on create, change
+    }
+    signature Lifecycle_TimeStampedModel {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_TimeStampedModel: Lifecycle_TimeStampedModel
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Scope {
+        id: StoredMySQLAutoField key
+        external_key: optional<Valid_Scope_external_key_Length>
+    }
+    public resource ScopeRows of Scope {
+        identity(id) generated
+        unique(external_key)
+    }
+    public intent Valid_Scope_external_key_Length: Text requires length(value) <= 255
+
+    public record Subject {
+        id: StoredMySQLAutoField key
+    }
+    public resource SubjectRows of Subject {
+        identity(id) generated
+    }
+
+    public record ExtendedCasbinRule {
+        id: StoredMySQLAutoField key
+        casbin_rule_key: Valid_ExtendedCasbinRule_casbin_rule_key_Length
+        casbin_rule: Integer deletion cascade inverse extended_rule
+        description: optional<Text>
+        created_at: Instant assigned lifecycle_ExtendedCasbinRule.next_created_at() on create
+        updated_at: Instant assigned lifecycle_ExtendedCasbinRule.next_updated_at() on create,
+            change
+        metadata: optional<JsonValue>
+        scope: optional<identity<C_436524304b69b1.ScopeRows>> deletion
+        cascade inverse casbin_rules
+        subject: optional<identity<C_436524304b69b1.SubjectRows>>
+        deletion
+            cascade inverse casbin_rules
+    }
+    public resource ExtendedCasbinRuleRows of ExtendedCasbinRule {
+        identity(id) generated
+        unique(casbin_rule_key)
+        unique(casbin_rule)
+    }
+    public intent Valid_ExtendedCasbinRule_casbin_rule_key_Length: Text requires length(value) <=
+        255
+
+    public record RoleAssignmentAudit {
+        id: StoredMySQLAutoField key
+        column_operation: Valid_RoleAssignmentAudit_column_operation_Length
+        subject: Valid_RoleAssignmentAudit_subject_Length
+        role: Valid_RoleAssignmentAudit_role_Length
+        scope: Valid_RoleAssignmentAudit_scope_Length
+        actor_id: optional<StoredMySQLIntegerField>
+        timestamp: Instant
+    }
+    public resource RoleAssignmentAuditRows of RoleAssignmentAudit {
+        identity(id) generated
+    }
+    public intent Valid_RoleAssignmentAudit_column_operation_Length: Text requires length(value) <=
+        20
+    public intent Valid_RoleAssignmentAudit_subject_Length: Text requires length(value) <= 255
+    public intent Valid_RoleAssignmentAudit_role_Length: Text requires length(value) <= 255
+    public intent Valid_RoleAssignmentAudit_scope_Length: Text requires length(value) <= 255
+    signature Lifecycle_ExtendedCasbinRule {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_ExtendedCasbinRule: Lifecycle_ExtendedCasbinRule
+
+    signature Choices_RoleAssignmentAudit_column_operation { method values() returns list<Text> }
+
+    requires context choices_RoleAssignmentAudit_column_operation:
+        Choices_RoleAssignmentAudit_column_operation
+
+    public intent SourceValidated_RoleAssignmentAudit_column_operation_choices: Text requires value
+        in choices_RoleAssignmentAudit_column_operation.values()
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzEngine {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PolicyCacheControl {
+        id: StoredMySQLAutoField key
+        version: Text default sourceDefaults_PolicyCacheControl.default_PolicyCacheControl_version()
+    }
+    public resource PolicyCacheControlRows of PolicyCacheControl {
+        identity(id) generated
+    }
+    signature SourceDefaults_PolicyCacheControl {
+        method default_PolicyCacheControl_version() returns Text
+    }
+    requires context sourceDefaults_PolicyCacheControl: SourceDefaults_PolicyCacheControl
+    public intent Valid_PolicyCacheControl_version_ConstructorLength: Text requires length(value) <=
+        32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AuthzSchemaSource {
+        id: StoredMySQLAutoField key
+        created_at: Instant assigned lifecycle_AuthzSchemaSource.next_created_at() on create
+        updated_at: Instant assigned lifecycle_AuthzSchemaSource.next_updated_at() on create, change
+        distribution: Valid_AuthzSchemaSource_distribution_Length
+        column_module: Valid_AuthzSchemaSource_column_module_Length
+        distribution_version: Valid_AuthzSchemaSource_distribution_version_Length default ""
+        resource_path: Valid_AuthzSchemaSource_resource_path_Length default ""
+        content_digest: Valid_AuthzSchemaSource_content_digest_Length default ""
+        schema_version: Valid_AuthzSchemaSource_schema_version_Length default ""
+    }
+    public resource AuthzSchemaSourceRows of AuthzSchemaSource {
+        identity(id) generated
+        unique(distribution, column_module)
+    }
+    public intent Valid_AuthzSchemaSource_distribution_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzSchemaSource_column_module_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzSchemaSource_distribution_version_Length: Text requires length(value)
+        <= 64
+    public intent Valid_AuthzSchemaSource_resource_path_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzSchemaSource_content_digest_Length: Text requires length(value) <= 64
+    public intent Valid_AuthzSchemaSource_schema_version_Length: Text requires length(value) <= 16
+
+    public record AuthzPermissionCategory {
+        id: StoredMySQLAutoField key
+        created_at: Instant assigned lifecycle_AuthzPermissionCategory.next_created_at() on create
+        updated_at: Instant assigned lifecycle_AuthzPermissionCategory.next_updated_at() on create,
+            change
+        category_id: Valid_AuthzPermissionCategory_category_id_Length
+        display_name: Valid_AuthzPermissionCategory_display_name_Length
+        description: Text default ""
+        icon: optional<Valid_AuthzPermissionCategory_icon_Length>
+    }
+    public resource AuthzPermissionCategoryRows of AuthzPermissionCategory {
+        identity(id) generated
+        unique(category_id)
+    }
+    public intent Valid_AuthzPermissionCategory_category_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_AuthzPermissionCategory_display_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_AuthzPermissionCategory_icon_Length: Text requires length(value) <= 128
+
+    public record AuthzPermissionDefinition {
+        id: StoredMySQLAutoField key
+        created_at: Instant assigned lifecycle_AuthzPermissionDefinition.next_created_at() on create
+        updated_at: Instant assigned lifecycle_AuthzPermissionDefinition.next_updated_at() on
+            create, change
+        namespace: Valid_AuthzPermissionDefinition_namespace_Length
+        column_name: Valid_AuthzPermissionDefinition_column_name_Length
+        display_name: Valid_AuthzPermissionDefinition_display_name_Length
+        description: Text default ""
+        category:
+            optional<identity<C_34e231d9c44b4f.
+        AuthzPermissionCategoryRows>>
+            deletion detach inverse permissions
+        scopes: list<Text> default []
+        icon: optional<Valid_AuthzPermissionDefinition_icon_Length>
+    }
+    public resource AuthzPermissionDefinitionRows of AuthzPermissionDefinition {
+        identity(id) generated
+        unique(namespace, column_name)
+    }
+    public intent Valid_AuthzPermissionDefinition_namespace_Length: Text requires length(value) <=
+        255
+    public intent Valid_AuthzPermissionDefinition_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_AuthzPermissionDefinition_display_name_Length: Text requires length(value)
+        <= 255
+    public intent Valid_AuthzPermissionDefinition_icon_Length: Text requires length(value) <= 128
+
+    public record AuthzRoleDefinition {
+        id: StoredMySQLAutoField key
+        created_at: Instant assigned lifecycle_AuthzRoleDefinition.next_created_at() on create
+        updated_at: Instant assigned lifecycle_AuthzRoleDefinition.next_updated_at() on create,
+            change
+        role_id: Valid_AuthzRoleDefinition_role_id_Length
+        display_name: Valid_AuthzRoleDefinition_display_name_Length
+        description: Text default ""
+        scopes: list<Text> default []
+        icon: optional<Valid_AuthzRoleDefinition_icon_Length>
+        hidden: Boolean default false
+    }
+    public resource AuthzRoleDefinitionRows of AuthzRoleDefinition {
+        identity(id) generated
+        unique(role_id)
+    }
+    public intent Valid_AuthzRoleDefinition_role_id_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzRoleDefinition_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzRoleDefinition_icon_Length: Text requires length(value) <= 128
+
+    public record AuthzRolePermission {
+        id: StoredMySQLAutoField key
+        created_at: Instant assigned lifecycle_AuthzRolePermission.next_created_at() on create
+        updated_at: Instant assigned lifecycle_AuthzRolePermission.next_updated_at() on create,
+            change
+        role: identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>
+        deletion
+            cascade inverse role_permissions
+        permission: identity<C_34e231d9c44b4f.
+        AuthzPermissionDefinitionRows>
+            deletion cascade inverse role_permissions
+        scope: Valid_AuthzRolePermission_scope_Length
+    }
+    public resource AuthzRolePermissionRows of AuthzRolePermission {
+        identity(id) generated
+        unique(role, permission, scope)
+    }
+    public intent Valid_AuthzRolePermission_scope_Length: Text requires length(value) <= 255
+
+    public record _BaseSourceLink {
+        column_source: identity<C_34e231d9c44b4f.
+        AuthzSchemaSourceRows>
+            deletion cascade inverse _basesourcelink_set
+        origin_kind: Valid__BaseSourceLink_origin_kind_Length default
+            sourceDefaults__BaseSourceLink.default__BaseSourceLink_origin_kind()
+        priority: StoredMySQLIntegerField default 0
+    }
+    public intent Valid__BaseSourceLink_origin_kind_Length: Text requires length(value) <= 16
+    signature SourceDefaults__BaseSourceLink {
+        method default__BaseSourceLink_origin_kind() returns Text
+    }
+    requires context sourceDefaults__BaseSourceLink: SourceDefaults__BaseSourceLink
+
+    public record AuthzCategorySource {
+        id: StoredMySQLAutoField key
+        column_source: identity<C_34e231d9c44b4f.
+        AuthzSchemaSourceRows>
+            deletion cascade inverse authzcategorysource_set
+        origin_kind: Valid_AuthzCategorySource_origin_kind_Length default
+            sourceDefaults_AuthzCategorySource.default_AuthzCategorySource_origin_kind()
+        priority: StoredMySQLIntegerField default 0
+        category: identity<C_34e231d9c44b4f.
+        AuthzPermissionCategoryRows>
+            deletion cascade inverse authzcategorysource_set
+    }
+    public resource AuthzCategorySourceRows of AuthzCategorySource {
+        identity(id) generated
+        unique(category, column_source)
+    }
+    public intent Valid_AuthzCategorySource_origin_kind_Length: Text requires length(value) <= 16
+    signature SourceDefaults_AuthzCategorySource {
+        method default_AuthzCategorySource_origin_kind() returns Text
+    }
+    requires context sourceDefaults_AuthzCategorySource: SourceDefaults_AuthzCategorySource
+
+    public record AuthzPermissionSource {
+        id: StoredMySQLAutoField key
+        column_source: identity<C_34e231d9c44b4f.
+        AuthzSchemaSourceRows>
+            deletion cascade inverse authzpermissionsource_set
+        origin_kind: Valid_AuthzPermissionSource_origin_kind_Length default
+            sourceDefaults_AuthzPermissionSource.default_AuthzPermissionSource_origin_kind()
+        priority: StoredMySQLIntegerField default 0
+        permission: identity<C_34e231d9c44b4f.
+        AuthzPermissionDefinitionRows>
+            deletion cascade inverse authzpermissionsource_set
+    }
+    public resource AuthzPermissionSourceRows of AuthzPermissionSource {
+        identity(id) generated
+        unique(permission, column_source)
+    }
+    public intent Valid_AuthzPermissionSource_origin_kind_Length: Text requires length(value) <= 16
+    signature SourceDefaults_AuthzPermissionSource {
+        method default_AuthzPermissionSource_origin_kind() returns Text
+    }
+    requires context sourceDefaults_AuthzPermissionSource: SourceDefaults_AuthzPermissionSource
+
+    public record AuthzRoleSource {
+        id: StoredMySQLAutoField key
+        column_source: identity<C_34e231d9c44b4f.
+        AuthzSchemaSourceRows>
+            deletion cascade inverse authzrolesource_set
+        origin_kind: Valid_AuthzRoleSource_origin_kind_Length default
+            sourceDefaults_AuthzRoleSource.default_AuthzRoleSource_origin_kind()
+        priority: StoredMySQLIntegerField default 0
+        role: identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>
+        deletion
+            cascade inverse authzrolesource_set
+    }
+    public resource AuthzRoleSourceRows of AuthzRoleSource {
+        identity(id) generated
+        unique(role, column_source)
+    }
+    public intent Valid_AuthzRoleSource_origin_kind_Length: Text requires length(value) <= 16
+    signature SourceDefaults_AuthzRoleSource {
+        method default_AuthzRoleSource_origin_kind() returns Text
+    }
+    requires context sourceDefaults_AuthzRoleSource: SourceDefaults_AuthzRoleSource
+
+    public record AuthzRolePermissionSource {
+        id: StoredMySQLAutoField key
+        column_source: identity<C_34e231d9c44b4f.
+        AuthzSchemaSourceRows>
+            deletion cascade inverse authzrolepermissionsource_set
+        origin_kind: Valid_AuthzRolePermissionSource_origin_kind_Length default
+            sourceDefaults_AuthzRolePermissionSource.default_AuthzRolePermissionSource_origin_kind()
+        priority: StoredMySQLIntegerField default 0
+        role_permission: identity<C_34e231d9c44b4f.
+        AuthzRolePermissionRows>
+            deletion cascade inverse authzrolepermissionsource_set
+    }
+    public resource AuthzRolePermissionSourceRows of AuthzRolePermissionSource {
+        identity(id) generated
+        unique(role_permission, column_source)
+    }
+    public intent Valid_AuthzRolePermissionSource_origin_kind_Length: Text requires length(value) <=
+        16
+    signature SourceDefaults_AuthzRolePermissionSource {
+        method default_AuthzRolePermissionSource_origin_kind() returns Text
+    }
+    requires context sourceDefaults_AuthzRolePermissionSource:
+        SourceDefaults_AuthzRolePermissionSource
+    signature Lifecycle_AuthzSchemaSource {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzSchemaSource: Lifecycle_AuthzSchemaSource
+
+    signature Lifecycle_AuthzPermissionCategory {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzPermissionCategory: Lifecycle_AuthzPermissionCategory
+
+    signature Lifecycle_AuthzPermissionDefinition {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzPermissionDefinition: Lifecycle_AuthzPermissionDefinition
+
+    signature Lifecycle_AuthzRoleDefinition {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzRoleDefinition: Lifecycle_AuthzRoleDefinition
+
+    signature Lifecycle_AuthzRolePermission {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_AuthzRolePermission: Lifecycle_AuthzRolePermission
+
+    public intent SourceValidated__BaseSourceLink_origin_kind_choices: Text requires value in
+        {"base", "extension"}
+
+    public intent SourceValidated_AuthzCategorySource_origin_kind_choices: Text requires value in
+        {"base", "extension"}
+
+    public intent SourceValidated_AuthzPermissionSource_origin_kind_choices: Text requires value in
+        {"base", "extension"}
+
+    public intent SourceValidated_AuthzRoleSource_origin_kind_choices: Text requires value in
+        {"base", "extension"}
+
+    public intent SourceValidated_AuthzRolePermissionSource_origin_kind_choices: Text requires value
+        in {"base", "extension"}
+
+    public query AuthzPermissionCategory_sources_Navigation(owner:
+        identity<C_34e231d9c44b4f.AuthzPermissionCategoryRows>) {
+        from C_34e231d9c44b4f.AuthzCategorySourceRows as edge
+        where edge.category == owner
+        show member = edge.column_source
+    }
+
+    public query AuthzPermissionDefinition_sources_Navigation(owner:
+        identity<C_34e231d9c44b4f.AuthzPermissionDefinitionRows>) {
+        from C_34e231d9c44b4f.AuthzPermissionSourceRows as edge
+        where edge.permission == owner
+        show member = edge.column_source
+    }
+
+    public query AuthzRoleDefinition_sources_Navigation(owner:
+        identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>) {
+        from C_34e231d9c44b4f.AuthzRoleSourceRows as edge
+        where edge.role == owner
+        show member = edge.column_source
+    }
+
+    public query AuthzRolePermission_sources_Navigation(owner:
+        identity<C_34e231d9c44b4f.AuthzRolePermissionRows>) {
+        from C_34e231d9c44b4f.AuthzRolePermissionSourceRows as edge
+        where edge.role_permission == owner
+        show member = edge.column_source
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzScopes {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ContentLibraryScope {
+        scope_ptr: identity<C_436524304b69b1.ScopeRows> key deletion
+        cascade inverse contentlibraryscope
+        content_library: optional<Integer> deletion cascade inverse authz_scopes
+    }
+    public resource ContentLibraryScopeRows of ContentLibraryScope {
+        identity(scope_ptr) supplied
+        unique(scope_ptr)
+    }
+
+    public record CourseScope {
+        scope_ptr: identity<C_436524304b69b1.ScopeRows> key deletion
+        cascade inverse coursescope
+        course_overview: optional<Integer> deletion cascade inverse authz_scopes
+    }
+    public resource CourseScopeRows of CourseScope {
+        identity(scope_ptr) supplied
+        unique(scope_ptr)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxAuthzOpenedxAuthzSubjects {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record UserSubject {
+        subject_ptr: identity<C_436524304b69b1.SubjectRows> key
+        deletion cascade inverse usersubject
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse authz_subjects
+    }
+    public resource UserSubjectRows of UserSubject {
+        identity(subject_ptr) supplied
+        unique(subject_ptr)
+    }
+}
+
+instance C_1f8b8163ac94ef =
+        OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration
+export C_1f8b8163ac94ef
+
+instance C_1cdc4917e25552 = OpenEdxOpenedxAuthzOpenedxAuthzBase
+export C_1cdc4917e25552
+
+instance C_436524304b69b1 = OpenEdxOpenedxAuthzOpenedxAuthzCore
+export C_436524304b69b1
+
+instance C_86d9489a3d03f4 = OpenEdxOpenedxAuthzOpenedxAuthzEngine
+export C_86d9489a3d03f4
+
+instance C_34e231d9c44b4f = OpenEdxOpenedxAuthzOpenedxAuthzSchema
+export C_34e231d9c44b4f
+
+instance C_dc6656633cfdba = OpenEdxOpenedxAuthzOpenedxAuthzScopes
+export C_dc6656633cfdba
+
+instance C_657f212e6ccfa7 = OpenEdxOpenedxAuthzOpenedxAuthzSubjects
+export C_657f212e6ccfa7

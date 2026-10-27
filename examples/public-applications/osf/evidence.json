@@ -1,0 +1,4210 @@
+{
+  "schema": "garns.public-source-evidence.v1",
+  "application": "osf",
+  "survey_date": "2026-10-26",
+  "artifact_kind": "Comprehensive current public persistence schema and explicit source/mapping ledgers",
+  "source_repositories": [
+    {
+      "id": "osf.io",
+      "url": "https://github.com/CenterForOpenScience/osf.io.git",
+      "revision": "bc997fb7aed9eee273cb941191d07e25d66024ff",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "69b02864ba7ebbe64974a72f5ea2eb296f4b8243d5f619b8922e630a6d2001d3"
+        }
+      ]
+    },
+    {
+      "id": "django",
+      "url": "https://github.com/django/django.git",
+      "revision": "3396992e837d5146270ea8112bb622c83fa4a919",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669"
+        },
+        {
+          "path": "LICENSE.python",
+          "sha256": "a52c5f21a1158b1ebedbcb928aeb189884e77e3c5e388c38d660d593e71fef1f"
+        }
+      ]
+    },
+    {
+      "id": "extensions",
+      "url": "https://github.com/django-extensions/django-extensions.git",
+      "revision": "2ccced1b75d13573b7d738be9ecdc189c46f6480",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "85f87e274f2beeceaf94955674d8323d9fc1ebd6fc35d4afcdd38b544ca0cb20"
+        }
+      ]
+    },
+    {
+      "id": "guardian",
+      "url": "https://github.com/django-guardian/django-guardian.git",
+      "revision": "55beb9893310b243cbd6f578f9665c3e7c76bf96",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "ed33a85bc50a69a4ac659f16e5a7f4acdb31e4fe5593e4ca6c4724cd9dafcd57"
+        }
+      ]
+    },
+    {
+      "id": "typedmodels",
+      "url": "https://github.com/craigds/django-typed-models.git",
+      "revision": "265b5905e05c68f85406dbb1f2ce6c2184a25d7a",
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "8c034da3cfc96a9f8bfc162a054a2e017d47bb27787eaa896f9f490f279bc551"
+        }
+      ]
+    },
+    {
+      "id": "celerybeat",
+      "url": "https://github.com/celery/django-celery-beat.git",
+      "revision": "f5eb92898637454343b177734b258f588dc2ca20",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "0424ab617f90e0def173e8493bf10d6b746aa2e4c58a0dc47bf4ba26f5c4a0c8"
+        }
+      ]
+    },
+    {
+      "id": "celeryresults",
+      "url": "https://github.com/celery/django-celery-results.git",
+      "revision": "1e863899c661e6c32a6563648d7312d88b57958c",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "1e5e5549911c032b04c5fa2f4b12c5f5a920ee6239435ff176a47ff06deca723"
+        }
+      ]
+    },
+    {
+      "id": "waffle",
+      "url": "https://github.com/jazzband/django-waffle.git",
+      "revision": "63444d6f83a3c75a9630a02e32cfe65ac1305b86",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "ab475a9bd2045b01214ccc7dc5635e854324c4da2189d8cca00815fe5af8c4fd"
+        }
+      ]
+    },
+    {
+      "id": "metrics",
+      "url": "https://github.com/CenterForOpenScience/django-elasticsearch-metrics.git",
+      "revision": "4814e856491a5cd84efd88889a37e4acf249faa3",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "3963f09d995e75f9caa1b4e306965ccc8cc10cbb5801bdb784b9856ac59752ac"
+        }
+      ]
+    },
+    {
+      "id": "elasticsearch",
+      "url": "https://github.com/elastic/elasticsearch-py.git",
+      "revision": "c686c6a958f221a2e601440901f25b87a11caaca",
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "5df2a0d87d6c562f0ea11c688ac52532aa28d744cabc7994ff0537f64b3b3320"
+        }
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0001_initial.py",
+      "sha256": "6bf1c79ac9f7241191a5adad79b7a85e9841794d194009a0eb3d2fe038f27c3f"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0002_auto_20161118_0346.py",
+      "sha256": "154389d3ccb333f7ff38eb952d7f9f4aa00ab9a380d35849773af014a1b3ec69"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0003_auto_20161209_0049.py",
+      "sha256": "32067fe2ba680cdc885347d8403c0fdfdb792c5591a37eb18b7cb89a32b1811e"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0004_auto_20170221_0000.py",
+      "sha256": "2b4837d8d3378c9d3eb38ec314f9064a4e5c0ef6780e4f36ebdf00db6281c67b"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0005_add_solarschedule_events_choices.py",
+      "sha256": "dc5500d12d7a22a5a182932d1655d5f5bb2846c89cc394c8b62cae96c7768f38"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0006_auto_20180210_1226.py",
+      "sha256": "f73a88c5f2d0f44d760a1de67d713df58aa7af7aa03d949d71b9d34530ab07c8"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0006_auto_20180322_0932.py",
+      "sha256": "3a832dc94d46e6fac9a9fec3255d068ee3ca6a6929c899ab737d2f63b9f1f352"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0006_periodictask_priority.py",
+      "sha256": "0fb42c2b58e0a7fea12c9ec50e6c467f654dd50660fbcbd2160bd9b0bb235cd1"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0007_auto_20180521_0826.py",
+      "sha256": "47d34e3e0065f630dcb7ef0d7c4ba1d22577f52b4ecc1a87c570d6656d077d5d"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0008_auto_20180914_1922.py",
+      "sha256": "ed4cfd1370ac4c68e8c00aff6a2f100fa8f7d1ac083a3a0907a52b431ee32e91"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0009_periodictask_headers.py",
+      "sha256": "f7654b6a68f416ebfeae508432a1ed42565f40c215593955ce9e9f1f89008439"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0010_auto_20190429_0326.py",
+      "sha256": "e37c3d8caabfc28c5670e3ecf59cd488bbb243261979118ee9956144b9530753"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0011_auto_20190508_0153.py",
+      "sha256": "3e4d0864754283173b836463ae9dc7dacdca980ea75d752e17a4afb8d7e2d851"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0012_periodictask_expire_seconds.py",
+      "sha256": "c1695524a50c7da872d3fd36f1a199cd19509882aada1b3cc718d6e95f5be3aa"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0013_auto_20200609_0727.py",
+      "sha256": "60b4333308aeff38c8144255a687824fa848dd24699ee9f3302b1a836d4db8b4"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0014_remove_clockedschedule_enabled.py",
+      "sha256": "7c99113b18570f8d0283df57c8282c1b14894960e82a5d66fb8f7e92654cd7ba"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0015_edit_solarschedule_events_choices.py",
+      "sha256": "e44f7595f2a0dff495dd1acea1c900ab40e8acea097c00bb89d3274750cdecdf"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0016_alter_crontabschedule_timezone.py",
+      "sha256": "dd8460a90fd07f435d5830637992e70c2889ceb58a32332f067a849dd7ac7582"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0017_alter_crontabschedule_month_of_year.py",
+      "sha256": "4c3b35ff38856598af05723c816bfb589e1270c5373311edf924172c2a67b18b"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/migrations/0018_improve_crontab_helptext.py",
+      "sha256": "cef998b28b992aa5d0775ed4f441b0203321afe64950ee7352e45147a30e3951"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "django_celery_beat/models.py",
+      "sha256": "de47d3083337cd6b19d8abb009e7e790390dd84b1fd983be04d45905e95dbc4f"
+    },
+    {
+      "repository": "celerybeat",
+      "path": "t/proj/migrations/0001_initial.py",
+      "sha256": "3c226bf3dad51a2803c8ce0cfaada357d4fa65b3e07781d656126c08e58bc133"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0001_initial.py",
+      "sha256": "5c03e3a37aaf44e660a78cc84f820a69897118693ba79e400b2c0e3f049613c4"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0002_add_task_name_args_kwargs.py",
+      "sha256": "e891a1290f8bfb40cd400c6594c4676d84e2463850d4c086e864bcc6d8ce0398"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0003_auto_20181106_1101.py",
+      "sha256": "5611021fc9d76834a2a1a9d5f8b162e6e3fa49267ed5e0068f13f5e34bf70e71"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0004_auto_20190516_0412.py",
+      "sha256": "3d4ec56eed48e1e9e6a59b87aa9438f26e1305d9518d4dc712005e5e2608d421"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0005_taskresult_worker.py",
+      "sha256": "8ec4859639371863ca9ada22c161c80052ca7cd1e82b8ea56cb8a4265d761d69"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0006_taskresult_date_created.py",
+      "sha256": "090caf993765de39dad6af07e88a6cc3f3fbb167521ffb082de2a48bc6218ad1"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0007_remove_taskresult_hidden.py",
+      "sha256": "1554a0b71754d375fd1cad39f97f2d14f4bbca84e0808aa76f43ee1e9eba4a30"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0008_chordcounter.py",
+      "sha256": "391376cb2f5a9f251cce53cb09a40f1b04b334ad612c4df8e8fe13f23f9122dc"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0009_groupresult.py",
+      "sha256": "bd7bf24c809130457bfcc241b1282128ebd65a74ea6e633e1963fe8eeb0b71ea"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0010_remove_duplicate_indices.py",
+      "sha256": "b4fe7e867d30686728a0db73e277889c9fc4dc48d7b52619ce580fe5908ec39e"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/migrations/0011_taskresult_periodic_task_name.py",
+      "sha256": "42252c84f06852d4682bd5d537214fa012773918ec7258d5b209c17b16ddb071"
+    },
+    {
+      "repository": "celeryresults",
+      "path": "django_celery_results/models.py",
+      "sha256": "4df735864e1dd0f6de9695f82ee548bdd28d06adbf181594b096e89a73f1c19f"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/migrations/0001_initial.py",
+      "sha256": "f4716989d9815b6231f0d7291754835e008c96818447fe57984bbf8985883335"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/migrations/0002_logentry_remove_auto_add.py",
+      "sha256": "2c127e659a2236edea0ed57eccd38786ae84e365790a80b96b758c617f50be43"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/migrations/0003_logentry_add_action_flag_choices.py",
+      "sha256": "02700a827190720e5c417495a395071b6baa28a34e74bc8f90824afaafc01841"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/models.py",
+      "sha256": "cbedaccad27557e2a784aa94cfc29f421a3fc33c4d6cd857437f151b8d4a6f4f"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/options.py",
+      "sha256": "24c362b927d542e192fdcd9954e234d300a4769fc6701599e0facc80994ef481"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/admin/templatetags/log.py",
+      "sha256": "dcc4f958ab1a73c4b91f527692433e81ab1873d7da17dd5bf794c4b77cbc13e9"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/backends.py",
+      "sha256": "406d7bb701d0495e6db3e0dbe6065301e03a37d2fb9725a9d965cfd5f22788ed"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/base_user.py",
+      "sha256": "93ba486fbce9a7c499b310642f4a0ec303fa8d5515943ed744e5dbdb13f3c329"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/forms.py",
+      "sha256": "2c00603d71afaac58f44caa9522132fb73ca54ac477891efff37eea8a0521325"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/management/__init__.py",
+      "sha256": "4867230d9189b07606ef447f546ec45f237369afa6576c686df3fa172e8a37b7"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0001_initial.py",
+      "sha256": "845cff319606332f49ef20ce165d1a17e522c426c5e56d7616133e9e4eaba5ef"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0002_alter_permission_name_max_length.py",
+      "sha256": "feaf97e0e8f7d148bec3db9bab2349c5e15888117c1ff2829deff63ef9e16cff"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0003_alter_user_email_max_length.py",
+      "sha256": "9d5657b4db9872dc26c2d634c2f5911a3d69ab1d8552af4c6d633bc4001dfabf"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0004_alter_user_username_opts.py",
+      "sha256": "9538db342c9a9bec4ca12b3137fb80772c4ea4afb861e8647a2962b1ea58344a"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0005_alter_user_last_login_null.py",
+      "sha256": "79f60a35dc000fdd427bc05c85233ae5b9c4ada078ff0688fc9f78604bf7eaee"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0006_require_contenttypes_0002.py",
+      "sha256": "00cb16e3405f14b62dbeffa15c68c9030291e4ddd513d733648ba460d6c5e781"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0007_alter_validators_add_error_messages.py",
+      "sha256": "115db87dc327530fb5e1964ba3d03f9746492f90600406947be39f54f6cc042f"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0008_alter_user_username_max_length.py",
+      "sha256": "02857f65f7d648147a5d12596b200a83e29145391d3f986ceb84b3b865a2c351"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0009_alter_user_last_name_max_length.py",
+      "sha256": "19a89500e7f108a7397da9b1733181f92105f758663b3685b60f5c2da384d76e"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0010_alter_group_name_max_length.py",
+      "sha256": "0963ed6498ac0b3a8430b6ca34c1b4a4b1d5f55b43d3db902f15a03ff74b14cd"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0011_update_proxy_permissions.py",
+      "sha256": "85a5dde708dc4b6111e1bc71ce723ecfba7b1f8aedecfd130900ff7782765436"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/migrations/0012_alter_user_first_name_max_length.py",
+      "sha256": "6cefbc9f80903763ff8492a537a22836ef69f2227e19d402509b8099d2baecb0"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "sha256": "ec32a1649744813926d63dfc5bf0527cc437aa1d72f8086a984950f241ca8406"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/contenttypes/management/__init__.py",
+      "sha256": "6551d5240622fe30885f1594652931ab42031027ba6ef6c5b166b2aea6eeb5f7"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/contenttypes/migrations/0001_initial.py",
+      "sha256": "35ed8489a147e0b42a15c21b5d4f0e8940de6f73fb326e9d6dea91b4d0b953cc"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/contenttypes/migrations/0002_remove_content_type_name.py",
+      "sha256": "7d36494075750f0ed3c0f68d0cb1548eba59cc593f52f691f6cc37a043083766"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/contenttypes/models.py",
+      "sha256": "f4602d3daed1f0341135a85bede4098553d76daf05dfa47d629d9ef15884399a"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/contenttypes/views.py",
+      "sha256": "1c1a086cda601d340de691fc9ae97bed43043191db6e4107fd07659fe5c581dd"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/flatpages/migrations/0001_initial.py",
+      "sha256": "e3184cb0a6973b272c7e8f4ed5022e9274bdc1feebd2e56cb21009ee8a5eaac3"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/redirects/migrations/0001_initial.py",
+      "sha256": "d265c1e5380afdfc186e66c1fdeeed2928e03afa475a7657834205715b6799f5"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/redirects/migrations/0002_alter_redirect_new_path_help_text.py",
+      "sha256": "4573dd49b61ec275b56e38d7c4da9420bfaa21e4b174151e841a740637d197ca"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sessions/backends/db.py",
+      "sha256": "a84619366c96935a416ee5c65db4ec2ed4365edfc78284402f14d09b9e592f2d"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sessions/base_session.py",
+      "sha256": "d70a121861782055a6d9aa4e69bc6d7501de552e8e9a78af2ff7f08d46062707"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sessions/migrations/0001_initial.py",
+      "sha256": "2aa438e2393ee5135c4dda94bfde65fd49e8300f1c3f93bed25ae3a09f2f69b9"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sessions/models.py",
+      "sha256": "060bb0b90483ce979335786d79844072ca60d6ba29e37d6d8c57995155993587"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sites/migrations/0001_initial.py",
+      "sha256": "f1f63add9e43c1b290d47b6f01a8ca0e104b12e7e28114eca116b3c847f9454e"
+    },
+    {
+      "repository": "django",
+      "path": "django/contrib/sites/migrations/0002_alter_domain_unique.py",
+      "sha256": "9652bb20a40a9c508ae6f8872dec3664c755f5ed6c1f2d07d5b96ccc4bbf34ab"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/backends/postgresql/base.py",
+      "sha256": "50bf5059b268ddbce87ed0060423e45550836302f74535cec342ef65d48bb985"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/migrations/migration.py",
+      "sha256": "8ad64048619ea4960263652fe4098baf13a08c41f5b727065746efdc4b518d01"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/base.py",
+      "sha256": "24fa9de51f41179ca166bf6fc7d3ade969804fde870450e5c6e76e15ffc76b9a"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/constants.py",
+      "sha256": "c9f84b8deb737e9285a9de69208b882cbdebda9983fa78512fee15ceb658438c"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/constraints.py",
+      "sha256": "8737de26dfe0d061d0813d0b9b490a6156e0f9f85c269a1b98574ae0c54a3230"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/enums.py",
+      "sha256": "12b7fe48cbbd083d5a65fab8c5cb7759da0e8e3308669fef9636ba1722507f2c"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/fields/__init__.py",
+      "sha256": "93a9ebe1cad1f28532c2c94a3e2533cee173379755cb5990f5ef45b945988882"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/fields/files.py",
+      "sha256": "616a5da240bcc578fd4589dd8ea1d2367f692e095a91197c2b22083413d4e968"
+    },
+    {
+      "repository": "django",
+      "path": "django/db/models/options.py",
+      "sha256": "a33fed33ae559484ec3f40a7dcd60157311d6be674e0add893a0ccb8cead0179"
+    },
+    {
+      "repository": "django",
+      "path": "tests/postgres_tests/test_array.py",
+      "sha256": "9c1008a4eaf5392fb359f4dc30cfe4cc7fb898f6a51e1ea0b8d43bb1033939e8"
+    },
+    {
+      "repository": "extensions",
+      "path": "django_extensions/db/fields/__init__.py",
+      "sha256": "f37d2b2df8bb906370480bcebd78f985d0eea08a38160ce62d83aabbdf4b95b1"
+    },
+    {
+      "repository": "extensions",
+      "path": "django_extensions/db/models.py",
+      "sha256": "8b601aef60eb8b3d4b49fd5e77890566a28ad7c65977ca64080bab50f430e9b8"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/articles/migrations/0001_initial.py",
+      "sha256": "dfb98296ddbb3d2e04199ebff35c4a8d8ba97951cb635325a7fcb38109af4cdc"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/articles/migrations/0002_custom_generic_permissions.py",
+      "sha256": "802715b02d33ad369adfb858d0695f0adbd4e7db91b62d0aab9d02f3c39b4e60"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/core/migrations/0001_initial.py",
+      "sha256": "3b42e5d4de917f92096698c631b846eb18d723c9e7950ac796632a7bbdf9c6d3"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/core/migrations/0002_auto_20190629_0848.py",
+      "sha256": "fc46505522cf637478d7b04d6f1eab5dc1fa5a24d87e51b62f422758d4e88153"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/posts/migrations/0001_initial.py",
+      "sha256": "0936d2e23bddb9165340adb2b2e1640493fb85ff04139f62e33f8af6b019bf6d"
+    },
+    {
+      "repository": "guardian",
+      "path": "example_project/posts/migrations/0002_auto_20190629_0848.py",
+      "sha256": "f64f53ab06c27ec3a2bedf3bbfcba7946ccf060649184c6bee7b7a09e27477de"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/migrations/0001_initial.py",
+      "sha256": "74d77329b4b378006d580be2872caae6d38c76597456d8532fd437110a9a8f6b"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/migrations/0002_generic_permissions_index.py",
+      "sha256": "66b370e6cd90cf3c6909ef4ef3b99f2e83e58666205ac2b592be0f01c72303f1"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/models/models.py",
+      "sha256": "3293d46d485d88ee45da3795e29a8064eedd6837529f966b630c746e026d65d4"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/testapp/migrations/0001_initial.py",
+      "sha256": "14c13c649fd72d0276d26ff8605ca7cc1ee9ed3e37672826e961b2b8ef6f4ba9"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/testapp/migrations/0002_logentrywithgroup.py",
+      "sha256": "85308053966830e00ec6a202776ab68b93482209e098d6b0afe4a67cadce3927"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/testapp/migrations/0003_auto_20190611_0440.py",
+      "sha256": "bbb1da9cc3531219cafa7f5908a725f4ddf735b584d2a3ca337cc80dbbeb9029"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/testapp/migrations/0004_childtestmodel_parenttestmodel.py",
+      "sha256": "f2c805bdecddcd797821c8bcb88c04e1071c69c37597cb76556cd70ce2ca6901"
+    },
+    {
+      "repository": "guardian",
+      "path": "guardian/testapp/migrations/0005_uuidpkmodel.py",
+      "sha256": "47b09521502bcd59474118f6f4042fe236614c1fc53fd4a83c082631d81c0e3b"
+    },
+    {
+      "repository": "metrics",
+      "path": "elasticsearch_metrics/imps/elastic8.py",
+      "sha256": "cb05c6bf03c8ad8a4fb79ae06fb1dd409a89892d6d82ede10f4e969e81d00122"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/azureblobstorage/models.py",
+      "sha256": "f11931d61ec24f5d7046f8876e9159a52b521809c74b9d8f3c37c2988d1a354e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/base/generic_views.py",
+      "sha256": "7df766706a0d55891d8690f7ce56cb9d7bb3b34685da7a2ec52b7f6bbd756540"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/base/models.py",
+      "sha256": "0473c010de2f663c54a7005909bd02fbb042711e3a4a98f3d78158cdc46df3a0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/base/serializer.py",
+      "sha256": "e03f1e9579411e08a3bb2ce1bfb655490e2f2f6351e923d9dc00d8287c864ce1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/base/utils.py",
+      "sha256": "badec33d55a600bd81371dc954143bca8585348ab565fdde6a1806916bf43852"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/base/views.py",
+      "sha256": "630133fdac823c2c5762605e10f9751c1add85f7fb0fc9cfec27ba7e80c8689e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/bitbucket/migrations/0001_initial.py",
+      "sha256": "8630415e6f9679786bfde8e226c72bc495095fe1514b798e0fe245d3e5a983a7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/bitbucket/migrations/0002_auto_20220817_1915.py",
+      "sha256": "1b26270f0778a1c56afa3d635ca559cdc737f227dfed4099cfaac2db48efa549"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/bitbucket/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "dc3995222cf522ae83357dda3f912fff67c9b164bba297d0c811cdd2ff53f97f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/bitbucket/models.py",
+      "sha256": "93a49e56013ab6fd3f2e2bdb15b21bd80ee4722a012e46e4fa7e83853f470b91"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/bitbucket/serializer.py",
+      "sha256": "d90d7bc3948d15fb31e4046edfcd4eb0d4cd1f4934fbd5b008cc11a33ce7de5a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/boa_error_code.py",
+      "sha256": "3a127d90e1aa9f8f80a518dce6070e808e9d1b1081aa6b837d71a6a546729966"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/migrations/0001_initial.py",
+      "sha256": "bdea2d75aa310881c5095e07e8a66148a0f65cfd576449d93481d88ea3401431"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/migrations/0002_alter_nodesettings_external_account_and_more.py",
+      "sha256": "b03cfe49a31b5517b28c0d7c35416f67006672e2ccc0aaeab3be813dd4cfa53a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/models.py",
+      "sha256": "d9be665944ec69cd5a67917322b3856e9b99d7fb015b484981c67a38f69d406f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/serializer.py",
+      "sha256": "a4a4c6f3591548fdba5579fc16bb22fafb5ce9d134bcafdf6c3aa2c94bd30b58"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/tasks.py",
+      "sha256": "1c84c0d59ea33e8a3909456d9038e0ef0cc50bae425c35def8823451d7fb91d6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/boa/views.py",
+      "sha256": "8ada997d38807069fc212fa1413c7c2498de53941ba742e5a896a9c1f7ae3ae5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/box/migrations/0001_initial.py",
+      "sha256": "2ef92ef44582d85cf157d9154e06f7b6708351278f81ef4b9d57b5763f47e9b3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/box/migrations/0002_auto_20220817_1915.py",
+      "sha256": "be65d8407a993fd0958ca906d77d96480e15bae2e735ee51e7d5475e2406d613"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/box/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "7552a5e899ab4cd780c95581da1a628b4030d7efba5872431d9182ef48b17960"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/box/models.py",
+      "sha256": "c454b8f5f4f2d51abf5981a1b792ebcf20b375126673fdd3fc1d3650e7559777"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/box/serializer.py",
+      "sha256": "fe2e424977705e8fe0153c11ec6c6781b78e0403a84c77d3e11d2f9f29845ac3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/migrations/0001_initial.py",
+      "sha256": "7c48fd9975b27ada80a5515890baf1594e81729b4e1b6845156f12cec5f442a8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/migrations/0002_auto_20220817_1915.py",
+      "sha256": "483148df52991746443799d41dc504d6cc30270b9f373929e335162672f59c52"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "1097679cca800579db2ca408db635e51855d704e274e82922230c1cea0957269"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/models.py",
+      "sha256": "c4110de0a24411e211023c84fff5a661e0f71425303fa99671502680ca89d0cf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/serializer.py",
+      "sha256": "7330316f2d362b5bbf2236a2c177e0d33cffc5c7001d0d8651623a619ef7ac48"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/utils.py",
+      "sha256": "661ceb919cfbbfd11a8db94703353416926d5f140b72d666e8e225368b29db49"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dataverse/views.py",
+      "sha256": "cfc5b535f5aeb24e801d90c6ebb8382e6f699ab86d3f29037754474b960f075e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dropbox/migrations/0001_initial.py",
+      "sha256": "638f630ad0b9bedc11fdb18660f5126aab39dd1e28de5de72ebc97677c7ea718"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dropbox/migrations/0002_auto_20220817_1915.py",
+      "sha256": "472db33cffaef31bdb17ba017999c8e1843ce36cd93fa6a9542db4fb8221f593"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dropbox/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "5bb6ca49f243eaca3e024191371f8c44be804c07fb08dd5a19370e1a3584f83c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dropbox/models.py",
+      "sha256": "cc56711e91bfadd32bf127b3f13d6df0d397dd8106cd1510612f37b1c908c1e6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/dropbox/serializer.py",
+      "sha256": "59ea3b8205794d8d70c0ee7a0696c8411ac6bb121dccd386dc8d8496e870ce67"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/figshare/migrations/0001_initial.py",
+      "sha256": "2ef92ef44582d85cf157d9154e06f7b6708351278f81ef4b9d57b5763f47e9b3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/figshare/migrations/0002_auto_20220817_1915.py",
+      "sha256": "0718d3b7445dfe68715d9aeee50551a2897939de98e34c8affffbafca479fa97"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/figshare/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "35bb88898fb866ad856acd3983dfcf470b82899e316664945ec026f5bdd9abad"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/figshare/models.py",
+      "sha256": "6396c42c18a0eaeaed70ff36239acf304905f47e27c7583ac2f03a69b42dc0d0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/figshare/serializer.py",
+      "sha256": "f552d92f4a103e588039fbd2bf08024ae2736bb5720961900993f8bd86561788"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/forward/migrations/0001_initial.py",
+      "sha256": "192261aa09844a7d32b341e1d0e150ef45331c9e239942776c8547c9ef51e8a4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/forward/migrations/0002_nodesettings_owner.py",
+      "sha256": "bb1df7e86c6f6cd47875d2762ee9d8dd1bc57bc9a82d5867587e6219ccdd80ce"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/forward/migrations/0003_alter_nodesettings_owner.py",
+      "sha256": "46456029cc3a84af10a16fcfe060ecd437a0d4d62fee967c49a2c822225af841"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/forward/models.py",
+      "sha256": "70f5ec6f15ccb8421d70c498119933a0b077c806f4baf8f7508c2c81e96befde"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/forward/utils.py",
+      "sha256": "095510d8bfdcbf18f60acaf8650c5fa593aa7fef9ed51939ca49dea861dff662"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/github/migrations/0001_initial.py",
+      "sha256": "84c31f95c51c09a1e93a46c15e5664e6c7c2ceb9cb7a589d3162e88523b04daa"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/github/migrations/0002_auto_20220817_1915.py",
+      "sha256": "c652ef6ebfdba135358dcc541384bcb0794829950181859f0332afceee2150f2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/github/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "0ac29a324bfb815f19fab71727416468e2947ebb4c3447d217377cdce971236a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/github/models.py",
+      "sha256": "9cc69cc5abfa0dce9572bb369ec4725e3df6c3a282044fb92ba24afb5c39f971"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/github/serializer.py",
+      "sha256": "c27737756bc72d71ba17a30debcc04f0df017f50a228cb1e42afd1e35375009c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/migrations/0001_initial.py",
+      "sha256": "a334d035cf225380945e11434a11af67420765250cbc2931edf18ea60234bb79"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/migrations/0002_auto_20220817_1915.py",
+      "sha256": "89d7c7e7574f56f71aee0c0c033630719acf9cd779342df0f3bcd2b872033e1f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "9c79f69d0e10ce11c27c572366fd1a1225a13d2c5be50bec97338b4e7c725e0e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/models.py",
+      "sha256": "226fdfa939a6f0cf4967279e67e12226129bf645b3dd817667be219ca915ee6d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/serializer.py",
+      "sha256": "af89e704b9cf3f50663f6930e54d64155b0dc8f113b14aec52f8bdce5cf62fce"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/gitlab/views.py",
+      "sha256": "30bc4f6c4003140db0139c2c979278d180e97d0ad589e0c028900c5c689d9a2f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/googledrive/migrations/0001_initial.py",
+      "sha256": "53b06f5826853560edc48f43c0cc56e56b7f0cef491c02f4d20094f69b865156"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/googledrive/migrations/0002_auto_20220817_1915.py",
+      "sha256": "ffe23893c0ba9ea970af3d2ab93bc9a50ccb2522944ba34ddef313a8c0f6d403"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/googledrive/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "e2ba8b080d1fa27237a4db6952584de9971672f95823413710bd24f839d965b5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/googledrive/models.py",
+      "sha256": "bf225251b16764d41e7d35797a581da36061c3c8d908e4f7571a192729f7e401"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/googledrive/serializer.py",
+      "sha256": "3768c84e186cf1d61b0db68e9d1cf93502ad0f670c1f673b6640f874a1c77a57"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/mendeley/migrations/0001_initial.py",
+      "sha256": "666280bc4b61c69ccd8c2ade8ce2c65051f231ac60f87b30642179212d3cd805"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/mendeley/migrations/0002_auto_20220817_1915.py",
+      "sha256": "acc6897a02711427a1154a08a3d426f384a236a4fe38edd5367b0e6123e73227"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/mendeley/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "28973b6a305b3993fcfff4860f0b2b6ddfeca60cd2a61f8d3dec50545c9c1aa5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/mendeley/models.py",
+      "sha256": "b68b620527e50e8bccb741a1e29b2c5870daf65d58188fe0331c82b71878b574"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/onedrive/migrations/0001_initial.py",
+      "sha256": "d1d796c7cc0613a2278331af65bb845d767ca2b85a482794f00a601358502583"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/onedrive/migrations/0002_auto_20220817_1915.py",
+      "sha256": "1617800d20f2348a7826b9a454f8caab27171aa900ad478a8e2cfaaf143b25ac"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/onedrive/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "aebdb3f2d87cc243bdc80021e35b4664d230e32b01e6d30e8412353cce3baf78"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/onedrive/models.py",
+      "sha256": "161cab915b3ba1178e829a6ad46824674599701832d6b56847c775e558663676"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/onedrive/serializer.py",
+      "sha256": "39e23c20707a520764a5c0e30be67c6cd193d6ea6e93112fd880e1cf8b93477e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/apps.py",
+      "sha256": "dec80e90220f84aad22a8cc0cca0cc06149d4823600e673c82513af384876609"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/decorators.py",
+      "sha256": "182db4860951746d095b94500e34447eac2cb5a28f50f6b341a32b6198de1008"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/listeners.py",
+      "sha256": "5a597efcd95b732a03ceb591de19adbb0cb3bfd3fdb5011911e9e286d26f78c0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/migrations/0001_initial.py",
+      "sha256": "e27937fd6d11b7d5c154014942148efb1d6496ed6d6dbf4a2366ac000346ba2f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/migrations/0002_auto_20220817_1915.py",
+      "sha256": "bf69a1e4b9d9e0dd3d2ec02f0a652f2b7596b35f8ca4e3cb678a4e5b233b03ab"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/migrations/0003_alter_nodesettings_owner_alter_usersettings_owner.py",
+      "sha256": "dfc31923c46196ec2de488afa3a57e882020467e8fc9ccdbc0d0afe21aa0b967"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/models.py",
+      "sha256": "704677c5c0667f476bd642c430c0d5cf6ff883422d6cee5cc7bde9fcaa5e161c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/settings/defaults.py",
+      "sha256": "09ede590a8a57f0ef848453c634cc9504075b713dc4059c5fb22219857d718f6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/utils.py",
+      "sha256": "54202ec104ea4f3b4b3a1142dc597cee266d429dcb6eece2b8af24d12f9d183d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/osfstorage/views.py",
+      "sha256": "ccf2228b95015371cbc1b22a26d6479f89f4f23d99976ab21370a7181877ffba"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/migrations/0001_initial.py",
+      "sha256": "bb65959d0a1e6cc7dcb86ff180c944962037e8cb66186940b692604c8b87a070"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/migrations/0002_auto_20220817_1915.py",
+      "sha256": "440da8b31bbb940a95b96095f18d1459cda1d5e6cd39f627b30b93a3efba64f4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "6aef63ea274ec3bc29571374ec7d453d3e77b874c9f3052e523633ee819bb0e0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/models.py",
+      "sha256": "b0d72af502d8c9e133f87c51d838a19e56b2203eb814084318fa6721fa2e920e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/serializer.py",
+      "sha256": "d0f1a995e6a5257cd9b6f3a9443f6d4ba4d352a791ade8db5df45d158e74981c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/owncloud/views.py",
+      "sha256": "7acbc2cf91cb2e93d785d061aa0da3dad7b5dbcce08aedd1695f94a236c6d837"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/migrations/0001_initial.py",
+      "sha256": "4f165f4f0d0a6a28f818955037d93915b5d9ab38a3719b16860f6ce65566ae04"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/migrations/0002_auto_20220817_1915.py",
+      "sha256": "5d86f7f42a508e9493e7adaa4264a3f17a40bd61748a897b69a83ed726654ef3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "c588348c3b1eee37b6184c8373fab19034fa761a1469ff50aa64e1f5d207718a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/models.py",
+      "sha256": "055d531c4edc3003a7f682c013fe7c571b88987f1627cc7d53ec9c88dbcb67b3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/serializer.py",
+      "sha256": "0b4dc5e22c8ea54343e44436ec4f4e73bd9a11cd834943a6302a44793c9f2909"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/s3/views.py",
+      "sha256": "0e50107c6e2ced6254c8bc0d168ad9bad5e33368ec270f8c34ec90c4b28a339e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/twofactor/migrations/0001_initial.py",
+      "sha256": "0da072efbb83fceff34fbd2dea783ef7872abe7d9181f9eb344a11d8303c1db8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/twofactor/migrations/0002_usersettings_owner.py",
+      "sha256": "a56b4f8c9ee2079bd7a0d2072f7f2665084ad734440219fed608007e6443d637"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/twofactor/migrations/0003_alter_usersettings_owner_and_more.py",
+      "sha256": "28011e74c9e8ec41bc761194aae69c1ad3ecd23a3cb8072dce31fbc764b6aeff"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/twofactor/models.py",
+      "sha256": "73dc77a0359ad2632267d3da0cb01873b2f2a29bf335e96a8cd279789d39f1cc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/twofactor/utils.py",
+      "sha256": "6928104bf2abbc2d34c74e457e72dfb8887f607ef30e48cd52f8a4580acd2e4a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/migrations/0001_initial.py",
+      "sha256": "6acf22d2543613ef16903c4f14a3725f9a42318c9c677e2d220e47b285f8afb8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/migrations/0002_auto_20220817_1915.py",
+      "sha256": "8a586cb23f945c25b8de805b02e0ad45db5e70f8f4d03224d2fcb3610aaa2748"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/migrations/0003_alter_nodesettings_owner.py",
+      "sha256": "7275674f6f14d69068ab01092341a4461a3bab178e6ab129d76e52aa9107512d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/models.py",
+      "sha256": "cd5a87eee686a2e2485777ae0ee8c7f54a181b02ee4b03f067048dbb52399c93"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/utils.py",
+      "sha256": "36d506c24e3340705d66786dec4042095860460d86f2c70de441a778797a3141"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/wiki/views.py",
+      "sha256": "fa2f81400fbf07aa307e907b643253588c61287b31d725e9c4bf562b5a5dcdcd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/zotero/migrations/0001_initial.py",
+      "sha256": "cae6898c14a3b788ed4873ad0c438a01dbc90ce55f44d832d51e5e483b9d7a87"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/zotero/migrations/0002_auto_20220817_1915.py",
+      "sha256": "b3fa240851501b511340c5afb0d9a54e3515a4dc1ab93160fd86bf69993b1c27"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/zotero/migrations/0003_alter_nodesettings_external_account_and_more.py",
+      "sha256": "723f8cab79eb4f00cc111f26fa5a05daeef7e5c067a8f1f0a4671fa6cbc568a4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/zotero/models.py",
+      "sha256": "ab26805374020c65a315faf15a87ea4a2b6b6fc52689fa773f29934909581fd0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "addons/zotero/serializer.py",
+      "sha256": "40a40a4f129ca56b37654eab1c4dc929ebf5a0317122c62e96a9398f1583c126"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/banners/views.py",
+      "sha256": "f0d1ce77a26f2fc1d3f677082877d21357aa6ab8a23ad9b7d38a2f721aefadbf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/base/utils.py",
+      "sha256": "2a7a9a942afa67040621db27cfea67980bbf75516ae01b4418cc9bbed62ab453"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/brands/views.py",
+      "sha256": "a89448fcbabb584410b139005a90622962162959fb9adc2b5feaf7ca0f1c1930"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/cedar/views.py",
+      "sha256": "27cf6e11c0fe2ffc2235367442802072d9640963ec561e05e68fecb2b67c8455"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/collection_providers/views.py",
+      "sha256": "fa75daaa2845f0ca09fd932bc49766683dd87e465545c87b1c355d77a39c2dd8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/comments/views.py",
+      "sha256": "4af95478cfbad54cc6cb5c0b4aeead1f8afe6c9922c0f13205fc662a8b07309b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/common_auth/views.py",
+      "sha256": "71f3f5a84bc5f45b9a3d09516fcdc8a8a6417846272d7f397791798748160aaf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/files/tasks.py",
+      "sha256": "7dd7ed6f8f00200f9d18cef6be48fd045ec89fcd408749a2578cac9421a24520"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/institution_asset_files/views.py",
+      "sha256": "d5fce2c5d226969e5526a97b66b5a0e3ad8dbbdff24523de8776358fae0020a5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/institutions/views.py",
+      "sha256": "aefb5bfe887e6d53948e496e67bfaf98217168169449b9783b75b0d39d2c2bf9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/nodes/templatetags/node_extras.py",
+      "sha256": "a3e650210e5f4c5ad223735fee70c11e69aea68f48146bd5ab7f916d10c8be69"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/nodes/views.py",
+      "sha256": "4929a4fb85df7cb316888c684306c0a065247707bbf487ceb58b4f9da6fcb386"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/notifications/views.py",
+      "sha256": "e6c222338460f8d9f3772b79eb8c0c53070b0cfe485633f2f298d7daccefb10a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/preprint_providers/forms.py",
+      "sha256": "95d66a72dc593ba80cd77536691ba3d67c1e8bcd57e86bddc9ceda48251026c6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/preprint_providers/views.py",
+      "sha256": "1617bc3a556f6ec3d9201f922f05d47079b897a56c13b7bf36f59812b5ea70c0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/preprints/views.py",
+      "sha256": "f0bd5d7de799c48aa5123293a9e557a0703bc5a3ffb147b36cf28c2b3ee925a1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/provider_asset_files/views.py",
+      "sha256": "20dba7afc283dbdd0344286ce772cdf11a67d54def770b35d487e04328b3bb51"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/providers/views.py",
+      "sha256": "21dec2148287a1cb3fef2909f2e3324a9dfb20aede36b36f99cc2be8dfce8dd0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/registration_providers/forms.py",
+      "sha256": "969f8acfff3aace35adc8e496af161aa47b59403a894fa2124c639a2f54d7396"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/registration_providers/views.py",
+      "sha256": "8a4c1dd6992b730dc5aa0244c19b31b4d6021311c7da83c0dadc1cbae8f1280b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/registration_schemas/views.py",
+      "sha256": "ffc3e476214254d1e85d81a9fdc709da5c6299a68709d71da89f50ed13326913"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/schema_responses/views.py",
+      "sha256": "4c527f2f7f8f21b248cecc4eae8ba9eb4d363ffdf81ba6b37f5992a62865c9fa"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/subjects/views.py",
+      "sha256": "052cac39ee9bd552edcc051f29df8af3f58f3b5816957807b88204615bf0dd0f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/tasks.py",
+      "sha256": "c787db4de66bbdca860a7916cb44e92cc75d90eaa77854f987fd52499f889ec9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "admin/users/views.py",
+      "sha256": "95e8cb3ea8b52e778852d8073487933bca0ba3f11d08afafef0087ce77498b3c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/actions/views.py",
+      "sha256": "25564d2fc2b7e7584ce934a8cf564ff4a9e16690c54cfd147281a8115ad5a363"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/alerts/views.py",
+      "sha256": "c6e46180ef554a26cbe039386a5beda790c976ae3024b62c312665676084906f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/applications/serializers.py",
+      "sha256": "e55c58758560ffe295d04d0e0c32fe73a6155bf138d6150c2fede10cf248b41e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/applications/views.py",
+      "sha256": "2803a2ffcc09722bf739759f60f6964ce07c105976afe30cf7aded2fa6614230"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/authentication/backends.py",
+      "sha256": "ca584b219a7962417339a531ee79a2575cb15ae3a0610b1969844989306e21a2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/authentication/drf.py",
+      "sha256": "bf31fdbcacfb9cfec842d1cb49410ae3c0ff0480f76fda7b7c31a8803dd1c0ab"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/filters.py",
+      "sha256": "82c73d660aed53501c4bb08e4a3018345eed49f125d26b21a74353afe990e119"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/generic_bulk_views.py",
+      "sha256": "d98f733318b5b8054f4383c0da95748ea4b8cac73bd2bd41d50d64e9d9673a7e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/schemas/education-schema.json",
+      "sha256": "8325d9ea7205da27cf10a2dc11d3494c07834094fb8cf100b842503ffc7dbad2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/schemas/employment-schema.json",
+      "sha256": "b26158ece284c965cabf8435d875fb433f419bfd1cda281235f8822464188323"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/schemas/social-schema.json",
+      "sha256": "51641ba7354f26f55e931f51a8347bb7e845472e2c9075801279a374a15bd154"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/settings/__init__.py",
+      "sha256": "7fd177636a904e90fac679ea8d3a0ef7ad14d41138e8b42de008372a2553d724"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/utils.py",
+      "sha256": "e8f93d48664b256ddc9919786d2265d087208ab0318926f04458e68458640f44"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/base/views.py",
+      "sha256": "2fe2c04fd4e32f0710f5a717eed5971d1207384c7b51eb610a77bf0e2cfe13c2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/brands/views.py",
+      "sha256": "0dce618d85fa089d52b87ac97c497b30046e3f9748c12185a51e408115431e55"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/caching/tasks.py",
+      "sha256": "241735c511f760b33ca8f96508dd8567e138bff058869d7322bf12939fdd0422"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/cedar_metadata_records/serializers.py",
+      "sha256": "63987105fb4af705d7b62ff09bae0aa24d2b55f61ae7029c7c9d6e1cc577639d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/cedar_metadata_records/views.py",
+      "sha256": "286ddb5275a15416e9e66ecb7d6c7dcad8ca6d08888c74313eac139f96a592c4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/cedar_metadata_templates/views.py",
+      "sha256": "629bd5912da921375a172309cac626c2653a257439df6968c074c812487c3623"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/chronos/permissions.py",
+      "sha256": "6d91f311def7ef9f037f25362a4cfcfcdc8f26c57c35946f98c5a071f27e0dfc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/chronos/serializers.py",
+      "sha256": "63e1652e19fec5bc1fec451335890ab7c100ab6079b702c809904b6071f6da86"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/chronos/views.py",
+      "sha256": "6216eae2564a370b9285b5c32fa84c4fcf068b6ee2248a762af5668a24a96c86"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/collection_submissions/permissions.py",
+      "sha256": "9f04ea158b48163f66c673e80c504020fdabdb4d1d7134e8492a2ae442064467"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/collection_submissions/views.py",
+      "sha256": "dba7ba32e998cc35fc5a5e3829d802a7415cd33cc587c1e6de08701959c1d97c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/collections/permissions.py",
+      "sha256": "46bf4a92432e955cf6081b059c5b98f1dd666a484e1a3a6dc0e3c36cbc2880fd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/collections/serializers.py",
+      "sha256": "3c466ec7844871b422f2d2d2e1f4caf6936cb6cae76654b930aa771432575b74"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/collections/views.py",
+      "sha256": "4da5b54a86ad23a377597b09f1e60072bd93bde072d0b7d8261ad140145ce9d8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/comments/serializers.py",
+      "sha256": "0c44a5939e13be0ea080a7076402e155528e23a3f614170d424882df456f90fa"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/custom_metadata/views.py",
+      "sha256": "57e44a17444f5b6b15d2fdb4e3175e0a03cf3654ea3161216f04eed54ed75c78"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/draft_registrations/permissions.py",
+      "sha256": "a114d6f48e660e470007b2ebdb0ac082822aa4d2e10290577f11cc4981a95a2b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/files/annotations.py",
+      "sha256": "43fb6f11baf7eea65037ace451f4fb8c9bd0e77862dd897ffab00c135d988640"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/files/serializers.py",
+      "sha256": "e50612f26fbcf8de3dd6d70bda88bfbd98cce76b8ff1ae85605ec1dc956bf424"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/files/views.py",
+      "sha256": "6a7e9c84d3eafbfbfbba276dc2df959478f7a04f20d3d85e9361f7290007fe69"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/institutions/authentication.py",
+      "sha256": "36a26181f0830e54295df6bcdc94a56b8ff1ecef658196b724b3a9f1355ad29e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/institutions/utils.py",
+      "sha256": "56ee0d31f652036b95a292f99819437c7efd0b8c3897481f70500e429b47cfb4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/institutions/views.py",
+      "sha256": "7fa73964f3f7970920894bf580ed8b1079005dd728bf4a311b7ef6ba448c29b0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/logs/serializers.py",
+      "sha256": "a8436b6589a89809aef1f86e9ec27eb8966528dd991df96b570a93afc999cf3f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/meetings/serializers.py",
+      "sha256": "660b5c0467f7a4c80fa66b6fa328f01bbc49cbd09e9b66d0bba09f62ec593666"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/meetings/views.py",
+      "sha256": "6dea665a13b4da80e13a957a78c525b0395bec0e3e506d05c35b69efbfb0c5e8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/metrics/views.py",
+      "sha256": "b438c862e5efdde0483bb3870852db579390e9c66f2bfd1c6f95ff355074b013"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/nodes/filters.py",
+      "sha256": "748ae15ba718c8b7074b92b5b73242682b502d5fb1ef0d0f8f38f031e6bbf57a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/nodes/serializers.py",
+      "sha256": "5f36884ab4d9fb1beb70037fbad0eb5893b4194f795feb0aec8f32cb695656ac"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/nodes/utils.py",
+      "sha256": "d1ea0c312e7ce43dad4b0f123ca1050cba61fff5f300f762f7e3670b6b04fbce"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/nodes/views.py",
+      "sha256": "cf705683a3dd56703681d93de498b663ab6679295757b029a854d5a09ac668da"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/preprints/permissions.py",
+      "sha256": "e6012ace032cf5925f2c8df354722384bd19be926d0f7e24b66c32448bcdfed4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/preprints/views.py",
+      "sha256": "af1b333a0700b8aaf961742d7599f8a8fab55699e3eadf6aace19b87627760b4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/providers/serializers.py",
+      "sha256": "482bb028db53e9979bc3617ee46ff19b7c9879ad52988648273ad892f0e3d85b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/providers/tasks.py",
+      "sha256": "82cb6b4908693a51a88a1802706c40c024641ab3f1c3b92617c5f04bf98f3cad"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/providers/views.py",
+      "sha256": "16425dc810156daecfd0038f7798367226a3afe9d0c1346678a588f239dd7211"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/regions/views.py",
+      "sha256": "8f01d7b646a09a82f84e8806e1f7faaefc8ca1e110a517ad6e6b96a5d60cae9a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/registrations/serializers.py",
+      "sha256": "69f4955cb75bf2abcfeb2d6864fd3f6d31fb9d5fcec80a242575dc8722b24517"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/registrations/views.py",
+      "sha256": "b371411b4a51a247c99ae2d230574ea4887a9e7569ad9af2745b4c6b6686b8ce"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/requests/permissions.py",
+      "sha256": "535fc7f541afd704d5bd9bf94d2120f5de7f09bc675a6c5400d5abd38a5ca3d2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/requests/serializers.py",
+      "sha256": "8fc9d29a917e1e5dce4abda57395980fc6c4e0cacf9ad74e3a445071333890bd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/requests/views.py",
+      "sha256": "63fa3b0f2f216c3bd9f7286c0dbfa929cc3892f056a0cc0823ea786cd9a55738"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/resources/annotations.py",
+      "sha256": "a71e076c282ac5cb79e57f2df0d089f7d378802717fe1ba27ed80b96b24214a3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/resources/serializers.py",
+      "sha256": "b7f55492de976916795bf045e6df72d46b58a3e26e8b3d6b8ec86c4f4d6885fb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/resources/views.py",
+      "sha256": "5418b1191cab9f2df11d1ac200a71c39e4156f5be8593fa74d6eb988b94f0684"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/schema_responses/annotations.py",
+      "sha256": "232e2b289c11336b1cc4e5179f0769ac3e53ac33b28fcd3a4ffcd6a6b8b53ce3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/schema_responses/views.py",
+      "sha256": "54cdeaf2fb12f5e472d03e3ff450c807e04b1ed469244bcd907698eb4e6664b2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/schemas/views.py",
+      "sha256": "763d2f16e4df23cab153f18936890eac42bf3e2882dcac2a64a64985fb0e90b8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/scopes/views.py",
+      "sha256": "fd4bb30952e2f5c9281949de5c235e2bc0aa9e096e25d181e31d614f0e51790b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/share/utils.py",
+      "sha256": "f97200fbac152210de386202f7d12f69b5f3f4cf250a094b9e7b3c1d7e7083ed"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/subjects/views.py",
+      "sha256": "c2f817328d10a582d820c681a9aa7e5c933dcb1b2e7a00cc544fe1bc93cb2653"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/subscriptions/utils.py",
+      "sha256": "7a28a1d175ef2a7ac506e7a1c9d018c49cb5135842d775256e118bf3f68deff1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/subscriptions/views.py",
+      "sha256": "a3afe05f2cf22ceec01eb0cc2d17cd8086371cbf985ef014be3f1c82dd312482"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/tokens/serializers.py",
+      "sha256": "77d3fa7351f76a4971cfbf3c4645740c24409351f959c9c2b9646050dae1098c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/tokens/views.py",
+      "sha256": "ae2b20018154877c35d3aca68b58a512a04e535d670f4322aa97534a2e41901d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/users/permissions.py",
+      "sha256": "ad37e31e1cd104b89bb32c9d226179dc5ccbf2051661a6240a9cc705e96ba4ae"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/users/serializers.py",
+      "sha256": "a3b1057a338bd49bfa1cd82e0e2975ec5b7696ef9704ff9607ab8856b33d3544"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/users/tasks.py",
+      "sha256": "eac287eb22b44e97206dd7583fcb4408d4c25468bb3d3154accf5eba82cefde2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/users/views.py",
+      "sha256": "209ad71efde7b3ec7dc0907f248bf60226367886a95f785073610d77b5c21887"
+    },
+    {
+      "repository": "osf.io",
+      "path": "api/waffle/views.py",
+      "sha256": "877c145e460c5a94d667a9da5257919893fdb5af8ae3daa70adf1bf7ed4acbc2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/analytics/__init__.py",
+      "sha256": "f814643079bb5ebe3b9112a6e46e5c3f980c10110f3d13882ebd2fee58872b10"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/auth/__init__.py",
+      "sha256": "9ac9e53da9e405fc8698c49f09294ba514911afbe3a89789bab445393c247fef"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/auth/core.py",
+      "sha256": "eef572d3c0a962170ca1abe2aa01297a069f9b9d1157f55eac293b879af63e21"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/auth/tasks.py",
+      "sha256": "708ac9342688b1c68617c1e9c616d491618f304adbee3cd54adcd3593bcf2b9f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/auth/utils.py",
+      "sha256": "8f21555571e7a540aa3047a25f4c4a3a7fc3f68e09f88219b664ddaaafc1e2c4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/auth/views.py",
+      "sha256": "b6ec522ffe62bfeabd5a78d9304d01192bd232940fc62e1554afed33f3cabd3b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/celery_tasks/__init__.py",
+      "sha256": "1d6b6bd4156c646326286742fe53098ae4c7eaf5f6c6800075005a79065a6357"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/database/__init__.py",
+      "sha256": "feab36b8909b58df9c49034e2c073708b999194a61e82def05b7a216512d5739"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/email/tasks.py",
+      "sha256": "8cb6f843cd24c6b3000c7f0f86ce2ca766058160e3522a543f423dbbeafcf7d1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/sessions/__init__.py",
+      "sha256": "37eb1995290726194bde7643b69973def142a082e87e4922db27fb813163f7f5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "framework/sessions/utils.py",
+      "sha256": "5b353758f7eb9a4c95280a54217dc872fe1f69dc6f6f38735d9232800a1697a2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "notifications/file_event_notifications.py",
+      "sha256": "aa61de7f4b12b1dae085c7b2b0e248289c85b5e6d76d4bc2f684378d1b05e46f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "notifications/listeners.py",
+      "sha256": "6cb731ed9d0e06a5c4fb4abf98d1a9ff6442b2d23fdb2f2838090e61d9970f09"
+    },
+    {
+      "repository": "osf.io",
+      "path": "notifications/tasks.py",
+      "sha256": "dcf127f55e725528eaca59ac39115c7d44670ceb10757240ca11fd3b4fa24c71"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/admin.py",
+      "sha256": "2d3b4656a7371bdad39abf92988ec4f7d57ee0a0caf8d60aea8d77298b4c1627"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/email/notification_campaign.py",
+      "sha256": "342030ee5a224d73cd5e2aae17e7c64ba38f7d7d2ae9b73378d53d7e864c3d99"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/askismet/client.py",
+      "sha256": "61c2adbac6f1e590bb865833afd51dfd4fc7fd9e6441bb6eb6c762c7fd44b6c2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/askismet/tasks.py",
+      "sha256": "d468f5926469629c18c12aa350fad3c415a657d890b2823c172b1df99e1ff2ca"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/chronos/chronos.py",
+      "sha256": "069b92f4e0f0f087a955878a85cc149073f577ebfe2b948f794fe90a34255c2b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/chronos/tasks.py",
+      "sha256": "2b5bc507b2e0b169db33c31f629650a1f4334f9776addd29cfdfa8679a5dab80"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/gravy_valet/request_helpers.py",
+      "sha256": "bdd5d508a7fdab2e94f89526b3bb8b5982e45476cdbf6669c44d471e3ab0c667"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/internet_archive/tasks.py",
+      "sha256": "b08bc059f9ac02d33758b7ce05da2c1a4438e42ce99426e63d309c6b334b2bf8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/oopspam/client.py",
+      "sha256": "1702385c2f48e2c40ab41f16f7ec78fa854f854a74e0fc2b62e6ab6248a826e5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/external/spam/tasks.py",
+      "sha256": "7f2200ff988964851ca5747499d62547473e8c6c60311473fbee8d46902b5252"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/add_colon_delim_to_s3_buckets.py",
+      "sha256": "71d90892e56d0118d47e5de1751d6308e1201fe5b4fd963986dc63aa835f9101"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/add_egap_registration_schema.py",
+      "sha256": "02acc1e13a751d165607f5ec72f29751b9a6fcc9e8032e42ef99d147d32a5223"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/addon_deleted_date.py",
+      "sha256": "4339b63794d5f84b99d33daaff9a609e2d6895ed549e732efdb6539e6701213b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/approve_pending_schema_responses.py",
+      "sha256": "6e0b660c1e3ea4a40939f06ff9412e8dc557100092005cace06d277248e0b814"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/archive_registrations_on_IA.py",
+      "sha256": "b40af81bc0b60441bd630d9eaa3af787aa450405bebd2f92d45b86e203cb0159"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/backfill_date_retracted.py",
+      "sha256": "f065cab4aaf32cf619eb503e08a2e349748d7ce05f4613ba2a4075a130e610d6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/backfill_domain_references.py",
+      "sha256": "5e003b0700062e5abb3b8c3197f02a644080a4692d26919d08f7dfa89b916809"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/backfill_sso_availability.py",
+      "sha256": "bc827b61dd5e8115f93a2e814125eebb566f69c50ad6e2840113b319108fde1a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/check_crossref_dois.py",
+      "sha256": "b9896a6e631ba55ff2b8d5670f3bb9e20c00baafcd917b31e3bd35d169a0ec03"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/check_ia_metadata.py",
+      "sha256": "c56626e8a123e69f453173b42adc4007bd3aafd5a6ff35706fbeb25e7d9ca1d5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/check_spam.py",
+      "sha256": "ef8463feb751a479b8ca8d58821e46ff5bb7879dcda2a264ce7d663e1356b0d0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/clear_expired_sessions.py",
+      "sha256": "429c017c41660d19c96b1548b24024cdb10aa231cf8de19dde765b68bb2aaf54"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/collect_user_nodes_exceeding_storage_limits.py",
+      "sha256": "b7eefcfbb7903300d6c1103f45ae59944aa205a269c76ae79b8f6fc312e9ca94"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/confirm_spam.py",
+      "sha256": "d721dab87a2cdd19440ac3d7273381f34b47860955ad56ccd3debd36efba4d71"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/copy_collection_submission_metadata_to_cedar.py",
+      "sha256": "5a84b620717878d9dad93562bdc2d3fcf38397f677752359f9cf90a971b02b4f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/correct_registration_moderation_states.py",
+      "sha256": "8af4b10ed893ca5856dfa244c34fe3c9929ef2f713cdad425a91a1b78c19d25a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/count_preregistrations.py",
+      "sha256": "3c7ebf5dfd98a5b51b6f191706a55c47119221888a69bd20e91ebe70f970d5a9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/create_confirmed_test_users.py",
+      "sha256": "a38df524a07c0f331cabcd0146e4160844c99272418195f9574672daa1f8739d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/create_fake_preprint_actions.py",
+      "sha256": "dd02f2e2c39f4e064af7790880c6636c2d2d4c75d172966b2f292babdf01b114"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/daily_reporters_go.py",
+      "sha256": "978e11eaa1a0a3bcf25ee1ba0acc4613826c4717fd44027a98f26788fcd9e003"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/data_storage_usage.py",
+      "sha256": "a126b7c60bf14d370ee183817116000f282c4bb5079132ecfb082d5c63634db4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/deactivate_requested_accounts.py",
+      "sha256": "1dfe3269960804bd3a93d9fc58a08f814638893599052545bb42e258a9653503"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/dedupe_file_versions.py",
+      "sha256": "27a89524aab0b35ee04e016eb9b70f11f9c96502d632bcc51d086d14f1c5e3c2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/delete_withdrawn_or_failed_registration_files.py",
+      "sha256": "d23ff962eade3790decff06adc574b11ae66648182c3b93b0b4f3423674b81a5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/email_all_users.py",
+      "sha256": "b32fafacb02067f196f9676ff1e26ac6646aa34093a7d6b0edbe3b7bb3478c9d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/export_user_account.py",
+      "sha256": "d27b2cc6bd5d64ad0c74d5d61788c297e3356820d2c3849d2fc88477422b19d0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/fetch_cedar_metadata_templates.py",
+      "sha256": "452e7d4d351e9fb29ac621312d17f8026af3f8b64d4c2be7ff9b1e9a8c5002a0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/find_spammy_files.py",
+      "sha256": "051784c9ef7e55494f30e8111979d64d52e9e7542dd8eb9440dcfbe938c60243"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/fix_preprints_has_data_links_and_why_no_data.py",
+      "sha256": "240939a9327d3f82f12280499d803800c248090f22ab1f0a74755a182a843c08"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/fix_registration_file_domains.py",
+      "sha256": "36cea12f6bf308cbbea9440517042c86abf26ff3926b1af90a78cbc0d60a940a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/fix_restored_trashed_files.py",
+      "sha256": "520496e9f8475d538ba1a9ed9d9fbf26aff4ee86045de9eb3414294f6e396d55"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/fix_unclaimed_records_for_preprint_versions.py",
+      "sha256": "978c57572e601db0be223d6d070ca4255efda6eb54165b71222118d670c6eb72"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/force_archive.py",
+      "sha256": "67b59dbfaf8dbd1df6dd1ce7d1c2d34798134fd620578b8cff06cbb4d4234249"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/handle_duplicate_files.py",
+      "sha256": "1bd03e00644743552e9fe69774cdc422f929018103a0b921ce82d7ea3421cd54"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/make_taxonomy_custom.py",
+      "sha256": "af1e6b43ccec98e389db7e3f3fa66ef93f4320f8943eec199830689dec9b58ed"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/manage_switch_flags.py",
+      "sha256": "a771fe4d39c79c573d712ffccce097f288d7354c9ccbe59291c0a02c87898fcd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_deleted_date.py",
+      "sha256": "501c37304a37b0ec99d55d25865967b29740950194cf7166eb44d701d036a748"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_funder_ids_to_ror.py",
+      "sha256": "9ae8c32f579e145641ea1c12d1e1830771b601910f9af15473206cd7fb51afa6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_funder_names_to_ror.py",
+      "sha256": "f12f01918b9858429d219785cae9d17a542168ca43b08029b56ae07f99ea9428"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_non_versioned_preprints.py",
+      "sha256": "72840b2611a0fda1f825cbc0a9d674e7ad279842d90f94971f8cee61af1863ec"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_notifications.py",
+      "sha256": "641cb3490b3f24f2b2ad928a6ab87394fdb6307f069186cc266b83b7582e4cb8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_notifications_verification.py",
+      "sha256": "95475b71a1d9b4437f1c5dc808b07f10ea282d22d620c535a55cf17df201f51d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_pagecounter_data.py",
+      "sha256": "75596f57a3378e99cf4b5d3456b0e2cd4128e4fe785917adc604e26cf1e0a1bf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_preprint_affiliation.py",
+      "sha256": "6cff47ac1ec7d44e70b66c95d53b26beb0aa986e2262642acb8a58e900851631"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/migrate_registration_responses.py",
+      "sha256": "f5e71b6205e1d53e59d3b23e83db8ba4577e87c171d1582c969468fccc8954b2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/monthly_reporters_go.py",
+      "sha256": "ad50b0ca11a2069cd84c9e0070e4568d459a7e286b29fd2c48125ab2eddd5aae"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/move_egap_regs_to_provider.py",
+      "sha256": "d032eb540c2d032862eb9ba7be6d6e384a984d1e5425ad7d9fd88900bb90b6d1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_branched_from_node.py",
+      "sha256": "da8c28487efd7550d8f4e8ccffae99683ad29d675e10da4c790702c0452310bc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_collection_provider_notification_subscriptions.py",
+      "sha256": "0d73999f6a5f182112675e47cce156288ce0a1243ee962d9ce8c620ae5a41283"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_custom_taxonomies.py",
+      "sha256": "077035a632edac2f7a63160d4856181344ad3c0f9721d1ce020f38a1992d8f1a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_fake_providers.py",
+      "sha256": "ed44561cff2813bc735a0ded3e5b2c1b5380fab3299666c1ad3f9c149703225d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_initial_schema_responses.py",
+      "sha256": "44ba867389f5106c08c1f3e568beee6e6054ded4c45f9945728cbc4bbafb5f8a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/populate_notification_types.py",
+      "sha256": "84321fbdef6e43f6455e0e13b2fd19f1a8900f8e6a6514cacbfb13dcc59694cd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/process_manual_restart_approvals.py",
+      "sha256": "d43fbaffa5c04c41c8c0447aa8d7f6f0e7af37cab1a2ccac4fbf5f92c29174de"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/project_to_draft_registration_contributor_sync.py",
+      "sha256": "bc2c8bf3b26a6c393dbe49db889159d918d79d16a030bf54fbbd5abaa2411d00"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/purge_test_node.py",
+      "sha256": "f721e072a566d2cdea35516984ab426d5240da2d4ee2df1be31a92161e356d3e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/recatalog_metadata.py",
+      "sha256": "5bc52614cc83cadd756711cd9b50b076267b18e33d4fd189daaed17c9f12c424"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/registration_schema_metrics.py",
+      "sha256": "4487407e32cbbf8f2d3450bbd12ca7887be8670c288eb9eb96ff9e33a8acb44e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/reindex_provider.py",
+      "sha256": "202c790bf8c1eaab460f7374a14118d4d1fde3031132d464c65f333b0de55bc3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/reindex_versioned_preprints.py",
+      "sha256": "d18a908807ee5a840a737106b8f2080151e09501c26c2cd328dddd6c7fb6733a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/reject_pending_collection_submissions.py",
+      "sha256": "a6528ede328f2539152cdde74238ee250282c81c2367c8bec6a2d9a0e26ecc9d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/reject_pending_node_requests.py",
+      "sha256": "b219e046587ba1cecf3069fa2125d6ff8614a385d15c87383b9a9c55d2547714"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/remove_duplicate_notification_subscriptions_v2.py",
+      "sha256": "ae9048ca9ce24c77cdaf3f4ef8c2852fea61adcb2f7a9d15f924c6d811e642c9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/remove_orcid_from_user_social.py",
+      "sha256": "1deef5d6dee82b40456a4fbc4eb94ce0e2bbef7acfc9c51313e8832c5fcbfc30"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/repair_recovered_preprint_files.py",
+      "sha256": "b74230fee7dabdb841f9b71c0cbb6c09f2e5fce91552985cb4a47688a01def1c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/restart_stuck_registrations.py",
+      "sha256": "6989756745a0198b2192f29d03f3d59e7c792307bb238865cb8238b268bb6d4a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/restore_deleted_root_folders.py",
+      "sha256": "83f5e781843e1279393b78af09101ecb031b4ac3cf8d48c5aaf4b9cc75f038b0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/send_storage_exceeded_announcement.py",
+      "sha256": "9cb832f380557f694386ac7b3a1e55f1048bd10de9b55fec5ff82cdb49146a17"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/set_institution_storage_regions.py",
+      "sha256": "75b19f056adb9a5655ecdf58d13126ccf007a846d0db2acb20322dc4386da781"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/sync_citation_styles.py",
+      "sha256": "bf69ed8b4b70cb9313dc2f31037ca30e30f0b80b247392fe17f2db1020a7fb74"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/sync_collection_provider_indices.py",
+      "sha256": "850e830047f1502583b35068724d44d104e00dbd7f99725339fc307d7b651d86"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/sync_datacite_doi_metadata.py",
+      "sha256": "c93864b531f3b15cd22c4251dbc3e29d2591ccdc8715f201a05995ec865e4e73"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/sync_doi_metadata.py",
+      "sha256": "f5ba044188c8ca7012d7855573242eae5b290be34c0de3c8f34f9742cd5806c4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/sync_ia_metadata.py",
+      "sha256": "3c0b8017ae97c6378599ad874cbf971034578ff213556f1d969ffe2c5492b90d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_bepress_version.py",
+      "sha256": "1b0578407b04b6e70b39d8ac56c86e3a0f69e1a2805208c0e3194ff095f4d80c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_institution_sso_email_domain.py",
+      "sha256": "e4b8fb6b4d85ff831943d41e6f062c51fb502b8461adcb6adaf80df2970994c2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_mailchimp_email.py",
+      "sha256": "1bc6ef83f6c3a5740aa2d31d9272f0ccb8a5e7203ed567c9c201fe39e8605e25"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_old_sanction_states.py",
+      "sha256": "077e019829c38c3c4c179dd97e6ad747ed093a2a8a84650ca47333b89323ea0e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_preprint_share_dates.py",
+      "sha256": "72fca7800f807b9eb3c692ddb884578d7ff56f1e39572c9ac935617da17690bb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/management/commands/update_storage_usage.py",
+      "sha256": "d1a5b9789934ab059bf0b920217a5f8fbecdca07034db8e52bc60e3ae41b09dd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metadata/osf_gathering.py",
+      "sha256": "4809a47fcf93a68d986f631ae82e665db947ba32d75832738975a675b56a3472"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/daily_reports.py",
+      "sha256": "7e465935972f2cf7bd651afc89f9c83c854605f8ea50c77354b231cf66f37b55"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/events.py",
+      "sha256": "4239035cd38e61d83bb046c19984838fcd848d2325d03cc185009316ba142998"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/monthly_reports.py",
+      "sha256": "e5b1028e30ea62f3dae6af77b5cc12442aafbf3189e6c236835a03fee8a62c66"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/openapi.py",
+      "sha256": "ce5598fed6920bc4eb46b20bcb92096d4606935f48d575cba7a39cd162377310"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/__init__.py",
+      "sha256": "2061caeef10d6953c4805aa6ec150f430456160f77d8b7f94e405493ccdaaa99"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/_base.py",
+      "sha256": "1c30713e71432e74b63c2a3354b0d87664bdd7a4b520ac5a23e1075854755f89"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/angular_ssr_metrics.py",
+      "sha256": "bb5f3fb3ac2de99b47b454344930421ed2e0b26ac7290d02ed253dceb21941cc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/institution_summary.py",
+      "sha256": "1d653dcc804e25cb95ed755d16bf03c133c4365f1258e4d39cae01a19dba48b1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/institution_summary_monthly.py",
+      "sha256": "0e6a92b7badbb5cb1f63889baf83aa4715a2913594960728076be1cdad9e9255"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/institutional_users.py",
+      "sha256": "dc3e3a107203a291440f98cdfde1db6f237f2afcaa07f9bd1e3f648e69da6da4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/new_user_domain.py",
+      "sha256": "b2c95e729f62bb99297ea318ccdbfd38425d86ab6fbe2f015a818016632fe55f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/node_count.py",
+      "sha256": "f75fb176b6c031db980a0c41b3f2c8b1da44147e5dc11ba3206e9872a107f7a8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/osfstorage_file_count.py",
+      "sha256": "93e5ea551d68e5439b89e9a98856c03c9c379f31949a94db92a1709005234cbc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/public_item_usage.py",
+      "sha256": "c6d2bc0bdee3e50fad5fe014049c67af145dbb666ac99b588b1501d44e30d423"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/spam_count.py",
+      "sha256": "339c15fbad9bb93aad2bd0de488a703829796a4cdeaff98c7c09ccc9bc9f207d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/storage_addon_usage.py",
+      "sha256": "7742bad41f6faf79a1c7ab80859e2c6816d6018b47d595f49a64b99ed315976a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/reporters/user_count.py",
+      "sha256": "9dc37e82403a9d589c496417c2d0765ecc9e24930c5fed594df192b10c088b7d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/metrics/utils.py",
+      "sha256": "ba7984b1eafa249283420cc6f22fe247d7546e05e6bc9fe393546dac468f1f83"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0001_initial.py",
+      "sha256": "98341e7072bed39b3b67f1a1b7e5b82ebde49e745d28cebf149ee6090b77a163"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0002_adminlogentry.py",
+      "sha256": "37c649f3f57ead6068cbec588b07d82f4a697f55a2f0efdddd79457e17a6570e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0003_aggregated_runsql_calls.py",
+      "sha256": "5ff8f578aeac35c144b7d33f2f29746393e7a15fef7328bd646afdbba105a966"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0004_django3_upgrade.py",
+      "sha256": "290a5fc60be01598b2c58c2a0e823d3b109f767a6920fb1a2266bcd56bd60147"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0005_add_notabledomain_domainreference.py",
+      "sha256": "4442eb13d2623af02d501fa2988449498af7d194850324291e811f3312d2f475"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0006_collections_moderation.py",
+      "sha256": "0a984216e34d9f5ba3d5e99a2de670e90361d7c3e9c5a7b397dafd4778d9ba52"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0007_institution_rework.py",
+      "sha256": "a3d951f840898a747951984174ec9ab251888466bd476260370dd7b1e7f86a0b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0008_guid_metadata.py",
+      "sha256": "d7335f8ed2f4d5ac2cf2317f9d549c1519f31a277583220621a4e533c6eb15bb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0009_alter_guidmetadatarecord_funding_info.py",
+      "sha256": "df64aca870efba29d72182f454900c9981999e8daa03de2356f8db4c1110982b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0010_alter_collectionsubmissionaction_trigger.py",
+      "sha256": "88fb2dd8752db951968a6d3cb105816394e65301ee2d1e0e8326dea8cc31b731"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0011_institution_rework_post_release.py",
+      "sha256": "25dfdbcb46aefee8f790d6a7abd502d5628cc17f8ad34015270bec03fc3a7305"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0012_refactor_sessions.py",
+      "sha256": "46ec345f6dd7e4743bbfba9323be2521a000841d7a62189d9a74e634482332b7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0013_institution_support_email.py",
+      "sha256": "d59bd1c76f98862fd62a7edf9fce0eb6cef1ac1ab018ab652c9cf1fdc431a4f5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0014_institution_storage_regions.py",
+      "sha256": "98322b586abfb10286761787d2c49fee468253658f95b2a06b1e6e4b3e28f35f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0015_osfuser_allow_indexing.py",
+      "sha256": "edf1b01a089b1e0222d952a3c00810c24329c239bfabac20ae3d0a7e7d4e8c09"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0016_auto_20230828_1810.py",
+      "sha256": "4a1e414f4fcc42fd91e8fbe0b65afb855cc9e1514f13c29dabd9646fde8417a0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0017_alter_notabledomain_note.py",
+      "sha256": "d5ccbedde7f20abc2b58f29120c3205101e6e815ff04614d329523fce8dd88c3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0017_auto_20231212_1843.py",
+      "sha256": "4cafe806b55873435cb1fc8ea5490905125c985b467c3bc0f59d7c938c0ec244"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0018_merge_20231218_1446.py",
+      "sha256": "fc25ea7f859a293d972ed7f2085efd3eab966f51bb773dad5e5d6d238d9bb67a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0019_cedarmetadatarecord_cedarmetadatatemplate.py",
+      "sha256": "283d70bdc83780a0eade22b53fb3fc0d20eee0e6f3ca1917668b730b5a96976e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0020_abstractprovider_advertise_on_discover_page.py",
+      "sha256": "7ad9e206c53f80851ee02ba32c946e34a9a1e31f032db6988b8a991e249efadb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0021_preprint_custom_publication_citation.py",
+      "sha256": "8b7aa0910cb6e9da82384bffd34b30d0da2330036744b883b11d910b978762d7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0022_alter_abstractnode_subjects_alter_abstractnode_tags_and_more.py",
+      "sha256": "ffd71c6d8617a8d17708a0efe7715148f604c522ec91926532f810b01250abc6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0023_preprint_affiliated_institutions.py",
+      "sha256": "452b9589b86fc989c6f2fa77753d1cea66cc97bc8b8e202edccf4f5a40ae66e0"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0024_institution_link_to_external_reports_archive.py",
+      "sha256": "6f4f42fd68e76bb693008e0ddd25571600ed995f60542d5c0bdc41ea719ee804"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0025_contributor_is_curator_and_more.py",
+      "sha256": "1b219fe8acd5cf92c98948f193c714a76473840ded5d948008f3b163629182f5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0025_versioned_guid_for_preprints_doi_versioning.py",
+      "sha256": "24217ecf038f26d0702302fb16a6f4cac354e9cf37ca20e4d3b278cc25c55dd7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0026_merge_20250122_1907.py",
+      "sha256": "4f53592ac0da7aef396d61f401f5d2400c89aa78567e4dee59d1a2ad287251fe"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0027_alter_guidversionsthrough_object_id.py",
+      "sha256": "6daba686cc5f722fb06bd575e596ea3f1ef5763afd9522ee454f2e2f167888d9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0028_collection_grade_levels_choices_and_more.py",
+      "sha256": "ceaee4caea4df7242ecdef36873fdf330088abda36c10b3e434da709d2ff751b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0029_remove_abstractnode_keenio_read_key.py",
+      "sha256": "b74f9864eb3d398b0eed0d4030e905ccbc76fe7112eb8cfb1d17383978624491"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0030_abstractnode__manual_guid.py",
+      "sha256": "da68940773afb61343473535ee5b60f1dec08befdccf86b96fbbfbe069478baf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0031_abstractprovider_registration_word.py",
+      "sha256": "6ff8e694aa92dbf863ede2a469eda0f823a4b88457673f5686c51312da7439fc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0032_brand_background_color.py",
+      "sha256": "2dfcda859f66e1e8cd75c9de0de72a73084159df7dcfa074a0bf6f8c286abcbd"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0032_remove_osfgroup_creator_and_more.py",
+      "sha256": "e6f5882247b6f6fc41c2e1b808da9ce3aff8a05693fa02ac080f34edcd16a036"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0033_merge_20250915_2100.py",
+      "sha256": "7f252a81a8e875d1c4dc02bebca49af4f09bc810be8f25d4693a07fe11d33daa"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0033_notification_system.py",
+      "sha256": "307b124c1c453f581deaf4df042627f3ac6cd10b0159e6e89d5cd8264399d817"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0034_azureblobstoragefilenode_alter_basefilenode_type_and_more.py",
+      "sha256": "64454c07037a7e7b663addffa28f8b6bddd4fe145abbbb280e101b8c371b8456"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0034_merge_20250917_1902.py",
+      "sha256": "79f948f678350ae618487a83422f9f7b77c8292c021cabd0fe12c429726a8ead"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0035_merge_20251215_1451.py",
+      "sha256": "465a6518c7f3b8ea16e2f3a1576d7ee24c66c134e894e40abd3474ec11bf512a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0036_remove_duplicate_notification_subscriptions_v2.py",
+      "sha256": "e579bde7c68e399f2efae1a87484d171224af094c49493d85074543b102a9a39"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0037_notification_refactor_post_release.py",
+      "sha256": "acc55db69255b1133fd96e297b2ee2015d380f831ae849f31c2a1d6715a0ba94"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0038_abstractnode_date_last_indexed_and_more.py",
+      "sha256": "f048ad05239d3f064407dd0f69ffcceb68e4996f5088bbe48c4d6950f561a575"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0038_institution_sso_availability.py",
+      "sha256": "e706a69eeb3a73b27a4326e4f2b65e3f9d7b8918d42ba7bf448797089acc721c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0039_merge_20260427_1359.py",
+      "sha256": "f8075d774fb867e46d2e9dbfb636941b87f73b2632df00f2dd04af79241cf779"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0040_abstractprovider_required_metadata_template.py",
+      "sha256": "bbe6508d46ccc60d907232808633df191b0c5449fc1bcbfe0af5bdf18a891107"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0040_alter_archivejob_src_node.py",
+      "sha256": "6067396eab831d30e63d3ed5c22c069d62196ed6fb4c88c53e824cb4866aaac5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0041_cedarmetadatatemplate_should_index_for_search.py",
+      "sha256": "ee0d00ff524b57aab1ea28986930899809c83a55d64cd01d4afbdfe99c85ac26"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0042_cedarmetadatatemplate_is_for_collections.py",
+      "sha256": "93fbd3a27f4680ff9a66758537d9bcc1eca7900db4f14fbbc3d4a1f4942aea46"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0043_maintenancemode.py",
+      "sha256": "548bc7e7389e2978f140e0f62cbb0ac762f933c6787640e276fbf17e4db94723"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0044_notification_scheduled.py",
+      "sha256": "bd93590747624c03986d27166dd95c287b01d8f611ff8ee7d47a55153c99100d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0045_downloadevent.py",
+      "sha256": "164a4bb03104e3c75e99c893622e6cb66452de9549387f4428e5d1aebd141f91"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0045_merge_20260710_1411.py",
+      "sha256": "8e9abe11c8b93f32bbc82e42a402c591562bb8dd22347287f56d213abd7656df"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0046_dashboard_group_staff_access.py",
+      "sha256": "bd87c710e8853dcb505074e2df6e956e4fb8a6568eeb7d2355f9e492ee3cb44c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0047_downloadevent_status_code.py",
+      "sha256": "c11a020fe348b7567fe92b786bf807b1ac06fc2cf0c032e47d4fa8b229040315"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0048_downloadevent_storage_provider.py",
+      "sha256": "e823fe2e771d1e1d4217eaa60b634445ea8ce6ae04c4094968f910d6be8276d5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0049_project_enter.py",
+      "sha256": "5bdd1ddad82478efac91458a50715129fa86d946514f4d327e0da231cf5e5ec8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0050_downloadevent_user_agent.py",
+      "sha256": "e13115f226f163d6731aee8ea9933ed677dd7ce15abb2813184a324646ccb8ff"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0050_merge_20260812_1200.py",
+      "sha256": "f340b594fc4cdbd451e45dca7fbe56ebba01054deb9abfeabd27b3007c4bb928"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0051_alter_fileversion_options.py",
+      "sha256": "cb40077178c2a0ae813e1271d03ee3ca66d3ae5c882929dffa7680d375822cba"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0052_downloadevent_download_channel.py",
+      "sha256": "9595ceb09443a708640124b2adb896ed0a210ef35ca96ffa3203e36bdb3c06a5"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0053_gdpr_delete_and_orcid_revoke.py",
+      "sha256": "a4cbf47a9af730b17e944cd0a4881580519c8d856a8cd9bcbcb9958c380f7a9c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0053_merge_20260901_reconcile.py",
+      "sha256": "7dd24d2e7b8572d11740f1266f9eeaf8cfd14a0b5eab04c7b139be9c9ddfef72"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0054_merge_20260909_reconcile.py",
+      "sha256": "b6765b1ebdc660c0cb1c5beb505280e5b56ca61f667ce8ec892f48b2a33157a9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0055_notificationcampaignrecipient_batch_id_and_more.py",
+      "sha256": "bbf10c1554dfae7952c2c9721fe996d2121d23204dfb68390231dfad7f48691b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0055_stuckregistrationreportconfig.py",
+      "sha256": "9f00841148478d517b8becd6f125173b593430a8b7adc53f6f12567e5495282e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/migrations/0056_merge_20260918.py",
+      "sha256": "5d389aa56e898d7ded4840d6548a394795a5e4420f4acc3ec3b79a64d5d4f24d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/action.py",
+      "sha256": "81dc241850c42395239cfca64d985a5f40136a4dbb268a92f1a6da05210d2445"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/admin_log_entry.py",
+      "sha256": "1e3a85847991399405b0f85dc714e2a95f2039e8df44e51a4dfdbe99ce4b0863"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/admin_profile.py",
+      "sha256": "8babd6f8390c1074cd0fcee07fab973e2c79dedb96f290eb9a1e7ea49b6813c6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/analytics.py",
+      "sha256": "7510af8faeb23079ed296637fc24c9fd4a799fc15fe16c098c5d0e120d3a6f6e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/archive.py",
+      "sha256": "c084c32a66c145d18c6525ac5129bc5b836b050af73d9ae5d499defa90891aba"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/banner.py",
+      "sha256": "cbfe86197414fe334a8f7509de35c56a94203e8527cda8e55d672accbeb15608"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/base.py",
+      "sha256": "af54f9e19dba0f9c4e6b730b8ef08229e86128205d0e7b60380ca632520cbf1d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/brand.py",
+      "sha256": "4195e8df5480f93878edbf39add0ae86bf9739f7070cce69f440c81c979b15db"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/cedar_metadata.py",
+      "sha256": "48ecaed4a3a1d163c53d34658ae39a94c15c6054c52f2af2cd8e47bf682352ea"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/chronos.py",
+      "sha256": "73f6abd3f8a03214b9e85868f54df70a5710b5e8564e9bc9e550b9fbb78187f7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/citation.py",
+      "sha256": "7e39090c2724b767948a279caf40ee281b4ff2aadc5b6c8a8853ee6b3200b2bb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/collection.py",
+      "sha256": "1b61732d9f99f510422df3caf77608ac13cd11dc0659851579ef1df19d77b0b2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/collection_submission.py",
+      "sha256": "b8548416339769b4e240a6900e27cc40a733eee7bfcf2390cd0a1beb1a76588f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/comment.py",
+      "sha256": "9dde80c0994dd8f00de8c69f3a018a89f54c2d3b58c87180f323126bc5f36123"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/conference.py",
+      "sha256": "2835a3cedce262e982c1f8669d83e3993f137a68996fd6b7da38288c65fdc406"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/contributor.py",
+      "sha256": "21ed000f47bb9527ef6aa4f36584d9d383c0c74e5398e62a2665acefc51e6ff3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/dismissed_alerts.py",
+      "sha256": "a695b90188e1bab2f64b37a62a2bcf50e84f4f9cda5106cb098c6dd72ff2139c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/download_event.py",
+      "sha256": "117d4e1c73dd228afd0d6cdd7bdec16a72641b440286a3d682e122723dcc9d2e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/draft_node.py",
+      "sha256": "486967384444ecb77f9ba230337c5f66f02224c17dea6e01b85824d19d6fc2a3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/email_task.py",
+      "sha256": "3dd6c7af56d4ef25f591df8ddd0843c0209277f0b6b4e54ba82dfa8a6a3b4ef9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/external.py",
+      "sha256": "c1b12b608e09453a9b949de3a8b3f887c7d481d50da6d0e744f2d26c39b3e9b1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/files.py",
+      "sha256": "52fa329eecacfc6d6dd3671e5309d0fd1b6c62ac9361008713236ec976f2beda"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/identifiers.py",
+      "sha256": "97ced4206b62d3e7aae40cdd22d859375ae222c5f201cc4f849f24a22bcdddf6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/institution.py",
+      "sha256": "91bc201fcd93481dd6df406bbfeadb8083f3898f1a07ec698223c86999cf5c14"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/institution_affiliation.py",
+      "sha256": "a7d24b413183cb17377adcb852c0ba373eddb692172020ae5790e624a4d73092"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/institution_storage_region.py",
+      "sha256": "252908e2e060c54922cf47575c423fd5045a8f2f95b0cac4f2f2601ac9e2ddd6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/licenses.py",
+      "sha256": "55fdb196395915fca5dc32475c8b0e44893b5223a516b3766a5d2feaff5bcea7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/maintenance_state.py",
+      "sha256": "0ca792c3c9bd8597f40d81a0f1dc8cd0d7123577f9b7d09ca1ebe0a85c4bf7f8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/metadata.py",
+      "sha256": "d578eff3fafa56af9fffee81b6e6c9b103cc66612962eec64d7763555b444c21"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/metaschema.py",
+      "sha256": "422eaf1d8ca12649439e7798a5a84f88c038fb502e1000044a24f257cfdc73cf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/mixins.py",
+      "sha256": "36b65215526b56a5497d03a52260faa3cdbefbc1cf62ed44513b2ee858f9e0cf"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/node.py",
+      "sha256": "5e67f2b471ee96d616e53487c05f0f650cd253ec1cf242fcca92cc52cfccf2ec"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/node_relation.py",
+      "sha256": "e76ec75bef905234dc03c9da86452d7ff67a2df63169cc22b2e1722f6fba031b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/nodelog.py",
+      "sha256": "92c806fcc8d10422178398edc2d015d5f9d58b71d44d1187bffb54c0238597ff"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notable_domain.py",
+      "sha256": "acb89864705fc583cd5cc8728855710985cfb6ce73add9fbe9535223511447a3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notification.py",
+      "sha256": "cd53baf6c5e954ae3702238629eeccc347a4edbbba707aede150b8ad1ba947b4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notification_campaign.py",
+      "sha256": "ef7c544328939ca0e147653e2f9582bd3a2282b47253caa0e04dfb32822c90a9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notification_subscription.py",
+      "sha256": "47512853eca031d2a75bc6e8c8b1b032a68bae9d2a7814cbbf0b59d6cff2b218"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notification_type.py",
+      "sha256": "1f6b1887eb43fb90adb4e563a77616f30896b3b3c802f31e9a223bbde6ea944b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/notifications.py",
+      "sha256": "e5d1476d51a64af82aed263a6a93bc1b76544d15fb04e974061d83d2fd4a6a62"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/oauth.py",
+      "sha256": "67fa22e57a811811ff9ed1bae13cb5720f91e4483f503b869d7fc07253b172b9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/outcome_artifacts.py",
+      "sha256": "ce50eac16e55551e935267c7c0466acb38fc297b6b18c9570a595bc0f8824b90"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/outcomes.py",
+      "sha256": "1210ddcc3e98e855f8cbe002b1fcdcf186c3008e2fb29f7026f70d0ba9ba1776"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/preprint.py",
+      "sha256": "93ca5cf688a3f0d7a00f8aaafe563ee17397165e0d0a394e8b4335706ab83eba"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/preprintlog.py",
+      "sha256": "1f86c260ef1a43e6a647a9ebf092742fd57f6eda17d586c7d848fb8e89ec2df1"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/private_link.py",
+      "sha256": "0dcc2dca1f137d9c4a5ab8d137a74d8a07a78368077390f32d9182a5082934ca"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/provider.py",
+      "sha256": "b1bba4b3b7abdd51a3d471e712fa506bd51a0ed642c4a3fadf86fa17ba55c6ba"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/queued_mail.py",
+      "sha256": "04ccb7a0e8122cffc87cd5c2da0ce2fdb6da1c05eeaf4d6992eaa21cf6e3784b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/registration_bulk_upload_job.py",
+      "sha256": "3fc1ca1f79c69183383e548243f23e708039aa80041cfcc2fc0badf7ad9ae97c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/registration_bulk_upload_row.py",
+      "sha256": "da3afd352ef669006d76178718e71948e9953d8081364200a84cdb5d77c2ce21"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/registrations.py",
+      "sha256": "9c7f0fae3479abec70a0b92cee61c8140f47c4d4f5429d850a2b35da05b5f25b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/request.py",
+      "sha256": "c227fef20b1f84f0cc326a23e8178f5b2dc9e4755f2604ba6561c462b0517298"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/sanctions.py",
+      "sha256": "79c12547368e8eedce5b152122c36e78455ec75a676c13c14a6f9dcc5d7c744b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/schema_response.py",
+      "sha256": "6ae656dca98c4e590c0e0200e9081f61718d861ab5c130ccf46c4ed157e0867d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/schema_response_block.py",
+      "sha256": "92421bb288996fc66fc6bed7dfa1833caf4715942669b4f2b91718d7060d0073"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/session.py",
+      "sha256": "0a191b95d772960aa2533b65f1fc58b187b70a26db3e114377cbb313c28fddbb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/spam.py",
+      "sha256": "cd549c5b51c6943bf858d795c94e13300609a9ef9d55b2c1e0845ece5e8e95a7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/storage.py",
+      "sha256": "590510778f18c0a21f659084cf6acd6c0bb67ae1d24d98eea85ced7d208d112f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/stuck_registration_report.py",
+      "sha256": "1fe03df1b675e0bfa399f4595ca7784f85544aaccbb6c0bef65d3e2252b14f93"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/subject.py",
+      "sha256": "93a2453f843462128853515d0d6e9dff92c2352430a34e6c4a1ef1468278c57e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/tag.py",
+      "sha256": "548548aa2ed3323c4749c6e9e652ab00076d9c7248070178cac18a0692c4e3eb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/user.py",
+      "sha256": "a66de1f804eccc9389a6d6127076c1f510efe62ebd6e88e1ec3e2da1d87220c4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/user_message.py",
+      "sha256": "8306564f3750a421f9462281f896d103bd022673ba7adf1ab43bb80d7ca0b684"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/models/validators.py",
+      "sha256": "03b085dfb8fb6e9b59599a12646f62b2b2dbaebaffd000fe55c7a4a811d02c54"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/registrations/utils.py",
+      "sha256": "9ea48f2973dd4f8ce34abe57b2d68f573cdf7d774195250f7f691e11879eaf5f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/tasks.py",
+      "sha256": "95b708c0fc5d017273892a121fa23700ea1250a88a614c899334f278d9ec427a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/download_telemetry.py",
+      "sha256": "1a073de7f832768570ca5e2b43fdc2ca7e1ed07852ee582775e9e9e00a4b82c7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/machines.py",
+      "sha256": "3484b931d73b58db8bb94ec960960aab78e1f38c7115c72c7f2dede049439d1e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/migrations.py",
+      "sha256": "beee30a31e6d1851c1ad7909540f549acc20d900d8c9eb8b029ef45fb6e4bd0c"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/outcomes.py",
+      "sha256": "81b7c4b71f1ec4b92b49c1ec312018bc63f2289cdd122e0e741a616e32af43bc"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/permissions.py",
+      "sha256": "6905d824cd41814e295ac9dd61207c9e16c7068aa4bb5f4750f6fd8fdc39b12a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/storage.py",
+      "sha256": "09d269b4d090d2b3a28c8c16208ef1e2e26c5ed2db15b87187cdfb6bfa41ff5f"
+    },
+    {
+      "repository": "osf.io",
+      "path": "osf/utils/workflows.py",
+      "sha256": "3fcd50c7da0202553c480f6b157ddcb199b2fab88ba20ca66ba471e4ddf0bfe9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "tasks/__init__.py",
+      "sha256": "315198b51ad16021abdf4d90ff8cdab493a3b1bbc323d3a874d9e0f30b93b608"
+    },
+    {
+      "repository": "osf.io",
+      "path": "tasks/local-dist.py",
+      "sha256": "e4339deff589d0e1455a208a53533964da9432272eab3f203074603fbfcbff56"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/archiver/tasks.py",
+      "sha256": "385c0e157568519e5caa06f94551ac3ad549f75cc7ec11ad88411700f1cc71da"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/archiver/utils.py",
+      "sha256": "9a1cdf275c400161d5729a0f7567f6ed2381ac3c7bad07d133ee2e41fc43a790"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/citations/views.py",
+      "sha256": "9b3e7c60451a186b159a209517170d3df5c39e97a14d80dd2a7dddddf7ac94f4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/collections/tasks.py",
+      "sha256": "478da0aba91342f8a465c21ea7b5e7d299d7376098fe2fc1592d77000ba7223e"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/conferences/utils.py",
+      "sha256": "49544845cc53801737207fc840dc5537906a075f5532c6ab7cba634efc6fe550"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/conferences/views.py",
+      "sha256": "2c1e3a00b1245f463ca182b56245a4d492dc3902904b908aa650a4d0f118464d"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/identifiers/tasks.py",
+      "sha256": "fdbc03d9687d5a9da8e3fcfbc942759add9094e2869ebec12638f5ad7b91f605"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/mailchimp_utils.py",
+      "sha256": "a90f20842c21dd123b204a82149de8ddc1ba87f7c30919d909733d76f7f0cfa3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/maintenance.py",
+      "sha256": "6af6f251ccb0700ba239b1db20f69c18c2dad57f09a954508142bc27a697c5ab"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/preprints/tasks.py",
+      "sha256": "a4201bcdbc641b91f3acbc31fbaf61549c0eaeee870ac13dac4be95f5582f012"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/profile/views.py",
+      "sha256": "07f72e12ecacf1b848222da9a45ed163ef2f636fc9d02026f17db94f6ee62687"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/__init__.py",
+      "sha256": "38abb81491b069b9785911b52b301fa049265f6ca900bdb5cc92b1611cff23e3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/decorators.py",
+      "sha256": "42d87881e15c80f0fa5bb789451d04cebe6513e9fe41450441b2aa0f996e4192"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/licenses/__init__.py",
+      "sha256": "6c15969422a0c26574510271876a91a5a2e4ad88d9aa98bc44ac289f5d85987a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/model.py",
+      "sha256": "c9145d4bbeb5d148d673d5b9b0e82499d0e278824540ee3133d6b7c0d32357e2"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/tasks.py",
+      "sha256": "22f35ba8ff086efee0d8335a0c851b0275b8f69cb95f6d00f64e7b3abe7416b7"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/utils.py",
+      "sha256": "6187e050659bc7f148cff75ba5b124f277f3aaf0cb16a1d68e0c6eed584007ad"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/comment.py",
+      "sha256": "aa4e6a8f71533b1be5360a54f3bd064a6515e0c82b0d25ed7ed206159b890f8a"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/contributor.py",
+      "sha256": "0d9f8cbe4c44782975fd7b4a94daf6cd49fc5df9c454c1b702f893f74c60f3a8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/drafts.py",
+      "sha256": "6cd42541b5f530c2bdc4764ba47ceed64d8cb36d5c99af6e0f98c72e9bf43372"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/node.py",
+      "sha256": "795e778f5ad8a2ab2595d530a57ddda7edeee375403ca60a2bddc6a5827b48d3"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/register.py",
+      "sha256": "2f24d284d0f214da047ebffe8f1d7980588f6a79dd3ac35248b33c3564fd75f4"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/project/views/tag.py",
+      "sha256": "1259b84ef36f344f8969d1313e76429b2759c22168fdb59884b1ef10a00185b9"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/registries/utils.py",
+      "sha256": "4997686bdfb4680b09cd714cb4e941014ffd598d4afff849f85efc2a37a07b20"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/routes.py",
+      "sha256": "a83314af48904f5df5128fc6380f25ab8ca495d697cc2845eb9b94cae6947efb"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/search/elastic_search.py",
+      "sha256": "fec55fe9646deba896e0662a1821329fef3e45af513bc4ba998ed5e22d6ba5c8"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/search/search.py",
+      "sha256": "ef6afebec292b84c46a6d7715541e41cbc747c9e8505c751bec27d944015dc6b"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/search_migration/migrate.py",
+      "sha256": "7220eaf6095b0c5e941987c8459812ee0e1f6de9611b2c2889ea263cfd243529"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/settings/defaults.py",
+      "sha256": "45438b31c61460d3797045dc89b3463dbd75a8b8f0cebd4f6bdad398f55e9e73"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/util/metrics.py",
+      "sha256": "49ff45c20bd76e0e78a2db386ee1d6f0d546f6ddeb2856d04069b361996e99a6"
+    },
+    {
+      "repository": "osf.io",
+      "path": "website/views.py",
+      "sha256": "4d9451613f0726d679cef030c291a10827dc9f0402193975ad2f77a390e684e8"
+    },
+    {
+      "repository": "typedmodels",
+      "path": "testapp/migrations/0001_initial.py",
+      "sha256": "49f5d61aba4e231d58331a12b8e5cc6034db1a00709dd9f967641c387c2d12c9"
+    },
+    {
+      "repository": "typedmodels",
+      "path": "testapp/migrations/0002_developer_employee_manager.py",
+      "sha256": "7485225a0f4e0827bd938bc083d80c0fb943c7cad364aeb5fb77f894a2caddf5"
+    },
+    {
+      "repository": "typedmodels",
+      "path": "typedmodels/models.py",
+      "sha256": "a2c561574b0d2c96d882bf60564109a1b9aa38c513484a58c1e700b4236ce212"
+    },
+    {
+      "repository": "waffle",
+      "path": "test_app/migrations/0001_initial.py",
+      "sha256": "bc40e51a3ec79ee2de001c06df8cd57ffdc0d9e5c371439d1735188a9730d52a"
+    },
+    {
+      "repository": "waffle",
+      "path": "test_app/migrations/0002_auto_20220717_1934.py",
+      "sha256": "d43ab680791393ecbc6ce1ca321fed8c55980afb4bea390efa2da7d650b5823a"
+    },
+    {
+      "repository": "waffle",
+      "path": "waffle/migrations/0001_initial.py",
+      "sha256": "4519f6c11c25a97f030080314f15bc313bb4e1a89bdf8e458423ea7abba1c86a"
+    },
+    {
+      "repository": "waffle",
+      "path": "waffle/migrations/0002_auto_20161201_0958.py",
+      "sha256": "1c52599d563d834222b6acc4abb3795274487ad32e699e03b68954bf56d7c12a"
+    },
+    {
+      "repository": "waffle",
+      "path": "waffle/migrations/0003_update_strings_for_i18n.py",
+      "sha256": "eb6c0fd0dc9b098cc52afa28cac15d28294877457994073e0ac8e2cd1ea126ba"
+    },
+    {
+      "repository": "waffle",
+      "path": "waffle/migrations/0004_update_everyone_nullbooleanfield.py",
+      "sha256": "feb48b8eb7a8ef8d56bd5a230fc2f330ba6fdafa9ab5d2a02ba093f9e66fb977"
+    },
+    {
+      "repository": "waffle",
+      "path": "waffle/models.py",
+      "sha256": "bdc6b6dccdea60734d92ef5c40bc02f4ae32a47ba763e07f975883cd9cd60b43"
+    }
+  ],
+  "counts": {
+    "models": 418,
+    "fields": 4602,
+    "constraints": 5195,
+    "model_kinds": {
+      "model": 210,
+      "abstract-model": 75,
+      "document": 26,
+      "implicit-association": 41,
+      "enumeration": 35,
+      "validated-document-shape": 8,
+      "known-document-facet": 5,
+      "derived-document-shape": 18
+    },
+    "repositories": {
+      "osf.io": 369,
+      "django": 11,
+      "celerybeat": 6,
+      "celeryresults": 3,
+      "extensions": 4,
+      "metrics": 6,
+      "guardian": 8,
+      "typedmodels": 1,
+      "waffle": 10
+    },
+    "canonical_resources": 219,
+    "contracts": {
+      "provider": 175,
+      "mutation": 403,
+      "query": 803,
+      "job": 173
+    },
+    "migration_modules": 197,
+    "migration_operations": 882,
+    "source_files": 610
+  },
+  "coverage": {
+    "discovery": {
+      "roots": [
+        "all shipped osf.io Python modules",
+        "django",
+        "extensions",
+        "guardian",
+        "typedmodels",
+        "celerybeat",
+        "celeryresults",
+        "waffle",
+        "metrics",
+        "elasticsearch"
+      ],
+      "method": "Python AST model inheritance/import graph and declarative field inspection; no upstream execution.",
+      "exclusions": [
+        ".git",
+        ".source-dependencies",
+        "__pycache__",
+        "admin_tests",
+        "api_tests",
+        "migrations",
+        "node_modules",
+        "osf_tests",
+        "scripts",
+        "tests"
+      ],
+      "files_parsed": 1147,
+      "classes_inspected": 2591,
+      "reviewed_profile": {
+        "application_roots": [
+          "osf",
+          "addons",
+          "api",
+          "website",
+          "framework"
+        ],
+        "configured_addons": "api/base/settings/defaults.py:80-122 (19 shipped apps including addon base)",
+        "unconfigured_shipped_models": "Included as source definitions; no provider installation asserted.",
+        "migration_boundary": "All shipped Migration classes and normalized operations catalogued; historical dropped classes are ledger events, not current resources.",
+        "source_dependency_boundary": ".source-dependencies excluded from application traversal and inventoried through explicit framework roots.",
+        "review": [
+          "TypedModel effective proxies and root field union",
+          "BannerImage outside model directories",
+          "implicit M2M owner tables",
+          "Django inherited auth/contenttypes fields",
+          "JSON subclass codecs before name heuristics",
+          "nullable Field options before Python annotations",
+          "migration-only indexes and unique admission",
+          "public profile and funding schema branches"
+        ]
+      },
+      "complete": true,
+      "completion_basis": "Reviewed static closure of shipped current declarations, inherited framework contributions, implicit associations, known document constructors/validators, and separate migration authority; no claim of backend execution equivalence."
+    },
+    "field_gaps": [],
+    "constraint_gap_reasons": {
+      "Physical index, table, ordering or management option: index": 474,
+      "Abstract or shared-owner key needs its concrete resource binding.": 122,
+      "Dynamic or unresolved choice domain; exact source expression remains in inventory.": 74,
+      "Physical index, table, ordering or management option: storage-db_table": 5,
+      "Physical index, table, ordering or management option: storage-ordering": 20,
+      "Physical index, table, ordering or management option: storage-swappable": 4,
+      "Bound depends on runtime configuration; no fixed limit is asserted.": 4,
+      "Source IntegerField declares textual choice values.": 3,
+      "Physical index, table, ordering or management option: storage-order_with_respect_to": 6,
+      "Physical index, table, ordering or management option: storage-managed": 1,
+      "Deterministic document identity requires the complete component computation.": 9,
+      "Source annotation does not establish an enforced format or regex check.": 3
+    }
+  },
+  "selection": {
+    "file": "application.garns",
+    "declaration": "OsfApplication",
+    "world": "OsfPersistence",
+    "dependency_rule": "Every addon receives the same selected core module."
+  },
+  "validation": {
+    "command": "python -m garns check examples/public-applications/osf --json --require-complete",
+    "passed": true,
+    "complete": true,
+    "diagnostics": 0,
+    "dependent_obligations": 0,
+    "limits": "Static frontend admission only; no database, application, provider or task execution."
+  },
+  "accounting": {
+    "passed": true,
+    "counts": {
+      "models": 418,
+      "fields": 4602,
+      "fields_without_recorded_gaps": 4602,
+      "constraints": 5195,
+      "constraints_without_recorded_gaps": 4470,
+      "constraints_with_gaps": 725
+    },
+    "selected_resource_count": 219,
+    "diagnostics": 0
+  },
+  "findings": [
+    {
+      "classification": "confirmed validation limitation",
+      "observation": "FILE_REFERENCE uses a regex property and IRI format annotations while Draft7 validation is invoked without an explicit FormatChecker.",
+      "evidence": [
+        {
+          "repository": "osf.io",
+          "path": "osf/models/validators.py",
+          "line": 287
+        },
+        {
+          "repository": "osf.io",
+          "path": "osf/models/validators.py",
+          "line": 321
+        }
+      ],
+      "impact": "The declared regex is not the JSON Schema pattern keyword; format enforcement is not established by this invocation.",
+      "suggested_improvement": "Separately review validator keyword/format-checker behavior before promising URL validation.",
+      "blocks_schema_inventory": false
+    },
+    {
+      "classification": "confirmed source schema ambiguity",
+      "observation": "The education and employment schema dependency objects declare endYear twice; normal JSON decoding retains the last dependency only.",
+      "evidence": [
+        {
+          "repository": "osf.io",
+          "path": "api/base/schemas/education-schema.json",
+          "line": 49
+        },
+        {
+          "repository": "osf.io",
+          "path": "api/base/schemas/employment-schema.json",
+          "line": 49
+        }
+      ],
+      "impact": "Effective endYear dependency is startYear; the earlier ongoing dependency is shadowed. Inventory records the effective decoded constraint.",
+      "suggested_improvement": "Separately review duplicate dependency keys and intended validation behavior.",
+      "blocks_schema_inventory": false
+    }
+  ],
+  "legacy_slice_evidence": {
+    "source_files": [
+      {
+        "repository": "osf.io",
+        "path": "api/base/settings/defaults.py",
+        "sha256": "012497dc85029a5a7259e87d9d910c9d0b3d5ef82e1509512d733cf041a59944",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/api/base/settings/defaults.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/archive.py",
+        "sha256": "c084c32a66c145d18c6525ac5129bc5b836b050af73d9ae5d499defa90891aba",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/archive.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/contributor.py",
+        "sha256": "21ed000f47bb9527ef6aa4f36584d9d383c0c74e5398e62a2665acefc51e6ff3",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/contributor.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/files.py",
+        "sha256": "52fa329eecacfc6d6dd3671e5309d0fd1b6c62ac9361008713236ec976f2beda",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/files.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/mixins.py",
+        "sha256": "36b65215526b56a5497d03a52260faa3cdbefbc1cf62ed44513b2ee858f9e0cf",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/mixins.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/node.py",
+        "sha256": "5e67f2b471ee96d616e53487c05f0f650cd253ec1cf242fcca92cc52cfccf2ec",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/node.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "osf/models/node_relation.py",
+        "sha256": "e76ec75bef905234dc03c9da86452d7ff67a2df63169cc22b2e1722f6fba031b",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/osf/models/node_relation.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "website/archiver/tasks.py",
+        "sha256": "385c0e157568519e5caa06f94551ac3ad549f75cc7ec11ad88411700f1cc71da",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/website/archiver/tasks.py"
+      },
+      {
+        "repository": "osf.io",
+        "path": "website/settings/defaults.py",
+        "sha256": "45438b31c61460d3797045dc89b3463dbd75a8b8f0cebd4f6bdad398f55e9e73",
+        "url": "https://github.com/CenterForOpenScience/osf.io/blob/bc997fb7aed9eee273cb941191d07e25d66024ff/website/settings/defaults.py"
+      }
+    ],
+    "verified_model_inventory": [
+      {
+        "projection": "Node",
+        "repository": "osf.io",
+        "path": "osf/models/node.py",
+        "class": "AbstractNode",
+        "line": 241,
+        "bases": [
+          "DirtyFieldsMixin",
+          "TypedModel",
+          "AddonModelMixin",
+          "IdentifierMixin",
+          "EditableFieldsMixin",
+          "GuardianMixin",
+          "NodeLinkMixin",
+          "CommentableMixin",
+          "SpamOverrideMixin",
+          "Loggable",
+          "GuidMixin",
+          "RegistrationResponseMixin",
+          "ShareIndexMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "_contributors",
+            "field_kind": "ManyToManyField",
+            "line": 327,
+            "nullable_explicit": null,
+            "target": "OSFUser"
+          },
+          {
+            "name": "creator",
+            "field_kind": "ForeignKey",
+            "line": 331,
+            "nullable_explicit": true,
+            "target": "OSFUser"
+          },
+          {
+            "name": "deleted_date",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 336,
+            "nullable_explicit": true
+          },
+          {
+            "name": "deleted",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 337,
+            "nullable_explicit": true
+          },
+          {
+            "name": "file_guid_to_share_uuids",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 338,
+            "nullable_explicit": null
+          },
+          {
+            "name": "forked_date",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 339,
+            "nullable_explicit": true
+          },
+          {
+            "name": "forked_from",
+            "field_kind": "ForeignKey",
+            "line": 340,
+            "nullable_explicit": true,
+            "target": "self"
+          },
+          {
+            "name": "is_fork",
+            "field_kind": "BooleanField",
+            "line": 344,
+            "nullable_explicit": null
+          },
+          {
+            "name": "is_public",
+            "field_kind": "BooleanField",
+            "line": 345,
+            "nullable_explicit": null
+          },
+          {
+            "name": "is_deleted",
+            "field_kind": "BooleanField",
+            "line": 346,
+            "nullable_explicit": null
+          },
+          {
+            "name": "access_requests_enabled",
+            "field_kind": "BooleanField",
+            "line": 347,
+            "nullable_explicit": true
+          },
+          {
+            "name": "custom_citation",
+            "field_kind": "TextField",
+            "line": 349,
+            "nullable_explicit": true
+          },
+          {
+            "name": "comment_level",
+            "field_kind": "CharField",
+            "line": 353,
+            "nullable_explicit": null
+          },
+          {
+            "name": "root",
+            "field_kind": "ForeignKey",
+            "line": 355,
+            "nullable_explicit": true,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "_nodes",
+            "field_kind": "ManyToManyField",
+            "line": 360,
+            "nullable_explicit": null,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "article_doi",
+            "field_kind": "CharField",
+            "line": 381,
+            "nullable_explicit": true
+          },
+          {
+            "name": "custom_storage_usage_limit_public",
+            "field_kind": "DecimalField",
+            "line": 385,
+            "nullable_explicit": true
+          },
+          {
+            "name": "custom_storage_usage_limit_private",
+            "field_kind": "DecimalField",
+            "line": 386,
+            "nullable_explicit": true
+          },
+          {
+            "name": "piwik_site_id",
+            "field_kind": "IntegerField",
+            "line": 468,
+            "nullable_explicit": true
+          },
+          {
+            "name": "suspended",
+            "field_kind": "BooleanField",
+            "line": 469,
+            "nullable_explicit": null
+          },
+          {
+            "name": "template_node",
+            "field_kind": "ForeignKey",
+            "line": 472,
+            "nullable_explicit": true,
+            "target": "self"
+          },
+          {
+            "name": "wiki_private_uuids",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 478,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": null,
+        "repository": "osf.io",
+        "path": "osf/models/mixins.py",
+        "class": "TitleMixin",
+        "line": 160,
+        "bases": [
+          "models.Model"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "title",
+            "field_kind": "TextField",
+            "line": 161,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": null,
+        "repository": "osf.io",
+        "path": "osf/models/mixins.py",
+        "class": "DescriptionMixin",
+        "line": 205,
+        "bases": [
+          "models.Model"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "description",
+            "field_kind": "TextField",
+            "line": 206,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": null,
+        "repository": "osf.io",
+        "path": "osf/models/mixins.py",
+        "class": "CategoryMixin",
+        "line": 246,
+        "bases": [
+          "models.Model"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "category",
+            "field_kind": "CharField",
+            "line": 271,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "Contributor",
+        "repository": "osf.io",
+        "path": "osf/models/contributor.py",
+        "class": "Contributor",
+        "line": 31,
+        "bases": [
+          "AbstractBaseContributor"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "node",
+            "field_kind": "ForeignKey",
+            "line": 32,
+            "nullable_explicit": null,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "is_curator",
+            "field_kind": "BooleanField",
+            "line": 33,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": null,
+        "repository": "osf.io",
+        "path": "osf/models/contributor.py",
+        "class": "AbstractBaseContributor",
+        "line": 6,
+        "bases": [
+          "models.Model"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "visible",
+            "field_kind": "BooleanField",
+            "line": 10,
+            "nullable_explicit": null
+          },
+          {
+            "name": "user",
+            "field_kind": "ForeignKey",
+            "line": 11,
+            "nullable_explicit": null,
+            "target": "OSFUser"
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "NodeRelation",
+        "repository": "osf.io",
+        "path": "osf/models/node_relation.py",
+        "class": "NodeRelation",
+        "line": 6,
+        "bases": [
+          "ObjectIDMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "parent",
+            "field_kind": "ForeignKey",
+            "line": 7,
+            "nullable_explicit": null,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "child",
+            "field_kind": "ForeignKey",
+            "line": 8,
+            "nullable_explicit": null,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "is_node_link",
+            "field_kind": "BooleanField",
+            "line": 9,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "FileNode",
+        "repository": "osf.io",
+        "path": "osf/models/files.py",
+        "class": "BaseFileNode",
+        "line": 66,
+        "bases": [
+          "TypedModel",
+          "CommentableMixin",
+          "OptionalGuidMixin",
+          "Taggable",
+          "ObjectIDMixin",
+          "ShareIndexMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "checkout",
+            "field_kind": "ForeignKey",
+            "line": 81,
+            "nullable_explicit": true,
+            "target": "osf.OSFUser"
+          },
+          {
+            "name": "last_touched",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 83,
+            "nullable_explicit": true
+          },
+          {
+            "name": "_history",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 87,
+            "nullable_explicit": null
+          },
+          {
+            "name": "versions",
+            "field_kind": "ManyToManyField",
+            "line": 89,
+            "nullable_explicit": null,
+            "target": "FileVersion"
+          },
+          {
+            "name": "target_content_type",
+            "field_kind": "ForeignKey",
+            "line": 91,
+            "nullable_explicit": null,
+            "target": "ContentType"
+          },
+          {
+            "name": "target_object_id",
+            "field_kind": "PositiveIntegerField",
+            "line": 92,
+            "nullable_explicit": null
+          },
+          {
+            "name": "parent",
+            "field_kind": "ForeignKey",
+            "line": 95,
+            "nullable_explicit": true,
+            "target": "self"
+          },
+          {
+            "name": "copied_from",
+            "field_kind": "ForeignKey",
+            "line": 96,
+            "nullable_explicit": true,
+            "target": "self"
+          },
+          {
+            "name": "provider",
+            "field_kind": "CharField",
+            "line": 98,
+            "nullable_explicit": false
+          },
+          {
+            "name": "name",
+            "field_kind": "TextField",
+            "line": 100,
+            "nullable_explicit": null
+          },
+          {
+            "name": "_path",
+            "field_kind": "TextField",
+            "line": 101,
+            "nullable_explicit": true
+          },
+          {
+            "name": "_materialized_path",
+            "field_kind": "TextField",
+            "line": 102,
+            "nullable_explicit": true
+          },
+          {
+            "name": "deleted_on",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 105,
+            "nullable_explicit": true
+          },
+          {
+            "name": "deleted",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 106,
+            "nullable_explicit": true
+          },
+          {
+            "name": "deleted_by",
+            "field_kind": "ForeignKey",
+            "line": 107,
+            "nullable_explicit": true,
+            "target": "osf.OSFUser"
+          },
+          {
+            "name": "purged",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 109,
+            "nullable_explicit": true
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "FileVersion",
+        "repository": "osf.io",
+        "path": "osf/models/files.py",
+        "class": "FileVersion",
+        "line": 780,
+        "bases": [
+          "ObjectIDMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "creator",
+            "field_kind": "ForeignKey",
+            "line": 792,
+            "nullable_explicit": true,
+            "target": "OSFUser"
+          },
+          {
+            "name": "identifier",
+            "field_kind": "CharField",
+            "line": 794,
+            "nullable_explicit": false
+          },
+          {
+            "name": "size",
+            "field_kind": "BigIntegerField",
+            "line": 796,
+            "nullable_explicit": true
+          },
+          {
+            "name": "content_type",
+            "field_kind": "CharField",
+            "line": 798,
+            "nullable_explicit": true
+          },
+          {
+            "name": "external_modified",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 799,
+            "nullable_explicit": true
+          },
+          {
+            "name": "metadata",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 801,
+            "nullable_explicit": null
+          },
+          {
+            "name": "location",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 802,
+            "nullable_explicit": true
+          },
+          {
+            "name": "seen_by",
+            "field_kind": "ManyToManyField",
+            "line": 803,
+            "nullable_explicit": null,
+            "target": "OSFUser"
+          },
+          {
+            "name": "region",
+            "field_kind": "ForeignKey",
+            "line": 804,
+            "nullable_explicit": true,
+            "target": "addons_osfstorage.Region"
+          },
+          {
+            "name": "purged",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 806,
+            "nullable_explicit": true
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "FileVersionLink",
+        "repository": "osf.io",
+        "path": "osf/models/files.py",
+        "class": "BaseFileVersionsThrough",
+        "line": 895,
+        "bases": [
+          "models.Model"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "basefilenode",
+            "field_kind": "ForeignKey",
+            "line": 896,
+            "nullable_explicit": null,
+            "target": "BaseFileNode"
+          },
+          {
+            "name": "fileversion",
+            "field_kind": "ForeignKey",
+            "line": 897,
+            "nullable_explicit": null,
+            "target": "FileVersion"
+          },
+          {
+            "name": "version_name",
+            "field_kind": "TextField",
+            "line": 898,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "ArchiveJob",
+        "repository": "osf.io",
+        "path": "osf/models/archive.py",
+        "class": "ArchiveJob",
+        "line": 46,
+        "bases": [
+          "ObjectIDMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "done",
+            "field_kind": "BooleanField",
+            "line": 49,
+            "nullable_explicit": null
+          },
+          {
+            "name": "sent",
+            "field_kind": "BooleanField",
+            "line": 51,
+            "nullable_explicit": null
+          },
+          {
+            "name": "status",
+            "field_kind": "CharField",
+            "line": 52,
+            "nullable_explicit": null
+          },
+          {
+            "name": "datetime_initiated",
+            "field_kind": "NonNaiveDateTimeField",
+            "line": 53,
+            "nullable_explicit": null
+          },
+          {
+            "name": "dst_node",
+            "field_kind": "ForeignKey",
+            "line": 55,
+            "nullable_explicit": true,
+            "target": "Registration"
+          },
+          {
+            "name": "src_node",
+            "field_kind": "ForeignKey",
+            "line": 58,
+            "nullable_explicit": true,
+            "target": "AbstractNode"
+          },
+          {
+            "name": "initiator",
+            "field_kind": "ForeignKey",
+            "line": 60,
+            "nullable_explicit": true,
+            "target": "OSFUser"
+          },
+          {
+            "name": "target_addons",
+            "field_kind": "ManyToManyField",
+            "line": 62,
+            "nullable_explicit": null,
+            "target": "ArchiveTarget"
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      },
+      {
+        "projection": "ArchiveTarget",
+        "repository": "osf.io",
+        "path": "osf/models/archive.py",
+        "class": "ArchiveTarget",
+        "line": 19,
+        "bases": [
+          "ObjectIDMixin",
+          "BaseModel"
+        ],
+        "direct_field_declarations": [
+          {
+            "name": "name",
+            "field_kind": "CharField",
+            "line": 23,
+            "nullable_explicit": null
+          },
+          {
+            "name": "status",
+            "field_kind": "CharField",
+            "line": 25,
+            "nullable_explicit": null
+          },
+          {
+            "name": "stat_result",
+            "field_kind": "DateTimeAwareJSONField",
+            "line": 34,
+            "nullable_explicit": null
+          },
+          {
+            "name": "errors",
+            "field_kind": "ArrayField",
+            "line": 35,
+            "nullable_explicit": null
+          }
+        ],
+        "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+      }
+    ],
+    "claim_corrections": [
+      "Pinned node/contributor/file/archive models are relational Django/PostgreSQL, not Mongo authority.",
+      "AbstractNode is a shared node shape, not only concrete project Nodes.",
+      "NodeRelation links and components differ; the component query excludes links.",
+      "BaseFileNode generic target is not always a Node.",
+      "Contributor visibility is bibliographic status, not permission.",
+      "Curator/bibliographic invariant is a save-time guard, not a claimed database constraint.",
+      "set_title/set_description default save=False; wrappers do not guarantee persistence."
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "FINDINGS.md",
+      "sha256": "bf8ac75710b0b1900c49e6fa135d988add60b225750b47fe7ca390d69dc3c211"
+    },
+    {
+      "path": "README.md",
+      "sha256": "7267df4f5823c5c891502a92c36ccdd3e5b5661f1e86ab07d82fb939c0b2aed0"
+    },
+    {
+      "path": "application.garns",
+      "sha256": "9532c71d3a1021ad330c843deb56b601185824bd373b90cfeb798a6f7020681a"
+    },
+    {
+      "path": "audit.json",
+      "sha256": "a8a69df79c4efc3b79195ebcd09b923549926560898616bc7648deeb63457b47"
+    },
+    {
+      "path": "inventory.json",
+      "sha256": "d361dca775d15a0bfc8fe60fdf5f177a22b22db2acf9d70b6208f900cb52eac9"
+    },
+    {
+      "path": "mapping.json",
+      "sha256": "0c40d0a5cd0c83c0ca08cce0b3fa8cb429d6abfb3906a227a3c43d8273190e67"
+    },
+    {
+      "path": "research.garns",
+      "sha256": "33ed889858bb2a64228bd031c262f73d749525a2b36f8f08c1ecabece5eef8e5"
+    },
+    {
+      "path": "schema-addonbitbucket.garns",
+      "sha256": "1e0460c347ca7cbbc3a4d6de46c3d1de84541b5a9bc1273dd54fd164f096acee"
+    },
+    {
+      "path": "schema-addonboa.garns",
+      "sha256": "1beeeb5c6f7778339303ed0c5bc6265f76aceee1762ff7cf42e5b2e7a6d6cca0"
+    },
+    {
+      "path": "schema-addonbox.garns",
+      "sha256": "8b80cafaae3fdae2e96b6f8c2a89b0b7d9a9ee6fc7d2cd997abfee5dd47b215c"
+    },
+    {
+      "path": "schema-addondataverse.garns",
+      "sha256": "3e076e5be8a6463276bff85b823930fce77aeaf8568a8eb4c6c19592b29154b9"
+    },
+    {
+      "path": "schema-addondropbox.garns",
+      "sha256": "0ab4e22a7dfe7c91e492c1c5d7adeb1480755994234e09d9a94308d74b339800"
+    },
+    {
+      "path": "schema-addonfigshare.garns",
+      "sha256": "677bab20df408933b66d5130d443b2188e8724bb44de49b73d6d2d739bb97eec"
+    },
+    {
+      "path": "schema-addonforward.garns",
+      "sha256": "bfd2cf059549564b95e3e6a9380caec71275f5454fb40e7b957a3177bd67a2e5"
+    },
+    {
+      "path": "schema-addongithub.garns",
+      "sha256": "61e6dbf51f3242674c4c5c7ff703733cd3f55c255aa28ceec1f874d61c110353"
+    },
+    {
+      "path": "schema-addongitlab.garns",
+      "sha256": "5125f56de147a201b8d54328ca3d09eaca722f37340e738db20f1d44fb4a7ccf"
+    },
+    {
+      "path": "schema-addongoogledrive.garns",
+      "sha256": "7b4c863b100e6fbac7a18ab90c218542db8052227f0b61319de242eaa36f29cf"
+    },
+    {
+      "path": "schema-addonmendeley.garns",
+      "sha256": "d61cd56e39a5b001cbc330fd5132191a3f158242acc2b451a5372071df31816d"
+    },
+    {
+      "path": "schema-addononedrive.garns",
+      "sha256": "98f04c198f36c5c1e8abc3c7fd6321c026517a2e250a6b0a019921790ef943bd"
+    },
+    {
+      "path": "schema-addonosfstorage.garns",
+      "sha256": "e5bd8ad25976a60c8d19a73bc740eabad2be706d778d05bef4274c4f134af379"
+    },
+    {
+      "path": "schema-addonowncloud.garns",
+      "sha256": "5d5f7a31b79cd3347f096552ede179476494ea1f53d589e72a7c0c812c24d8ec"
+    },
+    {
+      "path": "schema-addons3.garns",
+      "sha256": "845db3d25e99d4ca467b64a4b4f53a3166c330242c0bd29403145298b4a68013"
+    },
+    {
+      "path": "schema-addontwofactor.garns",
+      "sha256": "61d90c0635c5c9ac4fb14b683481914fd71edd5e7b017b0f8ed54d13a042f71c"
+    },
+    {
+      "path": "schema-addonwiki.garns",
+      "sha256": "6601bf0095d0070e8eb75990d66c697ea726abad970b0cac625046d68d3dbe5f"
+    },
+    {
+      "path": "schema-addonzotero.garns",
+      "sha256": "c57b36ac03a6b2f8dbfde4a0e811e6b653333521223e83d139e122520daa97ba"
+    },
+    {
+      "path": "schema-core-navigation.garns",
+      "sha256": "76ec5ac167f055abeb55e9f1d93d9b198cb9d18daa6cf430ea3117d696f38709"
+    },
+    {
+      "path": "schema-core.garns",
+      "sha256": "f349e5928998157789e50277ce066f5f33c2d3c6eb6a098a76ef0b7d6d283d41"
+    },
+    {
+      "path": "schema-domains.garns",
+      "sha256": "41fce4c8abb8f0e4dcb4d44045a80bde7df2be55adf7e5d360794220cbcdbe62"
+    },
+    {
+      "path": "schema-metrics.garns",
+      "sha256": "5744ffe6ad1332ee94b1b23bcead7f7c81a0fa00039f9bbff418118a4b7287c6"
+    },
+    {
+      "path": "schema-structures.garns",
+      "sha256": "7c04eebeeea38a6c3376b8f25c46f073c9da41559c89ad58548a8ff530ea70e4"
+    },
+    {
+      "path": "schema-types.garns",
+      "sha256": "5edf60848a387bf77e4d3f99e3c19de86effafd0794425271c8bfefa04497c14"
+    },
+    {
+      "path": "tools/build_inventory.py",
+      "sha256": "71b20d484dbbfb57ac3c6e771dffb270e385ffd5994885b3443a8fed44790d90"
+    },
+    {
+      "path": "tools/enrich_inventory.py",
+      "sha256": "3a2e9441ccae171891cb8a10bfb1d0ad4e90e5d0f29f97f846caa3c9d3cdd16a"
+    },
+    {
+      "path": "tools/finalize_evidence.py",
+      "sha256": "489f2632cd451ccaaf11b67593723a692e322dc52d1ce5c3dde9e8b23b087025"
+    },
+    {
+      "path": "tools/render_schema.py",
+      "sha256": "4a4fae5d6fa69f20e41d39ccac788b6f549172e50dd6f7d52b80842e260b82bf"
+    },
+    {
+      "path": "tools/test_render_contracts.py",
+      "sha256": "e636941873ed55a14ddb117d55eef4053aa941913e7630b9025ef61e52e0e4ef"
+    },
+    {
+      "path": "tools/validation_rules.py",
+      "sha256": "bf13ad119af142dc44afa4d6ba888a8056002895be8a250cbdf4ce142c7c2776"
+    }
+  ],
+  "safety_scope": "Public application/framework code facts only; no upstream execution, installs, history imports, application outputs, study definitions, user content or secrets."
+}

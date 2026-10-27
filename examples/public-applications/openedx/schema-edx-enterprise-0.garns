@@ -1,0 +1,233 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-enterprise-1.garns" as S9
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseConsent {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Consent {
+        created: Instant default sourceDefaults_Consent.default_Consent_created() assigned
+            lifecycle_Consent.next_created() on create
+        modified: Instant default sourceDefaults_Consent.default_Consent_modified() assigned
+            lifecycle_Consent.next_modified() on create, change
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse enterprise_customer_consent deletion cascade
+        username: Valid_Consent_username_Length
+        granted: optional<Boolean>
+    }
+    public intent Valid_Consent_username_Length: Text requires length(value) <= 255
+    signature SourceDefaults_Consent {
+        method default_Consent_created() returns Instant
+        method default_Consent_modified() returns Instant
+    }
+    requires context sourceDefaults_Consent: SourceDefaults_Consent
+
+    public record DataSharingConsent {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_DataSharingConsent.default_DataSharingConsent_created() assigned
+            lifecycle_DataSharingConsent.next_created() on create
+        modified: Instant default
+            sourceDefaults_DataSharingConsent.default_DataSharingConsent_modified() assigned
+            lifecycle_DataSharingConsent.next_modified() on create, change
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse enterprise_customer_consent deletion cascade
+        username: Valid_DataSharingConsent_username_Length
+        granted: optional<Boolean>
+        course_id: Valid_DataSharingConsent_course_id_Length
+    }
+    public resource DataSharingConsentRows of DataSharingConsent {
+        identity(id) generated
+        unique(enterprise_customer, username, course_id)
+    }
+    public intent Valid_DataSharingConsent_username_Length: Text requires length(value) <= 255
+    public intent Valid_DataSharingConsent_course_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_DataSharingConsent {
+        method default_DataSharingConsent_created() returns Instant
+        method default_DataSharingConsent_modified() returns Instant
+    }
+    requires context sourceDefaults_DataSharingConsent: SourceDefaults_DataSharingConsent
+
+    public record DataSharingConsentTextOverrides {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_DataSharingConsentTextOverrides.
+        default_DataSharingConsentTextOverrides_created() assigned
+        lifecycle_DataSharingConsentTextOverrides.next_created() on create
+        modified: Instant default
+            sourceDefaults_DataSharingConsentTextOverrides.
+        default_DataSharingConsentTextOverrides_modified() assigned
+        lifecycle_DataSharingConsentTextOverrides.next_modified() on create, change
+        page_title: Valid_DataSharingConsentTextOverrides_page_title_Length
+        left_sidebar_text: optional<Text>
+        top_paragraph: optional<Text>
+        agreement_text: optional<Text>
+        continue_text: Valid_DataSharingConsentTextOverrides_continue_text_Length
+        abort_text: Valid_DataSharingConsentTextOverrides_abort_text_Length
+        policy_dropdown_header:
+        optional<Valid_DataSharingConsentTextOverrides_policy_dropdown_header_Length>
+        policy_paragraph: optional<Text>
+        confirmation_modal_header:
+        Valid_DataSharingConsentTextOverrides_confirmation_modal_header_Length
+        confirmation_modal_text: Text
+        modal_affirm_decline_text:
+        Valid_DataSharingConsentTextOverrides_modal_affirm_decline_text_Length
+        modal_abort_decline_text:
+        Valid_DataSharingConsentTextOverrides_modal_abort_decline_text_Length
+        declined_notification_title: Text
+        declined_notification_message: Text
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse data_sharing_consent_page deletion cascade
+        published: Boolean default false
+    }
+    public resource DataSharingConsentTextOverridesRows of DataSharingConsentTextOverrides {
+        identity(id) generated
+        unique(enterprise_customer)
+    }
+    public intent Valid_DataSharingConsentTextOverrides_page_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_continue_text_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_abort_text_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_policy_dropdown_header_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_confirmation_modal_header_Length: Text
+        requires length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_modal_affirm_decline_text_Length: Text
+        requires length(value) <= 255
+    public intent Valid_DataSharingConsentTextOverrides_modal_abort_decline_text_Length: Text
+        requires length(value) <= 255
+    signature SourceDefaults_DataSharingConsentTextOverrides {
+        method default_DataSharingConsentTextOverrides_created() returns Instant
+        method default_DataSharingConsentTextOverrides_modified() returns Instant
+    }
+    requires context sourceDefaults_DataSharingConsentTextOverrides:
+        SourceDefaults_DataSharingConsentTextOverrides
+
+    public record HistoricalDataSharingConsent {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalDataSharingConsent.
+        default_HistoricalDataSharingConsent_created()
+        modified: Instant default
+            sourceDefaults_HistoricalDataSharingConsent.
+        default_HistoricalDataSharingConsent_modified()
+        enterprise_customer: optional<Text>
+        username: Valid_HistoricalDataSharingConsent_username_ConstructorLength
+        granted: optional<Boolean>
+        course_id: Valid_HistoricalDataSharingConsent_course_id_ConstructorLength
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_08eea17e10b773>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalDataSharingConsentRows of HistoricalDataSharingConsent {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalDataSharingConsent_username_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalDataSharingConsent_course_id_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalDataSharingConsent_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalDataSharingConsent {
+        method default_HistoricalDataSharingConsent_created() returns Instant
+        method default_HistoricalDataSharingConsent_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalDataSharingConsent:
+        SourceDefaults_HistoricalDataSharingConsent
+    signature Lifecycle_Consent {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Consent: Lifecycle_Consent
+
+    signature Lifecycle_DataSharingConsent {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DataSharingConsent: Lifecycle_DataSharingConsent
+
+    signature Lifecycle_DataSharingConsentTextOverrides {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DataSharingConsentTextOverrides:
+        Lifecycle_DataSharingConsentTextOverrides
+
+    signature Lifecycle_HistoricalDataSharingConsent {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalDataSharingConsent: Lifecycle_HistoricalDataSharingConsent
+
+    public intent Valid_HistoricalDataSharingConsent_username_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalDataSharingConsent_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_08eea17e10b773: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseEnterpriseConfig {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record UpdateRoleAssignmentsWithCustomersConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_UpdateRoleAssignmentsWithCustomersConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse updateroleassignmentswithcustomersconfig_set
+        enabled: Boolean default false
+        role: Valid_UpdateRoleAssignmentsWithCustomersConfig_role_Length
+        batch_size: StoredMySQLIntegerField default 500
+        enterprise_customer_uuid:
+        VarcharBound_be80789779d5ba
+        dry_run: Boolean default true
+    }
+    public resource UpdateRoleAssignmentsWithCustomersConfigRows of
+        UpdateRoleAssignmentsWithCustomersConfig {
+        identity(id) generated
+    }
+    public intent Valid_UpdateRoleAssignmentsWithCustomersConfig_role_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_be80789779d5ba:
+        Text requires length(value) <= 36
+    signature Lifecycle_UpdateRoleAssignmentsWithCustomersConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_UpdateRoleAssignmentsWithCustomersConfig:
+        Lifecycle_UpdateRoleAssignmentsWithCustomersConfig
+
+    public intent SourceValidated_UpdateRoleAssignmentsWithCustomersConfig_role_choices: Text
+        requires value in {"enterprise_admin", "enterprise_learner", "enterprise_catalog_admin",
+        "enterprise_provisioning_admin", "enterprise_openedx_operator"}
+
+}
+
+instance C_18dd49bc0457a2 = OpenEdxEdxEnterpriseConsent
+export C_18dd49bc0457a2
+
+instance C_4386963f8b1b28 = OpenEdxEdxEnterpriseEnterpriseConfig
+export C_4386963f8b1b28

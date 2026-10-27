@@ -1,0 +1,98 @@
+// Effective Company alternatives: current metadata with one shipped migration applied.
+import "postgres.garns" as SQL select { OutreachPostgres }
+
+export module OutreachAuthorityMigrationState<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    record CompanyAuthorityOverlayRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity organization_id: Current.Organization { deletion restrict }
+        domain: Text
+        company_name: optional Text
+        description: optional Text
+        smykm_notes: optional Text
+        contact_score: optional Float64
+        search_mode: optional Text
+        vetting_status: optional Text
+        vetting_score: optional Float64
+        vetting_details: optional Text
+        vetted_at: optional Timestamp
+        crawl_status: optional Text
+        crawl_progress: optional Integer default 0
+        crawled_pages: optional Integer default 0
+        crawled_at: optional Timestamp
+        active_crawl_task_id: optional Text
+        relevance_status: optional Text default "pending"
+        relevance_reason: optional Text
+        extracted_at: optional Timestamp
+        embedded_at: optional Timestamp
+        enriched_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource CompanyAuthorityOverlay of CompanyAuthorityOverlayRow {
+        identity (id) generated
+        unique (user_id, organization_id)
+        unique (user_id, domain)
+    }
+
+    // Source ORM hooks are host lifecycle duties, not database FK cascades.
+    // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
+    signature OrmLifecycle {
+        method onUpdateCompanyAuthorityOverlayUpdatedAt(
+            row: identity<CompanyAuthorityOverlay>, explicitlyAssigned: Boolean) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}
+
+export module OutreachRelevanceMigrationState<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    record CompanyRelevanceOverlayRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity organization_id: optional Current.Organization { deletion restrict }
+        domain: Text
+        company_name: optional Text
+        description: optional Text
+        smykm_notes: optional Text
+        contact_score: optional Float64
+        search_mode: optional Text
+        vetting_status: optional Text
+        vetting_score: optional Float64
+        vetting_details: optional Text
+        vetted_at: optional Timestamp
+        crawl_status: optional Text
+        crawl_progress: optional Integer default 0
+        crawled_pages: optional Integer default 0
+        crawled_at: optional Timestamp
+        active_crawl_task_id: optional Text
+        relevance_status: optional Text default "pending"
+        relevance_reason: optional Text
+        extracted_at: optional Timestamp
+        embedded_at: optional Timestamp
+        enriched_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource CompanyRelevanceOverlay of CompanyRelevanceOverlayRow {
+        identity (id) generated
+        unique (user_id, organization_id)
+        unique (user_id, domain)
+    }
+
+    // Source ORM hooks are host lifecycle duties, not database FK cascades.
+    // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
+    signature OrmLifecycle {
+        method onUpdateCompanyRelevanceOverlayUpdatedAt(
+            row: identity<CompanyRelevanceOverlay>, explicitlyAssigned: Boolean) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}

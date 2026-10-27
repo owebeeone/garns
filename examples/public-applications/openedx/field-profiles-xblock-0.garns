@@ -1,0 +1,9 @@
+import "schema-xblock-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_xblock_0 {
+    instance Profile_bd4f84b6ccb8d6 = F.XBlockFieldContract<optional<list<R0.C_3b936f39160dd7.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.JsonValue>
+}

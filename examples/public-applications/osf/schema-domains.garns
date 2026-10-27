@@ -1,0 +1,249 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+
+export module OsfDomains {
+    public enum BoaErrorCodeDomain { NO_ERROR, UNKNOWN, AUTHN_ERROR, QUERY_ERROR,
+        UPLOAD_ERROR_CONFLICT, UPLOAD_ERROR_OTHER, OUTPUT_ERROR, FILE_TOO_LARGE_ERROR,
+        JOB_TIME_OUT_ERROR }
+    public signature wire_BoaErrorCodeDomainCodec {
+        method encode(value: BoaErrorCodeDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns BoaErrorCodeDomain
+    }
+    requires context wire_BoaErrorCodeDomain: wire_BoaErrorCodeDomainCodec
+    public enum CollisionModeDomain { NONE, SKIP, DELETE }
+    public signature wire_CollisionModeDomainCodec {
+        method encode(value: CollisionModeDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns CollisionModeDomain
+    }
+    requires context wire_CollisionModeDomain: wire_CollisionModeDomainCodec
+    public enum TimespanDomain { WEEK, FORTNIGHT, MONTH }
+    public signature wire_TimespanDomainCodec {
+        method encode(value: TimespanDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns TimespanDomain
+    }
+    requires context wire_TimespanDomain: wire_TimespanDomainCodec
+    public enum LogLevelDomain { DEBUG, INFO, WARN, ERROR, NONE }
+    public signature wire_LogLevelDomainCodec {
+        method encode(value: LogLevelDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns LogLevelDomain
+    }
+    requires context wire_LogLevelDomain: wire_LogLevelDomainCodec
+    public enum UpdateResultDomain { SUCCEEDED, SKIPPED, FAILED, ERRORED }
+    public signature wire_UpdateResultDomainCodec {
+        method encode(value: UpdateResultDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns UpdateResultDomain
+    }
+    requires context wire_UpdateResultDomain: wire_UpdateResultDomainCodec
+    public enum OsfmapPartitionDomain { MAIN, SUPPLEMENT, MONTHLY_SUPPLEMENT }
+    public signature wire_OsfmapPartitionDomainCodec {
+        method encode(value: OsfmapPartitionDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OsfmapPartitionDomain
+    }
+    requires context wire_OsfmapPartitionDomain: wire_OsfmapPartitionDomainCodec
+    public enum ActionLabelDomain { SEARCH, VIEW, DOWNLOAD, WEB, API }
+    public signature wire_ActionLabelDomainCodec {
+        method encode(value: ActionLabelDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns ActionLabelDomain
+    }
+    requires context wire_ActionLabelDomain: wire_ActionLabelDomainCodec
+    public enum MediatypeDomain { JSONAPI }
+    public signature wire_MediatypeDomainCodec {
+        method encode(value: MediatypeDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns MediatypeDomain
+    }
+    requires context wire_MediatypeDomain: wire_MediatypeDomainCodec
+    public enum OpenapiParameterLocationDomain { QUERY, HEADER, PATH, COOKIE }
+    public signature wire_OpenapiParameterLocationDomainCodec {
+        method encode(value: OpenapiParameterLocationDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OpenapiParameterLocationDomain
+    }
+    requires context wire_OpenapiParameterLocationDomain: wire_OpenapiParameterLocationDomainCodec
+    public enum AllDailyReportersDomain { INSTITUTION_SUMMARY, NEW_USER_DOMAIN, NODE_COUNT,
+        PREPRINT_COUNT, STORAGE_ADDON_USAGE, USER_COUNT }
+    public signature wire_AllDailyReportersDomainCodec {
+        method encode(value: AllDailyReportersDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns AllDailyReportersDomain
+    }
+    requires context wire_AllDailyReportersDomain: wire_AllDailyReportersDomainCodec
+    public enum AllMonthlyReportersDomain { SPAM_COUNT, INSTITUTIONAL_USERS, INSTITUTIONAL_SUMMARY,
+        ITEM_USAGE, PRIVATE_SPAM_METRICS, ANGULAR_SSR_METRICS }
+    public signature wire_AllMonthlyReportersDomainCodec {
+        method encode(value: AllMonthlyReportersDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns AllMonthlyReportersDomain
+    }
+    requires context wire_AllMonthlyReportersDomain: wire_AllMonthlyReportersDomainCodec
+    public enum IntegrationTypeDomain { SAML_SHIBBOLETH, CAS_PAC4J, OAUTH_PAC4J,
+        AFFILIATION_VIA_ORCID, NONE }
+    public signature wire_IntegrationTypeDomainCodec {
+        method encode(value: IntegrationTypeDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns IntegrationTypeDomain
+    }
+    requires context wire_IntegrationTypeDomain: wire_IntegrationTypeDomainCodec
+    public enum SsoFilterCriteriaActionDomain { EQUALS_TO, CONTAINS, IN }
+    public signature wire_SsoFilterCriteriaActionDomainCodec {
+        method encode(value: SsoFilterCriteriaActionDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns SsoFilterCriteriaActionDomain
+    }
+    requires context wire_SsoFilterCriteriaActionDomain: wire_SsoFilterCriteriaActionDomainCodec
+    public enum SSOAvailabilityDomain { PUBLIC, UNAVAILABLE, HIDDEN }
+    public signature wire_SSOAvailabilityDomainCodec {
+        method encode(value: SSOAvailabilityDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns SSOAvailabilityDomain
+    }
+    requires context wire_SSOAvailabilityDomain: wire_SSOAvailabilityDomainCodec
+    public enum NoteDomain { EXCLUDE_FROM_ACCOUNT_CREATION_AND_CONTENT, ASSUME_HAM_UNTIL_REPORTED,
+        UNKNOWN, IGNORED, UNVERIFIED }
+    public signature wire_NoteDomainCodec {
+        method encode(value: NoteDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns NoteDomain
+    }
+    requires context wire_NoteDomain: wire_NoteDomainCodec
+    public enum NotificationCampaignStatusDomain { CREATED, RUNNING, COMPLETED, PARTIALLY_COMPLETED,
+        FAILED, CANCELLED, ENDED }
+    public signature wire_NotificationCampaignStatusDomainCodec {
+        method encode(value: NotificationCampaignStatusDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns NotificationCampaignStatusDomain
+    }
+    requires context wire_NotificationCampaignStatusDomain:
+        wire_NotificationCampaignStatusDomainCodec
+    public enum NotificationCampaignRecipientStatusDomain { QUEUED, PENDING, SENT, FAILED, SKIPPED,
+        POSTPONED }
+    public signature wire_NotificationCampaignRecipientStatusDomainCodec {
+        method encode(value: NotificationCampaignRecipientStatusDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns NotificationCampaignRecipientStatusDomain
+    }
+    requires context wire_NotificationCampaignRecipientStatusDomain:
+        wire_NotificationCampaignRecipientStatusDomainCodec
+    public enum NotificationTypeEnumDomain { EMPTY, BLANK, REVIEWS_SUBMISSION_STATUS,
+        ADDONS_BOA_JOB_FAILURE, ADDONS_BOA_JOB_COMPLETE, DESK_ARCHIVE_REGISTRATION_STUCK,
+        DESK_ARCHIVE_RESTART_REPORT, DESK_REQUEST_EXPORT, DESK_REQUEST_DEACTIVATION,
+        DESK_REGISTRATION_BULK_UPLOAD_PRODUCT_OWNER,
+        DESK_USER_REGISTRATION_BULK_UPLOAD_UNEXPECTED_FAILURE, DESK_ARCHIVE_JOB_EXCEEDED,
+        DESK_ARCHIVE_JOB_COPY_ERROR, DESK_ARCHIVE_JOB_FILE_NOT_FOUND,
+        DESK_ARCHIVE_JOB_UNCAUGHT_ERROR, DESK_CROSSREF_ERROR, USER_PENDING_VERIFICATION,
+        USER_PENDING_VERIFICATION_REGISTERED, USER_STORAGE_CAP_EXCEEDED_ANNOUNCEMENT,
+        USER_SPAM_BANNED, USER_REQUEST_DEACTIVATION, USER_REQUEST_DEACTIVATION_COMPLETE,
+        USER_PRIMARY_EMAIL_CHANGED, USER_INSTITUTION_DEACTIVATION, USER_FORGOT_PASSWORD,
+        USER_FORGOT_PASSWORD_INSTITUTION, USER_DUPLICATE_ACCOUNTS_OSF4I,
+        USER_EXTERNAL_LOGIN_LINK_SUCCESS, USER_REGISTRATION_BULK_UPLOAD_FAILURE_ALL,
+        USER_REGISTRATION_BULK_UPLOAD_SUCCESS_PARTIAL, USER_REGISTRATION_BULK_UPLOAD_SUCCESS_ALL,
+        USER_ADD_SSO_EMAIL_OSF4I, USER_WELCOME, USER_WELCOME_OSF4I, USER_ARCHIVE_JOB_EXCEEDED,
+        USER_ARCHIVE_JOB_COPY_ERROR, USER_ARCHIVE_JOB_FILE_NOT_FOUND, USER_FILE_UPDATED,
+        USER_FILE_OPERATION_SUCCESS, USER_FILE_OPERATION_FAILED, USER_PASSWORD_RESET,
+        USER_EXTERNAL_LOGIN_CONFIRM_EMAIL_CREATE, USER_EXTERNAL_LOGIN_CONFIRM_EMAIL_LINK,
+        USER_CONFIRM_MERGE, USER_CONFIRM_EMAIL, USER_INITIAL_CONFIRM_EMAIL, USER_INVITE_DEFAULT,
+        USER_FORWARD_INVITE, USER_FORWARD_INVITE_REGISTERED, USER_INVITE_DRAFT_REGISTRATION,
+        USER_INVITE_OSF_PREPRINT, USER_ARCHIVE_JOB_UNCAUGHT_ERROR,
+        USER_INSTITUTIONAL_ACCESS_REQUEST, USER_CAMPAIGN_CONFIRM_EMAIL_AGU_CONFERENCE,
+        USER_CAMPAIGN_CONFIRM_EMAIL_REGISTRIES_OSF, USER_CAMPAIGN_CONFIRM_EMAIL_ERPC, USER_DIGEST,
+        USER_NO_LOGIN, DIGEST_REVIEWS_MODERATORS, USER_NO_ADDON, USER_SPAM_FILES_DETECTED,
+        USER_CROSSREF_DOI_PENDING, USER_TERMS_OF_USE_UPDATED, USER_CONFIRM_HAM_REPORT,
+        NODE_FILE_UPDATED, NODE_AFFILIATION_CHANGED, NODE_ARCHIVE_SUCCESS,
+        NODE_REQUEST_ACCESS_SUBMITTED, NODE_REQUEST_ACCESS_DENIED, NODE_FORK_COMPLETED,
+        NODE_FORK_FAILED, NODE_INSTITUTIONAL_ACCESS_REQUEST, NODE_CONTRIBUTOR_ADDED_ACCESS_REQUEST,
+        NODE_CONTRIBUTOR_ADDED_DEFAULT, NODE_PENDING_EMBARGO_ADMIN, NODE_PENDING_EMBARGO_NON_ADMIN,
+        NODE_PENDING_RETRACTION_NON_ADMIN, NODE_PENDING_RETRACTION_ADMIN,
+        NODE_PENDING_REGISTRATION_NON_ADMIN, NODE_PENDING_REGISTRATION_ADMIN,
+        NODE_PENDING_EMBARGO_TERMINATION_NON_ADMIN, NODE_PENDING_EMBARGO_TERMINATION_ADMIN,
+        NODE_SCHEMA_RESPONSE_REJECTED, NODE_SCHEMA_RESPONSE_APPROVED,
+        NODE_SCHEMA_RESPONSE_SUBMITTED, NODE_SCHEMA_RESPONSE_INITIATED,
+        NODE_WITHDRAWAl_REQUEST_APPROVED, NODE_WITHDRAWAl_REQUEST_REJECTED, NODE_NEW_PUBLIC_PROJECT,
+        NODE_CONFIRMED_SPAM, FILE_UPDATED, FILE_ADDED, FILE_REMOVED, ADDON_FILE_COPIED,
+        ADDON_FILE_RENAMED, ADDON_FILE_MOVED, ADDON_FILE_REMOVED, FOLDER_CREATED,
+        PROVIDER_NEW_PENDING_SUBMISSIONS, PROVIDER_NEW_PENDING_WITHDRAW_REQUESTS,
+        PROVIDER_REVIEWS_SUBMISSION_CONFIRMATION, PROVIDER_REVIEWS_RESUBMISSION_CONFIRMATION,
+        PROVIDER_CONFIRM_EMAIL_MODERATION, PROVIDER_MODERATOR_ADDED, PROVIDER_USER_INVITE_PREPRINT,
+        PREPRINT_REQUEST_WITHDRAWAL_APPROVED, PREPRINT_REQUEST_WITHDRAWAL_DECLINED,
+        PREPRINT_CONTRIBUTOR_ADDED_PREPRINT_NODE_FROM_OSF, PREPRINT_CONTRIBUTOR_ADDED_DEFAULT,
+        PREPRINT_CONFIRMED_SPAM, COLLECTION_SUBMISSION_REMOVED_ADMIN,
+        COLLECTION_SUBMISSION_REMOVED_MODERATOR, COLLECTION_SUBMISSION_REMOVED_PRIVATE,
+        COLLECTION_SUBMISSION_SUBMITTED, COLLECTION_SUBMISSION_ACCEPTED,
+        COLLECTION_SUBMISSION_REJECTED, COLLECTION_SUBMISSION_CANCEL,
+        REGISTRATION_BULK_UPLOAD_FAILURE_DUPLICATES, DRAFT_REGISTRATION_CONTRIBUTOR_ADDED_DEFAULT }
+    public signature wire_NotificationTypeEnumDomainCodec {
+        method encode(value: NotificationTypeEnumDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns NotificationTypeEnumDomain
+    }
+    requires context wire_NotificationTypeEnumDomain: wire_NotificationTypeEnumDomainCodec
+    public enum JobStateDomain { PENDING, INITIALIZED, PICKED_UP, DONE_FULL, DONE_PARTIAL,
+        DONE_ERROR }
+    public signature wire_JobStateDomainCodec {
+        method encode(value: JobStateDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns JobStateDomain
+    }
+    requires context wire_JobStateDomain: wire_JobStateDomainCodec
+    public enum StuckRegistrationReportCadenceDomain { INSTANT, DAILY, WEEKLY }
+    public signature wire_StuckRegistrationReportCadenceDomainCodec {
+        method encode(value: StuckRegistrationReportCadenceDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns StuckRegistrationReportCadenceDomain
+    }
+    requires context wire_StuckRegistrationReportCadenceDomain:
+        wire_StuckRegistrationReportCadenceDomainCodec
+    public enum MessageTypesDomain { INSTITUTIONAL_REQUEST }
+    public signature wire_MessageTypesDomainCodec {
+        method encode(value: MessageTypesDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns MessageTypesDomain
+    }
+    requires context wire_MessageTypesDomain: wire_MessageTypesDomainCodec
+    public enum ArtifactTypesDomain { UNDEFINED, DATA, ANALYTIC_CODE, MATERIALS, PAPERS,
+        SUPPLEMENTS, PRIMARY }
+    public signature wire_ArtifactTypesDomainCodec {
+        method encode(value: ArtifactTypesDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns ArtifactTypesDomain
+    }
+    requires context wire_ArtifactTypesDomain: wire_ArtifactTypesDomainCodec
+    public enum OutcomeActionsDomain { ADD, UPDATE, REMOVE }
+    public signature wire_OutcomeActionsDomainCodec {
+        method encode(value: OutcomeActionsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OutcomeActionsDomain
+    }
+    requires context wire_OutcomeActionsDomain: wire_OutcomeActionsDomainCodec
+    public trait ModerationEnumDomain {}
+    public trait ChoiceEnumDomain {}
+    public enum StorageLimitsDomain { NOT_CALCULATED, DEFAULT, APPROACHING_PRIVATE, OVER_PRIVATE,
+        APPROACHING_PUBLIC, OVER_PUBLIC }
+    public signature wire_StorageLimitsDomainCodec {
+        method encode(value: StorageLimitsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns StorageLimitsDomain
+    }
+    requires context wire_StorageLimitsDomain: wire_StorageLimitsDomainCodec
+    public enum OsfSourceTagsDomain { Osf }
+    public signature wire_OsfSourceTagsDomainCodec {
+        method encode(value: OsfSourceTagsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OsfSourceTagsDomain
+    }
+    requires context wire_OsfSourceTagsDomain: wire_OsfSourceTagsDomainCodec
+    public enum CampaignSourceTagsDomain { ErpChallenge, OsfRegisteredReports, Osf4m,
+        AguConference2023, AguConference }
+    public signature wire_CampaignSourceTagsDomainCodec {
+        method encode(value: CampaignSourceTagsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns CampaignSourceTagsDomain
+    }
+    requires context wire_CampaignSourceTagsDomain: wire_CampaignSourceTagsDomainCodec
+    public enum OsfClaimedTagsDomain { Osf }
+    public signature wire_OsfClaimedTagsDomainCodec {
+        method encode(value: OsfClaimedTagsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OsfClaimedTagsDomain
+    }
+    requires context wire_OsfClaimedTagsDomain: wire_OsfClaimedTagsDomainCodec
+    public enum CampaignClaimedTagsDomain { ErpChallenge, OsfRegisteredReports, Osf4m }
+    public signature wire_CampaignClaimedTagsDomainCodec {
+        method encode(value: CampaignClaimedTagsDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns CampaignClaimedTagsDomain
+    }
+    requires context wire_CampaignClaimedTagsDomain: wire_CampaignClaimedTagsDomainCodec
+    public enum OnConflictDomain { IGNORE, UPDATE }
+    public signature wire_OnConflictDomainCodec {
+        method encode(value: OnConflictDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns OnConflictDomain
+    }
+    requires context wire_OnConflictDomain: wire_OnConflictDomainCodec
+    public enum DeferrableDomain { DEFERRED, IMMEDIATE }
+    public signature wire_DeferrableDomainCodec {
+        method encode(value: DeferrableDomain) returns T.JsonValue
+        method decode(value: T.JsonValue) returns DeferrableDomain
+    }
+    requires context wire_DeferrableDomain: wire_DeferrableDomainCodec
+    public trait ChoicesDomain {}
+    public trait IntegerChoicesDomain {}
+    public trait TextChoicesDomain {}
+}

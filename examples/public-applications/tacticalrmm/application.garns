@@ -1,0 +1,22 @@
+import "fleet.garns" as Fleet
+
+// One inherited resource family: behavior and storage share this selected instance.
+assembly TacticalApplication {
+    instance fleet = Fleet.TacticalFleet
+}
+world TacticalWorld {
+    assembly TacticalApplication
+    durability durable
+    writers governed
+    publication local_atomic
+}
+
+// Backend names describe alternative placement contracts, not installed connectors.
+representation_catalogue TacticalProviders {
+    backend PostgreSQL {}
+}
+deployment TacticalPostgreSQL {
+    world TacticalWorld
+    store database = PostgreSQL
+    authority database for TacticalApplication.fleet.*
+}

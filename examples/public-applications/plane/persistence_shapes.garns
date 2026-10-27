@@ -1,0 +1,391 @@
+// Known keys and nested structures from public JSON default factories.
+// Null-initialized keys retain arbitrary Json values; defaults are not validation schemas.
+import "persistence_types.garns" as Types
+module PersistenceShapes {
+    public type Json = Types.PersistenceTypes.Json
+    public record CycleUserProperties_filters_DefaultShape {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record CycleUserProperties_display_filters_DefaultShape {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record CycleUserProperties_display_properties_DefaultShape {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record Profile_onboarding_step_DefaultShape {
+        profile_complete: Boolean default false
+        workspace_create: Boolean default false
+        workspace_invite: Boolean default false
+        workspace_join: Boolean default false
+    }
+    public record Profile_mobile_onboarding_step_DefaultShape {
+        profile_complete: Boolean default false
+        workspace_create: Boolean default false
+        workspace_join: Boolean default false
+    }
+    public record Profile_product_tour_DefaultShape {
+        work_items: Boolean default false
+        cycles: Boolean default false
+        modules: Boolean default false
+        intake: Boolean default false
+        pages: Boolean default false
+    }
+    public record Page_view_props_DefaultShape {
+        full_width: Boolean default false
+    }
+    public record IssueView_display_filters_DefaultShape {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record IssueView_display_properties_DefaultShape {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record ModuleUserProperties_filters_DefaultShape {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record ModuleUserProperties_display_filters_DefaultShape {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record ModuleUserProperties_display_properties_DefaultShape {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record WorkspaceMember_view_props_DefaultShape_filters {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record WorkspaceMember_view_props_DefaultShape_display_filters {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record WorkspaceMember_view_props_DefaultShape_display_properties {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record WorkspaceMember_view_props_DefaultShape {
+        filters: WorkspaceMember_view_props_DefaultShape_filters default {priority = null, state =
+        null, state_group = null, assignees = null, created_by = null, labels = null, start_date =
+        null, target_date = null, subscriber = null}
+        display_filters: WorkspaceMember_view_props_DefaultShape_display_filters default {group_by
+        = null, order_by = "-created_at" , type = null, sub_issue = true, show_empty_groups =
+        true, layout = "list" , calendar_date_range = "" }
+        display_properties: WorkspaceMember_view_props_DefaultShape_display_properties default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+    }
+    public record WorkspaceMember_default_props_DefaultShape_filters {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record WorkspaceMember_default_props_DefaultShape_display_filters {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record WorkspaceMember_default_props_DefaultShape_display_properties {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record WorkspaceMember_default_props_DefaultShape {
+        filters: WorkspaceMember_default_props_DefaultShape_filters default {priority = null,
+        state = null, state_group = null, assignees = null, created_by = null, labels = null,
+        start_date = null, target_date = null, subscriber = null}
+        display_filters: WorkspaceMember_default_props_DefaultShape_display_filters default
+        {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+        display_properties: WorkspaceMember_default_props_DefaultShape_display_properties default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+    }
+    public record WorkspaceMember_issue_props_DefaultShape {
+        subscribed: Boolean default true
+        assigned: Boolean default true
+        created: Boolean default true
+        all_issues: Boolean default true
+    }
+    public record WorkspaceUserProperties_filters_DefaultShape {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record WorkspaceUserProperties_display_filters_DefaultShape_display_filters {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record WorkspaceUserProperties_display_filters_DefaultShape {
+        display_filters: WorkspaceUserProperties_display_filters_DefaultShape_display_filters
+        default {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+    }
+    public record WorkspaceUserProperties_display_properties_DefaultShape_display_properties {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record WorkspaceUserProperties_display_properties_DefaultShape {
+        display_properties:
+        WorkspaceUserProperties_display_properties_DefaultShape_display_properties default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+    }
+    public record ProjectMember_view_props_DefaultShape_filters {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record ProjectMember_view_props_DefaultShape_display_filters {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record ProjectMember_view_props_DefaultShape {
+        filters: ProjectMember_view_props_DefaultShape_filters default {priority = null, state =
+        null, state_group = null, assignees = null, created_by = null, labels = null, start_date =
+        null, target_date = null, subscriber = null}
+        display_filters: ProjectMember_view_props_DefaultShape_display_filters default {group_by =
+        null, order_by = "-created_at" , type = null, sub_issue = true, show_empty_groups = true,
+        layout = "list" , calendar_date_range = "" }
+    }
+    public record ProjectMember_default_props_DefaultShape_filters {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record ProjectMember_default_props_DefaultShape_display_filters {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record ProjectMember_default_props_DefaultShape {
+        filters: ProjectMember_default_props_DefaultShape_filters default {priority = null, state
+        = null, state_group = null, assignees = null, created_by = null, labels = null, start_date
+        = null, target_date = null, subscriber = null}
+        display_filters: ProjectMember_default_props_DefaultShape_display_filters default
+        {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+    }
+    public record ProjectMember_preferences_DefaultShape_pages {
+        block_display: Boolean default true
+    }
+    public record ProjectMember_preferences_DefaultShape_navigation {
+        default_tab: Text default "work_items"
+        hide_in_more_menu: list<Json> default []
+    }
+    public record ProjectMember_preferences_DefaultShape {
+        pages: ProjectMember_preferences_DefaultShape_pages default {block_display = true}
+        navigation: ProjectMember_preferences_DefaultShape_navigation default {default_tab =
+        "work_items" , hide_in_more_menu = []}
+    }
+    public record ProjectDeployBoard_views_DefaultShape {
+        list: Boolean default true
+        kanban: Boolean default true
+        calendar: Boolean default true
+        gantt: Boolean default true
+        spreadsheet: Boolean default true
+    }
+    public record ProjectUserProperty_filters_DefaultShape {
+        priority: Json default null
+        state: Json default null
+        state_group: Json default null
+        assignees: Json default null
+        created_by: Json default null
+        labels: Json default null
+        start_date: Json default null
+        target_date: Json default null
+        subscriber: Json default null
+    }
+    public record ProjectUserProperty_display_filters_DefaultShape {
+        group_by: Json default null
+        order_by: Text default "-created_at"
+        type: Json default null
+        sub_issue: Boolean default true
+        show_empty_groups: Boolean default true
+        layout: Text default "list"
+        calendar_date_range: Text default ""
+    }
+    public record ProjectUserProperty_display_properties_DefaultShape {
+        assignee: Boolean default true
+        attachment_count: Boolean default true
+        created_on: Boolean default true
+        due_date: Boolean default true
+        estimate: Boolean default true
+        key: Boolean default true
+        labels: Boolean default true
+        link: Boolean default true
+        priority: Boolean default true
+        start_date: Boolean default true
+        state: Boolean default true
+        sub_issue_count: Boolean default true
+        updated_on: Boolean default true
+    }
+    public record ProjectUserProperty_preferences_DefaultShape_pages {
+        block_display: Boolean default true
+    }
+    public record ProjectUserProperty_preferences_DefaultShape_navigation {
+        default_tab: Text default "work_items"
+        hide_in_more_menu: list<Json> default []
+    }
+    public record ProjectUserProperty_preferences_DefaultShape {
+        pages: ProjectUserProperty_preferences_DefaultShape_pages default {block_display = true}
+        navigation: ProjectUserProperty_preferences_DefaultShape_navigation default {default_tab =
+        "work_items" , hide_in_more_menu = []}
+    }
+}
+export PersistenceShapes

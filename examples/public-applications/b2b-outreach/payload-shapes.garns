@@ -1,0 +1,240 @@
+// Literal persistence payload variants; open or dynamic members are explicit mapping gaps.
+export module OutreachPayloadShapes {
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+
+    // backend/app/api/v1/endpoints/companies.py:1081; run.metrics.
+    record CompaniesPayload1081Row {
+        attempted: Integer
+        acquired: Integer
+        missed: Integer
+        manual_import: Boolean
+    }
+
+    // backend/app/api/v1/endpoints/companies.py:793; latest_run.metrics.cancelled.
+    record CompaniesPayload793Row {
+        reason: Text
+    }
+
+    // backend/app/api/v1/endpoints/companies.py:791; latest_run.metrics.
+    record CompaniesPayload791Row {
+        cancelled: CompaniesPayload793Row
+    }
+
+    // backend/app/api/v1/endpoints/companies.py:1074; evidence.
+    record CompaniesPayload1074Row {
+        source_type: JsonDocument
+        source_note: JsonDocument
+        document_type: JsonDocument
+        imported_by_user_id: JsonDocument
+    }
+
+    // backend/app/api/v1/endpoints/discovery.py:227; config.
+    record DiscoveryPayload227Row {
+        operation: Text
+        domains: JsonDocument
+        min_ecommerce_keywords: JsonDocument
+        min_relevance_score: JsonDocument
+        original_job_id: JsonDocument
+    }
+
+    // backend/app/api/v1/endpoints/discovery.py:590; config.
+    record DiscoveryPayload590Row {
+        operation: Text
+        domains: JsonDocument
+        force: JsonDocument
+        max_pages: JsonDocument
+        max_depth: JsonDocument
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:370; metrics.freshness.
+    record SqlCrawlingRepoPayload370Row {
+        fetched_at: Text
+        stale_page_ratio: Float64
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:378; metrics.evidence_quality.
+    record SqlCrawlingRepoPayload378Row {
+        passed: JsonDocument
+        gaps: JsonDocument
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:360; metrics.
+    record SqlCrawlingRepoPayload360Row {
+        attempted: JsonDocument
+        discovered: JsonDocument
+        acquired: JsonDocument
+        missed: JsonDocument
+        blocked: JsonDocument
+        retry_pending: JsonDocument
+        coverage_ratio: JsonDocument
+        block_ratio: JsonDocument
+        freshness: SqlCrawlingRepoPayload370Row
+        product_route_coverage: JsonDocument
+        frontier_states: JsonDocument
+        miss_reasons: JsonDocument
+        hit_cap: JsonDocument
+        evidence_quality: SqlCrawlingRepoPayload378Row
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:285; run.metrics.recovery.
+    record SqlCrawlingRepoPayload285Row {
+        reason: Text
+        recovered_at: Text
+    }
+
+    // backend/app/db/repositories/sql_crawling_repo.py:283; run.metrics.
+    record SqlCrawlingRepoPayload283Row {
+        recovery: SqlCrawlingRepoPayload285Row
+    }
+
+    // backend/app/services/crawling/crawl.py:1085; run.metrics.
+    record CrawlPayload1085Row {
+        sitemap: JsonDocument
+    }
+
+    // backend/app/services/crawling/crawl.py:1261; run.metrics.rate_limit.
+    record CrawlPayload1261Row {
+        circuit_open: Boolean
+        responses: JsonDocument
+        policy: Text
+    }
+
+    // backend/app/services/crawling/crawl.py:1259; run.metrics.
+    record CrawlPayload1259Row {
+        rate_limit: CrawlPayload1261Row
+    }
+
+    // backend/app/services/crawling/crawl.py:1222; evidence.
+    record CrawlPayload1222Row {
+        links: JsonDocument
+        fetch_strategy: JsonDocument
+        document_type: JsonDocument
+        redirect_chain: JsonDocument
+        browser_frontier_verified: JsonDocument
+    }
+
+    // backend/app/services/discovery/discovery_service.py:539; auto_policy.
+    record DiscoveryServicePayload539Row {
+        enabled: Boolean
+        minimum_evidence_score: JsonDocument
+        minimum_discovery_score: Float64
+        minimum_appearances: Integer
+        minimum_distinct_queries: Integer
+        requires_query_specific_evidence: Boolean
+        blocks_generic_catalog_or_aggregator: Boolean
+        audit_sample_percent: Integer
+    }
+
+    // backend/app/services/discovery/discovery_service.py:638; auto_approval_policy.
+    record DiscoveryServicePayload638Row {
+        ai_adjudication_used: Boolean
+    }
+
+    // backend/app/services/discovery/discovery_service.py:672; identity_signals.
+    record DiscoveryServicePayload672Row {
+        registrable_domain: JsonDocument
+    }
+
+    // backend/app/services/discovery/search_orchestrator.py:290; factors.
+    record SearchOrchestratorPayload290Row {
+        appearances: Integer
+        engine_count: Integer
+        query_count: Integer
+        engine_agreement: JsonDocument
+        query_agreement: JsonDocument
+        reciprocal_rank: JsonDocument
+        query_specificity: JsonDocument
+        identity_match: JsonDocument
+    }
+
+    // backend/app/services/enrichment/contact_enricher.py:637; profile.main_contacts.
+    record ContactEnricherPayload637Row {
+        email: list<JsonDocument>
+        phone: list<JsonDocument>
+        email_verification: JsonDocument
+    }
+
+    // backend/app/services/enrichment/contact_enricher.py:632; profile.
+    record ContactEnricherPayload632Row {
+        domain: JsonDocument
+        company: JsonDocument
+        description: JsonDocument
+        smykm_notes: JsonDocument
+        main_contacts: ContactEnricherPayload637Row
+        social_media: JsonDocument
+    }
+
+    // backend/app/services/rag/sql_store.py:49; profile.
+    record SqlStorePayload49Row {
+        company_name: JsonDocument
+        description: JsonDocument
+        smykm_notes: JsonDocument
+    }
+
+    // backend/app/services/rag/sql_store.py:119; run.metrics.
+    record SqlStorePayload119Row {
+        chunks: Integer
+        pages: Integer
+        products: Integer
+    }
+
+    // backend/app/services/rag/sql_store.py:60; config.
+    record SqlStorePayload60Row {
+        model: JsonDocument
+    }
+
+    // backend/app/services/rag/sql_store.py:77; fact_value.
+    record SqlStorePayload77Row {
+        content_hash: JsonDocument
+        collection: JsonDocument
+    }
+
+    // backend/app/services/rag/sql_store.py:80; evidence.
+    record SqlStorePayload80Row {
+        title: JsonDocument
+        metadata: JsonDocument
+    }
+
+    // backend/app/services/vetting/host_capability.py:51; state.
+    record HostCapabilityPayload51Row {
+        consecutive_failures: JsonDocument
+        last_failure_class: JsonDocument
+        last_status_code: JsonDocument
+        patchright_outcome: JsonDocument
+        last_failure_at: JsonDocument
+        retry_after_epoch: JsonDocument
+    }
+
+    // backend/app/services/vetting/host_capability.py:73; state.
+    record HostCapabilityPayload73Row {
+        consecutive_failures: Integer
+        last_success_at: Float64
+        working_protocol: JsonDocument
+    }
+
+    // backend/scripts/migrate_mongodb_to_postgres.py:150; organization.profile.
+    record MigrateMongodbToPostgresPayload150Row {
+        legacy_mongo_id: Text
+        description: JsonDocument
+        enrichment_status: JsonDocument
+        email_verification: JsonDocument
+    }
+
+    // backend/scripts/migrate_mongodb_to_postgres.py:110; profile.
+    record MigrateMongodbToPostgresPayload110Row {
+    }
+
+    // backend/scripts/migrate_mongodb_to_postgres.py:315; evidence.
+    record MigrateMongodbToPostgresPayload315Row {
+        legacy_mongo_id: Text
+        fetch_strategy: JsonDocument
+        fallback_reason: JsonDocument
+    }
+    format CompaniesPayload791Wire: CompaniesPayload791Row { preserve_unknown }
+    format SqlCrawlingRepoPayload360Wire: SqlCrawlingRepoPayload360Row { preserve_unknown }
+    format SqlCrawlingRepoPayload283Wire: SqlCrawlingRepoPayload283Row { preserve_unknown }
+    format CrawlPayload1259Wire: CrawlPayload1259Row { preserve_unknown }
+    format DiscoveryServicePayload638Wire: DiscoveryServicePayload638Row { preserve_unknown }
+    format HostCapabilityPayload51Wire: HostCapabilityPayload51Row { preserve_unknown }
+}

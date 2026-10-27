@@ -1,0 +1,408 @@
+// All further shipped SQL migration declaration/effective alternatives.
+import "postgres.garns" as Source select { OutreachPostgres }
+
+export module Migration20260721DiscoveryQualification<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record DiscoveryReviewDecisionsDDLRow {
+        id: Integer
+        identity tenant_id: Current.User { deletion cascade }
+        identity candidate_id: DiscoveryCandidatesEffective { deletion cascade }
+        decision: DiscoveryReviewDecisionsDDLDecision
+        previous_state: Text
+        note: optional Text
+        actor_type: Text default "user"
+        identity actor_user_id: optional Current.User { deletion detach }
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    enum DiscoveryReviewDecisionsDDLDecision {
+        accept,
+        reject,
+        duplicate,
+        unrelated,
+        defer,
+        archive,
+        undo
+    }
+    resource DiscoveryReviewDecisionsDDL of DiscoveryReviewDecisionsDDLRow {
+        identity (id) generated
+    }
+
+    record DiscoveryQueriesEffectiveRow {
+        id: Integer
+        engine: Text
+        query: Text
+        executed_at: optional Timestamp default serverDefaultClock.now()
+        identity tenant_id: optional Current.User { deletion cascade }
+        identity job_id: optional Current.Job { deletion cascade }
+    }
+    resource DiscoveryQueriesEffective of DiscoveryQueriesEffectiveRow {
+        identity (id) generated
+        unique (tenant_id, job_id, engine, query)
+    }
+
+    record DiscoveredDomainsEffectiveRow {
+        id: Integer
+        domain: Text
+        identity query_id: optional DiscoveryQueriesEffective
+        engine: optional Text
+        discovered_at: optional Timestamp default serverDefaultClock.now()
+        identity tenant_id: optional Current.User { deletion cascade }
+    }
+    resource DiscoveredDomainsEffective of DiscoveredDomainsEffectiveRow {
+        identity (id) generated
+        unique (domain, query_id)
+    }
+
+    record DomainAliasesEffectiveRow {
+        id: Integer
+        primary_domain: Text
+        alias_domain: Text
+        confidence: optional Float64
+        source: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+        identity tenant_id: optional Current.User { deletion cascade }
+    }
+    resource DomainAliasesEffective of DomainAliasesEffectiveRow {
+        identity (id) generated
+        unique (tenant_id, primary_domain, alias_domain)
+    }
+
+    record DiscoveryCandidatesEffectiveRow {
+        id: Integer
+        identity tenant_id: Current.User { deletion cascade }
+        registrable_domain: Text
+        title: optional Text
+        snippet: optional Text
+        outcome: DiscoveryCandidatesEffectiveOutcome
+        review_status: Text default "pending"
+        evidence_score: Float64 default 0.0
+        reason_codes: JsonDocument default []
+        evidence: JsonDocument default {}
+        identity reviewed_by: optional Current.User { deletion detach }
+        reviewed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+        identity job_id: optional Current.Job { deletion cascade }
+        predicted_outcome: DiscoveryCandidatesEffectivePredictedOutcome
+            default DiscoveryCandidatesEffectivePredictedOutcome.review
+        approval_state: DiscoveryCandidatesEffectiveApprovalState
+            default DiscoveryCandidatesEffectiveApprovalState.pending
+        discovery_score: Float64 default 0
+        ranking_factors: JsonDocument default {}
+        auto_approval_policy: JsonDocument default {}
+        auto_approved: Boolean default false
+        audit_sampled: Boolean default false
+        identity admitted_company_id: optional Current.Company { deletion detach }
+    }
+    enum DiscoveryCandidatesEffectiveOutcome {
+        accept,
+        reject,
+        review
+    }
+    enum DiscoveryCandidatesEffectivePredictedOutcome {
+        accept,
+        reject,
+        review
+    }
+    enum DiscoveryCandidatesEffectiveApprovalState {
+        pending,
+        accepted,
+        rejected,
+        duplicate,
+        unrelated,
+        deferred,
+        archived
+    }
+    resource DiscoveryCandidatesEffective of DiscoveryCandidatesEffectiveRow {
+        identity (id) generated
+        unique (tenant_id, job_id, registrable_domain)
+    }
+
+    record SearchResultProvenanceEffectiveRow {
+        id: Integer
+        identity candidate_id: DiscoveryCandidatesEffective { deletion cascade }
+        engine: Text
+        query: Text
+        locale: Text
+        rank: Integer
+        result_url: optional Text
+        source_type: Text default "search"
+        discovered_at: Timestamp default serverDefaultClock.now()
+        title: optional Text
+        snippet: optional Text
+        query_specificity: Float64 default 0
+        identity_signals: JsonDocument default {}
+    }
+    resource SearchResultProvenanceEffective of SearchResultProvenanceEffectiveRow {
+        identity (id) generated
+        unique (candidate_id, engine, query, rank)
+    }
+    signature OrmLifecycle {
+        method onUpdateDiscoveryCandidatesEffectiveUpdatedAt(
+            row: identity<DiscoveryCandidatesEffective>,
+            explicitlyAssigned: Boolean
+        ) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}
+
+export module Migration20260721SecurityEvidenceAuthority<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record TenantIntegrationsDDLRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        provider: Text
+        encrypted_config: Text
+        account_label: optional Text
+        status: Text default "configured"
+        last_validated_at: optional Timestamp
+        last_error: optional Text
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: Timestamp default serverDefaultClock.now()
+    }
+    resource TenantIntegrationsDDL of TenantIntegrationsDDLRow {
+        identity (id) generated
+        unique (user_id, provider)
+    }
+
+    record DataRunsDDLRow {
+        id: Text
+        identity user_id: Current.User { deletion cascade }
+        identity company_id: optional Current.Company { deletion cascade }
+        identity crawl_run_id: optional Current.CrawlRun { deletion detach }
+        run_type: Text
+        status: Text
+        config: JsonDocument default {}
+        metrics: JsonDocument default {}
+        started_at: Timestamp default serverDefaultClock.now()
+        completed_at: optional Timestamp
+    }
+    resource DataRunsDDL of DataRunsDDLRow {
+        identity (id) supplied
+    }
+
+    record EvidenceObservationsDDLRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity organization_id: optional Current.Organization { deletion cascade }
+        identity company_id: optional Current.Company { deletion cascade }
+        identity website_id: optional Current.Website { deletion cascade }
+        identity crawl_run_id: optional Current.CrawlRun { deletion detach }
+        identity data_run_id: optional DataRunsDDL { deletion detach }
+        fact_type: Text
+        fact_key: Text
+        fact_value: JsonDocument
+        source_type: Text
+        source_uri: optional Text
+        evidence: JsonDocument default {}
+        confidence: Float64 default 0
+        validation_state: Text default "unreviewed"
+        observed_at: Timestamp default serverDefaultClock.now()
+        valid_at: Timestamp default serverDefaultClock.now()
+        expires_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    resource EvidenceObservationsDDL of EvidenceObservationsDDLRow {
+        identity (id) generated
+    }
+
+    record RagEmbeddingsDDLRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity company_id: Current.Company { deletion cascade }
+        identity crawl_run_id: optional Current.CrawlRun { deletion detach }
+        identity data_run_id: optional DataRunsDDL { deletion detach }
+        identity evidence_id: optional EvidenceObservationsDDL { deletion detach }
+        chunk_id: Text
+        collection_name: Text
+        content: Text
+        content_hash: Text
+        embedding: JsonDocument
+        embedding_model: Text
+        embedding_dimensions: Integer
+        source_uri: optional Text
+        title: optional Text
+        metadata_json: JsonDocument default {}
+        confidence: Float64 default 1
+        validation_state: Text default "machine_observed"
+        embedded_at: Timestamp default serverDefaultClock.now()
+        expires_at: optional Timestamp
+    }
+    resource RagEmbeddingsDDL of RagEmbeddingsDDLRow {
+        identity (id) generated
+        unique (user_id, chunk_id, embedding_model)
+    }
+}
+
+export module Migration20260727TenantPromptSettings<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record TenantPromptSettingsDDLRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        prompt_key: Text
+        content: Text
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource TenantPromptSettingsDDL of TenantPromptSettingsDDLRow {
+        identity (id) generated
+        unique (user_id, prompt_key)
+    }
+}
+
+export module Migration20260729CrawlCancellation<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record CompaniesEffectiveRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity organization_id: optional Current.Organization { deletion restrict }
+        domain: Text
+        company_name: optional Text
+        description: optional Text
+        smykm_notes: optional Text
+        contact_score: optional Float64
+        search_mode: optional Text
+        vetting_status: optional Text
+        vetting_score: optional Float64
+        vetting_details: optional Text
+        vetted_at: optional Timestamp
+        crawl_status: optional Text
+        crawl_progress: optional Integer default 0
+        crawled_pages: optional Integer default 0
+        crawled_at: optional Timestamp
+        relevance_status: optional Text default "pending"
+        relevance_reason: optional Text
+        extracted_at: optional Timestamp
+        embedded_at: optional Timestamp
+        enriched_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+        active_crawl_task_id: optional Text
+    }
+    resource CompaniesEffective of CompaniesEffectiveRow {
+        identity (id) generated
+        unique (user_id, organization_id)
+        unique (user_id, domain)
+    }
+    signature OrmLifecycle {
+        method onUpdateCompaniesEffectiveUpdatedAt(
+            row: identity<CompaniesEffective>,
+            explicitlyAssigned: Boolean
+        ) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}
+
+export module Migration20260729CrawlCoverageRecovery<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record CrawlRunsEffectiveRow {
+        id: Integer
+        identity website_id: Current.Website { deletion cascade }
+        crawl_profile: Text default "default"
+        version: Integer default 1
+        status: CrawlRunsEffectiveStatus default CrawlRunsEffectiveStatus.queued
+        pages_succeeded: Integer default 0
+        lease_owner: optional Text
+        lease_expires_at: optional Timestamp
+        heartbeat_at: optional Timestamp
+        started_at: optional Timestamp
+        completed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+        identity previous_run_id: optional CrawlRunsEffective { deletion detach }
+        source_type: CrawlRunsEffectiveSourceType default CrawlRunsEffectiveSourceType.crawl
+        metrics: JsonDocument default {}
+        diff_summary: JsonDocument default {}
+    }
+    enum CrawlRunsEffectiveStatus {
+        queued,
+        running,
+        complete,
+        useful_partial,
+        blocked,
+        failed,
+        stale,
+        cancelled
+    }
+    enum CrawlRunsEffectiveSourceType {
+        crawl,
+        manual_import,
+        first_party_api,
+        approved_third_party
+    }
+    resource CrawlRunsEffective of CrawlRunsEffectiveRow {
+        identity (id) generated
+        unique (website_id, crawl_profile, version)
+    }
+}
+
+export module MigrationAddVettingCrawlFields<module Current: OutreachPostgres.Surface> {
+    type Timestamp = Current.Timestamp
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+
+    record CompaniesEffectiveRow {
+        id: Integer
+        identity user_id: Current.User { deletion cascade }
+        identity organization_id: optional Current.Organization { deletion restrict }
+        domain: Text
+        company_name: optional Text
+        description: optional Text
+        smykm_notes: optional Text
+        contact_score: optional Float64
+        search_mode: optional Text
+        active_crawl_task_id: optional Text
+        relevance_status: optional Text default "pending"
+        relevance_reason: optional Text
+        extracted_at: optional Timestamp
+        enriched_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+        vetting_status: optional Text
+        vetting_score: optional Float64
+        vetting_details: optional Text
+        vetted_at: optional Timestamp
+        crawl_status: optional Text default "not_crawled"
+        crawl_progress: optional Integer default 0
+        crawled_pages: optional Integer default 0
+        crawled_at: optional Timestamp
+        embedded_at: optional Timestamp
+    }
+    resource CompaniesEffective of CompaniesEffectiveRow {
+        identity (id) generated
+        unique (user_id, organization_id)
+        unique (user_id, domain)
+    }
+    signature OrmLifecycle {
+        method onUpdateCompaniesEffectiveUpdatedAt(
+            row: identity<CompaniesEffective>,
+            explicitlyAssigned: Boolean
+        ) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}

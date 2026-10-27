@@ -1,0 +1,78 @@
+import "schema-ora2-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_ora2_0 {
+    instance Profile_ccffb0dfd03723 = F.DjangoFieldContract<identity<R0.C_f1b8e597819794.
+        RubricRows>, identity<R0.C_f1b8e597819794.RubricRows>>
+    instance Profile_c7d575f1adcc83 = F.DjangoFieldContract<identity<R0.C_f1b8e597819794.
+        CriterionRows>, identity<R0.C_f1b8e597819794.CriterionRows>>
+    instance Profile_c17e29e3902b68 = F.DjangoFieldContract<R0.C_f1b8e597819794.Instant, R0.
+        C_f1b8e597819794.Instant>
+    instance Profile_86ef1dff6e6761 = F.DjangoFieldContract<identity<R0.C_f1b8e597819794.
+        AssessmentRows>, identity<R0.C_f1b8e597819794.AssessmentRows>>
+    instance Profile_38f57cbd6b9b44 = F.DjangoFieldContract<optional<identity<R0.C_f1b8e597819794.
+        CriterionOptionRows>>,
+        optional<identity<R0.C_f1b8e597819794.
+        CriterionOptionRows>>>
+    instance Profile_8289ba4e113973 = F.DjangoFieldContract<R0.C_f1b8e597819794.Instant, R0.
+        C_f1b8e597819794.Instant>
+    instance Profile_bc4d20f96ae5e7 = F.DjangoFieldContract<R0.C_f1b8e597819794.Instant, R0.
+        C_f1b8e597819794.Instant>
+    instance Profile_e1a489226a81e9 = F.DjangoFieldContract<R0.C_1498708c42417b.Instant, R0.
+        C_1498708c42417b.Instant>
+    instance Profile_329e1f78c1b6e5 = F.DjangoFieldContract<optional<R0.C_1498708c42417b.Instant>,
+        optional<R0.C_1498708c42417b.Instant>>
+    instance Profile_a91457c6657e8e = F.DjangoFieldContract<identity<R0.C_1498708c42417b.
+        PeerWorkflowRows>, identity<R0.C_1498708c42417b.PeerWorkflowRows>>
+    instance Profile_990d887473b86c = F.DjangoFieldContract<optional<identity<R0.C_f1b8e597819794.
+        AssessmentRows>>, optional<identity<R0.C_f1b8e597819794.AssessmentRows>>>
+    instance Profile_33d4465daff6d4 = F.DjangoFieldContract<R0.C_49a777dabd0555.Instant, R0.
+        C_49a777dabd0555.Instant>
+    instance Profile_bdb996152ce163 = F.DjangoFieldContract<optional<R0.C_49a777dabd0555.Instant>,
+        optional<R0.C_49a777dabd0555.Instant>>
+    instance Profile_6734f6d834964a = F.DjangoFieldContract<identity<R0.C_49a777dabd0555.
+        StaffWorkflowRows>, identity<R0.C_49a777dabd0555.StaffWorkflowRows>>
+    instance Profile_9d008eeb8589fa = F.DjangoFieldContract<identity<R0.C_000bfde13e2f42.
+        StudentTrainingWorkflowRows>,
+        identity<R0.C_000bfde13e2f42.
+        StudentTrainingWorkflowRows>>
+    instance Profile_da60bc6b56da2a = F.DjangoFieldContract<R0.C_000bfde13e2f42.Instant, R0.
+        C_000bfde13e2f42.Instant>
+    instance Profile_0b9906b6545a99 = F.DjangoFieldContract<optional<R0.C_000bfde13e2f42.Instant>,
+        optional<R0.C_000bfde13e2f42.Instant>>
+    instance Profile_78b0420f0b039a = F.DjangoFieldContract<identity<R0.C_70b947429a2404.
+        TrainingExampleRows>, identity<R0.C_70b947429a2404.TrainingExampleRows>>
+    instance Profile_cabddb266a60d9 = F.DjangoFieldContract<R0.C_d1796d88584fe3.Instant, R0.
+        C_d1796d88584fe3.Instant>
+    instance Profile_80430a44b1da64 = F.DjangoFieldContract<R0.C_e23d45d9db0582.Instant, R0.
+        C_e23d45d9db0582.Instant>
+    instance Profile_9a846dc60832eb = F.DjangoFieldContract<R0.C_e23d45d9db0582.Instant, R0.
+        C_e23d45d9db0582.Instant>
+    instance Profile_0c10771ab5d042 = F.DjangoFieldContract<R0.C_e23d45d9db0582.Instant, R0.
+        C_e23d45d9db0582.Instant>
+    instance Profile_e91616cfbf5d04 = F.DjangoFieldContract<identity<R0.C_e23d45d9db0582.
+        AssessmentWorkflowRows>, identity<R0.C_e23d45d9db0582.AssessmentWorkflowRows>>
+    instance Profile_32b06aecc2adbd = F.DjangoFieldContract<identity<R0.C_e23d45d9db0582.
+        AssessmentWorkflowRows>, identity<R0.C_e23d45d9db0582.AssessmentWorkflowRows>>
+    instance Profile_b4634ac13df572 = F.DjangoFieldContract<optional<R0.C_e23d45d9db0582.Instant>,
+        optional<R0.C_e23d45d9db0582.Instant>>
+    instance Profile_3085e1686ab206 = F.DjangoFieldContract<R0.C_e23d45d9db0582.Instant, R0.
+        C_e23d45d9db0582.Instant>
+    instance Profile_07aa743748109c = F.DjangoFieldContract<identity<R0.C_1498708c42417b.
+        AssessmentFeedbackRows>, identity<R0.C_1498708c42417b.AssessmentFeedbackRows>>
+    instance Profile_9012ccbad860d2 = F.DjangoFieldContract<identity<R0.C_f1b8e597819794.
+        AssessmentRows>, identity<R0.C_f1b8e597819794.AssessmentRows>>
+    instance Profile_c981e2b7ba3c59 = F.DjangoFieldContract<identity<R0.C_1498708c42417b.
+        AssessmentFeedbackOptionRows>,
+        identity<R0.C_1498708c42417b.AssessmentFeedbackOptionRows>>
+    instance Profile_f583b2e18bf254 = F.DjangoFieldContract<identity<R0.C_70b947429a2404.
+        TrainingExampleRows>, identity<R0.C_70b947429a2404.TrainingExampleRows>>
+    instance Profile_b4b141da083bec = F.DjangoFieldContract<identity<R0.C_f1b8e597819794.
+        CriterionOptionRows>, identity<R0.C_f1b8e597819794.CriterionOptionRows>>
+    instance Profile_55c4db5c6b5b87 = F.DjangoFieldContract<R0.C_f1b8e597819794.Instant, R0.
+        C_f1b8e597819794.Instant>
+    instance Profile_67452059a92f75 = F.XBlockFieldContract<optional<R0.C_6e5dd3f411c05e.Instant>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+}

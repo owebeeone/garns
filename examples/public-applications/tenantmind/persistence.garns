@@ -1,0 +1,213 @@
+module TenantMindPlatform {
+    intent MongoObjectId : Bytes requires length(value) == 12
+    requires pure function objectIdHex(id: MongoObjectId) returns Text
+    signature PlatformFactories {
+        method nextObjectId() returns MongoObjectId
+        method nowEpochSeconds() returns Float64
+    }
+    requires context factories: PlatformFactories
+    record Organization {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        name: Text
+        slug: Text
+        created_at: Float64 assigned factories.nowEpochSeconds() on create
+        updated_at: Float64 assigned factories.nowEpochSeconds() on create
+    }
+    resource OrganizationRows of Organization {
+        identity (_id) generated
+    }
+}
+
+// Independently authored public persistence facts; host semantics are inventoried separately.
+module TenantMindPersistence<value DatabaseName: Text> {
+    signature PersistenceFactories {
+        method nextObjectId() returns MongoObjectId
+        method nextUuid() returns Text
+        method nowEpochSeconds() returns Float64
+        method resolveSessionId(provided: optional<Text>) returns Text
+    }
+    requires context factories: PersistenceFactories
+    requires context requestedSessionId: optional<Text>
+    value Json = null | Boolean | ExactNumber | Text | list<Json> | object<Text, Json>
+    record Absent { }
+    record Present<type T> { value: T }
+    value Presence<type T> = Absent | Present<T>
+    intent MongoObjectId : Bytes requires length(value) == 12
+    requires pure function objectIdHex(id: MongoObjectId) returns Text
+    record User {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        user_id: Text assigned factories.nextUuid() on create
+        tenant_id: Text
+        username: Text
+        email: Text
+        role: Text default "Viewer"
+        created_at: Float64 assigned factories.nowEpochSeconds() on create
+        updated_at: Float64 assigned factories.nowEpochSeconds() on create
+    }
+    resource UserRows of User {
+        identity (_id) generated
+    }
+    record Document {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        document_id: Text
+        tenant_id: Text
+        filename: Text
+        bucket_name: Text
+        minio_key: Text
+        status: Text default "pending"
+        error: optional<Text> default null
+        metadata: optional<DocumentMetadata> default null
+        created_at: Float64 assigned factories.nowEpochSeconds() on create
+        updated_at: Float64 assigned factories.nowEpochSeconds() on create, update
+    }
+    resource DocumentRows of Document {
+        identity (_id) generated
+    }
+    record Chat {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        session_id: Text assigned factories.resolveSessionId(requestedSessionId) on create
+        tenant_id: Text
+        messages: list<Message>
+        mcp_verification: Presence<McpVerification>
+        timestamp: Float64 assigned factories.nowEpochSeconds() on create
+        provider: Presence<Text>
+        model: Presence<Text>
+        latency: Presence<Float64>
+    }
+    signature ChatDocumentCodec {
+        method encode(row: Chat) returns Bytes
+        method decode(document: Bytes) returns Chat
+    }
+    requires context chatBsonCodec: ChatDocumentCodec
+    format ChatBsonWire: Chat {
+        canonical chatBsonCodec
+        missing_distinct_from_null
+    }
+    requires pure function verificationPresent(value: Presence<McpVerification>) returns Boolean
+    requires pure function textPresent(value: Presence<Text>) returns Boolean
+    requires pure function latencyPresent(value: Presence<Float64>) returns Boolean
+    predicate sourceChatConstructorShape(row: Chat) =
+        (verificationPresent(row.mcp_verification) and not textPresent(row.provider)
+         and not textPresent(row.model) and not latencyPresent(row.latency))
+        or (not verificationPresent(row.mcp_verification) and textPresent(row.provider)
+            and textPresent(row.model) and latencyPresent(row.latency))
+    resource ChatRows of Chat {
+        identity (_id) generated
+    }
+    record LlmMetric {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        tenant_id: Text
+        provider: Text
+        model: Text
+        latency_seconds: Float64
+        status: Text
+        input_tokens: Integer
+        output_tokens: Integer
+        total_tokens: Integer
+        error: optional<Text>
+        timestamp: Float64 assigned factories.nowEpochSeconds() on create
+    }
+    resource LlmMetricRows of LlmMetric {
+        identity (_id) generated
+    }
+    record McpApproval {
+        _id: MongoObjectId assigned factories.nextObjectId() on create
+        approval_id: Text
+        tenant_id: Text
+        tool_name: Text
+        arguments: Json
+        risk_level: Text
+        status: Text
+        requested_by: Text default "system"
+        created_at: Float64 assigned factories.nowEpochSeconds() on create
+        updated_at: Float64 assigned factories.nowEpochSeconds() on create, update
+        reviewed_by: optional<Text> default null
+        action_result: optional<Text> default null
+    }
+    resource McpApprovalRows of McpApproval {
+        identity (_id) generated
+    }
+    record Message {
+        role: Text
+        content: Text
+    }
+    record DocumentMetadata {
+        chunks_count: Integer
+        secrets_detected: list<Text>
+        injection_detected: Boolean
+        collection_name: Text
+    }
+    record McpVerification {
+        approval_id: Text
+        risk_level: Text
+        status: Text
+        requires_approval: Boolean
+    }
+    record VectorPayload {
+        filename: Text
+        tenant_id: Text
+        chunk_index: Integer
+        content: Text
+        secrets_detected: list<Text>
+        injection_detected: Boolean
+        model_name: Text
+    }
+    record VectorPoint {
+        id: Text assigned factories.nextUuid() on create
+        vector: list<Float64>
+        payload: VectorPayload
+    }
+    resource VectorPointRows of VectorPoint {
+        identity (id) supplied
+    }
+    record MinioObject {
+        bucket_name: Text
+        object_name: Text
+        data: Bytes
+        length: Integer
+        content_type: Text
+    }
+    resource MinioObjectRows of MinioObject {
+        identity (bucket_name, object_name) supplied
+    }
+    requires context tenantSlug: Text
+    requires task processDocument(tenant_id: Text, document_id: Text,
+                                  bucket_name: Text, minio_key: Text, filename: Text)
+    requires task scheduledCleanup()
+    query ChatHistory(session: Text) {
+        from ChatRows as c
+        where c.tenant_id == tenantSlug and c.session_id == session
+        show messages = c.messages, timestamp = c.timestamp
+        order c.timestamp ascending
+        bounded 100
+    }
+    query DocumentsForTenant() {
+        from DocumentRows as d
+        where d.tenant_id == tenantSlug
+        show document_id = d.document_id, filename = d.filename, status = d.status
+        order d.created_at descending
+    }
+    query UsersForTenant() {
+        from UserRows as u
+        where u.tenant_id == tenantSlug
+        show user_id = u.user_id, username = u.username, email = u.email, role = u.role
+        order u.created_at descending
+    }
+}
+
+module TenantMindRouting {
+    requires value canonicalDatabaseName: Text
+    instance Tenant = TenantMindPersistence<canonicalDatabaseName>
+}
+assembly TenantMindSource {
+    instance Platform = TenantMindPlatform
+    instance Data = TenantMindRouting
+}
+export world TenantMindSourceWorld { assembly TenantMindSource }
+
+deployment TenantMindChatBsonStorage {
+    world TenantMindSourceWorld
+    store TenantDocuments = mongo
+    authority TenantDocuments for TenantMindSource.Data.Tenant.ChatRows
+    document_codec TenantMindSource.Data.Tenant.ChatBsonWire
+}

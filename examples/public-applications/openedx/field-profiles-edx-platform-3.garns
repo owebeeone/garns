@@ -1,0 +1,30 @@
+import "schema-django-0.garns" as R0
+import "schema-edx-platform-3.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_3 {
+    instance Profile_5111e58a254c7a = F.DjangoFieldContract<R1.C_afcc7d1064d464.Instant, R1.
+        C_afcc7d1064d464.Instant>
+    instance Profile_944d4f97476d01 = F.DjangoFieldContract<optional<Text>, optional<Text>>
+    instance Profile_44d81c816dab6c = F.DjangoFieldContract<optional<R1.C_afcc7d1064d464.Instant>,
+        optional<R1.C_afcc7d1064d464.Instant>>
+    instance Profile_16a956ac3d22f6 = F.DjangoFieldContract<R1.C_afcc7d1064d464.Instant, R1.
+        C_afcc7d1064d464.Instant>
+    instance Profile_1b2ccdce68392c = F.DjangoFieldContract<R1.C_afcc7d1064d464.Instant, R1.
+        C_afcc7d1064d464.Instant>
+    instance Profile_4f6d09dbca5cc6 = F.DjangoFieldContract<optional<R1.C_afcc7d1064d464.JsonValue>,
+        optional<Text>>
+    instance Profile_963a22acb7f92e = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_9d474e97618633 = F.DjangoFieldContract<identity<R1.C_afcc7d1064d464.
+        UserProfileRows>, identity<R1.C_afcc7d1064d464.UserProfileRows>>
+    instance Profile_f1b7f56a8b9027 = F.DjangoFieldContract<Text, Text>
+    instance Profile_4afcaa8d2247ff = F.DjangoFieldContract<identity<R0.C_31c01178f4181f.SiteRows>,
+        identity<R0.C_31c01178f4181f.SiteRows>>
+    instance Profile_ee9fd58d470902 = F.DjangoFieldContract<optional<R1.C_afcc7d1064d464.Instant>,
+        optional<R1.C_afcc7d1064d464.Instant>>
+    instance Profile_66aa940f0c6a09 = F.DjangoFieldContract<identity<R1.C_afcc7d1064d464.
+        UserTestGroupRows>, identity<R1.C_afcc7d1064d464.UserTestGroupRows>>
+    instance Profile_365f731577c84f = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.UserRows>,
+        identity<R0.C_defb84e7dd9f5f.UserRows>>
+}

@@ -1,0 +1,49 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonFigshare<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/figshare/models.py:93 model
+    public record FigshareNodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+            addons_figshare_node_settings deletion cascade }
+        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+            addons_figshare_node_settings deletion cascade }
+        folder_id: optional<Text>
+        folder_name: optional<Text>
+        folder_path: optional<Text>
+        identity user_settings: optional<identity<FigshareUserSettingsRows>> { inverse
+            nodesettings_set deletion cascade }
+        id: T.Signed32
+    }
+    public resource FigshareNodeSettingsRows of FigshareNodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/figshare/models.py:86 model
+    public record FigshareUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_figshare_user_settings
+            deletion cascade }
+        oauth_grants: T.DateTimeAwareDocument default {}
+        id: T.Signed32
+    }
+    public resource FigshareUserSettingsRows of FigshareUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

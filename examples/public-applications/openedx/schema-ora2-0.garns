@@ -1,0 +1,714 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentAssessmentBase {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Rubric {
+        id: StoredMySQLAutoField key
+        content_hash: Valid_Rubric_content_hash_Length
+        structure_hash: Valid_Rubric_structure_hash_Length
+    }
+    public resource RubricRows of Rubric {
+        identity(id) generated
+        unique(content_hash)
+    }
+    public intent Valid_Rubric_content_hash_Length: Text requires length(value) <= 40
+    public intent Valid_Rubric_structure_hash_Length: Text requires length(value) <= 40
+
+    public record Criterion {
+        id: StoredMySQLAutoField key
+        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        cascade inverse criteria
+        column_name: Valid_Criterion_column_name_Length
+        label: Valid_Criterion_label_Length
+        order_num: StoredMySQLPositiveIntegerField
+        prompt: Text
+    }
+    public resource CriterionRows of Criterion {
+        identity(id) generated
+    }
+    public intent Valid_Criterion_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_Criterion_label_Length: Text requires length(value) <= 100
+    public intent Valid_Criterion_prompt_Length: Text requires length(value) <= 10000
+
+    public record CriterionOption {
+        id: StoredMySQLAutoField key
+        criterion: identity<C_f1b8e597819794.CriterionRows>
+        deletion cascade inverse options
+        order_num: StoredMySQLPositiveIntegerField
+        points: StoredMySQLPositiveIntegerField
+        column_name: Valid_CriterionOption_column_name_Length
+        label: Valid_CriterionOption_label_Length
+        explanation: Text
+    }
+    public resource CriterionOptionRows of CriterionOption {
+        identity(id) generated
+    }
+    public intent Valid_CriterionOption_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_CriterionOption_label_Length: Text requires length(value) <= 100
+    public intent Valid_CriterionOption_explanation_Length: Text requires length(value) <= 10000
+
+    public record Assessment {
+        id: StoredMySQLAutoField key
+        submission_uuid: Valid_Assessment_submission_uuid_Length
+        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        cascade inverse assessment_set
+        scored_at: Instant default sourceDefaults_Assessment.default_Assessment_scored_at()
+        scorer_id: Valid_Assessment_scorer_id_Length
+        score_type: Valid_Assessment_score_type_Length
+        feedback: Text default ""
+    }
+    public resource AssessmentRows of Assessment {
+        identity(id) generated
+    }
+    public intent Valid_Assessment_submission_uuid_Length: Text requires length(value) <= 128
+    public intent Valid_Assessment_scorer_id_Length: Text requires length(value) <= 40
+    public intent Valid_Assessment_score_type_Length: Text requires length(value) <= 2
+    public intent Valid_Assessment_feedback_Length: Text requires length(value) <= 10000
+    signature SourceDefaults_Assessment {
+        method default_Assessment_scored_at() returns Instant
+    }
+    requires context sourceDefaults_Assessment: SourceDefaults_Assessment
+
+    public record AssessmentPart {
+        id: StoredMySQLAutoField key
+        assessment: identity<C_f1b8e597819794.AssessmentRows>
+        deletion
+            cascade inverse parts
+        criterion: identity<C_f1b8e597819794.CriterionRows>
+        deletion cascade
+        option: optional<identity<C_f1b8e597819794.
+        CriterionOptionRows>>
+            deletion cascade
+        feedback: Text default ""
+    }
+    public resource AssessmentPartRows of AssessmentPart {
+        identity(id) generated
+    }
+
+    public record SharedFileUpload {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_SharedFileUpload.default_SharedFileUpload_created()
+            assigned lifecycle_SharedFileUpload.next_created() on create
+        modified: Instant default
+            sourceDefaults_SharedFileUpload.default_SharedFileUpload_modified() assigned
+            lifecycle_SharedFileUpload.next_modified() on create, change
+        team_id: Valid_SharedFileUpload_team_id_Length
+        course_id: Valid_SharedFileUpload_course_id_Length
+        item_id: Valid_SharedFileUpload_item_id_Length
+        owner_id: Valid_SharedFileUpload_owner_id_Length
+        file_key: Valid_SharedFileUpload_file_key_Length
+        description: Text default ""
+        size: StoredMySQLBigIntegerField default 0
+        column_name: Valid_SharedFileUpload_column_name_Length default ""
+    }
+    public resource SharedFileUploadRows of SharedFileUpload {
+        identity(id) generated
+        unique(file_key)
+    }
+    public intent Valid_SharedFileUpload_team_id_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_item_id_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_owner_id_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_file_key_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_column_name_Length: Text requires length(value) <= 255
+    signature SourceDefaults_SharedFileUpload {
+        method default_SharedFileUpload_created() returns Instant
+        method default_SharedFileUpload_modified() returns Instant
+    }
+    requires context sourceDefaults_SharedFileUpload: SourceDefaults_SharedFileUpload
+
+    public record HistoricalSharedFileUpload {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalSharedFileUpload.default_HistoricalSharedFileUpload_created()
+        modified: Instant default
+            sourceDefaults_HistoricalSharedFileUpload.default_HistoricalSharedFileUpload_modified()
+        team_id: Valid_HistoricalSharedFileUpload_team_id_ConstructorLength
+        course_id: Valid_HistoricalSharedFileUpload_course_id_ConstructorLength
+        item_id: Valid_HistoricalSharedFileUpload_item_id_ConstructorLength
+        owner_id: Valid_HistoricalSharedFileUpload_owner_id_ConstructorLength
+        file_key: Valid_HistoricalSharedFileUpload_file_key_ConstructorLength
+        description: Text default ""
+        size: StoredMySQLBigIntegerField default 0
+        column_name: Valid_HistoricalSharedFileUpload_column_name_ConstructorLength default ""
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_2d8829114dca65>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalSharedFileUploadRows of HistoricalSharedFileUpload {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalSharedFileUpload_team_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalSharedFileUpload_course_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalSharedFileUpload_item_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalSharedFileUpload_owner_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalSharedFileUpload_file_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalSharedFileUpload_column_name_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalSharedFileUpload_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalSharedFileUpload {
+        method default_HistoricalSharedFileUpload_created() returns Instant
+        method default_HistoricalSharedFileUpload_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalSharedFileUpload:
+        SourceDefaults_HistoricalSharedFileUpload
+    signature Lifecycle_SharedFileUpload {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_SharedFileUpload: Lifecycle_SharedFileUpload
+
+    signature Lifecycle_HistoricalSharedFileUpload {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalSharedFileUpload: Lifecycle_HistoricalSharedFileUpload
+
+    public intent Valid_HistoricalSharedFileUpload_team_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSharedFileUpload_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSharedFileUpload_item_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSharedFileUpload_owner_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSharedFileUpload_file_key_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSharedFileUpload_column_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_2d8829114dca65: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentAssessmentPeer {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AssessmentFeedbackOption {
+        id: StoredMySQLAutoField key
+        text: Valid_AssessmentFeedbackOption_text_Length
+    }
+    public resource AssessmentFeedbackOptionRows of AssessmentFeedbackOption {
+        identity(id) generated
+        unique(text)
+    }
+    public intent Valid_AssessmentFeedbackOption_text_Length: Text requires length(value) <= 255
+
+    public record AssessmentFeedback {
+        id: StoredMySQLAutoField key
+        submission_uuid: Valid_AssessmentFeedback_submission_uuid_Length
+        feedback_text: Text default ""
+    }
+    public resource AssessmentFeedbackRows of AssessmentFeedback {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_AssessmentFeedback_submission_uuid_Length: Text requires length(value) <=
+        128
+    public intent Valid_AssessmentFeedback_feedback_text_Length: Text requires length(value) <=
+        10000
+
+    public record PeerWorkflow {
+        id: StoredMySQLAutoField key
+        student_id: Valid_PeerWorkflow_student_id_Length
+        item_id: Valid_PeerWorkflow_item_id_Length
+        course_id: Valid_PeerWorkflow_course_id_Length
+        submission_uuid: Valid_PeerWorkflow_submission_uuid_Length
+        created_at: Instant default sourceDefaults_PeerWorkflow.default_PeerWorkflow_created_at()
+        completed_at: optional<Instant>
+        grading_completed_at: optional<Instant>
+        cancelled_at: optional<Instant>
+    }
+    public resource PeerWorkflowRows of PeerWorkflow {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_PeerWorkflow_student_id_Length: Text requires length(value) <= 40
+    public intent Valid_PeerWorkflow_item_id_Length: Text requires length(value) <= 255
+    public intent Valid_PeerWorkflow_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_PeerWorkflow_submission_uuid_Length: Text requires length(value) <= 128
+    signature SourceDefaults_PeerWorkflow {
+        method default_PeerWorkflow_created_at() returns Instant
+    }
+    requires context sourceDefaults_PeerWorkflow: SourceDefaults_PeerWorkflow
+
+    public record PeerWorkflowItem {
+        id: StoredMySQLAutoField key
+        scorer: identity<C_1498708c42417b.PeerWorkflowRows>
+        deletion cascade inverse graded
+        author: identity<C_1498708c42417b.PeerWorkflowRows>
+        deletion cascade inverse graded_by
+        submission_uuid: Valid_PeerWorkflowItem_submission_uuid_Length
+        started_at: Instant default
+            sourceDefaults_PeerWorkflowItem.default_PeerWorkflowItem_started_at()
+        assessment: optional<identity<C_f1b8e597819794.
+        AssessmentRows>>
+            deletion cascade inverse peerworkflowitem_set
+        scored: Boolean default false
+    }
+    public resource PeerWorkflowItemRows of PeerWorkflowItem {
+        identity(id) generated
+    }
+    public intent Valid_PeerWorkflowItem_submission_uuid_Length: Text requires length(value) <= 128
+    signature SourceDefaults_PeerWorkflowItem {
+        method default_PeerWorkflowItem_started_at() returns Instant
+    }
+    requires context sourceDefaults_PeerWorkflowItem: SourceDefaults_PeerWorkflowItem
+
+    public record AssessmentFeedback_assessments {
+        id: StoredMySQLAutoField key
+        assessmentfeedback: identity<C_1498708c42417b.
+        AssessmentFeedbackRows>
+            deletion cascade
+        assessment: identity<C_f1b8e597819794.AssessmentRows>
+        deletion
+            cascade
+    }
+    public resource AssessmentFeedback_assessmentsRows of AssessmentFeedback_assessments {
+        identity(id) generated
+        unique(assessmentfeedback, assessment)
+    }
+
+    public record AssessmentFeedback_options {
+        id: StoredMySQLAutoField key
+        assessmentfeedback: identity<C_1498708c42417b.
+        AssessmentFeedbackRows>
+            deletion cascade
+        assessmentfeedbackoption:
+            identity<C_1498708c42417b.AssessmentFeedbackOptionRows>
+        deletion
+            cascade
+    }
+    public resource AssessmentFeedback_optionsRows of AssessmentFeedback_options {
+        identity(id) generated
+        unique(assessmentfeedback, assessmentfeedbackoption)
+    }
+    public query AssessmentFeedback_assessments_Navigation(owner:
+        identity<C_1498708c42417b.AssessmentFeedbackRows>) {
+        from C_1498708c42417b.AssessmentFeedback_assessmentsRows as
+        edge
+        where edge.assessmentfeedback == owner
+        show member = edge.assessment
+    }
+
+    public query AssessmentFeedback_options_Navigation(owner:
+        identity<C_1498708c42417b.AssessmentFeedbackRows>) {
+        from C_1498708c42417b.AssessmentFeedback_optionsRows as
+        edge
+        where edge.assessmentfeedback == owner
+        show member = edge.assessmentfeedbackoption
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentAssessmentStaff {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record StaffWorkflow {
+        id: StoredMySQLAutoField key
+        scorer_id: Valid_StaffWorkflow_scorer_id_Length
+        course_id: Valid_StaffWorkflow_course_id_Length
+        item_id: Valid_StaffWorkflow_item_id_Length
+        submission_uuid: Valid_StaffWorkflow_submission_uuid_Length
+        created_at: Instant default sourceDefaults_StaffWorkflow.default_StaffWorkflow_created_at()
+        grading_completed_at: optional<Instant>
+        grading_started_at: optional<Instant>
+        cancelled_at: optional<Instant>
+        assessment: optional<Valid_StaffWorkflow_assessment_Length>
+    }
+    public resource StaffWorkflowRows of StaffWorkflow {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_StaffWorkflow_scorer_id_Length: Text requires length(value) <= 40
+    public intent Valid_StaffWorkflow_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_StaffWorkflow_item_id_Length: Text requires length(value) <= 255
+    public intent Valid_StaffWorkflow_submission_uuid_Length: Text requires length(value) <= 128
+    public intent Valid_StaffWorkflow_assessment_Length: Text requires length(value) <= 128
+    signature SourceDefaults_StaffWorkflow {
+        method default_StaffWorkflow_created_at() returns Instant
+    }
+    requires context sourceDefaults_StaffWorkflow: SourceDefaults_StaffWorkflow
+
+    public record TeamStaffWorkflow {
+        staffworkflow_ptr: identity<C_49a777dabd0555.
+        StaffWorkflowRows> key
+            deletion cascade inverse teamstaffworkflow
+        team_submission_uuid: Valid_TeamStaffWorkflow_team_submission_uuid_Length
+    }
+    public resource TeamStaffWorkflowRows of TeamStaffWorkflow {
+        identity(staffworkflow_ptr) supplied
+        unique(staffworkflow_ptr)
+        unique(team_submission_uuid)
+    }
+    public intent Valid_TeamStaffWorkflow_team_submission_uuid_Length: Text requires length(value)
+        <= 128
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record StudentTrainingWorkflow {
+        id: StoredMySQLAutoField key
+        submission_uuid: Valid_StudentTrainingWorkflow_submission_uuid_Length
+        student_id: Valid_StudentTrainingWorkflow_student_id_Length
+        item_id: Valid_StudentTrainingWorkflow_item_id_Length
+        course_id: Valid_StudentTrainingWorkflow_course_id_Length
+    }
+    public resource StudentTrainingWorkflowRows of StudentTrainingWorkflow {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_StudentTrainingWorkflow_submission_uuid_Length: Text requires length(value)
+        <= 128
+    public intent Valid_StudentTrainingWorkflow_student_id_Length: Text requires length(value) <= 40
+    public intent Valid_StudentTrainingWorkflow_item_id_Length: Text requires length(value) <= 255
+    public intent Valid_StudentTrainingWorkflow_course_id_Length: Text requires length(value) <= 255
+
+    public record StudentTrainingWorkflowItem {
+        id: StoredMySQLAutoField key
+        workflow:
+            identity<C_000bfde13e2f42.
+        StudentTrainingWorkflowRows>
+            deletion cascade inverse items
+        order_num: StoredMySQLPositiveIntegerField
+        started_at: Instant assigned lifecycle_StudentTrainingWorkflowItem.next_started_at() on
+            create
+        completed_at: optional<Instant> default null
+        training_example: identity<C_70b947429a2404.
+        TrainingExampleRows>
+            deletion cascade inverse studenttrainingworkflowitem_set
+    }
+    public resource StudentTrainingWorkflowItemRows of StudentTrainingWorkflowItem {
+        identity(id) generated
+        unique(workflow, order_num)
+    }
+    signature Lifecycle_StudentTrainingWorkflowItem {
+        method next_started_at() returns Instant
+    }
+    requires context lifecycle_StudentTrainingWorkflowItem: Lifecycle_StudentTrainingWorkflowItem
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentAssessmentTraining {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TrainingExample {
+        id: StoredMySQLAutoField key
+        raw_answer: Text
+        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        cascade inverse trainingexample_set
+        content_hash: Valid_TrainingExample_content_hash_Length
+    }
+    public resource TrainingExampleRows of TrainingExample {
+        identity(id) generated
+        unique(content_hash)
+    }
+    public intent Valid_TrainingExample_content_hash_Length: Text requires length(value) <= 40
+
+    public record TrainingExample_options_selected {
+        id: StoredMySQLAutoField key
+        trainingexample: identity<C_70b947429a2404.
+        TrainingExampleRows>
+            deletion cascade
+        criterionoption: identity<C_f1b8e597819794.
+        CriterionOptionRows>
+            deletion cascade
+    }
+    public resource TrainingExample_options_selectedRows of TrainingExample_options_selected {
+        identity(id) generated
+        unique(trainingexample, criterionoption)
+    }
+    public query TrainingExample_options_selected_Navigation(owner:
+        identity<C_70b947429a2404.TrainingExampleRows>) {
+        from C_70b947429a2404.
+        TrainingExample_options_selectedRows as edge
+        where edge.trainingexample == owner
+        show member = edge.criterionoption
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SubmissionGradingLock {
+        id: StoredMySQLAutoField key
+        submission_uuid: Valid_SubmissionGradingLock_submission_uuid_Length
+        owner_id: Valid_SubmissionGradingLock_owner_id_Length
+        created_at: Instant default
+            sourceDefaults_SubmissionGradingLock.default_SubmissionGradingLock_created_at()
+    }
+    public resource SubmissionGradingLockRows of SubmissionGradingLock {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_SubmissionGradingLock_submission_uuid_Length: Text requires length(value) <=
+        128
+    public intent Valid_SubmissionGradingLock_owner_id_Length: Text requires length(value) <= 40
+    signature SourceDefaults_SubmissionGradingLock {
+        method default_SubmissionGradingLock_created_at() returns Instant
+    }
+    requires context sourceDefaults_SubmissionGradingLock: SourceDefaults_SubmissionGradingLock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentWorkflow {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AssessmentWorkflow {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_created() assigned
+            lifecycle_AssessmentWorkflow.next_created() on create
+        modified: Instant default
+            sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_modified() assigned
+            lifecycle_AssessmentWorkflow.next_modified() on create, change
+        column_status: Valid_AssessmentWorkflow_column_status_ConstructorLength
+        status_changed: Instant default monitor_AssessmentWorkflow.get_default() assigned
+        monitor_AssessmentWorkflow.pre_save(status_changed, column_status) on create, change
+        submission_uuid: Valid_AssessmentWorkflow_submission_uuid_Length
+        uuid: Text default sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_uuid()
+        course_id: Valid_AssessmentWorkflow_course_id_Length
+        item_id: Valid_AssessmentWorkflow_item_id_Length
+    }
+    public resource AssessmentWorkflowRows of AssessmentWorkflow {
+        identity(id) generated
+        unique(submission_uuid)
+        unique(uuid)
+    }
+    public intent Valid_AssessmentWorkflow_submission_uuid_Length: Text requires length(value) <= 36
+    public intent Valid_AssessmentWorkflow_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_AssessmentWorkflow_item_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_AssessmentWorkflow {
+        method default_AssessmentWorkflow_created() returns Instant
+        method default_AssessmentWorkflow_modified() returns Instant
+        method default_AssessmentWorkflow_uuid() returns Text
+    }
+    requires context sourceDefaults_AssessmentWorkflow: SourceDefaults_AssessmentWorkflow
+
+    public record TeamAssessmentWorkflow {
+        assessmentworkflow_ptr: identity<C_e23d45d9db0582.
+        AssessmentWorkflowRows>
+            key deletion cascade inverse teamassessmentworkflow
+        team_submission_uuid: Valid_TeamAssessmentWorkflow_team_submission_uuid_Length
+    }
+    public resource TeamAssessmentWorkflowRows of TeamAssessmentWorkflow {
+        identity(assessmentworkflow_ptr) supplied
+        unique(assessmentworkflow_ptr)
+        unique(team_submission_uuid)
+    }
+    public intent Valid_TeamAssessmentWorkflow_team_submission_uuid_Length: Text requires
+        length(value) <= 128
+
+    public record AssessmentWorkflowStep {
+        id: StoredMySQLAutoField key
+        workflow: identity<C_e23d45d9db0582.AssessmentWorkflowRows>
+        deletion
+            cascade inverse steps
+        column_name: Valid_AssessmentWorkflowStep_column_name_Length
+        submitter_completed_at: optional<Instant> default null
+        assessment_completed_at: optional<Instant> default null
+        order_num: StoredMySQLPositiveIntegerField
+        skipped: optional<Boolean> default false
+    }
+    public resource AssessmentWorkflowStepRows of AssessmentWorkflowStep {
+        identity(id) generated
+    }
+    public intent Valid_AssessmentWorkflowStep_column_name_Length: Text requires length(value) <= 20
+
+    public record AssessmentWorkflowCancellation {
+        id: StoredMySQLAutoField key
+        workflow: identity<C_e23d45d9db0582.AssessmentWorkflowRows>
+        deletion
+            cascade inverse cancellations
+        comments: Text
+        cancelled_by_id: Valid_AssessmentWorkflowCancellation_cancelled_by_id_Length
+        created_at: Instant default
+            sourceDefaults_AssessmentWorkflowCancellation.
+        default_AssessmentWorkflowCancellation_created_at()
+    }
+    public resource AssessmentWorkflowCancellationRows of AssessmentWorkflowCancellation {
+        identity(id) generated
+    }
+    public intent Valid_AssessmentWorkflowCancellation_comments_Length: Text requires length(value)
+        <= 10000
+    public intent Valid_AssessmentWorkflowCancellation_cancelled_by_id_Length: Text requires
+        length(value) <= 40
+    signature SourceDefaults_AssessmentWorkflowCancellation {
+        method default_AssessmentWorkflowCancellation_created_at() returns Instant
+    }
+    requires context sourceDefaults_AssessmentWorkflowCancellation:
+        SourceDefaults_AssessmentWorkflowCancellation
+
+    public record ORAReminder {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_ORAReminder.default_ORAReminder_created() assigned
+            lifecycle_ORAReminder.next_created() on create
+        modified: Instant default sourceDefaults_ORAReminder.default_ORAReminder_modified() assigned
+            lifecycle_ORAReminder.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse ora_reminders
+        course_id: Valid_ORAReminder_course_id_Length
+        ora_usage_key: Valid_ORAReminder_ora_usage_key_Length
+        ora_name: Valid_ORAReminder_ora_name_Length default ""
+        submission_uuid: Valid_ORAReminder_submission_uuid_Length
+        submission_time: Instant
+        content_url: Text default ""
+        ora_due_date: optional<Instant>
+        course_end_date: optional<Instant>
+        peer_assessment_due: optional<Instant>
+        self_assessment_due: optional<Instant>
+        next_reminder_at: optional<Instant>
+        is_active: Boolean default false
+        last_known_step: optional<Valid_ORAReminder_last_known_step_Length>
+        peer_must_be_graded_by: StoredMySQLSmallIntegerField default 1
+        reminder_sent_count: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource ORAReminderRows of ORAReminder {
+        identity(id) generated
+        unique(submission_uuid)
+    }
+    public intent Valid_ORAReminder_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_ORAReminder_ora_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_ORAReminder_ora_name_Length: Text requires length(value) <= 255
+    public intent Valid_ORAReminder_submission_uuid_Length: Text requires length(value) <= 128
+    public intent Valid_ORAReminder_last_known_step_Length: Text requires length(value) <= 32
+    signature SourceDefaults_ORAReminder {
+        method default_ORAReminder_created() returns Instant
+        method default_ORAReminder_modified() returns Instant
+    }
+    requires context sourceDefaults_ORAReminder: SourceDefaults_ORAReminder
+    signature Lifecycle_AssessmentWorkflow {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AssessmentWorkflow: Lifecycle_AssessmentWorkflow
+
+    signature Lifecycle_ORAReminder {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ORAReminder: Lifecycle_ORAReminder
+
+    public intent Valid_AssessmentWorkflow_column_status_ConstructorLength: Text requires
+        length(value) <= 100
+
+    signature Monitor_AssessmentWorkflow {
+        method get_default() returns Instant
+        method pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) returns Instant
+    }
+    requires context monitor_AssessmentWorkflow: Monitor_AssessmentWorkflow
+
+    public intent Valid_AssessmentWorkflow_uuid_ConstructorLength: Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOra2OpenassessmentXblockLmsMixin {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LmsCompatibilityMixin {
+        display_name: optional<Text> default "Open Response Assessment"
+        column_start: optional<Instant> default null
+        due: optional<Instant> default null
+        weight: optional<Float64> default null
+    }
+}
+
+instance C_f1b8e597819794 = OpenEdxOra2OpenassessmentAssessmentBase
+export C_f1b8e597819794
+
+instance C_1498708c42417b = OpenEdxOra2OpenassessmentAssessmentPeer
+export C_1498708c42417b
+
+instance C_49a777dabd0555 =
+        OpenEdxOra2OpenassessmentAssessmentStaff
+export C_49a777dabd0555
+
+instance C_000bfde13e2f42 =
+        OpenEdxOra2OpenassessmentAssessmentStudentTraining
+export C_000bfde13e2f42
+
+instance C_70b947429a2404 =
+        OpenEdxOra2OpenassessmentAssessmentTraining
+export C_70b947429a2404
+
+instance C_d1796d88584fe3 =
+        OpenEdxOra2OpenassessmentStaffgraderSubmissionLock
+export C_d1796d88584fe3
+
+instance C_e23d45d9db0582 = OpenEdxOra2OpenassessmentWorkflow
+export C_e23d45d9db0582
+
+instance C_6e5dd3f411c05e = OpenEdxOra2OpenassessmentXblockLmsMixin
+export C_6e5dd3f411c05e

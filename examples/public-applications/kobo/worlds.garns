@@ -1,0 +1,76 @@
+import "values.garns" as V
+import "enums.garns" as E
+import "public_documents.garns" as P
+import "structured_values.garns" as T
+import "reports.garns" as RP
+import "relational.garns" as R
+import "billing.garns" as B
+import "documents.garns" as D
+import "schema_documents.garns" as J
+import "choice_domains.garns" as C
+
+module KoboCoreBundle {
+    instance S = V.KoboValues
+    instance Enums = E.KoboEnumerations
+    instance PublicShapes = P.KoboPublicDocuments<S>
+    instance Structured = T.KoboStructuredValues<S>
+    instance Reports = RP.KoboReports
+    instance Store = R.KoboRelational<S>
+    instance Docs = D.KoboDocuments<S>
+    instance Shapes = J.KoboSchemaDocuments<S>
+    instance Validation = C.KoboChoiceValidation<S>
+}
+
+// Selected source resources drive these original persistence-facing projections.
+module KoboPersistenceQueries<module Core: KoboCoreBundle.Surface> {
+    query reportForUsername(username: Text) {
+        select {
+            from Core.Reports.KpiUserReportsRows as report
+            where report.f_username == username
+            show id=report.f_id, user=report.f_user_id, organization=report.f_organization_id
+        }
+    }
+    query formsForOwner(owner: identity<Core.Store.KpiUserRows>) {
+        select {
+            from Core.Store.KpiXFormRows as form
+            where form.f_user == owner
+            show id=form.f_id, title=form.f_title, uid=form.f_mongo_uuid
+        }
+    }
+    query submissionMedia(submission: identity<Core.Store.KpiInstanceRows>) {
+        select {
+            from Core.Store.KpiAttachmentRows as media
+            where media.f_instance == submission
+            show id=media.f_id, file=media.f_media_file, deleted=media.f_deleted_at
+        }
+    }
+    query assetVersions(asset: identity<Core.Store.KpiAssetRows>) {
+        select {
+            from Core.Store.KpiAssetVersionRows as version
+            where version.f_asset == asset
+            show id=version.f_id, uid=version.f_uid, deployed=version.f_deployed
+        }
+    }
+}
+
+assembly KoboCoreExample {
+    instance Core = KoboCoreBundle
+    instance Reads = KoboPersistenceQueries<Core>
+}
+assembly KoboBillingExample {
+    instance Core = KoboCoreBundle
+    instance Billing = B.KoboBilling<Core.Store>
+    instance Reads = KoboPersistenceQueries<Core>
+}
+export world KoboCoreWorld {
+    assembly KoboCoreExample
+    durability durable
+    writers governed
+    publication local_atomic
+}
+export world KoboBillingWorld {
+    assembly KoboBillingExample
+    durability durable
+    writers governed
+    publication local_atomic
+}

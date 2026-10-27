@@ -1,0 +1,1273 @@
+import "persisted-values.garns" as Values
+
+module PersistedShapes {
+    instance V = Values.PersistedValues
+    public enum AuditActionName { EMAIL_SENT, FIELD_CREATED, FIELD_DELETED, FIELD_UPDATED,
+        RECIPIENT_CREATED, RECIPIENT_DELETED, RECIPIENT_UPDATED, ENVELOPE_ITEM_CREATED,
+        ENVELOPE_ITEM_DELETED, ENVELOPE_ITEM_UPDATED, ENVELOPE_ITEM_PDF_REPLACED,
+        DOCUMENT_COMPLETED, DOCUMENT_CREATED, DOCUMENT_DELETED, DOCUMENT_CANCELLED,
+        DOCUMENT_FIELDS_AUTO_INSERTED, DOCUMENT_FIELD_INSERTED, DOCUMENT_FIELD_UNINSERTED,
+        DOCUMENT_FIELD_PREFILLED, DOCUMENT_VISIBILITY_UPDATED, DOCUMENT_GLOBAL_AUTH_ACCESS_UPDATED,
+        DOCUMENT_GLOBAL_AUTH_ACTION_UPDATED, DOCUMENT_META_UPDATED, DOCUMENT_OPENED,
+        DOCUMENT_VIEWED, DOCUMENT_RECIPIENT_REJECTED, DOCUMENT_RECIPIENT_COMPLETED,
+        DOCUMENT_RECIPIENT_EXPIRED, DOCUMENT_SENT, DOCUMENT_TITLE_UPDATED,
+        DOCUMENT_EXTERNAL_ID_UPDATED, DOCUMENT_MOVED_TO_TEAM, DOCUMENT_DELEGATED_OWNER_CREATED,
+        DOCUMENT_ACCESS_AUTH_2FA_REQUESTED, DOCUMENT_ACCESS_AUTH_2FA_VALIDATED,
+        DOCUMENT_ACCESS_AUTH_2FA_FAILED, DOCUMENT_RECIPIENT_CSC_AUTHENTICATED,
+        DOCUMENT_RECIPIENT_CSC_AUTHENTICATION_FAILED, DOCUMENT_RECIPIENT_CSC_SIGN_REQUESTED,
+        DOCUMENT_RECIPIENT_CSC_AUTHORIZED, DOCUMENT_RECIPIENT_CSC_SIGNED }
+    public type JsonValue = null | Boolean | ExactNumber | Text
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ClaimFlags {
+        allowCustomBranding: optional Boolean
+        hidePoweredBy: optional Boolean
+        unlimitedDocuments: optional Boolean
+        emailDomains: optional Boolean
+        embedAuthoring: optional Boolean
+        embedAuthoringWhiteLabel: optional Boolean
+        embedSigning: optional Boolean
+        embedSigningWhiteLabel: optional Boolean
+        cfr21: optional Boolean
+        hipaa: optional Boolean
+        authenticationPortal: optional Boolean
+        allowLegacyEnvelopes: optional Boolean
+        signingReminders: optional Boolean
+        cscQesSigning: optional Boolean
+        disableEmails: optional Boolean
+    }
+    public type RateLimitWindow = Text requires matches(value, "^\\d+[smhd]$")
+
+    public record RateLimitArrayItem {
+        window: RateLimitWindow
+        max: Integer
+        rule { max > 0 }
+    }
+    public type RateLimitArray = list<RateLimitArrayItem>
+    public enum DocumentAccessAuthTypes { ACCOUNT, TWO_FACTOR_AUTH }
+    public enum DocumentActionAuthTypes { ACCOUNT, PASSKEY, TWO_FACTOR_AUTH, PASSWORD }
+
+    public record DocumentAuthOptions {
+        globalAccessAuth: list<DocumentAccessAuthTypes>
+        globalActionAuth: list<DocumentActionAuthTypes>
+    }
+    public enum RecipientAccessAuthTypes { ACCOUNT, TWO_FACTOR_AUTH }
+    public enum RecipientActionAuthTypes { ACCOUNT, PASSKEY, TWO_FACTOR_AUTH, PASSWORD,
+        EXPLICIT_NONE }
+
+    public record RecipientAuthOptions {
+        accessAuth: list<RecipientAccessAuthTypes>
+        actionAuth: list<RecipientActionAuthTypes>
+    }
+    public type DocumentFormValues = object<Text, Text | Boolean | ExactNumber>
+
+    public record CscSessionItem {
+        envelopeItemId: Text
+        documentDataId: Text
+        hashB64: Text
+        ordinal: Integer
+        rule { ordinal >= 0 }
+    }
+
+    public record DefaultRecipient {
+        email: Text
+        name: Text
+        role: V.RecipientRole
+    }
+
+    public record DocumentEmailSettings {
+        recipientSigningRequest: Boolean default true
+        recipientRemoved: Boolean default true
+        recipientSigned: Boolean default true
+        documentPending: Boolean default true
+        documentCompleted: Boolean default true
+        documentDeleted: Boolean default true
+        ownerDocumentCompleted: Boolean default true
+        ownerRecipientExpired: Boolean default true
+        ownerDocumentCreated: Boolean default true
+    }
+
+    public record CssVars {
+        background: optional Text
+        foreground: optional Text
+        muted: optional Text
+        mutedForeground: optional Text
+        popover: optional Text
+        popoverForeground: optional Text
+        card: optional Text
+        cardBorder: optional Text
+        cardBorderTint: optional Text
+        cardForeground: optional Text
+        fieldCard: optional Text
+        fieldCardBorder: optional Text
+        fieldCardForeground: optional Text
+        widget: optional Text
+        widgetForeground: optional Text
+        border: optional Text
+        input: optional Text
+        primary: optional Text
+        primaryForeground: optional Text
+        secondary: optional Text
+        secondaryForeground: optional Text
+        accent: optional Text
+        accentForeground: optional Text
+        destructive: optional Text
+        destructiveForeground: optional Text
+        ring: optional Text
+        radius: optional Text
+        warning: optional Text
+        envelopeEditorBackground: optional Text
+        rule { radius == null or matches(radius, "(?i)^(0|\\d+(\\.\\d+)?(rem|px|em|%|pt|))$") }
+    }
+    public enum FieldOverflowMode { auto, horizontal, vertical, crop }
+    public enum SignatureFieldMetaType { signature }
+
+    public record SignatureFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode default FieldOverflowMode.auto
+        type: SignatureFieldMetaType
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum InitialsFieldMetaType { initials }
+    public enum FieldTextAlign { left, center, right }
+
+    public record InitialsFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: InitialsFieldMetaType
+        textAlign: optional FieldTextAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum NameFieldMetaType { name }
+
+    public record NameFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: NameFieldMetaType
+        textAlign: optional FieldTextAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum EmailFieldMetaType { email }
+
+    public record EmailFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode default FieldOverflowMode.auto
+        type: EmailFieldMetaType
+        textAlign: optional FieldTextAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum DateFieldMetaType { date }
+
+    public record DateFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode default FieldOverflowMode.auto
+        type: DateFieldMetaType
+        textAlign: optional FieldTextAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum TextFieldMetaType { text }
+    public type FieldMetaLineHeight = ExactNumber requires value >= 1 and value <= 10
+    public type FieldMetaLetterSpacing = ExactNumber requires value >= 0 and value <= 100
+    public enum FieldMetaVerticalAlign { top, middle, bottom }
+
+    public record TextFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: TextFieldMetaType
+        text: optional Text
+        characterLimit: optional ExactNumber
+        textAlign: optional FieldTextAlign
+        lineHeight: optional FieldMetaLineHeight
+        letterSpacing: optional FieldMetaLetterSpacing
+        verticalAlign: optional FieldMetaVerticalAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+        rule { characterLimit == null or (characterLimit >= 0) }
+    }
+    public enum NumberFieldMetaType { number }
+
+    public record NumberFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: NumberFieldMetaType
+        numberFormat: optional Text
+        value: optional Text
+        minValue: optional ExactNumber
+        maxValue: optional ExactNumber
+        textAlign: optional FieldTextAlign
+        lineHeight: optional FieldMetaLineHeight
+        letterSpacing: optional FieldMetaLetterSpacing
+        verticalAlign: optional FieldMetaVerticalAlign
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum RadioFieldMetaType { radio }
+
+    public record RadioFieldMetaValuesItem {
+        id: ExactNumber
+        checked: Boolean
+        value: Text
+    }
+    public enum RadioFieldMetaDirection { vertical, horizontal }
+
+    public record RadioFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: RadioFieldMetaType
+        values: optional list<RadioFieldMetaValuesItem>
+        direction: optional RadioFieldMetaDirection default RadioFieldMetaDirection.vertical
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum CheckboxFieldMetaType { checkbox }
+
+    public record CheckboxFieldMetaValuesItem {
+        id: ExactNumber
+        checked: Boolean
+        value: Text
+    }
+    public enum CheckboxFieldMetaDirection { vertical, horizontal }
+
+    public record CheckboxFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: CheckboxFieldMetaType
+        values: optional list<CheckboxFieldMetaValuesItem>
+        validationRule: optional Text
+        validationLength: optional ExactNumber
+        direction: optional CheckboxFieldMetaDirection default CheckboxFieldMetaDirection.vertical
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public enum DropdownFieldMetaType { dropdown }
+
+    public record DropdownFieldMetaValuesItem {
+        value: Text
+    }
+
+    public record DropdownFieldMeta {
+        label: optional Text
+        placeholder: optional Text
+        required: optional Boolean
+        readOnly: optional Boolean
+        fontSize: optional ExactNumber default 12
+        overflow: optional FieldOverflowMode
+        type: DropdownFieldMetaType
+        values: optional list<DropdownFieldMetaValuesItem>
+        defaultValue: optional Text
+        rule { fontSize == null or (fontSize >= 8) }
+        rule { fontSize == null or (fontSize <= 96) }
+    }
+    public type FieldMetaNotOptional = SignatureFieldMeta | InitialsFieldMeta | NameFieldMeta |
+        EmailFieldMeta | DateFieldMeta | TextFieldMeta | NumberFieldMeta | RadioFieldMeta |
+        CheckboxFieldMeta | DropdownFieldMeta
+    public enum EnvelopeExpirationDurationPeriodUnit { day, week, month, year }
+
+    public record EnvelopeExpirationDurationPeriod {
+        unit: EnvelopeExpirationDurationPeriodUnit
+        amount: Integer
+        rule { amount >= 1 }
+    }
+
+    public record EnvelopeExpirationDisabledPeriod {
+        disabled: Boolean
+        rule { disabled == true }
+    }
+    public type EnvelopeExpirationPeriod = EnvelopeExpirationDurationPeriod |
+        EnvelopeExpirationDisabledPeriod
+    public enum EnvelopeReminderDurationPeriodUnit { day, week, month }
+
+    public record EnvelopeReminderDurationPeriod {
+        unit: EnvelopeReminderDurationPeriodUnit
+        amount: Integer
+        rule { amount >= 1 }
+    }
+
+    public record EnvelopeReminderDisabledPeriod {
+        disabled: Boolean
+        rule { disabled == true }
+    }
+    public type EnvelopeReminderPeriod = EnvelopeReminderDurationPeriod |
+        EnvelopeReminderDisabledPeriod
+
+    public record EnvelopeReminderSettings {
+        sendAfter: EnvelopeReminderPeriod
+        repeatEvery: EnvelopeReminderPeriod
+    }
+    public enum SmtpAuthConfigType { SMTP_AUTH }
+
+    public record SmtpAuthConfig {
+        type: SmtpAuthConfigType
+        host: Text
+        port: Integer
+        secure: Boolean default false
+        ignoreTLS: Boolean default false
+        username: optional Text
+        password: optional Text
+        service: optional Text
+        rule { length(host) >= 1 }
+        rule { port > 0 }
+    }
+    public enum SmtpApiConfigType { SMTP_API }
+
+    public record SmtpApiConfig {
+        type: SmtpApiConfigType
+        host: Text
+        port: Integer
+        secure: Boolean default false
+        apiKey: Text
+        apiKeyUser: optional Text
+        rule { length(host) >= 1 }
+        rule { port > 0 }
+        rule { length(apiKey) >= 1 }
+    }
+    public enum ResendConfigType { RESEND }
+
+    public record ResendConfig {
+        type: ResendConfigType
+        apiKey: Text
+        rule { length(apiKey) >= 1 }
+    }
+    public enum MailChannelsConfigType { MAILCHANNELS }
+
+    public record MailChannelsConfig {
+        type: MailChannelsConfigType
+        apiKey: Text
+        endpoint: optional Text
+        rule { length(apiKey) >= 1 }
+    }
+    public type EmailTransportConfig = SmtpAuthConfig | SmtpApiConfig | ResendConfig |
+        MailChannelsConfig
+    public enum SiteSettingsBannerId { site_banner }
+
+    public record SiteSettingsBannerData {
+        content: Text
+        bgColor: Text
+        textColor: Text
+    }
+
+    public record SiteSettingsBanner {
+        id: SiteSettingsBannerId
+        enabled: Boolean
+        data: optional SiteSettingsBannerData default {
+      content = "",
+      bgColor = "#000000",
+      textColor = "#FFFFFF" }
+    }
+    public enum SiteSettingsEmailBlocklistId { email_blocklist_domains }
+    public type BlocklistDomains = list<Text>
+
+    public record SiteSettingsEmailBlocklistData {
+        domains: BlocklistDomains default []
+    }
+
+    public record SiteSettingsEmailBlocklist {
+        id: SiteSettingsEmailBlocklistId
+        enabled: Boolean
+        data: optional SiteSettingsEmailBlocklistData default {
+      domains = [] }
+    }
+    public enum SiteSettingsTelemetryId { telemetry_installation }
+
+    public record SiteSettingsTelemetryData {
+        installationId: Text
+    }
+
+    public record SiteSettingsTelemetry {
+        id: SiteSettingsTelemetryId
+        enabled: Boolean
+        data: SiteSettingsTelemetryData
+    }
+    public type SiteSetting = SiteSettingsBanner | SiteSettingsEmailBlocklist |
+        SiteSettingsTelemetry
+    public enum SignatureLevel { SES, AES, QES }
+    public enum EnvelopeAttachmentType { link }
+    public enum DocumentAuditLogEventEnvelopeItemCreatedType { ENVELOPE_ITEM_CREATED }
+
+    public record DocumentAuditLogEventEnvelopeItemCreatedData {
+        envelopeItemId: Text
+        envelopeItemTitle: Text
+    }
+
+    public record DocumentAuditLogEventEnvelopeItemCreated {
+        type: DocumentAuditLogEventEnvelopeItemCreatedType
+        data: DocumentAuditLogEventEnvelopeItemCreatedData
+    }
+    public enum DocumentAuditLogEventEnvelopeItemDeletedType { ENVELOPE_ITEM_DELETED }
+
+    public record DocumentAuditLogEventEnvelopeItemDeletedData {
+        envelopeItemId: Text
+        envelopeItemTitle: Text
+    }
+
+    public record DocumentAuditLogEventEnvelopeItemDeleted {
+        type: DocumentAuditLogEventEnvelopeItemDeletedType
+        data: DocumentAuditLogEventEnvelopeItemDeletedData
+    }
+    public enum DocumentAuditLogEventEnvelopeItemUpdatedType { ENVELOPE_ITEM_UPDATED }
+
+    public record DocumentAuditLogEventEnvelopeItemUpdatedDataChangesItem {
+        field: Text
+        from: Text
+        to: Text
+    }
+
+    public record DocumentAuditLogEventEnvelopeItemUpdatedData {
+        envelopeItemId: Text
+        changes: list<DocumentAuditLogEventEnvelopeItemUpdatedDataChangesItem>
+    }
+
+    public record DocumentAuditLogEventEnvelopeItemUpdated {
+        type: DocumentAuditLogEventEnvelopeItemUpdatedType
+        data: DocumentAuditLogEventEnvelopeItemUpdatedData
+    }
+    public enum DocumentAuditLogEventEnvelopeItemPdfReplacedType { ENVELOPE_ITEM_PDF_REPLACED }
+
+    public record DocumentAuditLogEventEnvelopeItemPdfReplacedData {
+        envelopeItemId: Text
+        envelopeItemTitle: Text
+    }
+
+    public record DocumentAuditLogEventEnvelopeItemPdfReplaced {
+        type: DocumentAuditLogEventEnvelopeItemPdfReplacedType
+        data: DocumentAuditLogEventEnvelopeItemPdfReplacedData
+    }
+    public enum DocumentAuditLogEventEmailSentType { EMAIL_SENT }
+    public enum DocumentAuditLogEmailType { SIGNING_REQUEST, VIEW_REQUEST, APPROVE_REQUEST,
+        ASSISTING_REQUEST, CC, DOCUMENT_COMPLETED, REMINDER }
+
+    public record DocumentAuditLogEventEmailSentData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        emailType: DocumentAuditLogEmailType
+        isResending: Boolean
+    }
+
+    public record DocumentAuditLogEventEmailSent {
+        type: DocumentAuditLogEventEmailSentType
+        data: DocumentAuditLogEventEmailSentData
+    }
+    public enum DocumentAuditLogEventDocumentCompletedType { DOCUMENT_COMPLETED }
+
+    public record DocumentAuditLogEventDocumentCompletedData {
+        transactionId: Text
+    }
+
+    public record DocumentAuditLogEventDocumentCompleted {
+        type: DocumentAuditLogEventDocumentCompletedType
+        data: DocumentAuditLogEventDocumentCompletedData
+    }
+    public enum DocumentAuditLogEventDocumentCreatedType { DOCUMENT_CREATED }
+    public enum DocumentAuditLogEventDocumentCreatedDataSourceVariant1Type { DOCUMENT }
+
+    public record DocumentAuditLogEventDocumentCreatedDataSourceVariant1 {
+        type: DocumentAuditLogEventDocumentCreatedDataSourceVariant1Type
+    }
+    public enum DocumentAuditLogEventDocumentCreatedDataSourceVariant2Type { TEMPLATE }
+
+    public record DocumentAuditLogEventDocumentCreatedDataSourceVariant2 {
+        type: DocumentAuditLogEventDocumentCreatedDataSourceVariant2Type
+        templateId: ExactNumber
+    }
+    public enum DocumentAuditLogEventDocumentCreatedDataSourceVariant3Type { TEMPLATE_DIRECT_LINK }
+
+    public record DocumentAuditLogEventDocumentCreatedDataSourceVariant3 {
+        type: DocumentAuditLogEventDocumentCreatedDataSourceVariant3Type
+        templateId: ExactNumber
+        directRecipientEmail: Text
+    }
+
+    public record DocumentAuditLogEventDocumentCreatedData {
+        title: Text
+        source: optional<DocumentAuditLogEventDocumentCreatedDataSourceVariant1 |
+        DocumentAuditLogEventDocumentCreatedDataSourceVariant2 |
+        DocumentAuditLogEventDocumentCreatedDataSourceVariant3>
+    }
+
+    public record DocumentAuditLogEventDocumentCreated {
+        type: DocumentAuditLogEventDocumentCreatedType
+        data: DocumentAuditLogEventDocumentCreatedData
+    }
+    public enum DocumentAuditLogEventDocumentDeletedType { DOCUMENT_DELETED }
+    public enum DocumentAuditLogEventDocumentDeletedDataType { SOFT, HARD }
+
+    public record DocumentAuditLogEventDocumentDeletedData {
+        type: DocumentAuditLogEventDocumentDeletedDataType
+    }
+
+    public record DocumentAuditLogEventDocumentDeleted {
+        type: DocumentAuditLogEventDocumentDeletedType
+        data: DocumentAuditLogEventDocumentDeletedData
+    }
+    public enum DocumentAuditLogEventDocumentCancelledType { DOCUMENT_CANCELLED }
+
+    public record DocumentAuditLogEventDocumentCancelledData {
+        reason: optional Text
+    }
+
+    public record DocumentAuditLogEventDocumentCancelled {
+        type: DocumentAuditLogEventDocumentCancelledType
+        data: DocumentAuditLogEventDocumentCancelledData
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedType { DOCUMENT_FIELD_INSERTED }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant1Type { INITIALS }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant1 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant1Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant2Type { EMAIL }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant2 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant2Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant3Type { DATE }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant3 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant3Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant4Type { NAME }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant4 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant4Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant5Type { TEXT }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant5 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant5Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6TypeVariant1 { SIGNATURE
+        }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6TypeVariant2 {
+        FREE_SIGNATURE }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6TypeVariant1 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6TypeVariant2
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant7Type { RADIO }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant7 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant7Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant8Type { CHECKBOX }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant8 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant8Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant9Type { DROPDOWN }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant9 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant9Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant10Type { NUMBER }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant10 {
+        type: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant10Type
+        data: Text
+    }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedDataFieldSecurity {
+        type: optional RecipientActionAuthTypes
+    }
+
+    public record DocumentAuditLogEventDocumentFieldInsertedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        fieldId: Text
+        field: DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant1 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant2 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant3 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant4 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant5 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant6 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant7 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant8 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant9 |
+        DocumentAuditLogEventDocumentFieldInsertedDataFieldVariant10
+        fieldSecurity: optional DocumentAuditLogEventDocumentFieldInsertedDataFieldSecurity
+    }
+
+    public record DocumentAuditLogEventDocumentFieldInserted {
+        type: DocumentAuditLogEventDocumentFieldInsertedType
+        data: DocumentAuditLogEventDocumentFieldInsertedData
+    }
+    public enum DocumentAuditLogEventDocumentFieldsAutoInsertedType { DOCUMENT_FIELDS_AUTO_INSERTED
+        }
+
+    public record DocumentAuditLogEventDocumentFieldsAutoInsertedDataFieldsItem {
+        fieldId: ExactNumber
+        fieldType: V.FieldType
+        recipientId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentFieldsAutoInsertedData {
+        fields: list<DocumentAuditLogEventDocumentFieldsAutoInsertedDataFieldsItem>
+    }
+
+    public record DocumentAuditLogEventDocumentFieldsAutoInserted {
+        type: DocumentAuditLogEventDocumentFieldsAutoInsertedType
+        data: DocumentAuditLogEventDocumentFieldsAutoInsertedData
+    }
+    public enum DocumentAuditLogEventDocumentFieldUninsertedType { DOCUMENT_FIELD_UNINSERTED }
+
+    public record DocumentAuditLogEventDocumentFieldUninsertedData {
+        field: V.FieldType
+        fieldId: Text
+    }
+
+    public record DocumentAuditLogEventDocumentFieldUninserted {
+        type: DocumentAuditLogEventDocumentFieldUninsertedType
+        data: DocumentAuditLogEventDocumentFieldUninsertedData
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledType { DOCUMENT_FIELD_PREFILLED }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant1Type { INITIALS }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant1 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant1Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant2Type { EMAIL }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant2 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant2Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant3Type { DATE }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant3 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant3Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant4Type { NAME }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant4 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant4Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant5Type { TEXT }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant5 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant5Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6TypeVariant1 { SIGNATURE
+        }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6TypeVariant2 {
+        FREE_SIGNATURE }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6TypeVariant1 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6TypeVariant2
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant7Type { RADIO }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant7 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant7Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant8Type { CHECKBOX }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant8 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant8Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant9Type { DROPDOWN }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant9 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant9Type
+        data: Text
+    }
+    public enum DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant10Type { NUMBER }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant10 {
+        type: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant10Type
+        data: Text
+    }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledDataFieldSecurity {
+        type: optional RecipientActionAuthTypes
+    }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilledData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        fieldId: Text
+        field: DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant1 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant2 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant3 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant4 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant5 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant6 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant7 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant8 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant9 |
+        DocumentAuditLogEventDocumentFieldPrefilledDataFieldVariant10
+        fieldSecurity: optional DocumentAuditLogEventDocumentFieldPrefilledDataFieldSecurity
+    }
+
+    public record DocumentAuditLogEventDocumentFieldPrefilled {
+        type: DocumentAuditLogEventDocumentFieldPrefilledType
+        data: DocumentAuditLogEventDocumentFieldPrefilledData
+    }
+    public enum DocumentAuditLogEventDocumentVisibilityType { DOCUMENT_VISIBILITY_UPDATED }
+
+    public record GenericFromTo {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+    }
+
+    public record DocumentAuditLogEventDocumentVisibility {
+        type: DocumentAuditLogEventDocumentVisibilityType
+        data: GenericFromTo
+    }
+    public enum DocumentAuditLogEventDocumentGlobalAuthAccessUpdatedType {
+        DOCUMENT_GLOBAL_AUTH_ACCESS_UPDATED }
+
+    public record DocumentAuditLogEventDocumentGlobalAuthAccessUpdated {
+        type: DocumentAuditLogEventDocumentGlobalAuthAccessUpdatedType
+        data: GenericFromTo
+    }
+    public enum DocumentAuditLogEventDocumentGlobalAuthActionUpdatedType {
+        DOCUMENT_GLOBAL_AUTH_ACTION_UPDATED }
+
+    public record DocumentAuditLogEventDocumentGlobalAuthActionUpdated {
+        type: DocumentAuditLogEventDocumentGlobalAuthActionUpdatedType
+        data: GenericFromTo
+    }
+    public enum DocumentAuditLogEventDocumentMetaUpdatedType { DOCUMENT_META_UPDATED }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant1 { DATE_FORMAT }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant2 { MESSAGE }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant3 { REDIRECT_URL }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant4 { SUBJECT }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant5 { TIMEZONE }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant6 { EMAIL_ID }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant7 { EMAIL_REPLY_TO }
+    public enum DocumentAuditLogDocumentMetaVariant1TypeVariant8 { EMAIL_SETTINGS }
+
+    public record DocumentAuditLogDocumentMetaVariant1 {
+        type: DocumentAuditLogDocumentMetaVariant1TypeVariant1 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant2 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant3 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant4 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant5 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant6 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant7 |
+        DocumentAuditLogDocumentMetaVariant1TypeVariant8
+        from: Text | null
+        to: Text | null
+    }
+    public enum DocumentAuditLogDocumentMetaVariant2Type { PASSWORD }
+
+    public record DocumentAuditLogDocumentMetaVariant2 {
+        type: DocumentAuditLogDocumentMetaVariant2Type
+    }
+    public type DocumentAuditLogDocumentMeta = DocumentAuditLogDocumentMetaVariant1 |
+        DocumentAuditLogDocumentMetaVariant2
+
+    public record DocumentAuditLogEventDocumentMetaUpdatedData {
+        changes: list<DocumentAuditLogDocumentMeta>
+    }
+
+    public record DocumentAuditLogEventDocumentMetaUpdated {
+        type: DocumentAuditLogEventDocumentMetaUpdatedType
+        data: DocumentAuditLogEventDocumentMetaUpdatedData
+    }
+    public enum DocumentAuditLogEventDocumentOpenedType { DOCUMENT_OPENED }
+
+    public record DocumentAuditLogEventDocumentOpenedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        accessAuth: list<RecipientAccessAuthTypes>
+    }
+
+    public record DocumentAuditLogEventDocumentOpened {
+        type: DocumentAuditLogEventDocumentOpenedType
+        data: DocumentAuditLogEventDocumentOpenedData
+    }
+    public enum DocumentAuditLogEventDocumentViewedType { DOCUMENT_VIEWED }
+
+    public record DocumentAuditLogEventDocumentViewedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        accessAuth: list<RecipientAccessAuthTypes>
+    }
+
+    public record DocumentAuditLogEventDocumentViewed {
+        type: DocumentAuditLogEventDocumentViewedType
+        data: DocumentAuditLogEventDocumentViewedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCompleteType { DOCUMENT_RECIPIENT_COMPLETED }
+
+    public record DocumentAuditLogEventDocumentRecipientCompleteData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        actionAuth: list<RecipientActionAuthTypes>
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientComplete {
+        type: DocumentAuditLogEventDocumentRecipientCompleteType
+        data: DocumentAuditLogEventDocumentRecipientCompleteData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientRejectedType { DOCUMENT_RECIPIENT_REJECTED }
+
+    public record DocumentAuditLogEventDocumentRecipientRejectedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        reason: Text
+        isExternal: optional Boolean
+        onBehalfOfUserEmail: optional Text
+        onBehalfOfUserName: optional Text
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientRejected {
+        type: DocumentAuditLogEventDocumentRecipientRejectedType
+        data: DocumentAuditLogEventDocumentRecipientRejectedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientRequested2FAEmailType {
+        DOCUMENT_ACCESS_AUTH_2FA_REQUESTED }
+
+    public record DocumentAuditLogEventDocumentRecipientRequested2FAEmailData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientRequested2FAEmail {
+        type: DocumentAuditLogEventDocumentRecipientRequested2FAEmailType
+        data: DocumentAuditLogEventDocumentRecipientRequested2FAEmailData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientValidated2FAEmailType {
+        DOCUMENT_ACCESS_AUTH_2FA_VALIDATED }
+
+    public record DocumentAuditLogEventDocumentRecipientValidated2FAEmailData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientValidated2FAEmail {
+        type: DocumentAuditLogEventDocumentRecipientValidated2FAEmailType
+        data: DocumentAuditLogEventDocumentRecipientValidated2FAEmailData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientFailed2FAEmailType {
+        DOCUMENT_ACCESS_AUTH_2FA_FAILED }
+
+    public record DocumentAuditLogEventDocumentRecipientFailed2FAEmailData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientFailed2FAEmail {
+        type: DocumentAuditLogEventDocumentRecipientFailed2FAEmailType
+        data: DocumentAuditLogEventDocumentRecipientFailed2FAEmailData
+    }
+    public enum DocumentAuditLogEventDocumentSentType { DOCUMENT_SENT }
+
+    public record DocumentAuditLogEventDocumentSentData {
+    }
+
+    public record DocumentAuditLogEventDocumentSent {
+        type: DocumentAuditLogEventDocumentSentType
+        data: DocumentAuditLogEventDocumentSentData
+    }
+    public enum DocumentAuditLogEventDocumentTitleUpdatedType { DOCUMENT_TITLE_UPDATED }
+
+    public record DocumentAuditLogEventDocumentTitleUpdatedData {
+        from: Text
+        to: Text
+    }
+
+    public record DocumentAuditLogEventDocumentTitleUpdated {
+        type: DocumentAuditLogEventDocumentTitleUpdatedType
+        data: DocumentAuditLogEventDocumentTitleUpdatedData
+    }
+    public enum DocumentAuditLogEventDocumentExternalIdUpdatedType { DOCUMENT_EXTERNAL_ID_UPDATED }
+
+    public record DocumentAuditLogEventDocumentExternalIdUpdatedData {
+        from: optional Text
+        to: optional Text
+    }
+
+    public record DocumentAuditLogEventDocumentExternalIdUpdated {
+        type: DocumentAuditLogEventDocumentExternalIdUpdatedType
+        data: DocumentAuditLogEventDocumentExternalIdUpdatedData
+    }
+    public enum DocumentAuditLogEventFieldCreatedType { FIELD_CREATED }
+
+    public record BaseFieldEventData {
+        fieldId: Text
+        fieldRecipientEmail: Text
+        fieldRecipientId: ExactNumber
+        fieldType: Text
+    }
+
+    public record DocumentAuditLogEventFieldCreated {
+        type: DocumentAuditLogEventFieldCreatedType
+        data: BaseFieldEventData
+    }
+    public enum DocumentAuditLogEventFieldRemovedType { FIELD_DELETED }
+
+    public record DocumentAuditLogEventFieldRemoved {
+        type: DocumentAuditLogEventFieldRemovedType
+        data: BaseFieldEventData
+    }
+    public enum DocumentAuditLogEventFieldUpdatedType { FIELD_UPDATED }
+    public enum FieldDiffDimensionType { DIMENSION }
+
+    public record FieldDiffDimensionFrom {
+        width: ExactNumber
+        height: ExactNumber
+    }
+
+    public record FieldDiffDimensionTo {
+        width: ExactNumber
+        height: ExactNumber
+    }
+
+    public record FieldDiffDimension {
+        type: FieldDiffDimensionType
+        from: FieldDiffDimensionFrom
+        to: FieldDiffDimensionTo
+    }
+    public enum FieldDiffPositionType { POSITION }
+
+    public record FieldDiffPositionFrom {
+        page: ExactNumber
+        positionX: ExactNumber
+        positionY: ExactNumber
+    }
+
+    public record FieldDiffPositionTo {
+        page: ExactNumber
+        positionX: ExactNumber
+        positionY: ExactNumber
+    }
+
+    public record FieldDiffPosition {
+        type: FieldDiffPositionType
+        from: FieldDiffPositionFrom
+        to: FieldDiffPositionTo
+    }
+    public type DocumentAuditLogFieldDiff = FieldDiffDimension | FieldDiffPosition
+
+    public record DocumentAuditLogEventFieldUpdatedData {
+        fieldId: Text
+        fieldRecipientEmail: Text
+        fieldRecipientId: ExactNumber
+        fieldType: Text
+        changes: list<DocumentAuditLogFieldDiff>
+    }
+
+    public record DocumentAuditLogEventFieldUpdated {
+        type: DocumentAuditLogEventFieldUpdatedType
+        data: DocumentAuditLogEventFieldUpdatedData
+    }
+    public enum DocumentAuditLogEventRecipientAddedType { RECIPIENT_CREATED }
+
+    public record DocumentAuditLogEventRecipientAddedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        accessAuth: list<RecipientAccessAuthTypes>
+        actionAuth: list<RecipientActionAuthTypes>
+    }
+
+    public record DocumentAuditLogEventRecipientAdded {
+        type: DocumentAuditLogEventRecipientAddedType
+        data: DocumentAuditLogEventRecipientAddedData
+    }
+    public enum DocumentAuditLogEventRecipientUpdatedType { RECIPIENT_UPDATED }
+    public enum RecipientDiffActionAuthType { ACTION_AUTH }
+
+    public record RecipientDiffActionAuth {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+        type: RecipientDiffActionAuthType
+    }
+    public enum RecipientDiffAccessAuthType { ACCESS_AUTH }
+
+    public record RecipientDiffAccessAuth {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+        type: RecipientDiffAccessAuthType
+    }
+    public enum RecipientDiffNameType { NAME }
+
+    public record RecipientDiffName {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+        type: RecipientDiffNameType
+    }
+    public enum RecipientDiffRoleType { ROLE }
+
+    public record RecipientDiffRole {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+        type: RecipientDiffRoleType
+    }
+    public enum RecipientDiffEmailType { EMAIL }
+
+    public record RecipientDiffEmail {
+        from: optional<Text | list<Text>>
+        to: optional<Text | list<Text>>
+        type: RecipientDiffEmailType
+    }
+    public type DocumentAuditLogRecipientDiff = RecipientDiffActionAuth | RecipientDiffAccessAuth |
+        RecipientDiffName | RecipientDiffRole | RecipientDiffEmail
+
+    public record DocumentAuditLogEventRecipientUpdatedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        changes: list<DocumentAuditLogRecipientDiff>
+    }
+
+    public record DocumentAuditLogEventRecipientUpdated {
+        type: DocumentAuditLogEventRecipientUpdatedType
+        data: DocumentAuditLogEventRecipientUpdatedData
+    }
+    public enum DocumentAuditLogEventRecipientRemovedType { RECIPIENT_DELETED }
+
+    public record DocumentAuditLogEventRecipientRemovedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        removedByAdmin: optional Boolean
+        reason: optional Text
+    }
+
+    public record DocumentAuditLogEventRecipientRemoved {
+        type: DocumentAuditLogEventRecipientRemovedType
+        data: DocumentAuditLogEventRecipientRemovedData
+    }
+    public enum DocumentAuditLogEventDocumentMovedToTeamType { DOCUMENT_MOVED_TO_TEAM }
+
+    public record DocumentAuditLogEventDocumentMovedToTeamData {
+        movedByUserId: ExactNumber
+        fromPersonalAccount: Boolean
+        toTeamId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentMovedToTeam {
+        type: DocumentAuditLogEventDocumentMovedToTeamType
+        data: DocumentAuditLogEventDocumentMovedToTeamData
+    }
+    public enum DocumentAuditLogEventDocumentDelegatedOwnerCreatedType {
+        DOCUMENT_DELEGATED_OWNER_CREATED }
+
+    public record DocumentAuditLogEventDocumentDelegatedOwnerCreatedData {
+        delegatedOwnerName: Text | null
+        delegatedOwnerEmail: Text
+        teamName: Text
+    }
+
+    public record DocumentAuditLogEventDocumentDelegatedOwnerCreated {
+        type: DocumentAuditLogEventDocumentDelegatedOwnerCreatedType
+        data: DocumentAuditLogEventDocumentDelegatedOwnerCreatedData
+    }
+    public enum DocumentAuditLogEventRecipientExpiredType { DOCUMENT_RECIPIENT_EXPIRED }
+
+    public record DocumentAuditLogEventRecipientExpiredData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+    }
+
+    public record DocumentAuditLogEventRecipientExpired {
+        type: DocumentAuditLogEventRecipientExpiredType
+        data: DocumentAuditLogEventRecipientExpiredData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCscAuthenticatedType {
+        DOCUMENT_RECIPIENT_CSC_AUTHENTICATED }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthenticatedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        providerId: Text
+        credentialId: Text
+        signatureAlgorithm: Text
+        digestAlgorithm: Text
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthenticated {
+        type: DocumentAuditLogEventDocumentRecipientCscAuthenticatedType
+        data: DocumentAuditLogEventDocumentRecipientCscAuthenticatedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCscAuthenticationFailedType {
+        DOCUMENT_RECIPIENT_CSC_AUTHENTICATION_FAILED }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthenticationFailedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        providerId: Text
+        reason: Text
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthenticationFailed {
+        type: DocumentAuditLogEventDocumentRecipientCscAuthenticationFailedType
+        data: DocumentAuditLogEventDocumentRecipientCscAuthenticationFailedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCscSignRequestedType {
+        DOCUMENT_RECIPIENT_CSC_SIGN_REQUESTED }
+
+    public record DocumentAuditLogEventDocumentRecipientCscSignRequestedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        providerId: Text
+        credentialId: Text
+        sessionId: Text
+        numSignatures: ExactNumber
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientCscSignRequested {
+        type: DocumentAuditLogEventDocumentRecipientCscSignRequestedType
+        data: DocumentAuditLogEventDocumentRecipientCscSignRequestedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCscAuthorizedType {
+        DOCUMENT_RECIPIENT_CSC_AUTHORIZED }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthorizedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        providerId: Text
+        credentialId: Text
+        sessionId: Text
+        sadExpiresAt: V.Instant
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientCscAuthorized {
+        type: DocumentAuditLogEventDocumentRecipientCscAuthorizedType
+        data: DocumentAuditLogEventDocumentRecipientCscAuthorizedData
+    }
+    public enum DocumentAuditLogEventDocumentRecipientCscSignedType { DOCUMENT_RECIPIENT_CSC_SIGNED
+        }
+
+    public record DocumentAuditLogEventDocumentRecipientCscSignedData {
+        recipientEmail: Text
+        recipientName: Text
+        recipientId: ExactNumber
+        recipientRole: Text
+        providerId: Text
+        credentialId: Text
+        sessionId: Text
+        numItemsSigned: ExactNumber
+        signatureAlgorithm: Text
+        digestAlgorithm: Text
+    }
+
+    public record DocumentAuditLogEventDocumentRecipientCscSigned {
+        type: DocumentAuditLogEventDocumentRecipientCscSignedType
+        data: DocumentAuditLogEventDocumentRecipientCscSignedData
+    }
+    public type DocumentAuditPayload = DocumentAuditLogEventEnvelopeItemCreatedData |
+        DocumentAuditLogEventEnvelopeItemDeletedData | DocumentAuditLogEventEnvelopeItemUpdatedData
+        | DocumentAuditLogEventEnvelopeItemPdfReplacedData | DocumentAuditLogEventEmailSentData |
+        DocumentAuditLogEventDocumentCompletedData | DocumentAuditLogEventDocumentCreatedData |
+        DocumentAuditLogEventDocumentDeletedData | DocumentAuditLogEventDocumentCancelledData |
+        DocumentAuditLogEventDocumentFieldInsertedData |
+        DocumentAuditLogEventDocumentFieldsAutoInsertedData |
+        DocumentAuditLogEventDocumentFieldUninsertedData |
+        DocumentAuditLogEventDocumentFieldPrefilledData | GenericFromTo |
+        DocumentAuditLogEventDocumentMetaUpdatedData | DocumentAuditLogEventDocumentOpenedData |
+        DocumentAuditLogEventDocumentViewedData | DocumentAuditLogEventDocumentRecipientCompleteData
+        | DocumentAuditLogEventDocumentRecipientRejectedData |
+        DocumentAuditLogEventDocumentRecipientRequested2FAEmailData |
+        DocumentAuditLogEventDocumentRecipientValidated2FAEmailData |
+        DocumentAuditLogEventDocumentRecipientFailed2FAEmailData |
+        DocumentAuditLogEventDocumentSentData | DocumentAuditLogEventDocumentTitleUpdatedData |
+        DocumentAuditLogEventDocumentExternalIdUpdatedData | BaseFieldEventData |
+        DocumentAuditLogEventFieldUpdatedData | DocumentAuditLogEventRecipientAddedData |
+        DocumentAuditLogEventRecipientUpdatedData | DocumentAuditLogEventRecipientRemovedData |
+        DocumentAuditLogEventDocumentMovedToTeamData |
+        DocumentAuditLogEventDocumentDelegatedOwnerCreatedData |
+        DocumentAuditLogEventRecipientExpiredData |
+        DocumentAuditLogEventDocumentRecipientCscAuthenticatedData |
+        DocumentAuditLogEventDocumentRecipientCscAuthenticationFailedData |
+        DocumentAuditLogEventDocumentRecipientCscSignRequestedData |
+        DocumentAuditLogEventDocumentRecipientCscAuthorizedData |
+        DocumentAuditLogEventDocumentRecipientCscSignedData
+    public type FieldMeta = FieldMetaNotOptional
+    public type ExpirationPeriod = EnvelopeExpirationPeriod
+    public type ReminderSettings = EnvelopeReminderSettings
+    public type RateLimitEntry = RateLimitArrayItem
+    public type SiteSettingData = optional<SiteSettingsBannerData> |
+        optional<SiteSettingsEmailBlocklistData> | SiteSettingsTelemetryData
+}
+export PersistedShapes

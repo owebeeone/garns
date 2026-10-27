@@ -1,0 +1,23 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoConfigModelsConfigModels {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ConfigurationModel {
+        change_date: Instant assigned lifecycle_ConfigurationModel.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse configurationmodel_set
+        enabled: Boolean default false
+    }
+    signature Lifecycle_ConfigurationModel {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ConfigurationModel: Lifecycle_ConfigurationModel
+
+}
+
+instance C_dcb1c5b37fb271 = OpenEdxDjangoConfigModelsConfigModels
+export C_dcb1c5b37fb271

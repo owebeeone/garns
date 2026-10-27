@@ -1,0 +1,1016 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-organizations-0.garns" as S14
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CatalogCourse {
+        id: StoredMySQLBigAutoField key
+        org: identity<S14.C_0a49f382a04bc1.OrganizationRows> deletion
+        restrict inverse catalogcourse_set
+        course_code: Valid_CatalogCourse_course_code_Length
+        created: Instant assigned lifecycle_CatalogCourse.next_created() on create
+        title: Valid_CatalogCourse_title_Length
+        language: Valid_CatalogCourse_language_Length default sourceDefaults_CatalogCourse.
+        default_CatalogCourse_language()
+        derived comparisonKey_574d1b48ab82: Text =
+        sourceSqlLowerComparisonKey(course_code)
+        rule { (length(course_code) > 0) }
+        rule { (length(title) > 0) }
+        rule { sourceSqlRegex(language, "^[a-z][a-z](\\-[a-z0-9]+)*$") }
+    }
+    public resource CatalogCourseRows of CatalogCourse {
+        identity(id) generated
+        unique(org, comparisonKey_574d1b48ab82)
+    }
+    public intent Valid_CatalogCourse_course_code_Length: Text requires length(value) <= 255
+    public intent Valid_CatalogCourse_title_Length: Text requires length(value) <= 255
+    public intent Valid_CatalogCourse_language_Length: Text requires length(value) <= 64
+    signature SourceDefaults_CatalogCourse {
+        method default_CatalogCourse_language() returns Text
+    }
+    requires context sourceDefaults_CatalogCourse: SourceDefaults_CatalogCourse
+    signature Lifecycle_CatalogCourse {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_CatalogCourse: Lifecycle_CatalogCourse
+
+    signature Validation_CatalogCourse_validators_created { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_CatalogCourse_validators_created:
+        Validation_CatalogCourse_validators_created
+
+    public intent SourceValidated_CatalogCourse_validators_created: Instant requires
+        validation_CatalogCourse_validators_created.accepts(value)
+
+    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CatalogPathway {
+        id: StoredMySQLBigAutoField key
+        org: identity<S14.C_0a49f382a04bc1.OrganizationRows> deletion
+        restrict inverse catalog_pathways
+        pathway_code: Valid_CatalogPathway_pathway_code_Length
+        created: Instant assigned lifecycle_CatalogPathway.next_created() on create
+        modified: Instant assigned lifecycle_CatalogPathway.next_modified() on create, change
+        title: Valid_CatalogPathway_title_Length
+        category: identity<C_70af6c58f52db8.
+        PathwayCategoryRows>
+            deletion restrict inverse pathways
+        description: Text default ""
+        derived comparisonKey_adf4d5b701a0: Text =
+        sourceSqlLowerComparisonKey(pathway_code)
+        rule { sourceSqlRegex(pathway_code, "^[a-zA-Z0-9_.-]+\\Z") }
+        rule { (length(title) > 0) }
+    }
+    public resource CatalogPathwayRows of CatalogPathway {
+        identity(id) generated
+        unique(org, comparisonKey_adf4d5b701a0)
+    }
+    public intent Valid_CatalogPathway_pathway_code_Length: Text requires length(value) <= 255
+    public intent Valid_CatalogPathway_title_Length: Text requires length(value) <= 255
+    public intent Valid_CatalogPathway_description_Length: Text requires length(value) <= 10000
+    signature Lifecycle_CatalogPathway {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CatalogPathway: Lifecycle_CatalogPathway
+
+    signature Validation_CatalogPathway_validators_created { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_CatalogPathway_validators_created:
+        Validation_CatalogPathway_validators_created
+
+    public intent SourceValidated_CatalogPathway_validators_created: Instant requires
+        validation_CatalogPathway_validators_created.accepts(value)
+
+    signature Validation_CatalogPathway_validators_modified { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_CatalogPathway_validators_modified:
+        Validation_CatalogPathway_validators_modified
+
+    public intent SourceValidated_CatalogPathway_validators_modified: Instant requires
+        validation_CatalogPathway_validators_modified.accepts(value)
+
+    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseRun {
+        id: StoredMySQLBigAutoField key
+        course_key: Valid_CourseRun_course_key_ConstructorLength
+        catalog_course: identity<C_0f3d6bc658369b.
+        CatalogCourseRows>
+            deletion restrict inverse runs
+        run_code: Valid_CourseRun_run_code_Length
+        created: Instant assigned lifecycle_CourseRun.next_created() on create
+        title: Valid_CourseRun_title_Length
+        derived comparisonKey_0_oex_catalog_courserun_course_key_ci: Text =
+        sourceSqlLowerComparisonKey(course_key)
+        rule { (length(run_code) > 0) }
+        rule { (length(title) > 0) }
+        rule { (sourceSqlStringIndex(course_key, run_code) > 0) }
+    }
+    public resource CourseRunRows of CourseRun {
+        identity(id) generated
+        unique(catalog_course, run_code) when not ((sourceSqlStartsWith(course_key, "ccx")))
+        unique(comparisonKey_0_oex_catalog_courserun_course_key_ci)
+    }
+    public intent Valid_CourseRun_run_code_Length: Text requires length(value) <= 128
+    public intent Valid_CourseRun_title_Length: Text requires length(value) <= 255
+    signature Lifecycle_CourseRun {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_CourseRun: Lifecycle_CourseRun
+
+    signature Validation_CourseRun_validators_created { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_CourseRun_validators_created:
+        Validation_CourseRun_validators_created
+
+    public intent SourceValidated_CourseRun_validators_created: Instant requires
+        validation_CourseRun_validators_created.accepts(value)
+
+    requires pure function sourceSqlStartsWith(value: Text, part: Text) returns Boolean
+
+    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+
+    requires pure function sourceSqlStringIndex(value: Text, part: Text) returns Integer
+
+    public intent Valid_CourseRun_course_key_ConstructorLength: Text requires length(value) <= 255
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PathwayCategory {
+        id: StoredMySQLAutoField key
+        category_code: Valid_PathwayCategory_category_code_Length
+        title: Valid_PathwayCategory_title_Length
+        title_plural: Valid_PathwayCategory_title_plural_Length default ""
+        derived comparisonKey_e78a38db7a23: Text =
+        sourceSqlLowerComparisonKey(category_code)
+        rule { sourceSqlRegex(category_code, "^[a-zA-Z0-9_.-]+\\Z") }
+        rule { (length(title) > 0) }
+    }
+    public resource PathwayCategoryRows of PathwayCategory {
+        identity(id) generated
+        unique(comparisonKey_e78a38db7a23)
+    }
+    public intent Valid_PathwayCategory_category_code_Length: Text requires length(value) <= 255
+    public intent Valid_PathwayCategory_title_Length: Text requires length(value) <= 255
+    public intent Valid_PathwayCategory_title_plural_Length: Text requires length(value) <= 255
+    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PathwayEnrollment {
+        id: StoredMySQLBigAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse pathway_enrollments
+        catalog_pathway: identity<C_83b8412cae8927.
+        CatalogPathwayRows>
+            deletion restrict inverse enrollments
+        created: Instant assigned lifecycle_PathwayEnrollment.next_created() on create
+        modified: Instant assigned lifecycle_PathwayEnrollment.next_modified() on create, change
+        is_active: Boolean default true
+    }
+    public resource PathwayEnrollmentRows of PathwayEnrollment {
+        identity(id) generated
+        unique(user, catalog_pathway)
+    }
+    signature Lifecycle_PathwayEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PathwayEnrollment: Lifecycle_PathwayEnrollment
+
+    signature Validation_PathwayEnrollment_validators_created { method accepts(value: Instant)
+        returns Boolean }
+
+    requires context validation_PathwayEnrollment_validators_created:
+        Validation_PathwayEnrollment_validators_created
+
+    public intent SourceValidated_PathwayEnrollment_validators_created: Instant requires
+        validation_PathwayEnrollment_validators_created.accepts(value)
+
+    signature Validation_PathwayEnrollment_validators_modified { method accepts(value: Instant)
+        returns Boolean }
+
+    requires context validation_PathwayEnrollment_validators_modified:
+        Validation_PathwayEnrollment_validators_modified
+
+    public intent SourceValidated_PathwayEnrollment_validators_modified: Instant requires
+        validation_PathwayEnrollment_validators_modified.accepts(value)
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Collection {
+        id: StoredMySQLAutoField key
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse collection_set
+        collection_code: Valid_Collection_collection_code_Length
+        title: Valid_Collection_title_Length
+        description: Text default ""
+        enabled: Boolean default true
+        created_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse collection_set
+        created: Instant assigned lifecycle_Collection.next_created() on create
+        modified: Instant assigned lifecycle_Collection.next_modified() on create, change
+        rule { sourceSqlRegex(collection_code, "^[a-zA-Z0-9_.-]+\\Z") }
+    }
+    public resource CollectionRows of Collection {
+        identity(id) generated
+        unique(learning_package, collection_code)
+    }
+    public intent Valid_Collection_collection_code_Length: Text requires length(value) <= 255
+    public intent Valid_Collection_title_Length: Text requires length(value) <= 500
+    public intent Valid_Collection_description_Length: Text requires length(value) <= 10000
+
+    public record CollectionPublishableEntity {
+        id: StoredMySQLAutoField key
+        collection: identity<C_68d30235736219.
+        CollectionRows>
+            deletion cascade inverse collectionpublishableentity_set
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> inverse collectionpublishableentity_set deletion restrict
+        created_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse collectionpublishableentity_set
+        created: Instant assigned lifecycle_CollectionPublishableEntity.next_created() on create
+    }
+    public resource CollectionPublishableEntityRows of CollectionPublishableEntity {
+        identity(id) generated
+        unique(collection, entity)
+    }
+    signature Lifecycle_Collection {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Collection: Lifecycle_Collection
+
+    signature Lifecycle_CollectionPublishableEntity {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_CollectionPublishableEntity: Lifecycle_CollectionPublishableEntity
+
+    signature Validation_Collection_validators_created { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_Collection_validators_created:
+        Validation_Collection_validators_created
+
+    public intent SourceValidated_Collection_validators_created: Instant requires
+        validation_Collection_validators_created.accepts(value)
+
+    signature Validation_Collection_validators_modified { method accepts(value: Instant) returns
+        Boolean }
+
+    requires context validation_Collection_validators_modified:
+        Validation_Collection_validators_modified
+
+    public intent SourceValidated_Collection_validators_modified: Instant requires
+        validation_Collection_validators_modified.accepts(value)
+
+    signature Validation_CollectionPublishableEntity_validators_created { method accepts(value:
+        Instant) returns Boolean }
+
+    requires context validation_CollectionPublishableEntity_validators_created:
+        Validation_CollectionPublishableEntity_validators_created
+
+    public intent SourceValidated_CollectionPublishableEntity_validators_created: Instant requires
+        validation_CollectionPublishableEntity_validators_created.accepts(value)
+
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+    public query Collection_entities_Navigation(owner:
+        identity<C_68d30235736219.CollectionRows>) {
+        from C_68d30235736219.
+        CollectionPublishableEntityRows as edge
+        where edge.collection == owner
+        show member = edge.entity
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ComponentType {
+        id: StoredMySQLAutoField key
+        namespace: Valid_ComponentType_namespace_Length
+        column_name: Valid_ComponentType_column_name_Length
+    }
+    public resource ComponentTypeRows of ComponentType {
+        identity(id) generated
+        unique(namespace, column_name)
+    }
+    public intent Valid_ComponentType_namespace_Length: Text requires length(value) <= 100
+    public intent Valid_ComponentType_column_name_Length: Text requires length(value) <= 100
+
+    public record Component {
+        publishable_entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> key deletion cascade inverse component
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse component_set
+        component_type:
+            identity<C_9bcb86446f1753.ComponentTypeRows>
+        deletion
+            restrict inverse component_set
+        component_code: Valid_Component_component_code_Length
+        rule { sourceSqlRegex(component_code, "^[\\w.-]+\\Z") }
+    }
+    public resource ComponentRows of Component {
+        identity(publishable_entity) supplied
+        unique(publishable_entity)
+        unique(learning_package, component_type, component_code)
+    }
+    public intent Valid_Component_component_code_Length: Text requires length(value) <= 255
+
+    public record ComponentVersion {
+        publishable_entity_version:
+            identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows> key deletion cascade inverse componentversion
+        component: identity<C_9bcb86446f1753.
+        ComponentRows>
+            deletion cascade inverse versions
+    }
+    public resource ComponentVersionRows of ComponentVersion {
+        identity(publishable_entity_version) supplied
+        unique(publishable_entity_version)
+    }
+
+    public record ComponentVersionMedia {
+        id: StoredMySQLAutoField key
+        component_version:
+            identity<C_9bcb86446f1753.
+        ComponentVersionRows>
+            deletion cascade inverse componentversionmedia_set
+        media: identity<C_f48f011014fd08.MediaRows> inverse componentversionmedia_set deletion
+        restrict
+        path: Valid_ComponentVersionMedia_path_Length
+    }
+    public resource ComponentVersionMediaRows of ComponentVersionMedia {
+        identity(id) generated
+        unique(component_version, path)
+    }
+    public intent Valid_ComponentVersionMedia_path_Length: Text requires length(value) <= 500
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+    public query ComponentVersion_media_Navigation(owner:
+        identity<C_9bcb86446f1753.ComponentVersionRows>)
+        {
+        from C_9bcb86446f1753.ComponentVersionMediaRows
+        as edge
+        where edge.component_version == owner
+        show member = edge.media
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record EntityList {
+        id: StoredMySQLAutoField key
+    }
+    public resource EntityListRows of EntityList {
+        identity(id) generated
+    }
+
+    public record EntityListRow {
+        id: StoredMySQLAutoField key
+        entity_list: identity<C_f5008b891d5970.
+        EntityListRows>
+            deletion cascade inverse entitylistrow_set
+        order_num: StoredMySQLPositiveIntegerField
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> inverse entitylistrow_set deletion restrict
+        entity_version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> deletion restrict
+    }
+    public resource EntityListRowRows of EntityListRow {
+        identity(id) generated
+        unique(entity_list, order_num)
+    }
+
+    public record ContainerType {
+        id: StoredMySQLAutoField key
+        type_code: Valid_ContainerType_type_code_Length
+        rule { sourceSqlRegex(type_code, "^[a-z0-9\\-_\\.]+$") }
+    }
+    public resource ContainerTypeRows of ContainerType {
+        identity(id) generated
+        unique(type_code)
+    }
+    public intent Valid_ContainerType_type_code_Length: Text requires length(value) <= 100
+
+    public record Container {
+        publishable_entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> key deletion cascade inverse container
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse container_set
+        container_type:
+            identity<C_f5008b891d5970.ContainerTypeRows> inverse container_set deletion restrict
+        container_code: Valid_Container_container_code_Length
+        rule { sourceSqlRegex(container_code, "^[\\w.-]+\\Z") }
+    }
+    public resource ContainerRows of Container {
+        identity(publishable_entity) supplied
+        unique(publishable_entity)
+        unique(learning_package, container_code)
+    }
+    public intent Valid_Container_container_code_Length: Text requires length(value) <= 255
+
+    public record ContainerVersion {
+        publishable_entity_version:
+            identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows> key deletion cascade inverse containerversion
+        container: identity<C_f5008b891d5970.
+        ContainerRows>
+            deletion cascade inverse versions
+        entity_list: identity<C_f5008b891d5970.
+        EntityListRows> inverse container_versions deletion restrict
+    }
+    public resource ContainerVersionRows of ContainerVersion {
+        identity(publishable_entity_version) supplied
+        unique(publishable_entity_version)
+    }
+    requires pure function sourceSqlRegex(value: Text, pattern: Text) returns Boolean
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLPositiveBigIntegerField: Integer requires value >= 0 and value <=
+        18446744073709551615
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record MediaType {
+        id: StoredMySQLAutoField key
+        column_type: Valid_MediaType_column_type_Length
+        sub_type: Valid_MediaType_sub_type_Length
+        suffix: Valid_MediaType_suffix_Length
+    }
+    public resource MediaTypeRows of MediaType {
+        identity(id) generated
+        unique(column_type, sub_type, suffix)
+    }
+    public intent Valid_MediaType_column_type_Length: Text requires length(value) <= 127
+    public intent Valid_MediaType_sub_type_Length: Text requires length(value) <= 127
+    public intent Valid_MediaType_suffix_Length: Text requires length(value) <= 127
+
+    public record Media {
+        id: StoredMySQLBigAutoField key
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse media_set
+        media_type: identity<C_f48f011014fd08.MediaTypeRows>
+        deletion
+            restrict inverse media_set
+        size: StoredMySQLPositiveBigIntegerField
+        hash_digest: Valid_Media_hash_digest_Length
+        has_file: Boolean
+        text: optional<Text>
+        created: Instant
+    }
+    public resource MediaRows of Media {
+        identity(id) generated
+        unique(learning_package, media_type, hash_digest)
+    }
+    public intent Valid_Media_hash_digest_Length: Text requires length(value) <= 40
+    signature Validation_Media_validators_size { method accepts(value: Integer) returns Boolean }
+
+    requires context validation_Media_validators_size: Validation_Media_validators_size
+
+    public intent SourceValidated_Media_validators_size: Integer requires
+        validation_Media_validators_size.accepts(value)
+
+    public intent SourceValidated_Media_text_max_length: Text requires length(value) <= 50000
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Draft {
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> key deletion cascade inverse draft
+        version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> inverse draft deletion restrict
+        draft_log_record:
+            optional<identity<C_2b0f8f6475248f.
+        DraftChangeLogRecordRows>> deletion detach inverse draft_set
+    }
+    public resource DraftRows of Draft {
+        identity(entity) supplied
+        unique(entity)
+        unique(version)
+    }
+
+    public record DraftChangeLog {
+        id: StoredMySQLAutoField key
+        uuid: Text default sourceDefaults_DraftChangeLog.default_DraftChangeLog_uuid()
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse draftchangelog_set
+        changed_at: Instant
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse draftchangelog_set
+    }
+    public resource DraftChangeLogRows of DraftChangeLog {
+        identity(id) generated
+        unique(uuid)
+    }
+    signature SourceDefaults_DraftChangeLog {
+        method default_DraftChangeLog_uuid() returns Text
+    }
+    requires context sourceDefaults_DraftChangeLog: SourceDefaults_DraftChangeLog
+
+    public record DraftChangeLogRecord {
+        id: StoredMySQLAutoField key
+        draft_change_log:
+            identity<C_2b0f8f6475248f.
+        DraftChangeLogRows>
+            deletion cascade inverse records
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> inverse draftchangelogrecord_set deletion restrict
+        old_version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> deletion restrict
+        new_version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> inverse draftchangelogrecord_set deletion restrict
+        dependencies_hash_digest: Valid_DraftChangeLogRecord_dependencies_hash_digest_Length default
+        ""
+    }
+    public resource DraftChangeLogRecordRows of DraftChangeLogRecord {
+        identity(id) generated
+        unique(draft_change_log, entity)
+    }
+    public intent Valid_DraftChangeLogRecord_dependencies_hash_digest_Length: Text requires
+        length(value) <= 8
+
+    public record DraftSideEffect {
+        id: StoredMySQLAutoField key
+        cause:
+            identity<C_2b0f8f6475248f.
+        DraftChangeLogRecordRows> inverse causes deletion restrict
+        effect:
+            identity<C_2b0f8f6475248f.
+        DraftChangeLogRecordRows> inverse affected_by deletion restrict
+    }
+    public resource DraftSideEffectRows of DraftSideEffect {
+        identity(id) generated
+        unique(cause, effect)
+    }
+    public intent Valid_DraftChangeLog_uuid_ConstructorLength: Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LearningPackage {
+        id: StoredMySQLAutoField key
+        uuid: Text default sourceDefaults_LearningPackage.default_LearningPackage_uuid()
+        package_ref: Valid_LearningPackage_package_ref_Length
+        title: Valid_LearningPackage_title_Length
+        description: Text default ""
+        created: Instant
+        updated: Instant
+    }
+    public resource LearningPackageRows of LearningPackage {
+        identity(id) generated
+        unique(uuid)
+        unique(package_ref)
+    }
+    public intent Valid_LearningPackage_package_ref_Length: Text requires length(value) <= 500
+    public intent Valid_LearningPackage_title_Length: Text requires length(value) <= 500
+    public intent Valid_LearningPackage_description_Length: Text requires length(value) <= 10000
+    signature SourceDefaults_LearningPackage {
+        method default_LearningPackage_uuid() returns Text
+    }
+    requires context sourceDefaults_LearningPackage: SourceDefaults_LearningPackage
+    public intent Valid_LearningPackage_uuid_ConstructorLength: Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PublishLog {
+        id: StoredMySQLAutoField key
+        uuid: Text default sourceDefaults_PublishLog.default_PublishLog_uuid()
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse publishlog_set
+        message: Valid_PublishLog_message_Length default ""
+        published_at: Instant
+        published_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse publishlog_set
+    }
+    public resource PublishLogRows of PublishLog {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_PublishLog_message_Length: Text requires length(value) <= 500
+    signature SourceDefaults_PublishLog {
+        method default_PublishLog_uuid() returns Text
+    }
+    requires context sourceDefaults_PublishLog: SourceDefaults_PublishLog
+
+    public record PublishLogRecord {
+        id: StoredMySQLAutoField key
+        publish_log:
+            identity<C_cb296ab8ba3c08.
+        PublishLogRows>
+            deletion cascade inverse records
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> inverse publishlogrecord_set deletion restrict
+        old_version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> deletion restrict
+        new_version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> inverse publishlogrecord_set deletion restrict
+        dependencies_hash_digest: Valid_PublishLogRecord_dependencies_hash_digest_Length default ""
+        direct: optional<Boolean> default false
+    }
+    public resource PublishLogRecordRows of PublishLogRecord {
+        identity(id) generated
+        unique(publish_log, entity)
+    }
+    public intent Valid_PublishLogRecord_dependencies_hash_digest_Length: Text requires
+        length(value) <= 8
+
+    public record Published {
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> key deletion cascade inverse published
+        version:
+            optional<identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>> inverse published deletion restrict
+        publish_log_record:
+            identity<C_cb296ab8ba3c08.
+        PublishLogRecordRows> inverse published_set deletion restrict
+    }
+    public resource PublishedRows of Published {
+        identity(entity) supplied
+        unique(entity)
+        unique(version)
+    }
+
+    public record PublishSideEffect {
+        id: StoredMySQLAutoField key
+        cause:
+            identity<C_cb296ab8ba3c08.
+        PublishLogRecordRows> inverse causes deletion restrict
+        effect:
+            identity<C_cb296ab8ba3c08.
+        PublishLogRecordRows> inverse affected_by deletion restrict
+    }
+    public resource PublishSideEffectRows of PublishSideEffect {
+        identity(id) generated
+        unique(cause, effect)
+    }
+    public intent Valid_PublishLog_uuid_ConstructorLength: Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PublishableEntity {
+        id: StoredMySQLBigAutoField key
+        uuid: Text default sourceDefaults_PublishableEntity.default_PublishableEntity_uuid()
+        learning_package:
+            identity<C_c09da2d79a089c.
+        LearningPackageRows> deletion cascade inverse publishable_entities
+        entity_ref: Valid_PublishableEntity_entity_ref_Length
+        created: Instant
+        created_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse publishableentity_set
+        can_stand_alone: Boolean default true
+    }
+    public resource PublishableEntityRows of PublishableEntity {
+        identity(id) generated
+        unique(uuid)
+        unique(learning_package, entity_ref)
+    }
+    public intent Valid_PublishableEntity_entity_ref_Length: Text requires length(value) <= 500
+    signature SourceDefaults_PublishableEntity {
+        method default_PublishableEntity_uuid() returns Text
+    }
+    requires context sourceDefaults_PublishableEntity: SourceDefaults_PublishableEntity
+
+    public record PublishableEntityVersion {
+        id: StoredMySQLAutoField key
+        uuid: Text default
+            sourceDefaults_PublishableEntityVersion.default_PublishableEntityVersion_uuid()
+        entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> deletion cascade inverse versions
+        title: Valid_PublishableEntityVersion_title_Length default ""
+        version_num: StoredMySQLPositiveIntegerField
+        created: Instant
+        created_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse publishableentityversion_set
+    }
+    public resource PublishableEntityVersionRows of PublishableEntityVersion {
+        identity(id) generated
+        unique(uuid)
+        unique(entity, version_num)
+    }
+    public intent Valid_PublishableEntityVersion_title_Length: Text requires length(value) <= 500
+    signature SourceDefaults_PublishableEntityVersion {
+        method default_PublishableEntityVersion_uuid() returns Text
+    }
+    requires context sourceDefaults_PublishableEntityVersion:
+        SourceDefaults_PublishableEntityVersion
+
+    public record PublishableEntityVersionDependency {
+        id: StoredMySQLAutoField key
+        referring_version:
+            identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows> deletion cascade inverse
+        publishableentityversiondependency_set
+        referenced_entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> inverse publishableentityversiondependency_set deletion restrict
+    }
+    public resource PublishableEntityVersionDependencyRows of PublishableEntityVersionDependency {
+        identity(id) generated
+        unique(referring_version, referenced_entity)
+    }
+
+    public record PublishableEntityMixin {
+        publishable_entity:
+            identity<C_947a1075d09ee3.
+        PublishableEntityRows> key deletion cascade inverse publishableentitymixin
+    }
+
+    public record PublishableEntityVersionMixin {
+        publishable_entity_version:
+            identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows> key deletion cascade inverse publishableentityversionmixin
+    }
+    signature Validation_PublishableEntityVersion_validators_version_num { method accepts(value:
+        Integer) returns Boolean }
+
+    requires context validation_PublishableEntityVersion_validators_version_num:
+        Validation_PublishableEntityVersion_validators_version_num
+
+    public intent SourceValidated_PublishableEntityVersion_validators_version_num: Integer requires
+        validation_PublishableEntityVersion_validators_version_num.accepts(value)
+
+    public query PublishableEntityVersion_dependencies_Navigation(owner:
+        identity<C_947a1075d09ee3.
+        PublishableEntityVersionRows>) {
+        from C_947a1075d09ee3.
+        PublishableEntityVersionDependencyRows as edge
+        where edge.referring_version == owner
+        show member = edge.referenced_entity
+    }
+
+    public intent Valid_PublishableEntity_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_PublishableEntityVersion_uuid_ConstructorLength: Text requires length(value)
+        <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsSections {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Section {
+        container: identity<C_f5008b891d5970.
+        ContainerRows> key
+            deletion cascade inverse section
+    }
+    public resource SectionRows of Section {
+        identity(container) supplied
+        unique(container)
+    }
+
+    public record SectionVersion {
+        container_version:
+            identity<C_f5008b891d5970.
+        ContainerVersionRows> key
+            deletion cascade inverse sectionversion
+    }
+    public resource SectionVersionRows of SectionVersion {
+        identity(container_version) supplied
+        unique(container_version)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsSubsections {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Subsection {
+        container: identity<C_f5008b891d5970.
+        ContainerRows> key
+            deletion cascade inverse subsection
+    }
+    public resource SubsectionRows of Subsection {
+        identity(container) supplied
+        unique(container)
+    }
+
+    public record SubsectionVersion {
+        container_version:
+            identity<C_f5008b891d5970.
+        ContainerVersionRows> key
+            deletion cascade inverse subsectionversion
+    }
+    public resource SubsectionVersionRows of SubsectionVersion {
+        identity(container_version) supplied
+        unique(container_version)
+    }
+}
+
+instance C_0f3d6bc658369b =
+        OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse
+export C_0f3d6bc658369b
+
+instance C_83b8412cae8927 =
+        OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway
+export C_83b8412cae8927
+
+instance C_896941c1f80c31 =
+        OpenEdxOpenedxCoreOpenedxCatalogCourseRun
+export C_896941c1f80c31
+
+instance C_70af6c58f52db8 =
+        OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory
+export C_70af6c58f52db8
+
+instance C_eb9793f2503845 =
+        OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment
+export C_eb9793f2503845
+
+instance C_68d30235736219 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsCollections
+export C_68d30235736219
+
+instance C_9bcb86446f1753 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsComponents
+export C_9bcb86446f1753
+
+instance C_f5008b891d5970 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsContainers
+export C_f5008b891d5970
+
+instance C_f48f011014fd08 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsMedia
+export C_f48f011014fd08
+
+instance C_2b0f8f6475248f =
+        OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog
+export C_2b0f8f6475248f
+
+instance C_c09da2d79a089c =
+        OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage
+export C_c09da2d79a089c
+
+instance C_cb296ab8ba3c08 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog
+export C_cb296ab8ba3c08
+
+instance C_947a1075d09ee3 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
+export C_947a1075d09ee3
+
+instance C_8761bf7c06f969 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsSections
+export C_8761bf7c06f969
+
+instance C_50ef98ed804422 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsSubsections
+export C_50ef98ed804422

@@ -1,0 +1,5422 @@
+{
+  "schema": "garns.public-mapping.v1",
+  "application": "oms-adapter-jira",
+  "models": [
+    {
+      "source": "oms-adapter-jira:oms_jira/models/mapping.py:MP2JIRAMappable",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "MP2JIRAMappable"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.MP2JIRAMappable.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.Project.identity, ProjectItem.identity, Comment.identity",
+              "note": "Generated identity belongs separately to each concrete table; abstract record only contributes the declaration."
+            }
+          }
+        },
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.MP2JIRAMappable.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.MP2JIRAMappable.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.MP2JIRAMappable.jira_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "file": "mappings.garns",
+            "module": "OMSJiraMappings",
+            "declaration": "Project",
+            "clause": "identity"
+          },
+          "additional_targets": [
+            {
+              "file": "mappings.garns",
+              "module": "OMSJiraMappings",
+              "declaration": "ProjectItem",
+              "clause": "identity"
+            },
+            {
+              "file": "mappings.garns",
+              "module": "OMSJiraMappings",
+              "declaration": "Comment",
+              "clause": "identity"
+            }
+          ],
+          "note": "Abstract contribution is realized by all three concrete resources. No independently stored abstract base table is claimed."
+        },
+        "jira_unique": {
+          "status": "modeled",
+          "target": {
+            "file": "mappings.garns",
+            "module": "OMSJiraMappings",
+            "declaration": "Project",
+            "clause": "unique"
+          },
+          "additional_targets": [
+            {
+              "file": "mappings.garns",
+              "module": "OMSJiraMappings",
+              "declaration": "ProjectItem",
+              "clause": "unique"
+            },
+            {
+              "file": "mappings.garns",
+              "module": "OMSJiraMappings",
+              "declaration": "Comment",
+              "clause": "unique"
+            }
+          ],
+          "note": "Abstract contribution is realized by all three concrete resources. No independently stored abstract base table is claimed."
+        },
+        "integer_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SqlInteger",
+            "clause": "requires"
+          },
+          "target_description": "OMSJiraMappings.SqlInteger [-2147483648,2147483647]"
+        },
+        "migration_authority": {
+          "status": "modeled",
+          "target": {
+            "declaration": "MP2JIRAMappable",
+            "clause": "shape"
+          },
+          "note": "No mp_id unique rule, no fabricated SQL ForeignKey. Final head81e0a4381b6c is schema authority; history remains in source contracts.",
+          "target_description": "OMSJiraMappings.MP2JIRAMappable"
+        }
+      },
+      "selection": {
+        "status": "abstract",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/models/mapping.py:Project",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "ProjectRow",
+        "resource": "Project"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectRow.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "Project",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        },
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectRow.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectRow.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectRow.jira_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Project",
+            "clause": "identity"
+          },
+          "target_description": "OMSJiraMappings.Project.identity(id)"
+        },
+        "jira_unique": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Project",
+            "clause": "unique"
+          },
+          "target_description": "OMSJiraMappings.Project.unique(jira_id)"
+        },
+        "integer_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SqlInteger",
+            "clause": "requires"
+          },
+          "target_description": "OMSJiraMappings.SqlInteger [-2147483648,2147483647]"
+        },
+        "migration_authority": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectRow",
+            "clause": "shape"
+          },
+          "note": "No mp_id unique rule, no fabricated SQL ForeignKey. Final head81e0a4381b6c is schema authority; history remains in source contracts.",
+          "target_description": "OMSJiraMappings.ProjectRow"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "resource": "OmsAdapterProgram.Mappings.Project",
+        "path": "OmsAdapterProgram.Mappings.Project"
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/models/mapping.py:ProjectItem",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "ProjectItemRow",
+        "resource": "ProjectItem"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectItemRow.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "ProjectItem",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        },
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectItemRow.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectItemRow.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.jira_id"
+            }
+          }
+        },
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.ProjectItemRow.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.ProjectItemRow.project_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectItem",
+            "clause": "identity"
+          },
+          "target_description": "OMSJiraMappings.ProjectItem.identity(id)"
+        },
+        "jira_unique": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectItem",
+            "clause": "unique"
+          },
+          "target_description": "OMSJiraMappings.ProjectItem.unique(jira_id)"
+        },
+        "integer_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SqlInteger",
+            "clause": "requires"
+          },
+          "target_description": "OMSJiraMappings.SqlInteger [-2147483648,2147483647]"
+        },
+        "migration_authority": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectItemRow",
+            "clause": "shape"
+          },
+          "note": "No mp_id unique rule, no fabricated SQL ForeignKey. Final head81e0a4381b6c is schema authority; history remains in source contracts.",
+          "target_description": "OMSJiraMappings.ProjectItemRow"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "resource": "OmsAdapterProgram.Mappings.ProjectItem",
+        "path": "OmsAdapterProgram.Mappings.ProjectItem"
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/models/mapping.py:Comment",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "CommentRow",
+        "resource": "Comment"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.CommentRow.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "Comment",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        },
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.CommentRow.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.CommentRow.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.jira_id"
+            }
+          }
+        },
+        "parent_type": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.CommentRow.parent_type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.parent_type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.parent_type"
+            }
+          }
+        },
+        "parent_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.CommentRow.parent_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.parent_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.CommentRow.parent_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Comment",
+            "clause": "identity"
+          },
+          "target_description": "OMSJiraMappings.Comment.identity(id)"
+        },
+        "jira_unique": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Comment",
+            "clause": "unique"
+          },
+          "target_description": "OMSJiraMappings.Comment.unique(jira_id)"
+        },
+        "integer_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SqlInteger",
+            "clause": "requires"
+          },
+          "target_description": "OMSJiraMappings.SqlInteger [-2147483648,2147483647]"
+        },
+        "migration_authority": {
+          "status": "modeled",
+          "target": {
+            "declaration": "CommentRow",
+            "clause": "shape"
+          },
+          "note": "No mp_id unique rule, no fabricated SQL ForeignKey. Final head81e0a4381b6c is schema authority; history remains in source contracts.",
+          "target_description": "OMSJiraMappings.CommentRow"
+        },
+        "parent_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "CommentType",
+            "clause": "enum"
+          },
+          "target_description": "OMSJiraMappings.CommentType"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "resource": "OmsAdapterProgram.Mappings.Comment",
+        "path": "OmsAdapterProgram.Mappings.Comment"
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/models/common.py:Bookkeeping",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "BookkeepingRow",
+        "resource": "Bookkeeping"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.BookkeepingRow.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.id"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "Bookkeeping",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        },
+        "last_event_timestamp": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.BookkeepingRow.last_event_timestamp",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.last_event_timestamp"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.last_event_timestamp"
+            }
+          }
+        },
+        "last_event_id": {
+          "status": "modeled",
+          "target": "OMSJiraMappings.BookkeepingRow.last_event_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.last_event_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSJiraMappings.BookkeepingRow.last_event_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "primary_key": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Bookkeeping",
+            "clause": "identity"
+          },
+          "target_description": "OMSJiraMappings.Bookkeeping.identity(id)"
+        },
+        "timestamp_codec": {
+          "status": "gap",
+          "reason": "SQLAlchemy DateTime timezone=False default; PostgreSQL timestamp without time zone. GARNS Timestamp carrier has no SQL codec binding.",
+          "limitation": "GARNS declarations do not execute SQL/Pydantic/Jira/Redis codec or provider lifecycle semantics. Exact source fact retained separately.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/models/common.py",
+              "line": 4
+            }
+          ],
+          "gap_scope": "physical temporal codec"
+        },
+        "integer_domain": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SqlInteger",
+            "clause": "requires"
+          },
+          "target_description": "OMSJiraMappings.SqlInteger [-2147483648,2147483647]"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "resource": "OmsAdapterProgram.Mappings.Bookkeeping",
+        "path": "OmsAdapterProgram.Mappings.Bookkeeping"
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/models/mapping.py:CommentType",
+      "target": {
+        "file": "mappings.garns",
+        "module": "OMSJiraMappings",
+        "declaration": "CommentType"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "CommentType",
+            "clause": "enum"
+          },
+          "target_description": "OMSJiraMappings.CommentType"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Mappings",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:Event",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "Event"
+      },
+      "fields": {
+        "type": {
+          "status": "modeled",
+          "target": "OMSWire.Event.type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.type"
+            }
+          }
+        },
+        "resource": {
+          "status": "modeled",
+          "target": "OMSWire.Event.resource",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.resource"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.resource"
+            }
+          }
+        },
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSWire.Event.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_id"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_id default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        },
+        "project_item_id": {
+          "status": "modeled",
+          "target": "OMSWire.Event.project_item_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_item_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_item_id"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.Event.project_item_id default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        },
+        "message_id": {
+          "status": "modeled",
+          "target": "OMSWire.Event.message_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.message_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.message_id"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.Event.message_id default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        },
+        "changes": {
+          "status": "modeled",
+          "target": "OMSWire.Event.changes",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event.changes"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event.changes"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.Event.changes default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 21
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        },
+        "timestamp_class_attribute": {
+          "status": "gap",
+          "reason": "timestamp = datetime.datetime is an unannotated class-valued attribute, skipped by Pydantic model field discovery; task reads event.timestamp as if it were a datetime instance. No fabricated timestamp field is authored.",
+          "limitation": "This is a confirmed source mismatch, not a missing GARNS datetime feature. Pydantic skips class-valued attributes; adding timestamp as a datetime field would alter the source contract.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 21
+            }
+          ],
+          "gap_scope": "confirmed source defect, not language incapacity"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:Event_TypeEnum",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "Event_TypeEnum"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Event_TypeEnum",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.Event_TypeEnum"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:Event_ResourceEnum",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "Event_ResourceEnum"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Event_ResourceEnum",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.Event_ResourceEnum"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:Event_Change",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "Event_Change"
+      },
+      "fields": {
+        "field": {
+          "status": "modeled",
+          "target": "OMSWire.Event_Change.field",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.field"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.field"
+            }
+          }
+        },
+        "before": {
+          "status": "modeled",
+          "target": "OMSWire.Event_Change.before",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.before"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.before"
+            }
+          }
+        },
+        "after": {
+          "status": "modeled",
+          "target": "OMSWire.Event_Change.after",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.after"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Event_Change.after"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 32
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:EventResponse",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "EventResponse"
+      },
+      "fields": {
+        "events": {
+          "status": "modeled",
+          "target": "OMSWire.EventResponse.events",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.EventResponse.events"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.EventResponse.events"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 46
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectItemStatusEnum",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ProjectItemStatusEnum"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectItemStatusEnum",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.ProjectItemStatusEnum"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:RoleEnum",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "RoleEnum"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "RoleEnum",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.RoleEnum"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ScopeEnum",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ScopeEnum"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ScopeEnum",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.ScopeEnum"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MessageAuthor",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MessageAuthor"
+      },
+      "fields": {
+        "email": {
+          "status": "modeled",
+          "target": "OMSWire.MessageAuthor.email",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.email"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.email"
+            }
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "OMSWire.MessageAuthor.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.name"
+            }
+          }
+        },
+        "role": {
+          "status": "modeled",
+          "target": "OMSWire.MessageAuthor.role",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.role"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MessageAuthor.role"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 72
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        },
+        "email_validation": {
+          "status": "gap",
+          "reason": "Pydantic EmailStr validation/normalization through email-validator; GARNS Email is a nominal Text carrier.",
+          "limitation": "Nominal Email:Text is explicit. Grammar has regex predicates but no equivalent DNS/IDNA/email-validator normalization function declaration as a builtin; host validation is required for exact external library behavior.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 72
+            }
+          ],
+          "gap_scope": "external validator normalization"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPMessage",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPMessage"
+      },
+      "fields": {
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessage.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.project_id"
+            }
+          }
+        },
+        "project_item_id": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessage.project_item_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.project_item_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.project_item_id"
+            }
+          }
+        },
+        "author": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessage.author",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.author"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.author"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.author default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        },
+        "content": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessage.content",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.content"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.content"
+            }
+          }
+        },
+        "scope": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessage.scope",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.scope"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessage.scope"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 78
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPMessageList",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPMessageList"
+      },
+      "fields": {
+        "messages": {
+          "status": "modeled",
+          "target": "OMSWire.MPMessageList.messages",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessageList.messages"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPMessageList.messages"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 86
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectOwner",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ProjectOwner"
+      },
+      "fields": {
+        "uid": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectOwner.uid",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.uid"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.uid"
+            }
+          }
+        },
+        "email": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectOwner.email",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.email"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.email"
+            }
+          }
+        },
+        "first_name": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectOwner.first_name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.first_name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.first_name"
+            }
+          }
+        },
+        "last_name": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectOwner.last_name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.last_name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.last_name"
+            }
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectOwner.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectOwner.name"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 90
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectItemAttributes",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ProjectItemAttributes"
+      },
+      "fields": {
+        "category": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.category",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.category"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.category"
+            }
+          }
+        },
+        "service": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.service",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.service"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.service"
+            }
+          }
+        },
+        "offer": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.offer",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.offer"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.offer"
+            }
+          }
+        },
+        "voucher_id": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.voucher_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.voucher_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.voucher_id"
+            }
+          }
+        },
+        "offer_properties": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.offer_properties",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.offer_properties"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.offer_properties"
+            }
+          }
+        },
+        "platforms": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.platforms",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.platforms"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.platforms"
+            }
+          }
+        },
+        "request_voucher": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.request_voucher",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.request_voucher"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.request_voucher"
+            }
+          }
+        },
+        "order_type": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectItemAttributes.order_type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.order_type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectItemAttributes.order_type"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 98
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        },
+        "offer_property_access": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectItemAttributes",
+            "clause": "offer_properties"
+          },
+          "note": "Actual declared open dict schema retained; no upstream-required label/value validator exists to translate.",
+          "target_description": "OMSWire.ProjectItemAttributes.offer_properties: list<object<Text,JsonValue>>"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPProjectItem",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPProjectItem"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.id"
+            }
+          }
+        },
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.project_id"
+            }
+          }
+        },
+        "status": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem.status",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.status"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.status"
+            }
+          }
+        },
+        "attributes": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem.attributes",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.attributes"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.attributes"
+            }
+          }
+        },
+        "user_secrets": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem.user_secrets",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.user_secrets"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem.user_secrets"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 109
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPProjectItem_Status",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPProjectItem_Status"
+      },
+      "fields": {
+        "value": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem_Status.value",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem_Status.value"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem_Status.value"
+            }
+          }
+        },
+        "type": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItem_Status.type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem_Status.type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItem_Status.type"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 110
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPProjectItemList",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPProjectItemList"
+      },
+      "fields": {
+        "project_items": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectItemList.project_items",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItemList.project_items"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectItemList.project_items"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 148
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectAttributes",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ProjectAttributes"
+      },
+      "fields": {
+        "name": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.name"
+            }
+          }
+        },
+        "customer_typology": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.customer_typology",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.customer_typology"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.customer_typology"
+            }
+          }
+        },
+        "organization": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.organization",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.organization"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.organization"
+            }
+          }
+        },
+        "department": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.department",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.department"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.department"
+            }
+          }
+        },
+        "department_webpage": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.department_webpage",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.department_webpage"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.department_webpage"
+            }
+          }
+        },
+        "scientific_domains": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.scientific_domains",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.scientific_domains"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.scientific_domains"
+            }
+          }
+        },
+        "country": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.country",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.country"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.country"
+            }
+          }
+        },
+        "collaboration_countries": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.collaboration_countries",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.collaboration_countries"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.collaboration_countries"
+            }
+          }
+        },
+        "user_group_name": {
+          "status": "modeled",
+          "target": "OMSWire.ProjectAttributes.user_group_name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.user_group_name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.ProjectAttributes.user_group_name"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 152
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectAttributes_CustomerTypology",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "ProjectAttributes_CustomerTypology"
+      },
+      "fields": {},
+      "constraints": {
+        "values": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ProjectAttributes_CustomerTypology",
+            "clause": "enum"
+          },
+          "target_description": "OMSWire.ProjectAttributes_CustomerTypology"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPProject",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPProject"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSWire.MPProject.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.id"
+            }
+          }
+        },
+        "owner": {
+          "status": "modeled",
+          "target": "OMSWire.MPProject.owner",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.owner"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.owner"
+            }
+          }
+        },
+        "project_items": {
+          "status": "modeled",
+          "target": "OMSWire.MPProject.project_items",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.project_items"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.project_items"
+            }
+          }
+        },
+        "attributes": {
+          "status": "modeled",
+          "target": "OMSWire.MPProject.attributes",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.attributes"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProject.attributes"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 170
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:MPProjectList",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "MPProjectList"
+      },
+      "fields": {
+        "projects": {
+          "status": "modeled",
+          "target": "OMSWire.MPProjectList.projects",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectList.projects"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.MPProjectList.projects"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "pydantic_coercion": {
+          "status": "gap",
+          "reason": "Pydantic 1.8.2 coercion, unknown extra fields ignored by default; GARNS record schema does not implement parse_obj conversion.",
+          "limitation": "Record structure/requiredness are mapped. Pydantic permits coercions (e.g. numeric strings to ints) and drops unknown fields by framework parser configuration; GARNS has no Pydantic parse_obj serialization/coercion profile.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 233
+            }
+          ],
+          "gap_scope": "framework parsing/coercion profile"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:IssueType",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "IssueType"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSDocuments.IssueType.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.IssueType.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.IssueType.id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "IssueType",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.IssueType"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:IssueProject",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "IssueProject"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSDocuments.IssueProject.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.IssueProject.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.IssueProject.key"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "IssueProject",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.IssueProject"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:SelectValue",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "SelectValue"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSDocuments.SelectValue.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.SelectValue.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.SelectValue.id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SelectValue",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.SelectValue"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:settings.py:OfferTypeChoices",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "OfferTypeChoices"
+      },
+      "fields": {
+        "orderable": {
+          "status": "modeled",
+          "target": "OMSDocuments.OfferTypeChoices.orderable",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.orderable"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.orderable"
+            }
+          }
+        },
+        "open_access": {
+          "status": "modeled",
+          "target": "OMSDocuments.OfferTypeChoices.open_access",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.open_access"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.open_access"
+            }
+          }
+        },
+        "external": {
+          "status": "modeled",
+          "target": "OMSDocuments.OfferTypeChoices.external",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.external"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeChoices.external"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "OfferTypeChoices",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.OfferTypeChoices"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:OfferTypeValue",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "OfferTypeValue"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSDocuments.OfferTypeValue.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeValue.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.OfferTypeValue.id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "source_offer_type_shape": {
+          "status": "modeled",
+          "target": {
+            "declaration": "OfferTypeValue",
+            "clause": "id"
+          },
+          "note": "Source dictionary-as-id mismatch is preserved, not repaired.",
+          "target_description": "OMSDocuments.OfferTypeValue.id: OfferTypeChoices"
+        },
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "OfferTypeValue",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.OfferTypeValue"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ServiceOrder",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "ServiceOrder"
+      },
+      "fields": {
+        "category": {
+          "status": "modeled",
+          "target": "OMSDocuments.ServiceOrder.category",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.category"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.category"
+            }
+          }
+        },
+        "service": {
+          "status": "modeled",
+          "target": "OMSDocuments.ServiceOrder.service",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.service"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.service"
+            }
+          }
+        },
+        "offer": {
+          "status": "modeled",
+          "target": "OMSDocuments.ServiceOrder.offer",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.offer"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.offer"
+            }
+          }
+        },
+        "attributes": {
+          "status": "modeled",
+          "target": "OMSDocuments.ServiceOrder.attributes",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.attributes"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ServiceOrder.attributes"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "ServiceOrder",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.ServiceOrder"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectItemIssueFields",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "ProjectItemIssueFields"
+      },
+      "fields": {
+        "summary": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.summary",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.summary"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.summary"
+            }
+          }
+        },
+        "project": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.project",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.project"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.project"
+            }
+          }
+        },
+        "issuetype": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.issuetype",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.issuetype"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.issuetype"
+            }
+          }
+        },
+        "Order reference": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.orderReference",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.orderReference"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.orderReference"
+            }
+          }
+        },
+        "Epic Link": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.epicLink",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.epicLink"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.epicLink"
+            }
+          }
+        },
+        "CP-Platforms": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.platforms",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.platforms"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.platforms"
+            }
+          }
+        },
+        "CP-INeedAVoucher": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.needVoucher",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.needVoucher"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.needVoucher"
+            }
+          }
+        },
+        "CP-VoucherID": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.voucherId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.voucherId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.voucherId"
+            }
+          }
+        },
+        "SO-1": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.serviceOrder",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.serviceOrder"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.serviceOrder"
+            }
+          }
+        },
+        "SO-ServiceOrderTarget": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.target",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.target"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.target"
+            }
+          }
+        },
+        "SO-OfferType": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectItemIssueFields.offerType",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.offerType"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectItemIssueFields.offerType"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 109
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:ProjectIssueFields",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "ProjectIssueFields"
+      },
+      "fields": {
+        "summary": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.summary",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.summary"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.summary"
+            }
+          }
+        },
+        "project": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.project",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.project"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.project"
+            }
+          }
+        },
+        "issuetype": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.issuetype",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.issuetype"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.issuetype"
+            }
+          }
+        },
+        "Epic Name": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.epicName",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.epicName"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.epicName"
+            }
+          }
+        },
+        "CI-Name": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.firstName",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.firstName"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.firstName"
+            }
+          }
+        },
+        "CI-Surname": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.surname",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.surname"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.surname"
+            }
+          }
+        },
+        "CI-Email": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.email",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.email"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.email"
+            }
+          }
+        },
+        "CI-Institution": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.institution",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.institution"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.institution"
+            }
+          }
+        },
+        "CI-Department": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.department",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.department"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.department"
+            }
+          }
+        },
+        "CI-DepartmentalWebPage": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.departmentWebpage",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.departmentWebpage"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.departmentWebpage"
+            }
+          }
+        },
+        "CI-DisplayName": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.displayName",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.displayName"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.displayName"
+            }
+          }
+        },
+        "CP-ScientificDiscipline": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.scientificDiscipline",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.scientificDiscipline"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.scientificDiscipline"
+            }
+          }
+        },
+        "CI-EOSC-UniqueID": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.uniqueId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.uniqueId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.uniqueId"
+            }
+          }
+        },
+        "CP-CustomerTypology": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.customerTypology",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.customerTypology"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.customerTypology"
+            }
+          }
+        },
+        "CP-CustomerCountry": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.customerCountry",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.customerCountry"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.customerCountry"
+            }
+          }
+        },
+        "CP-CollaborationCountry": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.collaborationCountry",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.collaborationCountry"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.collaborationCountry"
+            }
+          }
+        },
+        "CP-UserGroupName": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.userGroupName",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.userGroupName"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.userGroupName"
+            }
+          }
+        },
+        "SO-ProjectName": {
+          "status": "modeled",
+          "target": "OMSDocuments.ProjectIssueFields.projectName",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.projectName"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.ProjectIssueFields.projectName"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/mp.py",
+              "line": 182
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/jira.py:WebhookAuthor",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "WebhookAuthor"
+      },
+      "fields": {
+        "name": {
+          "status": "modeled",
+          "target": "OMSDocuments.WebhookAuthor.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookAuthor.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookAuthor.name"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "gap",
+          "reason": "Only source-consumed members have declared structure. Remaining arbitrary remote dictionary members are preserved in the extra carrier; no full upstream Jira API schema is asserted. Mapping responses and constructed update payloads have only declared keys.",
+          "limitation": "Source consumes open unvalidated dictionaries. extra is an explicit logical remainder, not an invented physical key; GARNS closed record syntax has no flatten/remainder annotation for unknown JSON object members.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 122
+            }
+          ],
+          "gap_scope": "open-object remainder flattening"
+        },
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 122
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/jira.py:WebhookComment",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "WebhookComment"
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "OMSDocuments.WebhookComment.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.id"
+            }
+          }
+        },
+        "body": {
+          "status": "modeled",
+          "target": "OMSDocuments.WebhookComment.body",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.body"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.body"
+            }
+          }
+        },
+        "author": {
+          "status": "modeled",
+          "target": "OMSDocuments.WebhookComment.author",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.author"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.WebhookComment.author"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "gap",
+          "reason": "Only source-consumed members have declared structure. Remaining arbitrary remote dictionary members are preserved in the extra carrier; no full upstream Jira API schema is asserted. Mapping responses and constructed update payloads have only declared keys.",
+          "limitation": "Source consumes open unvalidated dictionaries. extra is an explicit logical remainder, not an invented physical key; GARNS closed record syntax has no flatten/remainder annotation for unknown JSON object members.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 122
+            }
+          ],
+          "gap_scope": "open-object remainder flattening"
+        },
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 122
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/jira.py:Change",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "Change"
+      },
+      "fields": {
+        "field": {
+          "status": "modeled",
+          "target": "OMSDocuments.Change.field",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.Change.field"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.Change.field"
+            }
+          }
+        },
+        "to": {
+          "status": "modeled",
+          "target": "OMSDocuments.Change.to",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.Change.to"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.Change.to"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "gap",
+          "reason": "Only source-consumed members have declared structure. Remaining arbitrary remote dictionary members are preserved in the extra carrier; no full upstream Jira API schema is asserted. Mapping responses and constructed update payloads have only declared keys.",
+          "limitation": "Source consumes open unvalidated dictionaries. extra is an explicit logical remainder, not an invented physical key; GARNS closed record syntax has no flatten/remainder annotation for unknown JSON object members.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 95
+            }
+          ],
+          "gap_scope": "open-object remainder flattening"
+        },
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 95
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/jira.py:Changelog",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "Changelog"
+      },
+      "fields": {
+        "items": {
+          "status": "modeled",
+          "target": "OMSDocuments.Changelog.items",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.Changelog.items"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.Changelog.items"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "gap",
+          "reason": "Only source-consumed members have declared structure. Remaining arbitrary remote dictionary members are preserved in the extra carrier; no full upstream Jira API schema is asserted. Mapping responses and constructed update payloads have only declared keys.",
+          "limitation": "Source consumes open unvalidated dictionaries. extra is an explicit logical remainder, not an invented physical key; GARNS closed record syntax has no flatten/remainder annotation for unknown JSON object members.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 93
+            }
+          ],
+          "gap_scope": "open-object remainder flattening"
+        },
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/services/jira.py",
+              "line": 93
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/tasks/jira.py:JiraWebhook",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "JiraWebhook"
+      },
+      "fields": {
+        "webhookEvent": {
+          "status": "modeled",
+          "target": "OMSDocuments.JiraWebhook.webhookEvent",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.webhookEvent"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.webhookEvent"
+            }
+          }
+        },
+        "comment": {
+          "status": "modeled",
+          "target": "OMSDocuments.JiraWebhook.comment",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.comment"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.comment"
+            }
+          }
+        },
+        "changelog": {
+          "status": "modeled",
+          "target": "OMSDocuments.JiraWebhook.changelog",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.changelog"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.JiraWebhook.changelog"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "gap",
+          "reason": "Only source-consumed members have declared structure. Remaining arbitrary remote dictionary members are preserved in the extra carrier; no full upstream Jira API schema is asserted. Mapping responses and constructed update payloads have only declared keys.",
+          "limitation": "Source consumes open unvalidated dictionaries. extra is an explicit logical remainder, not an invented physical key; GARNS closed record syntax has no flatten/remainder annotation for unknown JSON object members.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/tasks/jira.py",
+              "line": 19
+            }
+          ],
+          "gap_scope": "open-object remainder flattening"
+        },
+        "physical_codec": {
+          "status": "gap",
+          "reason": "Logical field names map known dictionary keys; config-derived Jira custom-field identifiers are evaluated by host. GARNS does not flatten open dictionaries or encode physical keys.",
+          "limitation": "Physical configuration-selected dictionary keys can collide or be missing; logical record fields preserve their source roles. GARNS has no field-name expression computed from JIRAConfig.custom_fields for serialization; explicit host codec contract needed.",
+          "evidence": [
+            {
+              "repository": "oms-adapter-jira",
+              "path": "oms_jira/tasks/jira.py",
+              "line": 19
+            }
+          ],
+          "gap_scope": "configured key/physical document codec"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/api/schemas/mp.py:MappingResponse",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "MappingResponse"
+      },
+      "fields": {
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSDocuments.MappingResponse.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.MappingResponse.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.MappingResponse.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSDocuments.MappingResponse.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.MappingResponse.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.MappingResponse.jira_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "modeled",
+          "target": {
+            "declaration": "MappingResponse",
+            "clause": "shape"
+          },
+          "note": "All keys of this locally constructed/static API response schema are explicit.",
+          "target_description": "OMSDocuments.MappingResponse"
+        },
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "MappingResponse",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.MappingResponse"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:UpdateMessage",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "UpdateMessage"
+      },
+      "fields": {
+        "content": {
+          "status": "modeled",
+          "target": "OMSDocuments.UpdateMessage.content",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateMessage.content"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateMessage.content"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "modeled",
+          "target": {
+            "declaration": "UpdateMessage",
+            "clause": "shape"
+          },
+          "note": "All keys of this locally constructed/static API response schema are explicit.",
+          "target_description": "OMSDocuments.UpdateMessage"
+        },
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "UpdateMessage",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.UpdateMessage"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/services/mp.py:UpdateProjectItem",
+      "target": {
+        "file": "documents.garns",
+        "module": "OMSDocuments",
+        "declaration": "UpdateProjectItem"
+      },
+      "fields": {
+        "status": {
+          "status": "modeled",
+          "target": "OMSDocuments.UpdateProjectItem.status",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateProjectItem.status"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateProjectItem.status"
+            }
+          }
+        },
+        "user_secrets": {
+          "status": "modeled",
+          "target": "OMSDocuments.UpdateProjectItem.user_secrets",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateProjectItem.user_secrets"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSDocuments.UpdateProjectItem.user_secrets"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "open_dictionary": {
+          "status": "modeled",
+          "target": {
+            "declaration": "UpdateProjectItem",
+            "clause": "shape"
+          },
+          "note": "All keys of this locally constructed/static API response schema are explicit.",
+          "target_description": "OMSDocuments.UpdateProjectItem"
+        },
+        "physical_codec": {
+          "status": "modeled",
+          "target": {
+            "declaration": "UpdateProjectItem",
+            "clause": "shape"
+          },
+          "note": "Known literal dictionary shape has identical logical keys; no dynamic field-name mapping required.",
+          "target_description": "OMSDocuments.UpdateProjectItem"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Documents",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "python-redis-lock:src/redis_lock/__init__.py:SingletonLock",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "SingletonLock"
+      },
+      "fields": {
+        "name": {
+          "status": "modeled",
+          "target": "OMSProviders.SingletonLock.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.SingletonLock.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.SingletonLock.name"
+            }
+          }
+        },
+        "ownerId": {
+          "status": "modeled",
+          "target": "OMSProviders.SingletonLock.ownerId",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.SingletonLock.ownerId"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.SingletonLock.ownerId"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "SET NX owner token; application Lock has expire=None and auto_renewal=false; not a lease. Release verifies token before deleting. No GARNS lock lifecycle binding.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "python-redis-lock",
+              "path": "src/redis_lock/__init__.py",
+              "line": 176
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "python-redis-lock:src/redis_lock/__init__.py:LockSignal",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "LockSignal"
+      },
+      "fields": {
+        "name": {
+          "status": "modeled",
+          "target": "OMSProviders.LockSignal.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.LockSignal.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.LockSignal.name"
+            }
+          }
+        },
+        "values": {
+          "status": "modeled",
+          "target": "OMSProviders.LockSignal.values",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.LockSignal.values"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.LockSignal.values"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Unlock pushes integer 1 and PEXPIRE 1000ms (default). Nonblocking acquire polling uses separate transient signal list; not a queue of application events.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "python-redis-lock",
+              "path": "src/redis_lock/__init__.py",
+              "line": 38
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/virtual/base.py:DeliveryInfo",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "DeliveryInfo"
+      },
+      "fields": {
+        "exchange": {
+          "status": "modeled",
+          "target": "OMSProviders.DeliveryInfo.exchange",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.DeliveryInfo.exchange"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.DeliveryInfo.exchange"
+            }
+          }
+        },
+        "routing_key": {
+          "status": "modeled",
+          "target": "OMSProviders.DeliveryInfo.routing_key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.DeliveryInfo.routing_key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.DeliveryInfo.routing_key"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Routing tuple populated by virtual channel; no extra application table.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/virtual/base.py",
+              "line": 616
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/virtual/base.py:MessageProperties",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "MessageProperties"
+      },
+      "fields": {
+        "correlation_id": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.correlation_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.correlation_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.correlation_id"
+            }
+          }
+        },
+        "reply_to": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.reply_to",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.reply_to"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.reply_to"
+            }
+          }
+        },
+        "delivery_mode": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.delivery_mode",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_mode"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_mode"
+            }
+          }
+        },
+        "delivery_info": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.delivery_info",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_info"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_info"
+            }
+          }
+        },
+        "priority": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.priority",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.priority"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.priority"
+            }
+          }
+        },
+        "body_encoding": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.body_encoding",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.body_encoding"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.body_encoding"
+            }
+          }
+        },
+        "delivery_tag": {
+          "status": "modeled",
+          "target": "OMSProviders.MessageProperties.delivery_tag",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_tag"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.MessageProperties.delivery_tag"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Celery sender correlation/reply plus Kombu delivery_mode/priority, base64 and delivery UUID; transport may add further arbitrary options not configured here.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/virtual/base.py",
+              "line": 608
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/app/amqp.py:TaskHeaders",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskHeaders"
+      },
+      "fields": {
+        "lang": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.lang",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.lang"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.lang"
+            }
+          }
+        },
+        "task": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.task",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.task"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.task"
+            }
+          }
+        },
+        "id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.id"
+            }
+          }
+        },
+        "shadow": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.shadow",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.shadow"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.shadow"
+            }
+          }
+        },
+        "eta": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.eta",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.eta"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.eta"
+            }
+          }
+        },
+        "expires": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.expires",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.expires"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.expires"
+            }
+          }
+        },
+        "group": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.group",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.group"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.group"
+            }
+          }
+        },
+        "group_index": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.group_index",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.group_index"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.group_index"
+            }
+          }
+        },
+        "retries": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.retries",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.retries"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.retries"
+            }
+          }
+        },
+        "timelimit": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.timelimit",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.timelimit"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.timelimit"
+            }
+          }
+        },
+        "root_id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.root_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.root_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.root_id"
+            }
+          }
+        },
+        "parent_id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.parent_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.parent_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.parent_id"
+            }
+          }
+        },
+        "argsrepr": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.argsrepr",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.argsrepr"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.argsrepr"
+            }
+          }
+        },
+        "kwargsrepr": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.kwargsrepr",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.kwargsrepr"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.kwargsrepr"
+            }
+          }
+        },
+        "origin": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.origin",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.origin"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.origin"
+            }
+          }
+        },
+        "ignore_result": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskHeaders.ignore_result",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.ignore_result"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskHeaders.ignore_result"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Default protocol v2 headers; eta/expiry normalized strings, root defaults task id. timelimit is fixed pair, GARNS list carrier does not require length two.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/app/amqp.py",
+              "line": 322
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/canvas.py:TaskSignature",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskSignature"
+      },
+      "fields": {
+        "task": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.task",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.task"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.task"
+            }
+          }
+        },
+        "args": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.args",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.args"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.args"
+            }
+          }
+        },
+        "kwargs": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.kwargs",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.kwargs"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.kwargs"
+            }
+          }
+        },
+        "options": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.options",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.options"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.options"
+            }
+          }
+        },
+        "subtask_type": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.subtask_type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.subtask_type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.subtask_type"
+            }
+          }
+        },
+        "immutable": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskSignature.immutable",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.immutable"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskSignature.immutable"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Celery signature dictionaries; application enqueues no chains/chords/callbacks. Optional framework callback forms retained as values, not invented app workflows.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/canvas.py",
+              "line": 99
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/app/amqp.py:TaskEmbedded",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskEmbedded"
+      },
+      "fields": {
+        "callbacks": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEmbedded.callbacks",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.callbacks"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.callbacks"
+            }
+          }
+        },
+        "errbacks": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEmbedded.errbacks",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.errbacks"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.errbacks"
+            }
+          }
+        },
+        "chain": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEmbedded.chain",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.chain"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.chain"
+            }
+          }
+        },
+        "chord": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEmbedded.chord",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.chord"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEmbedded.chord"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Third position in task body; application defaults null for all four callback/chain keys.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/app/amqp.py",
+              "line": 345
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/app/amqp.py:TaskBody",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskBody"
+      },
+      "fields": {
+        "args": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskBody.args",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.args"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.args"
+            }
+          }
+        },
+        "kwargs": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskBody.kwargs",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.kwargs"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.kwargs"
+            }
+          }
+        },
+        "embedded": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskBody.embedded",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.embedded"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskBody.embedded"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Protocol v2 body is [args,kwargs,{callbacks,errbacks,chain,chord}], JSON then base64; GARNS named record is decoded projection, physical tuple ordering is host codec gap.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/app/amqp.py",
+              "line": 344
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/virtual/base.py:TaskEnvelope",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskEnvelope"
+      },
+      "fields": {
+        "body": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEnvelope.body",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.body"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.body"
+            }
+          }
+        },
+        "properties": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEnvelope.properties",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.properties"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.properties"
+            }
+          }
+        },
+        "content-type": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEnvelope.contentType",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.contentType"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.contentType"
+            }
+          }
+        },
+        "content-encoding": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEnvelope.contentEncoding",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.contentEncoding"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.contentEncoding"
+            }
+          }
+        },
+        "headers": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskEnvelope.headers",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.headers"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskEnvelope.headers"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Physical content-type/content-encoding keys mapped to logical contentType/contentEncoding. Envelope structure explicit; body encoding/serializer provider binding not implemented.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/virtual/base.py",
+              "line": 326
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:Queue",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "Queue"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSProviders.Queue.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Queue.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Queue.key"
+            }
+          }
+        },
+        "messages": {
+          "status": "modeled",
+          "target": "OMSProviders.Queue.messages",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Queue.messages"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Queue.messages"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "LPUSH/BRPOP; priority steps [0,3,6,9], SEP byte separator; no application job table.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 830
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:Binding",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "Binding"
+      },
+      "fields": {
+        "routing_key": {
+          "status": "modeled",
+          "target": "OMSProviders.Binding.routing_key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.routing_key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.routing_key"
+            }
+          }
+        },
+        "pattern": {
+          "status": "modeled",
+          "target": "OMSProviders.Binding.pattern",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.pattern"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.pattern"
+            }
+          }
+        },
+        "queue": {
+          "status": "modeled",
+          "target": "OMSProviders.Binding.queue",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.queue"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Binding.queue"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Physical tuple is separator-joined string, not JSON object.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 858
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:ExchangeBindings",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "ExchangeBindings"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSProviders.ExchangeBindings.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.ExchangeBindings.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.ExchangeBindings.key"
+            }
+          }
+        },
+        "bindings": {
+          "status": "modeled",
+          "target": "OMSProviders.ExchangeBindings.bindings",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.ExchangeBindings.bindings"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.ExchangeBindings.bindings"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Exchange routing members; SADD/SREM lifecycle in transport.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 885
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:UnackedDelivery",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "UnackedDelivery"
+      },
+      "fields": {
+        "message": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedDelivery.message",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.message"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.message"
+            }
+          }
+        },
+        "exchange": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedDelivery.exchange",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.exchange"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.exchange"
+            }
+          }
+        },
+        "routing_key": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedDelivery.routing_key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.routing_key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedDelivery.routing_key"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "JSON triple [message._raw,exchange,routing_key].",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 200
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:Unacked",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "Unacked"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSProviders.Unacked.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Unacked.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Unacked.key"
+            }
+          }
+        },
+        "deliveries": {
+          "status": "modeled",
+          "target": "OMSProviders.Unacked.deliveries",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.Unacked.deliveries"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.Unacked.deliveries"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "QoS delivery_tag hash field; transactional update with unacked_index; restore/remove on ack.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 200
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:UnackedIndex",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "UnackedIndex"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedIndex.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedIndex.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedIndex.key"
+            }
+          }
+        },
+        "scores": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedIndex.scores",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedIndex.scores"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedIndex.scores"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "ZADD deliverytag score time(); visibility restoration default timeout3600sec. GARNS object does not bind Redis sorted-set scores.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 200
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "kombu:kombu/transport/redis.py:UnackedMutex",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "UnackedMutex"
+      },
+      "fields": {
+        "key": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedMutex.key",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedMutex.key"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedMutex.key"
+            }
+          }
+        },
+        "token": {
+          "status": "modeled",
+          "target": "OMSProviders.UnackedMutex.token",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedMutex.token"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.UnackedMutex.token"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Redis client lock timeout300sec controls unacked restoration, independent of application singleton_task lock.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "kombu",
+              "path": "kombu/transport/redis.py",
+              "line": 126
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/backends/base.py:ExceptionResult",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "ExceptionResult"
+      },
+      "fields": {
+        "exc_type": {
+          "status": "modeled",
+          "target": "OMSProviders.ExceptionResult.exc_type",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_type"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_type"
+            }
+          }
+        },
+        "exc_message": {
+          "status": "modeled",
+          "target": "OMSProviders.ExceptionResult.exc_message",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_message"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_message"
+            }
+          }
+        },
+        "exc_module": {
+          "status": "modeled",
+          "target": "OMSProviders.ExceptionResult.exc_module",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_module"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.ExceptionResult.exc_module"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "JSON-safe exception representation; framework exception conversion serializes arbitrary exception args.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/backends/base.py",
+              "line": 321
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "celery:celery/backends/base.py:TaskResult",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "TaskResult"
+      },
+      "fields": {
+        "task_id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.task_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.task_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.task_id"
+            }
+          }
+        },
+        "status": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.status",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.status"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.status"
+            }
+          }
+        },
+        "result": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.result",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.result"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.result"
+            }
+          }
+        },
+        "traceback": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.traceback",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.traceback"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.traceback"
+            }
+          }
+        },
+        "children": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.children",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.children"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.children"
+            }
+          }
+        },
+        "date_done": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.date_done",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.date_done"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.date_done"
+            }
+          }
+        },
+        "group_id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.group_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.group_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.group_id"
+            }
+          }
+        },
+        "parent_id": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.parent_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.parent_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.parent_id"
+            }
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.name",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.name"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.name"
+            }
+          }
+        },
+        "args": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.args",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.args"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.args"
+            }
+          }
+        },
+        "kwargs": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.kwargs",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.kwargs"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.kwargs"
+            }
+          }
+        },
+        "worker": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.worker",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.worker"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.worker"
+            }
+          }
+        },
+        "retries": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.retries",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.retries"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.retries"
+            }
+          }
+        },
+        "queue": {
+          "status": "modeled",
+          "target": "OMSProviders.TaskResult.queue",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.queue"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.TaskResult.queue"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "provider_codec": {
+          "status": "gap",
+          "reason": "Default JSON result metadata; task_id appended in _store_result. Extended name/args/kwargs/worker/retries/queue only if result_extended=true (not configured). result_expires defaults1day. Both app task functions normally return None. No app group/chord scheduling observed.",
+          "limitation": "Typed decoded provider shape is modeled. Source Redis physical key layout, native Redis data type, serializer/tuple byte encoding and lifecycle operations require a codec/provider boundary; grammar does not declare that physical Redis protocol.",
+          "evidence": [
+            {
+              "repository": "celery",
+              "path": "celery/backends/base.py",
+              "line": 413
+            }
+          ],
+          "gap_scope": "native Redis/provider codec and lifecycle"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/commands/seed.py:SerializedComment",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "SerializedComment"
+      },
+      "fields": {
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedComment.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.mp_id"
+            }
+          }
+        },
+        "project_item_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedComment.project_item_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_item_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_item_id"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_item_id default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        },
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedComment.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_id"
+            },
+            "default": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedComment.project_id default null",
+              "note": "Pydantic1.8.2 Optional field implicit None default."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "seed_shape": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SerializedComment",
+            "clause": "shape"
+          },
+          "note": "Record/list/optional shape; source seed mutation behavior separately inventoried.",
+          "target_description": "OMSWire.SerializedComment"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/commands/seed.py:SerializedProject",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "SerializedProject"
+      },
+      "fields": {
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedProject.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProject.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProject.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedProject.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProject.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProject.jira_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "seed_shape": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SerializedProject",
+            "clause": "shape"
+          },
+          "note": "Record/list/optional shape; source seed mutation behavior separately inventoried.",
+          "target_description": "OMSWire.SerializedProject"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/commands/seed.py:SerializedProjectItem",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "SerializedProjectItem"
+      },
+      "fields": {
+        "mp_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedProjectItem.mp_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.mp_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.mp_id"
+            }
+          }
+        },
+        "jira_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedProjectItem.jira_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.jira_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.jira_id"
+            }
+          }
+        },
+        "project_id": {
+          "status": "modeled",
+          "target": "OMSWire.SerializedProjectItem.project_id",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.project_id"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.SerializedProjectItem.project_id"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "seed_shape": {
+          "status": "modeled",
+          "target": {
+            "declaration": "SerializedProjectItem",
+            "clause": "shape"
+          },
+          "note": "Record/list/optional shape; source seed mutation behavior separately inventoried.",
+          "target_description": "OMSWire.SerializedProjectItem"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "oms-adapter-jira:oms_jira/commands/seed.py:Seed",
+      "target": {
+        "file": "wire.garns",
+        "module": "OMSWire",
+        "declaration": "Seed"
+      },
+      "fields": {
+        "project_items": {
+          "status": "modeled",
+          "target": "OMSWire.Seed.project_items",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.project_items"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.project_items"
+            }
+          }
+        },
+        "projects": {
+          "status": "modeled",
+          "target": "OMSWire.Seed.projects",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.projects"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.projects"
+            }
+          }
+        },
+        "comments": {
+          "status": "modeled",
+          "target": "OMSWire.Seed.comments",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.comments"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.comments"
+            }
+          }
+        },
+        "timestamp": {
+          "status": "modeled",
+          "target": "OMSWire.Seed.timestamp",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.timestamp"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSWire.Seed.timestamp"
+            }
+          }
+        }
+      },
+      "constraints": {
+        "seed_shape": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Seed",
+            "clause": "shape"
+          },
+          "note": "Record/list/optional shape; source seed mutation behavior separately inventoried.",
+          "target_description": "OMSWire.Seed"
+        }
+      },
+      "selection": {
+        "status": "schema-only",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Wire",
+        "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
+      }
+    },
+    {
+      "source": "alembic:alembic/runtime/migration.py:AlembicVersion",
+      "target": {
+        "file": "providers.garns",
+        "module": "OMSProviders",
+        "declaration": "AlembicVersion",
+        "resource": "AlembicVersions"
+      },
+      "fields": {
+        "version_num": {
+          "status": "modeled",
+          "target": "OMSProviders.AlembicVersion.version_num",
+          "facets": {
+            "carrier": {
+              "status": "modeled",
+              "target": "OMSProviders.AlembicVersion.version_num"
+            },
+            "nullability": {
+              "status": "modeled",
+              "target": "OMSProviders.AlembicVersion.version_num"
+            },
+            "allocation": {
+              "status": "modeled",
+              "target": "AlembicVersions",
+              "note": "Ownership represented; exact provider algorithm/physical codec remains in the owning constraint mapping."
+            }
+          }
+        }
+      },
+      "constraints": {
+        "version_identity": {
+          "status": "modeled",
+          "target": {
+            "declaration": "AlembicVersions",
+            "clause": "identity"
+          },
+          "target_description": "OMSProviders.AlembicVersions.identity(version_num)"
+        },
+        "revision_length": {
+          "status": "modeled",
+          "target": {
+            "declaration": "Revision",
+            "clause": "requires"
+          },
+          "target_description": "OMSProviders.Revision length<=32"
+        }
+      },
+      "selection": {
+        "status": "default",
+        "assembly": "OmsAdapterProgram",
+        "world": "OmsAdapterWorld",
+        "instance": "OmsAdapterProgram.Providers",
+        "resource": "OmsAdapterProgram.Providers.AlembicVersions",
+        "path": "OmsAdapterProgram.Providers.AlembicVersions"
+      }
+    }
+  ]
+}

@@ -1,0 +1,648 @@
+// Independently expressed public persistence facts; see inventory.json and mapping.json.
+export module OutreachPostgres {
+    primitive Timestamp { }
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    signature PythonDefaultClock { method now() returns Timestamp }
+    requires context pythonDefaultClock: PythonDefaultClock
+    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    primitive ObjectId { }
+    requires pure function encodeObjectId(value: ObjectId) returns Text
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+
+    // backend/app/db/models.py:17; users.
+    record UserRow {
+        id: Integer
+        auth0_id: Text
+        email: Text
+        name: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource User of UserRow {
+        identity (id) generated
+        unique (auth0_id)
+        unique (email)
+    }
+
+    // backend/app/db/models.py:32; tenant_integrations.
+    record TenantIntegrationRow {
+        id: Integer
+        identity user_id: User { deletion cascade }
+        provider: Text
+        encrypted_config: Text
+        account_label: optional Text
+        status: Text default "configured"
+        last_validated_at: optional Timestamp
+        last_error: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource TenantIntegration of TenantIntegrationRow {
+        identity (id) generated
+        unique (user_id, provider)
+    }
+
+    // backend/app/db/models.py:53; tenant_prompt_settings.
+    record TenantPromptSettingRow {
+        id: Integer
+        identity user_id: User { deletion cascade }
+        prompt_key: Text
+        content: Text
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource TenantPromptSetting of TenantPromptSettingRow {
+        identity (id) generated
+        unique (user_id, prompt_key)
+    }
+
+    // backend/app/db/models.py:69; data_runs.
+    record DataRunRow {
+        id: Text
+        identity user_id: User { deletion cascade }
+        identity company_id: optional Company { deletion cascade }
+        identity crawl_run_id: optional CrawlRun { deletion detach }
+        run_type: Text
+        status: Text
+        config: JsonDocument default {}
+        metrics: JsonDocument default {}
+        started_at: optional Timestamp default serverDefaultClock.now()
+        completed_at: optional Timestamp
+    }
+    resource DataRun of DataRunRow {
+        identity (id) supplied
+    }
+
+    // backend/app/db/models.py:87; evidence_observations.
+    record EvidenceObservationRow {
+        id: Integer
+        identity user_id: User { deletion cascade }
+        identity organization_id: optional Organization { deletion cascade }
+        identity company_id: optional Company { deletion cascade }
+        identity website_id: optional Website { deletion cascade }
+        identity crawl_run_id: optional CrawlRun { deletion detach }
+        identity data_run_id: optional DataRun { deletion detach }
+        fact_type: Text
+        fact_key: Text
+        fact_value: JsonDocument
+        source_type: Text
+        source_uri: optional Text
+        evidence: JsonDocument default {}
+        confidence: Float64 default 0.0
+        validation_state: Text default "unreviewed"
+        observed_at: optional Timestamp default serverDefaultClock.now()
+        valid_at: optional Timestamp default serverDefaultClock.now()
+        expires_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource EvidenceObservation of EvidenceObservationRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:117; rag_embeddings.
+    record RagEmbeddingRow {
+        id: Integer
+        identity user_id: User { deletion cascade }
+        identity company_id: Company { deletion cascade }
+        identity crawl_run_id: optional CrawlRun { deletion detach }
+        identity data_run_id: optional DataRun { deletion detach }
+        identity evidence_id: optional EvidenceObservation { deletion detach }
+        chunk_id: Text
+        collection_name: Text
+        content: Text
+        content_hash: Text
+        embedding: JsonDocument
+        embedding_model: Text
+        embedding_dimensions: Integer
+        source_uri: optional Text
+        title: optional Text
+        metadata_json: JsonDocument default {}
+        confidence: Float64 default 1.0
+        validation_state: Text default "machine_observed"
+        embedded_at: optional Timestamp default serverDefaultClock.now()
+        expires_at: optional Timestamp
+    }
+    resource RagEmbedding of RagEmbeddingRow {
+        identity (id) generated
+        unique (user_id, chunk_id, embedding_model)
+    }
+
+    // backend/app/db/models.py:148; subscriptions.
+    record SubscriptionRow {
+        id: Integer
+        identity user_id: User { deletion cascade inverse subscriptions }
+        stripe_subscription_id: optional Text
+        plan: Text
+        status: Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Subscription of SubscriptionRow {
+        identity (id) generated
+        unique (stripe_subscription_id)
+    }
+
+    // backend/app/db/models.py:164; jobs.
+    record JobRow {
+        id: Text
+        identity user_id: User { deletion cascade }
+        job_type: Text
+        status: Text
+        progress: optional Integer default 0
+        config: optional Text
+        result: optional Text
+        error: optional Text
+        celery_task_id: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+        started_at: optional Timestamp
+        completed_at: optional Timestamp
+    }
+    resource Job of JobRow {
+        identity (id) supplied
+    }
+
+    // backend/app/db/models.py:188; companies.
+    record CompanyRow {
+        id: Integer
+        identity user_id: User { deletion cascade inverse companies }
+        identity organization_id: optional Organization { deletion restrict }
+        domain: Text
+        company_name: optional Text
+        description: optional Text
+        smykm_notes: optional Text
+        contact_score: optional Float64
+        search_mode: optional Text
+        vetting_status: optional Text
+        vetting_score: optional Float64
+        vetting_details: optional Text
+        vetted_at: optional Timestamp
+        crawl_status: optional Text
+        crawl_progress: optional Integer default 0
+        crawled_pages: optional Integer default 0
+        crawled_at: optional Timestamp
+        active_crawl_task_id: optional Text
+        relevance_status: optional Text default "pending"
+        relevance_reason: optional Text
+        extracted_at: optional Timestamp
+        embedded_at: optional Timestamp
+        enriched_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Company of CompanyRow {
+        identity (id) generated
+        unique (user_id, organization_id)
+        unique (user_id, domain)
+    }
+
+    // backend/app/db/models.py:246; contacts.
+    record ContactRow {
+        id: Integer
+        identity company_id: Company { deletion cascade inverse contacts }
+        type: Text
+        value: Text
+        source: optional Text
+        confidence: optional Float64
+        extra_metadata: optional Text
+        is_primary: optional Boolean default false
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Contact of ContactRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:269; social_media.
+    record SocialMediaRow {
+        id: Integer
+        identity company_id: Company { deletion cascade inverse social_media }
+        platform: Text
+        url: Text
+        source: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource SocialMedia of SocialMediaRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:288; products.
+    record ProductRow {
+        id: Integer
+        identity company_id: Company { deletion cascade inverse products }
+        product_external_id: optional Text
+        name: optional Text
+        brand: optional Text
+        category: optional Text
+        price: optional Text
+        url: optional Text
+        image_url: optional Text
+        description: optional Text
+        specs: optional Text
+        reviews: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Product of ProductRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:314; email_verification.
+    record EmailVerificationRow {
+        email: Text
+        is_valid: Boolean
+        reason: optional Text
+        checks_json: optional Text
+        mx_records: optional Text
+        smtp_response: optional Text
+        verified_at: optional Timestamp
+        verification_time_seconds: optional Float64
+    }
+    resource EmailVerification of EmailVerificationRow {
+        identity (email) supplied
+    }
+
+    // backend/app/db/models.py:328; blacklist.
+    record BlacklistRow {
+        email: Text
+        reason: optional Text
+        extra_metadata: optional Text
+        blacklisted_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Blacklist of BlacklistRow {
+        identity (email) supplied
+    }
+
+    // backend/app/db/models.py:338; discovery_queries.
+    record DiscoveryQueryRow {
+        id: Integer
+        identity tenant_id: optional User { deletion cascade }
+        identity job_id: optional Job { deletion cascade }
+        engine: Text
+        query: Text
+        executed_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource DiscoveryQuery of DiscoveryQueryRow {
+        identity (id) generated
+        unique (tenant_id, job_id, engine, query)
+    }
+
+    // backend/app/db/models.py:357; discovered_domains.
+    record DiscoveredDomainRow {
+        id: Integer
+        identity tenant_id: optional User { deletion cascade }
+        domain: Text
+        identity query_id: optional DiscoveryQuery { inverse discovered_domains }
+        engine: optional Text
+        discovered_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource DiscoveredDomain of DiscoveredDomainRow {
+        identity (id) generated
+        unique (domain, query_id)
+    }
+
+    // backend/app/db/models.py:377; domain_aliases.
+    record DomainAliasRow {
+        id: Integer
+        identity tenant_id: optional User { deletion cascade }
+        primary_domain: Text
+        alias_domain: Text
+        confidence: optional Float64
+        source: optional Text
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource DomainAlias of DomainAliasRow {
+        identity (id) generated
+        unique (tenant_id, primary_domain, alias_domain)
+    }
+
+    // backend/app/db/models.py:394; vetting_history.
+    record VettingHistoryRow {
+        id: Integer
+        domain: Text
+        decision: Text
+        source: optional Text
+        vetted_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource VettingHistory of VettingHistoryRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:405; enrichment_history.
+    record EnrichmentHistoryRow {
+        id: Integer
+        identity company_id: Company { deletion cascade inverse enrichment_history }
+        source: Text
+        status: Text
+        details: optional Text
+        enriched_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource EnrichmentHistory of EnrichmentHistoryRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:420; email_drafts.
+    record EmailDraftRow {
+        id: Integer
+        identity company_id: Company { deletion cascade inverse email_drafts }
+        subject_lines: optional Text
+        email_body: optional Text
+        gmail_draft_id: optional Text
+        gmail_draft_created_at: optional Timestamp
+        created_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource EmailDraft of EmailDraftRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:436; crawled_pages_meta.
+    record CrawledPageMetaRow {
+        id: Integer
+        domain: Text
+        url: Text
+        content_hash: optional Text
+        depth: optional Integer
+        crawled_at: optional Timestamp
+        storage_url: Text
+    }
+    resource CrawledPageMeta of CrawledPageMetaRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:449; organizations.
+    record OrganizationRow {
+        id: Integer
+        canonical_name: optional Text
+        profile: JsonDocument default {}
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource Organization of OrganizationRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:460; websites.
+    record WebsiteRow {
+        id: Integer
+        identity organization_id: Organization { deletion cascade }
+        registrable_domain: Text
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    resource Website of WebsiteRow {
+        identity (id) generated
+        unique (registrable_domain)
+    }
+
+    // backend/app/db/models.py:470; crawl_runs.
+    record CrawlRunRow {
+        id: Integer
+        identity website_id: Website { deletion cascade }
+        crawl_profile: Text default "default"
+        version: Integer default 1
+        status: CrawlRunStatus default CrawlRunStatus.queued
+        pages_succeeded: Integer default 0
+        identity previous_run_id: optional CrawlRun { deletion detach }
+        source_type: CrawlRunSourceType default CrawlRunSourceType.crawl
+        metrics: JsonDocument default {}
+        diff_summary: JsonDocument default {}
+        lease_owner: optional Text
+        lease_expires_at: optional Timestamp
+        heartbeat_at: optional Timestamp
+        started_at: optional Timestamp
+        completed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    enum CrawlRunStatus {
+        queued,
+        running,
+        complete,
+        useful_partial,
+        blocked,
+        failed,
+        stale,
+        cancelled
+    }
+    enum CrawlRunSourceType { crawl, manual_import, first_party_api, approved_third_party }
+    resource CrawlRun of CrawlRunRow {
+        identity (id) generated
+        unique (website_id, crawl_profile, version)
+    }
+
+    // backend/app/db/models.py:503; crawl_frontier.
+    record CrawlFrontierRow {
+        id: Integer
+        identity crawl_run_id: CrawlRun { deletion cascade }
+        canonical_url: Text
+        depth: Integer default 0
+        state: CrawlFrontierState default CrawlFrontierState.queued
+        attempts: Integer default 0
+        available_at: Timestamp default serverDefaultClock.now()
+        lease_owner: optional Text
+        lease_expires_at: optional Timestamp
+        last_error: optional Text
+    }
+    enum CrawlFrontierState {
+        queued,
+        fetching,
+        succeeded,
+        retryable_failed,
+        terminal_failed,
+        blocked
+    }
+    resource CrawlFrontier of CrawlFrontierRow {
+        identity (id) generated
+        unique (crawl_run_id, canonical_url)
+    }
+
+    // backend/app/db/models.py:527; crawled_pages.
+    record CrawledPageRow {
+        id: Integer
+        identity crawl_run_id: CrawlRun { deletion cascade }
+        identity website_id: Website { deletion cascade }
+        canonical_url: Text
+        title: optional Text
+        content: Text
+        content_hash: Text
+        depth: Integer
+        evidence: JsonDocument default {}
+        fetched_at: Timestamp default serverDefaultClock.now()
+    }
+    resource CrawledPage of CrawledPageRow {
+        identity (id) generated
+        unique (crawl_run_id, canonical_url)
+    }
+
+    // backend/app/db/models.py:547; legacy_mongo_documents.
+    record LegacyMongoDocumentRow {
+        id: Integer
+        collection_name: Text
+        mongo_id: Text
+        identity tenant_id: optional User { deletion detach }
+        payload: JsonDocument
+        migrated_at: Timestamp default serverDefaultClock.now()
+    }
+    resource LegacyMongoDocument of LegacyMongoDocumentRow {
+        identity (id) generated
+        unique (collection_name, mongo_id)
+    }
+
+    // backend/app/db/models.py:564; search_query_cache.
+    record SearchQueryCacheRow {
+        id: Integer
+        engine: Text
+        normalized_query: Text
+        locale: Text
+        date_bucket: Text
+        results: JsonDocument default []
+        fetched_at: Timestamp default serverDefaultClock.now()
+        hit_count: Integer default 0
+    }
+    resource SearchQueryCache of SearchQueryCacheRow {
+        identity (id) generated
+        unique (engine, normalized_query, locale, date_bucket)
+    }
+
+    // backend/app/db/models.py:582; keyword_variant_cache.
+    record KeywordVariantCacheRow {
+        keyword: Text
+        variants: JsonDocument default []
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource KeywordVariantCache of KeywordVariantCacheRow {
+        identity (keyword) supplied
+    }
+
+    // backend/app/db/models.py:590; discovery_candidates.
+    record DiscoveryCandidateRow {
+        id: Integer
+        identity tenant_id: User { deletion cascade }
+        identity job_id: optional Job { deletion cascade }
+        registrable_domain: Text
+        title: optional Text
+        snippet: optional Text
+        outcome: DiscoveryCandidateOutcome
+        predicted_outcome: DiscoveryCandidatePredictedOutcome
+            default DiscoveryCandidatePredictedOutcome.review
+        approval_state: DiscoveryCandidateApprovalState
+            default DiscoveryCandidateApprovalState.pending
+        review_status: Text default "pending"
+        evidence_score: Float64 default 0.0
+        discovery_score: Float64 default 0.0
+        ranking_factors: JsonDocument default {}
+        reason_codes: JsonDocument default []
+        evidence: JsonDocument default {}
+        auto_approval_policy: JsonDocument default {}
+        auto_approved: Boolean default false
+        audit_sampled: Boolean default false
+        identity admitted_company_id: optional Company { deletion detach }
+        identity reviewed_by: optional User { deletion detach }
+        reviewed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    enum DiscoveryCandidateOutcome { accept, reject, review }
+    enum DiscoveryCandidatePredictedOutcome { accept, reject, review }
+    enum DiscoveryCandidateApprovalState {
+        pending,
+        accepted,
+        rejected,
+        duplicate,
+        unrelated,
+        deferred,
+        archived
+    }
+    resource DiscoveryCandidate of DiscoveryCandidateRow {
+        identity (id) generated
+        unique (tenant_id, job_id, registrable_domain)
+    }
+
+    // backend/app/db/models.py:627; search_result_provenance.
+    record SearchResultProvenanceRow {
+        id: Integer
+        identity candidate_id: DiscoveryCandidate { deletion cascade }
+        engine: Text
+        query: Text
+        locale: Text
+        rank: Integer
+        result_url: optional Text
+        title: optional Text
+        snippet: optional Text
+        query_specificity: Float64 default 0.0
+        identity_signals: JsonDocument default {}
+        source_type: Text default "search"
+        discovered_at: Timestamp default serverDefaultClock.now()
+    }
+    resource SearchResultProvenance of SearchResultProvenanceRow {
+        identity (id) generated
+        unique (candidate_id, engine, query, rank)
+    }
+
+    // backend/app/db/models.py:651; vetting_labels.
+    record VettingLabelRow {
+        id: Integer
+        identity candidate_id: DiscoveryCandidate { deletion cascade }
+        predicted_outcome: Text
+        human_outcome: Text
+        evidence_score: Float64
+        labeled_at: Timestamp default serverDefaultClock.now()
+    }
+    resource VettingLabel of VettingLabelRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/models.py:663; discovery_review_decisions.
+    record DiscoveryReviewDecisionRow {
+        id: Integer
+        identity tenant_id: User { deletion cascade }
+        identity candidate_id: DiscoveryCandidate { deletion cascade }
+        decision: DiscoveryReviewDecisionDecision
+        previous_state: Text
+        note: optional Text
+        actor_type: Text default "user"
+        identity actor_user_id: optional User { deletion detach }
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    enum DiscoveryReviewDecisionDecision {
+        accept,
+        reject,
+        duplicate,
+        unrelated,
+        defer,
+        archive,
+        undo
+    }
+    resource DiscoveryReviewDecision of DiscoveryReviewDecisionRow {
+        identity (id) generated
+    }
+
+    // Source ORM hooks are host lifecycle duties, not database FK cascades.
+    // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
+    signature OrmLifecycle {
+        method deleteOrphanUserSubscriptions(
+            parent: identity<User>, child: identity<Subscription>) returns Unit
+        method deleteOrphanUserCompanies(
+            parent: identity<User>, child: identity<Company>) returns Unit
+        method onUpdateTenantIntegrationUpdatedAt(
+            row: identity<TenantIntegration>, explicitlyAssigned: Boolean) returns Unit
+        method onUpdateTenantPromptSettingUpdatedAt(
+            row: identity<TenantPromptSetting>, explicitlyAssigned: Boolean) returns Unit
+        method onUpdateSubscriptionUpdatedAt(
+            row: identity<Subscription>, explicitlyAssigned: Boolean) returns Unit
+        method deleteOrphanCompanyContacts(
+            parent: identity<Company>, child: identity<Contact>) returns Unit
+        method deleteOrphanCompanySocialMedia(
+            parent: identity<Company>, child: identity<SocialMedia>) returns Unit
+        method deleteOrphanCompanyProducts(
+            parent: identity<Company>, child: identity<Product>) returns Unit
+        method deleteOrphanCompanyEnrichmentHistory(
+            parent: identity<Company>, child: identity<EnrichmentHistory>) returns Unit
+        method deleteOrphanCompanyEmailDrafts(
+            parent: identity<Company>, child: identity<EmailDraft>) returns Unit
+        method onUpdateCompanyUpdatedAt(
+            row: identity<Company>, explicitlyAssigned: Boolean) returns Unit
+        method onUpdateOrganizationUpdatedAt(
+            row: identity<Organization>, explicitlyAssigned: Boolean) returns Unit
+        method onUpdateKeywordVariantCacheUpdatedAt(
+            row: identity<KeywordVariantCache>, explicitlyAssigned: Boolean) returns Unit
+        method onUpdateDiscoveryCandidateUpdatedAt(
+            row: identity<DiscoveryCandidate>, explicitlyAssigned: Boolean) returns Unit
+    }
+    requires context ormLifecycle: OrmLifecycle
+}

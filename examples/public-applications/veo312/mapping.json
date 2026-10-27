@@ -1,0 +1,2486 @@
+{
+  "schema": "garns.public-mapping.v1",
+  "application": "veo312",
+  "models": [
+    {
+      "source": "django:django/contrib/auth/base_user.py:AbstractBaseUser",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "AbstractBaseUser",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.AbstractBaseUser"
+        }
+      },
+      "fields": {
+        "password": {
+          "status": "modeled",
+          "target": "AbstractBaseUser.password",
+          "carrier": "AbstractBaseUser_password_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractBaseUser.password",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "last_login": {
+          "status": "modeled",
+          "target": "AbstractBaseUser.last_login",
+          "carrier": "optional<DjangoTimestamp>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractBaseUser.last_login",
+            "contract": "Django implicit nullable initialization retained."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        }
+      },
+      "constraints": {
+        "password_length": {
+          "status": "modeled",
+          "target": "AbstractBaseUser.password",
+          "intent": "AbstractBaseUser_password_Value",
+          "predicate": "length(value) <= 128"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:PermissionsMixin",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "PermissionsMixin",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.PermissionsMixin"
+        }
+      },
+      "fields": {
+        "is_superuser": {
+          "status": "modeled",
+          "target": "PermissionsMixin.is_superuser",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "PermissionsMixin.is_superuser",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "groups": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserGroupsRows; no independently persisted owner list/set."
+        },
+        "user_permissions": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserPermissionsRows; no independently persisted owner list/set."
+        }
+      },
+      "constraints": {
+        "groups_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        },
+        "user_permissions_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:AbstractUser",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "AbstractUser",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.AbstractUser"
+        }
+      },
+      "fields": {
+        "password": {
+          "status": "modeled",
+          "target": "AbstractUser.password",
+          "carrier": "AbstractUser_password_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.password",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "last_login": {
+          "status": "modeled",
+          "target": "AbstractUser.last_login",
+          "carrier": "optional<DjangoTimestamp>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.last_login",
+            "contract": "Django implicit nullable initialization retained."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        },
+        "is_superuser": {
+          "status": "modeled",
+          "target": "AbstractUser.is_superuser",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.is_superuser",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "groups": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserGroupsRows; no independently persisted owner list/set."
+        },
+        "user_permissions": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserPermissionsRows; no independently persisted owner list/set."
+        },
+        "username": {
+          "status": "modeled",
+          "target": "AbstractUser.username",
+          "carrier": "AbstractUser_username_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.username",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "first_name": {
+          "status": "modeled",
+          "target": "AbstractUser.first_name",
+          "carrier": "AbstractUser_first_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.first_name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "last_name": {
+          "status": "modeled",
+          "target": "AbstractUser.last_name",
+          "carrier": "AbstractUser_last_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.last_name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "email": {
+          "status": "modeled",
+          "target": "AbstractUser.email",
+          "carrier": "AbstractUser_email_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.email",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "is_staff": {
+          "status": "modeled",
+          "target": "AbstractUser.is_staff",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 359
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.is_staff",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "is_active": {
+          "status": "modeled",
+          "target": "AbstractUser.is_active",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 364
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.is_active",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "date_joined": {
+          "status": "modeled",
+          "target": "AbstractUser.date_joined",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 372
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.date_joined",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults.",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "AbstractUser.date_joined",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          }
+        }
+      },
+      "constraints": {
+        "password_length": {
+          "status": "modeled",
+          "target": "AbstractUser.password",
+          "intent": "AbstractUser_password_Value",
+          "predicate": "length(value) <= 128"
+        },
+        "groups_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        },
+        "user_permissions_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        },
+        "username_unique": {
+          "status": "gap",
+          "reason": "Abstract declaration has no independent table/resource; its inherited UserRows.username uniqueness is modeled on the concrete descendant. This retained annotation is inheritance accounting, not an inability to express keys.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "abstract_inheritance_accounting",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "username_length": {
+          "status": "modeled",
+          "target": "AbstractUser.username",
+          "intent": "AbstractUser_username_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "username_validator": {
+          "status": "modeled",
+          "target": "AbstractUser.username",
+          "predicate": "isDjangoUsername(value)",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateUsername"
+        },
+        "first_name_length": {
+          "status": "modeled",
+          "target": "AbstractUser.first_name",
+          "intent": "AbstractUser_first_name_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "last_name_length": {
+          "status": "modeled",
+          "target": "AbstractUser.last_name",
+          "intent": "AbstractUser_last_name_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "email_length": {
+          "status": "modeled",
+          "target": "AbstractUser.email",
+          "intent": "AbstractUser_email_Value",
+          "predicate": "length(value) <= 254"
+        },
+        "email_email_validator": {
+          "status": "modeled",
+          "target": "AbstractUser.email",
+          "predicate": "(value == \"\" or isDjangoEmail(value))",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateEmail"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/sessions/base_session.py:AbstractBaseSession",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "AbstractBaseSession",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.AbstractBaseSession"
+        }
+      },
+      "fields": {
+        "session_key": {
+          "status": "modeled",
+          "target": "AbstractBaseSession.session_key",
+          "carrier": "AbstractBaseSession_session_key_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractBaseSession.session_key",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "session_data": {
+          "status": "modeled",
+          "target": "AbstractBaseSession.session_data",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "AbstractBaseSession.session_data",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "expire_date": {
+          "status": "modeled",
+          "target": "AbstractBaseSession.expire_date",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        }
+      },
+      "constraints": {
+        "session_key_pk": {
+          "status": "gap",
+          "reason": "Abstract declaration has no independent table/resource; its inherited SessionRows.session_key identity is modeled on the concrete descendant. This retained annotation is inheritance accounting, not an inability to express keys.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "abstract_inheritance_accounting",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "session_key_length": {
+          "status": "modeled",
+          "target": "AbstractBaseSession.session_key",
+          "intent": "AbstractBaseSession_session_key_Value",
+          "predicate": "length(value) <= 40"
+        },
+        "expire_date_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/contenttypes/models.py:ContentType",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "ContentType",
+        "resource": "ContentTypeRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.ContentTypeRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "ContentType.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "ContentTypeRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "app_label": {
+          "status": "modeled",
+          "target": "ContentType.app_label",
+          "carrier": "ContentType_app_label_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "ContentType.app_label",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "model": {
+          "status": "modeled",
+          "target": "ContentType.model",
+          "carrier": "ContentType_model_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "ContentType.model",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "ContentTypeRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "unique_app_label_model": {
+          "status": "modeled",
+          "target": "ContentTypeRows.unique"
+        },
+        "app_label_length": {
+          "status": "modeled",
+          "target": "ContentType.app_label",
+          "intent": "ContentType_app_label_Value",
+          "predicate": "length(value) <= 100"
+        },
+        "model_length": {
+          "status": "modeled",
+          "target": "ContentType.model",
+          "intent": "ContentType_model_Value",
+          "predicate": "length(value) <= 100"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:Permission",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "Permission",
+        "resource": "PermissionRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.PermissionRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "Permission.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "PermissionRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "Permission.name",
+          "carrier": "Permission_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Permission.name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "content_type": {
+          "status": "modeled",
+          "target": "Permission.content_type",
+          "carrier": "identity<ContentTypeRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 63
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "Django default accessor"
+          }
+        },
+        "codename": {
+          "status": "modeled",
+          "target": "Permission.codename",
+          "carrier": "Permission_codename_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Permission.codename",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "PermissionRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "unique_content_type_codename": {
+          "status": "modeled",
+          "target": "PermissionRows.unique"
+        },
+        "name_length": {
+          "status": "modeled",
+          "target": "Permission.name",
+          "intent": "Permission_name_Value",
+          "predicate": "length(value) <= 255"
+        },
+        "content_type_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 63
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "content_type_relationship": {
+          "status": "modeled",
+          "target": "Permission.content_type",
+          "policy": "cascade",
+          "inverse": "Django default accessor"
+        },
+        "codename_length": {
+          "status": "modeled",
+          "target": "Permission.codename",
+          "intent": "Permission_codename_Value",
+          "predicate": "length(value) <= 100"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:Group",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "Group",
+        "resource": "GroupRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.GroupRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "Group.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "GroupRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "Group.name",
+          "carrier": "Group_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Group.name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "permissions": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "GroupPermissionsFor",
+            "parameter": "group",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 117
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit GroupPermissionsRows; no independently persisted owner list/set."
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "GroupRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "name_unique": {
+          "status": "modeled",
+          "target": "GroupRows.unique"
+        },
+        "name_length": {
+          "status": "modeled",
+          "target": "Group.name",
+          "intent": "Group_name_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "permissions_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "GroupPermissionsFor",
+            "parameter": "group",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:User",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "User",
+        "resource": "UserRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.UserRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "User.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "UserRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "password": {
+          "status": "modeled",
+          "target": "User.password",
+          "carrier": "User_password_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.password",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "last_login": {
+          "status": "modeled",
+          "target": "User.last_login",
+          "carrier": "optional<DjangoTimestamp>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.last_login",
+            "contract": "Django implicit nullable initialization retained."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        },
+        "is_superuser": {
+          "status": "modeled",
+          "target": "User.is_superuser",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.is_superuser",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "groups": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserGroupsRows; no independently persisted owner list/set."
+        },
+        "user_permissions": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "storage": "Association represented precisely by separate implicit through-model resource; list is ORM projection.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship_policy": "Exact separately keyed through-resource pairs carry cascade/unique; list is inverse ORM projection.",
+          "projection_contract": "Read-only rows derived from explicit UserPermissionsRows; no independently persisted owner list/set."
+        },
+        "username": {
+          "status": "modeled",
+          "target": "User.username",
+          "carrier": "User_username_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.username",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "first_name": {
+          "status": "modeled",
+          "target": "User.first_name",
+          "carrier": "User_first_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.first_name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "last_name": {
+          "status": "modeled",
+          "target": "User.last_name",
+          "carrier": "User_last_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.last_name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "email": {
+          "status": "modeled",
+          "target": "User.email",
+          "carrier": "User_email_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.email",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "is_staff": {
+          "status": "modeled",
+          "target": "User.is_staff",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 359
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.is_staff",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "is_active": {
+          "status": "modeled",
+          "target": "User.is_active",
+          "carrier": "Boolean",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 364
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.is_active",
+            "contract": "Literal Django default or declared host timestamp source retained."
+          }
+        },
+        "date_joined": {
+          "status": "modeled",
+          "target": "User.date_joined",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 372
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.date_joined",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults.",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "User.date_joined",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "UserRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "username_unique": {
+          "status": "modeled",
+          "target": "UserRows.unique"
+        },
+        "password_length": {
+          "status": "modeled",
+          "target": "User.password",
+          "intent": "User_password_Value",
+          "predicate": "length(value) <= 128"
+        },
+        "groups_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserGroupsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "group"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        },
+        "user_permissions_relationship": {
+          "status": "modeled",
+          "target": {
+            "file": "persistence.garns",
+            "module": "VeoPersistence",
+            "declaration": "UserPermissionsFor",
+            "parameter": "user",
+            "clause": "query_result",
+            "field": "permission"
+          },
+          "policy": "Explicit through resources with typed targets, cascade and pair uniqueness."
+        },
+        "username_length": {
+          "status": "modeled",
+          "target": "User.username",
+          "intent": "User_username_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "username_validator": {
+          "status": "modeled",
+          "target": "User.username",
+          "predicate": "isDjangoUsername(value)",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateUsername"
+        },
+        "first_name_length": {
+          "status": "modeled",
+          "target": "User.first_name",
+          "intent": "User_first_name_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "last_name_length": {
+          "status": "modeled",
+          "target": "User.last_name",
+          "intent": "User_last_name_Value",
+          "predicate": "length(value) <= 150"
+        },
+        "email_length": {
+          "status": "modeled",
+          "target": "User.email",
+          "intent": "User_email_Value",
+          "predicate": "length(value) <= 254"
+        },
+        "email_email_validator": {
+          "status": "modeled",
+          "target": "User.email",
+          "predicate": "(value == \"\" or isDjangoEmail(value))",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateEmail"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/sessions/models.py:Session",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "Session",
+        "resource": "SessionRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.SessionRows"
+        }
+      },
+      "fields": {
+        "session_key": {
+          "status": "modeled",
+          "target": "Session.session_key",
+          "carrier": "Session_session_key_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Session.session_key",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "session_data": {
+          "status": "modeled",
+          "target": "Session.session_data",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Session.session_data",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "expire_date": {
+          "status": "modeled",
+          "target": "Session.expire_date",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        }
+      },
+      "constraints": {
+        "session_key_pk": {
+          "status": "modeled",
+          "target": "SessionRows.identity"
+        },
+        "session_key_length": {
+          "status": "modeled",
+          "target": "Session.session_key",
+          "intent": "Session_session_key_Value",
+          "predicate": "length(value) <= 40"
+        },
+        "expire_date_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/admin/models.py:LogEntry",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "LogEntry",
+        "resource": "LogEntryRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.LogEntryRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "LogEntry.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "LogEntryRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "action_time": {
+          "status": "modeled",
+          "target": "LogEntry.action_time",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 49
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "LogEntry.action_time",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults.",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "LogEntry.action_time",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          }
+        },
+        "user": {
+          "status": "modeled",
+          "target": "LogEntry.user",
+          "carrier": "identity<UserRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 54
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "Django default accessor"
+          }
+        },
+        "content_type": {
+          "status": "modeled",
+          "target": "LogEntry.content_type",
+          "carrier": "optional<identity<ContentTypeRows>>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 59
+            }
+          ],
+          "relationship_policy": {
+            "delete": "detach",
+            "inverse": "Django default accessor"
+          }
+        },
+        "object_id": {
+          "status": "modeled",
+          "target": "LogEntry.object_id",
+          "carrier": "optional<Text>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "LogEntry.object_id",
+            "contract": "Django implicit nullable initialization retained."
+          }
+        },
+        "object_repr": {
+          "status": "modeled",
+          "target": "LogEntry.object_repr",
+          "carrier": "LogEntry_object_repr_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "LogEntry.object_repr",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "action_flag": {
+          "status": "modeled",
+          "target": "LogEntry.action_flag",
+          "carrier": "PositiveSmall"
+        },
+        "change_message": {
+          "status": "modeled",
+          "target": "LogEntry.change_message",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "LogEntry.change_message",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "LogEntryRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "user_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 54
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "user_relationship": {
+          "status": "modeled",
+          "target": "LogEntry.user",
+          "policy": "cascade",
+          "inverse": "Django default accessor"
+        },
+        "content_type_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 59
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "content_type_relationship": {
+          "status": "modeled",
+          "target": "LogEntry.content_type",
+          "policy": "detach",
+          "inverse": "Django default accessor"
+        },
+        "object_repr_length": {
+          "status": "modeled",
+          "target": "LogEntry.object_repr",
+          "intent": "LogEntry_object_repr_Value",
+          "predicate": "length(value) <= 200"
+        },
+        "action_flag_choices": {
+          "status": "modeled",
+          "target": "LogEntry.action_flag",
+          "predicate": "value in {1, 2, 3}",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateAdminActionFlag"
+        },
+        "action_flag_range": {
+          "status": "modeled",
+          "target": "LogEntry.action_flag",
+          "intent": "PositiveSmall"
+        }
+      }
+    },
+    {
+      "source": "django:django/db/migrations/recorder.py:Migration",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "Migration",
+        "resource": "MigrationRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.MigrationRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "Migration.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "MigrationRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "app": {
+          "status": "modeled",
+          "target": "Migration.app",
+          "carrier": "Migration_app_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Migration.app",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "Migration.name",
+          "carrier": "Migration_name_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Migration.name",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "applied": {
+          "status": "modeled",
+          "target": "Migration.applied",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 35
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "Migration.applied",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults.",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Migration.applied",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "MigrationRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "app_length": {
+          "status": "modeled",
+          "target": "Migration.app",
+          "intent": "Migration_app_Value",
+          "predicate": "length(value) <= 255"
+        },
+        "name_length": {
+          "status": "modeled",
+          "target": "Migration.name",
+          "intent": "Migration_name_Value",
+          "predicate": "length(value) <= 255"
+        }
+      }
+    },
+    {
+      "source": "veo312:apps/video_creation/models.py:VideoProject",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "VideoProject",
+        "resource": "VideoProjectRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.VideoProjectRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "VideoProject.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VideoProjectRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "user": {
+          "status": "modeled",
+          "target": "VideoProject.user",
+          "carrier": "identity<UserRows>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 15
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "Django default accessor"
+          }
+        },
+        "title": {
+          "status": "modeled",
+          "target": "VideoProject.title",
+          "carrier": "VideoProject_title_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.title",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "description": {
+          "status": "modeled",
+          "target": "VideoProject.description",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.description",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "prompt_text": {
+          "status": "modeled",
+          "target": "VideoProject.prompt_text",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.prompt_text",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "image": {
+          "status": "modeled",
+          "target": "VideoProject.image",
+          "carrier": "optional<VideoProject_image_Value>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 19
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.image",
+            "contract": "Django implicit nullable initialization retained."
+          },
+          "provider_annotation": {
+            "kind": "file_storage",
+            "upload_to": "video_images/",
+            "scope": "Path column is fully modeled; image bytes and external storage lifecycle require the Django storage provider."
+          }
+        },
+        "status": {
+          "status": "modeled",
+          "target": "VideoProject.status",
+          "carrier": "VideoProject_status_Value",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 20
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.status",
+            "contract": "Literal pending source default retained."
+          }
+        },
+        "video_url": {
+          "status": "modeled",
+          "target": "VideoProject.video_url",
+          "carrier": "optional<VideoProject_video_url_Value>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.video_url",
+            "contract": "Django implicit nullable initialization retained."
+          }
+        },
+        "gcp_bucket_path": {
+          "status": "modeled",
+          "target": "VideoProject.gcp_bucket_path",
+          "carrier": "VideoProject_gcp_bucket_path_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.gcp_bucket_path",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "VideoProject.created_at",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 23
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.created_at",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VideoProject.created_at",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        },
+        "updated_at": {
+          "status": "modeled",
+          "target": "VideoProject.updated_at",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 24
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoProject.updated_at",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VideoProject.updated_at",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "VideoProjectRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "user_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 15
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "user_relationship": {
+          "status": "modeled",
+          "target": "VideoProject.user",
+          "policy": "cascade",
+          "inverse": "Django default accessor"
+        },
+        "title_length": {
+          "status": "modeled",
+          "target": "VideoProject.title",
+          "intent": "VideoProject_title_Value",
+          "predicate": "length(value) <= 200"
+        },
+        "image_length": {
+          "status": "modeled",
+          "target": "VideoProject.image",
+          "intent": "VideoProject_image_Value",
+          "predicate": "length(value) <= 100"
+        },
+        "status_length": {
+          "status": "modeled",
+          "target": "VideoProject.status",
+          "intent": "VideoProject_status_Value",
+          "predicate": "length(value) <= 20"
+        },
+        "status_choices": {
+          "status": "modeled",
+          "target": "VideoProject.status",
+          "predicate": "value in {\"pending\", \"processing\", \"completed\", \"failed\"}",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateProjectStatus"
+        },
+        "video_url_length": {
+          "status": "modeled",
+          "target": "VideoProject.video_url",
+          "intent": "VideoProject_video_url_Value",
+          "predicate": "length(value) <= 200"
+        },
+        "gcp_bucket_path_length": {
+          "status": "modeled",
+          "target": "VideoProject.gcp_bucket_path",
+          "intent": "VideoProject_gcp_bucket_path_Value",
+          "predicate": "length(value) <= 500"
+        },
+        "default_ordering": {
+          "status": "gap",
+          "reason": "Django Meta default ordering descending created_at is not a GARNS storage invariant; each query must request order explicitly.",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 27
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "source_query_default_behavior",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "video_url_url_validator": {
+          "status": "modeled",
+          "target": "VideoProject.video_url",
+          "predicate": "(value == \"\" or isDjangoUrl(value))",
+          "contract": "Declared Django validation host predicates; no copied validator implementation.",
+          "enforcement_locus": "Optional Django validation boundary, not persisted-row invariant.",
+          "boundary_predicate": "validateUrl"
+        }
+      }
+    },
+    {
+      "source": "veo312:apps/video_creation/models.py:VideoGenerationLog",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "VideoGenerationLog",
+        "resource": "VideoGenerationLogRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.VideoGenerationLogRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VideoGenerationLogRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "project": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.project",
+          "carrier": "identity<VideoProjectRows>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 36
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "logs"
+          }
+        },
+        "status": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.status",
+          "carrier": "VideoGenerationLog_status_Value",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoGenerationLog.status",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "message": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.message",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoGenerationLog.message",
+            "contract": "Django implicit empty string initialization retained."
+          }
+        },
+        "api_response": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.api_response",
+          "carrier": "optional<Json>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 39
+            }
+          ],
+          "json_policy": "Recursive full JSON value domain preserves complete raw provider response; known accessed keys have separate GenerationApiResponse projection."
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.created_at",
+          "carrier": "DjangoTimestamp",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 40
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "VideoGenerationLog.created_at",
+            "contract": "Clock.now() invoked per Django callable default evaluation; never a module-lifetime timestamp."
+          },
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VideoGenerationLog.created_at",
+            "declaration": "Clock.now",
+            "lifetime": "Invoked independently per create/save/default evaluation according to source field timing."
+          },
+          "codec_policy": "Declared pure host predicate admits precisely Django timezone-aware timestamp encoding; hostTimestamp supplies temporal defaults."
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "VideoGenerationLogRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "project_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 36
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "project_relationship": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.project",
+          "policy": "cascade",
+          "inverse": "logs"
+        },
+        "status_length": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.status",
+          "intent": "VideoGenerationLog_status_Value",
+          "predicate": "length(value) <= 20"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:GroupPermissions:implicit",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "GroupPermissions",
+        "resource": "GroupPermissionsRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.GroupPermissionsRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "GroupPermissions.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "GroupPermissionsRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "group": {
+          "status": "modeled",
+          "target": "GroupPermissions.group",
+          "carrier": "identity<GroupRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 121
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        },
+        "permission": {
+          "status": "modeled",
+          "target": "GroupPermissions.permission",
+          "carrier": "identity<PermissionRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 121
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "GroupPermissionsRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "pair_unique": {
+          "status": "modeled",
+          "target": "GroupPermissionsRows.unique"
+        },
+        "group_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "group_relationship": {
+          "status": "modeled",
+          "target": "GroupPermissions.group",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        },
+        "permission_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "permission_relationship": {
+          "status": "modeled",
+          "target": "GroupPermissions.permission",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:UserGroups:implicit",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "UserGroups",
+        "resource": "UserGroupsRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.UserGroupsRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "UserGroups.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "UserGroupsRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "user": {
+          "status": "modeled",
+          "target": "UserGroups.user",
+          "carrier": "identity<UserRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 257
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        },
+        "group": {
+          "status": "modeled",
+          "target": "UserGroups.group",
+          "carrier": "identity<GroupRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 257
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "UserGroupsRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "pair_unique": {
+          "status": "modeled",
+          "target": "UserGroupsRows.unique"
+        },
+        "user_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "user_relationship": {
+          "status": "modeled",
+          "target": "UserGroups.user",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        },
+        "group_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "group_relationship": {
+          "status": "modeled",
+          "target": "UserGroups.group",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        }
+      }
+    },
+    {
+      "source": "django:django/contrib/auth/models.py:UserPermissions:implicit",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "UserPermissions",
+        "resource": "UserPermissionsRows",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.UserPermissionsRows"
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "UserPermissions.id",
+          "carrier": "Integer",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "UserPermissionsRows.identity",
+            "contract": "Generated resource identity; PostgreSQL/Django concrete sequence codec is provider responsibility."
+          }
+        },
+        "user": {
+          "status": "modeled",
+          "target": "UserPermissions.user",
+          "carrier": "identity<UserRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 268
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        },
+        "permission": {
+          "status": "modeled",
+          "target": "UserPermissions.permission",
+          "carrier": "identity<PermissionRows>",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 268
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "relationship_policy": {
+            "delete": "cascade",
+            "inverse": "framework default accessor"
+          }
+        }
+      },
+      "constraints": {
+        "id_pk": {
+          "status": "modeled",
+          "target": "UserPermissionsRows.identity",
+          "allocation": "generated resource identity; backend sequence width follows inventoried source type"
+        },
+        "pair_unique": {
+          "status": "modeled",
+          "target": "UserPermissionsRows.unique"
+        },
+        "user_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "user_relationship": {
+          "status": "modeled",
+          "target": "UserPermissions.user",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        },
+        "permission_index": {
+          "status": "gap",
+          "reason": "PostgreSQL index definition and planner realization are not GARNS resource semantics.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "limitation": "No host/backend lowering is claimed.",
+          "gap_classification": {
+            "category": "provider_storage_or_index_realization",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "permission_relationship": {
+          "status": "modeled",
+          "target": "UserPermissions.permission",
+          "policy": "cascade",
+          "inverse": "framework default accessor"
+        }
+      }
+    },
+    {
+      "source": "veo312:apps/video_creation/tasks.py:GenerationApiResponse",
+      "target": {
+        "file": "persistence.garns",
+        "module": "VeoPersistence",
+        "declaration": "GenerationApiResponse",
+        "selected": {
+          "assembly": "VeoSource",
+          "instance": "Data",
+          "world": "VeoSourceWorld",
+          "path": "VeoSource.Data.GenerationApiResponse"
+        }
+      },
+      "fields": {
+        "generation_id": {
+          "status": "modeled",
+          "target": "GenerationApiResponse.generation_id",
+          "carrier": "optional<Json>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 80
+            }
+          ],
+          "projection_semantics": "Known-key dict.get view; missing/null collapse is observed source behavior. Raw VideoGenerationLog.api_response Json retains original keys/values."
+        },
+        "status": {
+          "status": "modeled",
+          "target": "GenerationApiResponse.status",
+          "carrier": "optional<Json>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 99
+            }
+          ],
+          "projection_semantics": "Known-key dict.get view; missing/null collapse is observed source behavior. Raw VideoGenerationLog.api_response Json retains original keys/values."
+        },
+        "video_url": {
+          "status": "modeled",
+          "target": "GenerationApiResponse.video_url",
+          "carrier": "optional<Json>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 109
+            }
+          ],
+          "projection_semantics": "Known-key dict.get view; missing/null collapse is observed source behavior. Raw VideoGenerationLog.api_response Json retains original keys/values."
+        },
+        "error": {
+          "status": "modeled",
+          "target": "GenerationApiResponse.error",
+          "carrier": "optional<Json>",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 155
+            }
+          ],
+          "projection_semantics": "Known-key dict.get view; missing/null collapse is observed source behavior. Raw VideoGenerationLog.api_response Json retains original keys/values."
+        }
+      },
+      "constraints": {
+        "preserve_unknown": {
+          "status": "modeled",
+          "target": "VideoGenerationLog.api_response",
+          "authority": "Recursive Json stores the complete raw provider response; known-key getter projection is not a replacement for that authority."
+        }
+      }
+    }
+  ],
+  "gap_summary": {
+    "unit": "Existing mapping entries marked gap or carrying semantic_gap; categories are mutually exclusive. These annotations do not all denote language deficiencies.",
+    "counts": {
+      "abstract_inheritance_accounting.constraints": 2,
+      "provider_storage_or_index_realization.constraints": 13,
+      "source_query_default_behavior.constraints": 1
+    },
+    "representative_source_evidence": {
+      "abstract_inheritance_accounting": [
+        {
+          "repository": "django",
+          "path": "django/contrib/auth/models.py",
+          "line": 344
+        }
+      ],
+      "provider_storage_or_index_realization": [
+        {
+          "repository": "django",
+          "path": "django/contrib/sessions/base_session.py",
+          "line": 29
+        }
+      ],
+      "source_query_default_behavior": [
+        {
+          "repository": "veo312",
+          "path": "apps/video_creation/models.py",
+          "line": 27
+        }
+      ]
+    },
+    "proven_globally_unexpressible_native_garns_features": 0,
+    "native_limit_note": "No remaining field/projection mapping gap. Known getter views intentionally collapse missing/null as the source does; authoritative raw Json preserves all original keys/values. Image storage is an external provider annotation on a fully modeled path column.",
+    "non_gap_provider_annotations": {
+      "VideoProject.image": "1 fully modeled nullable length-bounded path field with an external image-storage lifecycle provider obligation."
+    }
+  },
+  "validation": {
+    "application_directory": "examples/public-applications/veo312",
+    "strict_command": "python -m garns check examples/public-applications/veo312 --json --require-complete",
+    "inventory_command": "python tools/check_public_inventory.py examples/public-applications/veo312 --json --check-selections",
+    "environment": "GARNS project environment with required Lark dependency available; no user-specific cache path required.",
+    "last_semantic_result": {
+      "exit": 0,
+      "passed": true,
+      "complete": true,
+      "diagnostics": 0,
+      "dependent_obligations": 0
+    },
+    "world": "VeoSourceWorld"
+  }
+}

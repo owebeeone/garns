@@ -1,0 +1,192 @@
+// Independently expressed public persistence facts; see inventory.json and mapping.json.
+import "postgres.garns" as SQL select { OutreachPostgres }
+export module OutreachMigrationDDL<module Current: OutreachPostgres.Surface> {
+    primitive Timestamp { }
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    signature PythonDefaultClock { method now() returns Timestamp }
+    requires context pythonDefaultClock: PythonDefaultClock
+    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    primitive ObjectId { }
+    requires pure function encodeObjectId(value: ObjectId) returns Text
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:3; organizations.
+    record MigrationOrganizationsRow {
+        id: Integer
+        canonical_name: optional Text
+        profile: JsonDocument default {}
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationOrganizations of MigrationOrganizationsRow {
+        identity (id) generated
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:7; websites.
+    record MigrationWebsitesRow {
+        id: Integer
+        identity organization_id: MigrationOrganizations { deletion cascade }
+        registrable_domain: Text
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationWebsites of MigrationWebsitesRow {
+        identity (id) generated
+        unique (registrable_domain)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:11; crawl_runs.
+    record MigrationCrawlRunsRow {
+        id: Integer
+        identity website_id: MigrationWebsites { deletion cascade }
+        crawl_profile: Text default "default"
+        version: Integer default 1
+        status: MigrationCrawlRunsStatus default MigrationCrawlRunsStatus.queued
+        pages_succeeded: Integer default 0
+        lease_owner: optional Text
+        lease_expires_at: optional Timestamp
+        heartbeat_at: optional Timestamp
+        started_at: optional Timestamp
+        completed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+    }
+    enum MigrationCrawlRunsStatus {
+        queued,
+        running,
+        complete,
+        partial_cap,
+        partial_blocked,
+        failed,
+        cancelled
+    }
+    resource MigrationCrawlRuns of MigrationCrawlRunsRow {
+        identity (id) generated
+        unique (website_id, crawl_profile, version)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:20; crawl_frontier.
+    record MigrationCrawlFrontierRow {
+        id: Integer
+        identity crawl_run_id: MigrationCrawlRuns { deletion cascade }
+        canonical_url: Text
+        depth: Integer default 0
+        state: MigrationCrawlFrontierState default MigrationCrawlFrontierState.queued
+        attempts: Integer default 0
+        available_at: Timestamp default serverDefaultClock.now()
+        lease_owner: optional Text
+        lease_expires_at: optional Timestamp
+        last_error: optional Text
+    }
+    enum MigrationCrawlFrontierState {
+        queued,
+        fetching,
+        succeeded,
+        retryable_failed,
+        terminal_failed,
+        blocked
+    }
+    resource MigrationCrawlFrontier of MigrationCrawlFrontierRow {
+        identity (id) generated
+        unique (crawl_run_id, canonical_url)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:29; crawled_pages.
+    record MigrationCrawledPagesRow {
+        id: Integer
+        identity crawl_run_id: MigrationCrawlRuns { deletion cascade }
+        identity website_id: MigrationWebsites { deletion cascade }
+        canonical_url: Text
+        title: optional Text
+        content: Text
+        content_hash: Text
+        depth: Integer
+        evidence: JsonDocument default {}
+        fetched_at: Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationCrawledPages of MigrationCrawledPagesRow {
+        identity (id) generated
+        unique (crawl_run_id, canonical_url)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:62; search_query_cache.
+    record MigrationSearchQueryCacheRow {
+        id: Integer
+        engine: Text
+        normalized_query: Text
+        locale: Text
+        date_bucket: Text
+        results: JsonDocument default []
+        fetched_at: Timestamp default serverDefaultClock.now()
+        hit_count: Integer default 0
+    }
+    resource MigrationSearchQueryCache of MigrationSearchQueryCacheRow {
+        identity (id) generated
+        unique (engine, normalized_query, locale, date_bucket)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:68; keyword_variant_cache.
+    record MigrationKeywordVariantCacheRow {
+        keyword: Text
+        variants: JsonDocument default []
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationKeywordVariantCache of MigrationKeywordVariantCacheRow {
+        identity (keyword) supplied
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:72; discovery_candidates.
+    record MigrationDiscoveryCandidatesRow {
+        id: Integer
+        identity tenant_id: Current.User { deletion cascade }
+        registrable_domain: Text
+        title: optional Text
+        snippet: optional Text
+        outcome: MigrationDiscoveryCandidatesOutcome
+        review_status: MigrationDiscoveryCandidatesReviewStatus
+            default MigrationDiscoveryCandidatesReviewStatus.pending
+        evidence_score: Float64 default 0
+        reason_codes: JsonDocument default []
+        evidence: JsonDocument default {}
+        identity reviewed_by: optional Current.User { deletion detach }
+        reviewed_at: optional Timestamp
+        created_at: Timestamp default serverDefaultClock.now()
+        updated_at: optional Timestamp default serverDefaultClock.now()
+    }
+    enum MigrationDiscoveryCandidatesOutcome { accept, reject, review }
+    enum MigrationDiscoveryCandidatesReviewStatus { pending, accepted, rejected }
+    resource MigrationDiscoveryCandidates of MigrationDiscoveryCandidatesRow {
+        identity (id) generated
+        unique (tenant_id, registrable_domain)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:85; search_result_provenance.
+    record MigrationSearchResultProvenanceRow {
+        id: Integer
+        identity candidate_id: MigrationDiscoveryCandidates { deletion cascade }
+        engine: Text
+        query: Text
+        locale: Text
+        rank: Integer
+        result_url: optional Text
+        source_type: Text default "search"
+        discovered_at: Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationSearchResultProvenance of MigrationSearchResultProvenanceRow {
+        identity (id) generated
+        unique (candidate_id, engine, query, rank)
+    }
+
+    // backend/alembic/versions/20260714_postgres_authority.sql:92; vetting_labels.
+    record MigrationVettingLabelsRow {
+        id: Integer
+        identity candidate_id: MigrationDiscoveryCandidates { deletion cascade }
+        predicted_outcome: Text
+        human_outcome: Text
+        evidence_score: Float64
+        labeled_at: Timestamp default serverDefaultClock.now()
+    }
+    resource MigrationVettingLabels of MigrationVettingLabelsRow {
+        identity (id) generated
+    }
+}

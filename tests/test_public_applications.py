@@ -1,0 +1,201 @@
+"""Per-application syntax and semantic admission of reviewed public examples."""
+
+from pathlib import Path
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from garns import make_parser, parse_text
+
+
+CORPUS = Path(__file__).resolve().parents[1] / "examples/public-applications"
+
+
+class PublicApplicationCorpusTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.parser = make_parser()
+        cls.cache = Path(tempfile.mkdtemp(prefix="garns-public-check-"))
+        cls.addClassCleanup(shutil.rmtree, cls.cache)
+
+    def test_assessment_inventory_and_syntax_admission(self):
+        manifest = json.loads((CORPUS / "coverage.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema"], "garns.public-applications.v1")
+        apps = manifest["applications"]
+        self.assertEqual(sum(app["role"] == "candidate" for app in apps), 10)
+        self.assertEqual(sum(app["role"] == "supplementary" for app in apps), 3)
+        self.assertEqual(len({app["id"] for app in apps}), len(apps))
+        indexed = set()
+        for app in apps:
+            directory = CORPUS / app["id"]
+            with self.subTest(application=app["id"]):
+                self.assertTrue((directory / "README.md").is_file())
+                files = sorted(directory.rglob("*.garns"))
+                self.assertTrue(files, "Each assessment must provide its declared schemas")
+                self.assertEqual(
+                    [str(path.relative_to(CORPUS)) for path in files], app["files"]
+                )
+                self.assertTrue(app["sources"])
+                for source in app["sources"]:
+                    self.assertRegex(source["revision"], r"^[0-9a-f]{40}$")
+                    self.assertTrue(source["url"].startswith("https://github.com/"))
+                for path in files:
+                    indexed.add(path)
+                    source = path.read_text(encoding="utf-8")
+                    with self.subTest(file=str(path.relative_to(CORPUS))):
+                        self.assertTrue(source.strip())
+                        self.assertEqual(
+                            hashlib.sha256(path.read_bytes()).hexdigest(),
+                            app["artifacts"][str(path.relative_to(CORPUS))],
+                            "Update reviewed artifact evidence when changing a schema",
+                        )
+                        self.assertLessEqual(max(map(len, source.splitlines())), 100)
+                        parse_text(source, self.parser)
+        self.assertEqual(indexed, set(CORPUS.rglob("*.garns")))
+
+    def test_each_application_passes_supported_compiler_check(self):
+        manifest = json.loads((CORPUS / "coverage.json").read_text(encoding="utf-8"))
+        for app in manifest["applications"]:
+            with self.subTest(application=app["id"]):
+                options = ["--require-complete"] if app["frontend"]["complete"] else []
+                result = subprocess.run(
+                    [sys.executable, "-m", "garns", "check", str(CORPUS / app["id"]),
+                     "--json", "--cache-dir", str(self.cache), *options],
+                    cwd=CORPUS.parents[1], capture_output=True, text=True,
+                    timeout=app["frontend"].get("timeout_seconds", 120),
+                )
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["schema"], "garns.frontend.v1")
+                self.assertEqual(report["diagnostics"], [])
+                self.assertTrue(report["passed"])
+                for read in report["read_dependencies"]:
+                    self.assertTrue(read["fully_instantiated"], read)
+                self.assertLessEqual(
+                    len(report["dependent_obligations"]),
+                    app["frontend"]["dependent_obligations"],
+                )
+                if app["frontend"]["complete"]:
+                    self.assertTrue(report["complete"])
+                    self.assertEqual(report["dependent_obligations"], [])
+                for family in app["frontend"].get("selected_specializations", []):
+                    self.assertTrue(any(
+                        selection["family"].endswith(":module:" + family)
+                        and selection["selected"] != selection["family"]
+                        for selection in report["selection_trace"]
+                    ), f"No concrete specialization selected for {family}")
+                canonical = app["frontend"].get("canonical_schema")
+                if canonical:
+                    strict = subprocess.run(
+                        [sys.executable, "-m", "garns", "check",
+                         str(CORPUS / canonical["entrypoint"]), "--json", "--cache-dir",
+                         str(self.cache), "--require-complete"],
+                        cwd=CORPUS.parents[1], capture_output=True, text=True,
+                        timeout=app["frontend"].get("timeout_seconds", 120),
+                    )
+                    self.assertEqual(strict.returncode, 0, strict.stderr + strict.stdout)
+                    strict_report = json.loads(strict.stdout)
+                    self.assertTrue(strict_report["complete"])
+                    self.assertEqual(strict_report["diagnostics"], [])
+                    self.assertEqual(strict_report["dependent_obligations"], [])
+
+    def test_comprehensive_accounting_and_selected_resource_families(self):
+        from tools.check_public_inventory import audit
+
+        manifest = json.loads((CORPUS / "coverage.json").read_text(encoding="utf-8"))
+        for app in manifest["applications"]:
+            with self.subTest(application=app["id"]):
+                for relative, expected in app["evidence_artifacts"].items():
+                    self.assertEqual(hashlib.sha256((CORPUS / relative).read_bytes()).hexdigest(),
+                                     expected)
+                result = audit(CORPUS / app["id"], True, self.cache)
+                self.assertTrue(result["passed"], result["diagnostics"])
+                self.assertTrue(result["discovery_complete"])
+                self.assertEqual(result["counts"], app["inventory"]["accounting_counts"])
+                self.assertEqual(len(result["selections"]["resources"]),
+                                 app["inventory"]["selected_resources"])
+
+    def test_nested_field_provider_captures_enclosing_template_arguments(self):
+        from garns.frontend import Resolver
+        from garns import tree_document
+        from garns.frontend.model import children, first
+        from garns.frontend.templates import canonical
+
+        contract = CORPUS / "openedx/field-contracts.garns"
+        application = contract.parent / "capture-probe.garns"
+        sources = {
+            contract: contract.read_text(encoding="utf-8"),
+            application: ('import "field-contracts.garns" as fields '
+                          'instance words=fields.DjangoFieldContract<Text, Integer> '
+                          'instance numbers=fields.DjangoFieldContract<Integer, Text>'),
+        }
+        documents = {
+            path: tree_document(parse_text(source, self.parser), source, str(path))
+            for path, source in sources.items()
+        }
+        resolver = Resolver(documents)
+        report = resolver.run()
+        self.assertEqual(report["diagnostics"], [])
+        self.assertTrue(report["complete"])
+        scope = resolver.files[application]
+        for name, native, stored in (("words", "Text", "Integer"),
+                                     ("numbers", "Integer", "Text")):
+            with self.subTest(instance=name):
+                selected = resolver.dereference(scope.names[name], scope,
+                                                scope.names[name].symbol.node)
+                node = selected.symbol.node
+                provider = resolver.member(selected, "provider", scope, node)
+                hooks = resolver.value_type(provider, scope, node)
+                encode = resolver.member(hooks, "get_db_prep_value", scope, node)
+                decode = resolver.member(hooks, "from_db_value", scope, node)
+                for method, argument_type, result_type in (
+                        (encode, native, stored), (decode, stored, native)):
+                    parameters = children(first(method.symbol.node, "parameters"), "parameter")
+                    value_type = next(child for child in children(parameters[1])
+                                      if child["node"] != "name")
+                    actual_argument = canonical(resolver,
+                                                resolver.declaration_type(method, value_type))
+                    actual_result = canonical(resolver,
+                                              resolver.value_type(method, scope, node))
+                    self.assertEqual(actual_argument.symbol.name, argument_type)
+                    self.assertEqual(actual_result.symbol.name, result_type)
+
+    def test_selected_full_and_partial_bodies_have_actual_specialized_members(self):
+        from garns.frontend import Resolver, load
+
+        def selected(resolver, path):
+            parts = path.split(".")
+            scope = next(scope for scope in resolver.files.values() if parts[0] in scope.names)
+            node = {"span": {"line": 1, "column": 1}}
+            return resolver.dereference(resolver.resolve_path(parts, scope, {}, node), scope, node)
+
+        documents, errors = load([CORPUS / "t2"])
+        self.assertEqual(errors, [])
+        resolver = Resolver(documents)
+        self.assertTrue(resolver.run()["passed"])
+        full = selected(resolver, "StoreExample.DeclarationFamilyClocks.CartClocks")
+        partial = selected(resolver, "StoreExample.ReservationDeclarationClocks.before")
+        self.assertEqual(full.symbol.kind, "target")
+        self.assertEqual(partial.symbol.kind, "host")
+
+        documents, errors = load([CORPUS / "documenso"])
+        self.assertEqual(errors, [])
+        resolver = Resolver(documents)
+        self.assertTrue(resolver.run()["passed"])
+        action = selected(resolver, "PersistedExample.Data.DocumentAudit.Event.action")
+        subject = selected(resolver, "PersistedExample.Data.DocumentAudit.Event.subject")
+        user_subject = selected(resolver, "PersistedExample.Data.UserAudit.Event.subject")
+        self.assertEqual(action.symbol.kind, "field")
+        node = {"span": {"line": 1, "column": 1}}
+        self.assertEqual(resolver.value_type(subject, subject.symbol.scope, node).symbol.name,
+                         "optional")
+        self.assertNotEqual(resolver.value_type(user_subject, user_subject.symbol.scope, node)
+                            .symbol.name, "optional")
+
+
+if __name__ == "__main__":
+    unittest.main()

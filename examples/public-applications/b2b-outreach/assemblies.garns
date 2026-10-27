@@ -1,0 +1,99 @@
+import "migration-profiles.garns" as MoreMigrations select {
+    Migration20260721DiscoveryQualification,
+    Migration20260721SecurityEvidenceAuthority,
+    Migration20260727TenantPromptSettings,
+    Migration20260729CrawlCancellation,
+    Migration20260729CrawlCoverageRecovery,
+    MigrationAddVettingCrawlFields
+}
+import "payload-crawl.garns" as CrawlPayloadSource select { OutreachCrawlPayloads }
+import "payload-extraction.garns" as ExtractionPayloadSource select { OutreachExtractionPayloads }
+import "payload-jobs.garns" as JobsPayloadSource select { OutreachJobsPayloads }
+import "payload-providers.garns" as ProvidersPayloadSource select { OutreachProvidersPayloads }
+// Separate named selections: current SQL authority and alternative/historical persistence.
+import "postgres.garns" as PG select { OutreachPostgres }
+import "contracts.garns" as API select { OutreachPersistenceContracts }
+import "legacy-mongo.garns" as Mongo select { OutreachLegacyMongo }
+import "migrations.garns" as History select { OutreachMigrationDDL }
+import "migration-overlays.garns" as Alter select {
+    OutreachAuthorityMigrationState, OutreachRelevanceMigrationState
+}
+import "storage-shapes.garns" as Shapes select { OutreachStorageShapes }
+import "payload-shapes.garns" as Payloads select { OutreachPayloadShapes }
+assembly PostgresApplication {
+    instance Data = OutreachPostgres
+    instance Boundaries = OutreachPersistenceContracts<Data>
+}
+assembly LegacyMongoAlternative {
+    instance Data = OutreachLegacyMongo
+}
+assembly HistoricalDDLVariant {
+    // Only preexisting table identity types are consumed by the DDL template.
+    instance ExistingTableTypes = OutreachPostgres
+    instance DDL = OutreachMigrationDDL<ExistingTableTypes>
+}
+assembly SupplementalStorageShapes {
+    instance CrawlPayloads = OutreachCrawlPayloads
+    instance ExtractionPayloads = OutreachExtractionPayloads
+    instance JobsPayloads = OutreachJobsPayloads
+    instance ProvidersPayloads = OutreachProvidersPayloads
+
+    instance Storage = OutreachStorageShapes
+    instance PayloadVariants = OutreachPayloadShapes
+}
+assembly AuthorityCompanyState {
+    instance ExistingTableTypes = OutreachPostgres
+    instance EffectiveCompany = OutreachAuthorityMigrationState<ExistingTableTypes>
+}
+assembly RelevanceCompanyState {
+    instance ExistingTableTypes = OutreachPostgres
+    instance EffectiveCompany = OutreachRelevanceMigrationState<ExistingTableTypes>
+}
+world CurrentPostgresWorld { assembly PostgresApplication }
+world LegacyMongoWorld { assembly LegacyMongoAlternative }
+world HistoricalDDLWorld { assembly HistoricalDDLVariant }
+world SupplementalStorageWorld { assembly SupplementalStorageShapes }
+world AuthorityCompanyWorld { assembly AuthorityCompanyState }
+world RelevanceCompanyWorld { assembly RelevanceCompanyState }
+assembly Migration20260721DiscoveryQualificationSelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = Migration20260721DiscoveryQualification<ExistingTableTypes>
+}
+world Migration20260721DiscoveryQualificationSelectionWorld {
+    assembly Migration20260721DiscoveryQualificationSelection
+}
+assembly Migration20260721SecurityEvidenceAuthoritySelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = Migration20260721SecurityEvidenceAuthority<ExistingTableTypes>
+}
+world Migration20260721SecurityEvidenceAuthoritySelectionWorld {
+    assembly Migration20260721SecurityEvidenceAuthoritySelection
+}
+assembly Migration20260727TenantPromptSettingsSelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = Migration20260727TenantPromptSettings<ExistingTableTypes>
+}
+world Migration20260727TenantPromptSettingsSelectionWorld {
+    assembly Migration20260727TenantPromptSettingsSelection
+}
+assembly Migration20260729CrawlCancellationSelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = Migration20260729CrawlCancellation<ExistingTableTypes>
+}
+world Migration20260729CrawlCancellationSelectionWorld {
+    assembly Migration20260729CrawlCancellationSelection
+}
+assembly Migration20260729CrawlCoverageRecoverySelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = Migration20260729CrawlCoverageRecovery<ExistingTableTypes>
+}
+world Migration20260729CrawlCoverageRecoverySelectionWorld {
+    assembly Migration20260729CrawlCoverageRecoverySelection
+}
+assembly MigrationAddVettingCrawlFieldsSelection {
+    instance ExistingTableTypes = OutreachPostgres
+    instance State = MigrationAddVettingCrawlFields<ExistingTableTypes>
+}
+world MigrationAddVettingCrawlFieldsSelectionWorld {
+    assembly MigrationAddVettingCrawlFieldsSelection
+}

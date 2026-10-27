@@ -1,0 +1,51 @@
+// Per-invocation source field hooks. NativeModel is an opaque host ORM object capability.
+// The source model/field address binds the receiver; failures preserve the source exception.
+export module OpenEdxFieldHooks {
+    public primitive NativeModel {}
+    public primitive Connection {}
+    public primitive Binary {}
+    public record Address { model: Text; field: Text }
+    public record ValidationFailure { exception: Text; code: Text; message: Text }
+    public record EncodingFailure { exception: Text; message: Text }
+    public record DecodingFailure { exception: Text; message: Text }
+}
+// Native and Stored are type parameters, fixed when this module is instantiated.
+// For example, DjangoFieldContract<Text, Integer> binds Native=Text and Stored=Integer.
+// Hooks is nested in this module and captures those bindings; it takes no separate arguments.
+export module DjangoFieldContract<type Native, type Stored> {
+    public signature Hooks {
+        method get_default(field: OpenEdxFieldHooks.Address) returns optional<Native>
+        method clean(field: OpenEdxFieldHooks.Address, value: Native,
+            model_instance: OpenEdxFieldHooks.NativeModel) returns Native
+            throws OpenEdxFieldHooks.ValidationFailure
+        method get_db_prep_value(field: OpenEdxFieldHooks.Address, value: Native,
+            connection: OpenEdxFieldHooks.Connection) returns Stored
+            throws OpenEdxFieldHooks.EncodingFailure
+        method pre_save(field: OpenEdxFieldHooks.Address,
+            model_instance: OpenEdxFieldHooks.NativeModel, add: Boolean) returns Native
+            throws OpenEdxFieldHooks.EncodingFailure
+        method get_db_prep_save(field: OpenEdxFieldHooks.Address, value: Native,
+            connection: OpenEdxFieldHooks.Connection) returns Stored
+            throws OpenEdxFieldHooks.EncodingFailure
+        method from_db_value(field: OpenEdxFieldHooks.Address, value: Stored,
+            expression: Text, connection: OpenEdxFieldHooks.Connection) returns Native
+            throws OpenEdxFieldHooks.DecodingFailure
+    }
+    // Declare an application-supplied value named provider, with this instance's Hooks type.
+    // In the example above, its conversion methods take Text and return Integer (or the reverse).
+    // This declares the dependency; it neither constructs a provider nor implements its methods.
+    requires context provider: Hooks
+}
+// This nested Hooks interface likewise captures this module's Native and Stored arguments.
+export module XBlockFieldContract<type Native, type Stored> {
+    public signature Hooks {
+        method defaultValue(field: OpenEdxFieldHooks.Address) returns optional<Native>
+        method enforce_type(field: OpenEdxFieldHooks.Address, value: Native) returns Native
+            throws OpenEdxFieldHooks.ValidationFailure
+        method to_json(field: OpenEdxFieldHooks.Address, value: Native) returns Stored
+            throws OpenEdxFieldHooks.EncodingFailure
+        method from_json(field: OpenEdxFieldHooks.Address, value: Stored) returns Native
+            throws OpenEdxFieldHooks.DecodingFailure
+    }
+    requires context provider: Hooks
+}

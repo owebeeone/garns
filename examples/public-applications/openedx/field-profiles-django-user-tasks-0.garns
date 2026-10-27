@@ -1,0 +1,15 @@
+import "schema-django-user-tasks-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_user_tasks_0 {
+    instance Profile_f60557b1881cff = F.DjangoFieldContract<R0.C_26dc092e9e16bb.Instant, R0.
+        C_26dc092e9e16bb.Instant>
+    instance Profile_c94dadc135cb76 = F.DjangoFieldContract<R0.C_26dc092e9e16bb.Instant, R0.
+        C_26dc092e9e16bb.Instant>
+    instance Profile_4d85bcd6ec24bb = F.DjangoFieldContract<optional<identity<R0.C_26dc092e9e16bb.
+        UserTaskStatusRows>>, optional<identity<R0.C_26dc092e9e16bb.UserTaskStatusRows>>>
+    instance Profile_ee54f672d404f1 = F.DjangoFieldContract<identity<R0.C_26dc092e9e16bb.
+        UserTaskStatusRows>, identity<R0.C_26dc092e9e16bb.UserTaskStatusRows>>
+    instance Profile_b6e5838b2ce96f = F.DjangoFieldContract<optional<Text>, optional<Text>>
+}

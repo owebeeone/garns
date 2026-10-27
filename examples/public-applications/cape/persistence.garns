@@ -1,0 +1,961 @@
+// Independently authored full ORM field graph; source facts: inventory.json.
+// Vendor refinements and nonstored ORM navigation: see mapping.json.
+export module CapePersistence {
+    public primitive ZonedTimestamp {}
+    public primitive NaiveTimestamp {}
+    public primitive TimeOfDay {}
+    public primitive DateValue {}
+    public primitive Duration {}
+    public intent UUID: Text
+    public intent PgInt16: Integer requires value >= -32768 and value <= 32767
+    public intent PgInt32: Integer requires value >= -2147483648 and value <= 2147483647
+    public intent PgInt64: Integer requires value >= -9223372036854775808
+        and value <= 9223372036854775807
+    public type Timestamp = NaiveTimestamp
+    // Recursive JSON retains native scalar, list and object structure.
+    public value Json = null | Boolean | ExactNumber | Text
+        | list<Json> | object<Text, Json>
+    public signature ApplicationDefaults {
+        method initial_AbstractUser_date_joined() returns ZonedTimestamp
+        method initial_User_date_joined() returns ZonedTimestamp
+        method initial_LogEntry_action_time() returns ZonedTimestamp
+        method initial_EmailConfirmation_created() returns ZonedTimestamp
+        method initial_SocialAccount_last_login() returns ZonedTimestamp
+        method initial_SocialAccount_date_joined() returns ZonedTimestamp
+        method initial_Token_created() returns ZonedTimestamp
+        method initial_TokenProxy_created() returns ZonedTimestamp
+        method initial_TestSession_added_on() returns NaiveTimestamp
+        method initial_GuacSession_created_at() returns NaiveTimestamp
+        method initial_Guest_started_on() returns NaiveTimestamp
+        method initial_Task_clock() returns NaiveTimestamp
+        method initial_Task_added_on() returns NaiveTimestamp
+        method initial_Task_status() returns Text
+        method initial_DistributedTask_clock() returns NaiveTimestamp
+        method initial_ApiKey_created_at() returns ZonedTimestamp
+        method initial_Tenant_created_at() returns ZonedTimestamp
+    }
+    requires context applicationDefaults: ApplicationDefaults
+    // Host codec follows the inventoried source transform; no inverse law is assumed.
+    requires pure function encode_DistributedMachine_tags(value: optional list<Text>) returns
+            optional Text
+    requires pure function decode_DistributedMachine_tags(wire: optional Text) returns optional
+            list<Text>
+
+    // django: Permission
+    public record PermissionRow {
+        id: Integer
+        name: Text
+        identity content_type: identity<ContentType> { inverse permission_set }
+        codename: Text
+    }
+    requires pure function validate_blank_validation_Permission_name(value: Text) returns Boolean
+    public predicate validate_length_Permission_name(value: Text) = length(value) <= 255
+    requires pure function validate_blank_validation_Permission_content_type(value:
+            identity<ContentType>) returns Boolean
+    requires pure function validate_blank_validation_Permission_codename(value: Text) returns
+            Boolean
+    public predicate validate_length_Permission_codename(value: Text) = length(value) <= 100
+    public resource Permission of PermissionRow {
+        identity(id) generated
+        unique(content_type, codename)
+    }
+
+    // django: Group
+    public record GroupRow {
+        id: Integer
+        name: Text
+    }
+    requires pure function validate_blank_validation_Group_name(value: Text) returns Boolean
+    public predicate validate_length_Group_name(value: Text) = length(value) <= 150
+    public query navigate_Group_permissions(owner: identity<Group>) {
+        select { Permission as target
+            where exists Group_permissions edge where edge.group == owner and edge.permission ==
+            target }
+    }
+    public resource Group of GroupRow {
+        identity(id) generated
+        unique(name)
+    }
+
+    // django: PermissionsMixin
+    public record PermissionsMixinRow {
+        is_superuser: Boolean default false
+        identity groups: set<identity<Group>> { inverse user_set }
+        identity user_permissions: set<identity<Permission>> { inverse user_set }
+    }
+    requires pure function validate_blank_validation_PermissionsMixin_is_superuser(value:
+            Boolean) returns Boolean
+
+    // django: AbstractUser
+    public record AbstractUserRow {
+        password: Text
+        last_login: optional ZonedTimestamp
+        is_superuser: Boolean default false
+        identity groups: set<identity<Group>> { inverse user_set }
+        identity user_permissions: set<identity<Permission>> { inverse user_set }
+        username: Text
+        first_name: Text
+        last_name: Text
+        email: Text
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: ZonedTimestamp default applicationDefaults.initial_AbstractUser_date_joined()
+    }
+    requires pure function validate_blank_validation_AbstractUser_password(value: Text) returns
+            Boolean
+    public predicate validate_length_AbstractUser_password(value: Text) = length(value) <= 128
+    requires pure function validate_blank_validation_AbstractUser_is_superuser(value: Boolean)
+            returns Boolean
+    requires pure function validate_blank_validation_AbstractUser_username(value: Text) returns
+            Boolean
+    public predicate validate_length_AbstractUser_username(value: Text) = length(value) <= 150
+    requires pure function validate_AbstractUser_username_0(value: Text) returns Boolean
+    public predicate validate_length_AbstractUser_first_name(value: Text) = length(value) <= 150
+    public predicate validate_length_AbstractUser_last_name(value: Text) = length(value) <= 150
+    requires pure function validate_builtin_validation_AbstractUser_email(value: Text) returns
+            Boolean
+    public predicate validate_length_AbstractUser_email(value: Text) = length(value) <= 254
+    requires pure function validate_blank_validation_AbstractUser_is_staff(value: Boolean)
+            returns Boolean
+    requires pure function validate_blank_validation_AbstractUser_is_active(value: Boolean)
+            returns Boolean
+    requires pure function validate_blank_validation_AbstractUser_date_joined(value:
+            ZonedTimestamp) returns Boolean
+
+    // django: User
+    public record UserRow {
+        id: Integer
+        password: Text
+        last_login: optional ZonedTimestamp
+        is_superuser: Boolean default false
+        username: Text
+        first_name: Text
+        last_name: Text
+        email: Text
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: ZonedTimestamp default applicationDefaults.initial_User_date_joined()
+    }
+    requires pure function validate_blank_validation_User_password(value: Text) returns Boolean
+    public predicate validate_length_User_password(value: Text) = length(value) <= 128
+    requires pure function validate_blank_validation_User_is_superuser(value: Boolean) returns
+            Boolean
+    public query navigate_User_groups(owner: identity<User>) {
+        select { Group as target
+            where exists User_groups edge where edge.user == owner and edge.group == target }
+    }
+    public query navigate_User_user_permissions(owner: identity<User>) {
+        select { Permission as target
+            where exists User_user_permissions edge where edge.user == owner and edge.permission
+            == target }
+    }
+    requires pure function validate_blank_validation_User_username(value: Text) returns Boolean
+    public predicate validate_length_User_username(value: Text) = length(value) <= 150
+    requires pure function validate_User_username_0(value: Text) returns Boolean
+    public predicate validate_length_User_first_name(value: Text) = length(value) <= 150
+    public predicate validate_length_User_last_name(value: Text) = length(value) <= 150
+    requires pure function validate_builtin_validation_User_email(value: Text) returns Boolean
+    public predicate validate_length_User_email(value: Text) = length(value) <= 254
+    requires pure function validate_blank_validation_User_is_staff(value: Boolean) returns Boolean
+    requires pure function validate_blank_validation_User_is_active(value: Boolean) returns Boolean
+    requires pure function validate_blank_validation_User_date_joined(value: ZonedTimestamp)
+            returns Boolean
+    public resource User of UserRow {
+        identity(id) generated
+        unique(username)
+    }
+
+    // django: AbstractBaseUser
+    public record AbstractBaseUserRow {
+        password: Text
+        last_login: optional ZonedTimestamp
+    }
+    requires pure function validate_blank_validation_AbstractBaseUser_password(value: Text)
+            returns Boolean
+    public predicate validate_length_AbstractBaseUser_password(value: Text) = length(value) <= 128
+
+    // django: ContentType
+    public record ContentTypeRow {
+        id: Integer
+        app_label: Text
+        model: Text
+    }
+    requires pure function validate_blank_validation_ContentType_app_label(value: Text) returns
+            Boolean
+    public predicate validate_length_ContentType_app_label(value: Text) = length(value) <= 100
+    requires pure function validate_blank_validation_ContentType_model(value: Text) returns Boolean
+    public predicate validate_length_ContentType_model(value: Text) = length(value) <= 100
+    public resource ContentType of ContentTypeRow {
+        identity(id) generated
+        unique(app_label, model)
+    }
+
+    // django: Session
+    public record SessionRow {
+        session_key: Text
+        session_data: Text
+        expire_date: ZonedTimestamp
+    }
+    requires pure function validate_blank_validation_Session_session_key(value: Text) returns
+            Boolean
+    public predicate validate_length_Session_session_key(value: Text) = length(value) <= 40
+    requires pure function validate_blank_validation_Session_session_data(value: Text) returns
+            Boolean
+    requires pure function validate_blank_validation_Session_expire_date(value: ZonedTimestamp)
+            returns Boolean
+    public resource Session of SessionRow {
+        identity(session_key) supplied
+    }
+
+    // django: AbstractBaseSession
+    public record AbstractBaseSessionRow {
+        session_key: Text
+        session_data: Text
+        expire_date: ZonedTimestamp
+    }
+    requires pure function validate_blank_validation_AbstractBaseSession_session_key(value:
+            Text) returns Boolean
+    public predicate validate_length_AbstractBaseSession_session_key(value: Text) =
+            length(value) <= 40
+    requires pure function validate_blank_validation_AbstractBaseSession_session_data(value:
+            Text) returns Boolean
+    requires pure function validate_blank_validation_AbstractBaseSession_expire_date(value:
+            ZonedTimestamp) returns Boolean
+
+    // django: Site
+    public record SiteRow {
+        id: Integer
+        domain: Text
+        name: Text
+    }
+    requires pure function validate_blank_validation_Site_domain(value: Text) returns Boolean
+    public predicate validate_length_Site_domain(value: Text) = length(value) <= 100
+    requires pure function validate_Site_domain_0(value: Text) returns Boolean
+    requires pure function validate_blank_validation_Site_name(value: Text) returns Boolean
+    public predicate validate_length_Site_name(value: Text) = length(value) <= 50
+    public resource Site of SiteRow {
+        identity(id) generated
+        unique(domain)
+    }
+
+    // django: LogEntry
+    public record LogEntryRow {
+        id: Integer
+        action_time: ZonedTimestamp default applicationDefaults.initial_LogEntry_action_time()
+        identity user: identity<User> { inverse logentry_set }
+        identity content_type: optional identity<ContentType> { inverse logentry_set }
+        object_id: optional Text
+        object_repr: Text
+        action_flag: Integer
+        rule: action_flag >= 0
+        change_message: Text
+    }
+    requires pure function validate_blank_validation_LogEntry_action_time(value: ZonedTimestamp)
+            returns Boolean
+    requires pure function validate_blank_validation_LogEntry_user(value: identity<User>)
+            returns Boolean
+    requires pure function validate_blank_validation_LogEntry_object_repr(value: Text) returns
+            Boolean
+    public predicate validate_length_LogEntry_object_repr(value: Text) = length(value) <= 200
+    requires pure function validate_blank_validation_LogEntry_action_flag(value: Integer)
+            returns Boolean
+    requires pure function validate_choices_LogEntry_action_flag(value: Integer) returns Boolean
+    public resource LogEntry of LogEntryRow {
+        identity(id) generated
+    }
+
+    // allauth: EmailAddress
+    public record EmailAddressRow {
+        id: Integer
+        identity user: identity<User> { inverse emailaddress_set deletion cascade }
+        email: Text
+        verified: Boolean default false
+        primary: Boolean default false
+    }
+    requires pure function validate_blank_validation_EmailAddress_user(value: identity<User>)
+            returns Boolean
+    requires pure function validate_blank_validation_EmailAddress_email(value: Text) returns Boolean
+    requires pure function validate_builtin_validation_EmailAddress_email(value: Text) returns
+            Boolean
+    public predicate validate_length_EmailAddress_email(value: Text) = length(value) <= 254
+    requires pure function validate_blank_validation_EmailAddress_verified(value: Boolean)
+            returns Boolean
+    requires pure function validate_blank_validation_EmailAddress_primary(value: Boolean)
+            returns Boolean
+    public resource EmailAddress of EmailAddressRow {
+        identity(id) generated
+        unique(user, email)
+        unique(user, primary) when row.primary == true
+        unique(email) when row.verified == true
+    }
+
+    // allauth: EmailConfirmation
+    public record EmailConfirmationRow {
+        id: Integer
+        identity email_address: identity<EmailAddress> { inverse emailconfirmation_set deletion
+            cascade }
+        created: ZonedTimestamp default applicationDefaults.initial_EmailConfirmation_created()
+        sent: optional ZonedTimestamp
+        key: Text
+    }
+    requires pure function validate_blank_validation_EmailConfirmation_email_address(value:
+            identity<EmailAddress>) returns Boolean
+    requires pure function validate_blank_validation_EmailConfirmation_created(value:
+            ZonedTimestamp) returns Boolean
+    requires pure function validate_blank_validation_EmailConfirmation_sent(value: optional
+            ZonedTimestamp) returns Boolean
+    requires pure function validate_blank_validation_EmailConfirmation_key(value: Text) returns
+            Boolean
+    public predicate validate_length_EmailConfirmation_key(value: Text) = length(value) <= 64
+    public resource EmailConfirmation of EmailConfirmationRow {
+        identity(id) generated
+        unique(key)
+    }
+
+    // allauth: SocialApp
+    public record SocialAppRow {
+        id: Integer
+        provider: Text
+        provider_id: Text
+        name: Text
+        client_id: Text
+        secret: Text
+        key: Text
+        settings: Json default {}
+    }
+    requires pure function validate_blank_validation_SocialApp_provider(value: Text) returns Boolean
+    public predicate validate_length_SocialApp_provider(value: Text) = length(value) <= 30
+    public predicate validate_length_SocialApp_provider_id(value: Text) = length(value) <= 200
+    requires pure function validate_blank_validation_SocialApp_name(value: Text) returns Boolean
+    public predicate validate_length_SocialApp_name(value: Text) = length(value) <= 40
+    requires pure function validate_blank_validation_SocialApp_client_id(value: Text) returns
+            Boolean
+    public predicate validate_length_SocialApp_client_id(value: Text) = length(value) <= 191
+    public predicate validate_length_SocialApp_secret(value: Text) = length(value) <= 191
+    public predicate validate_length_SocialApp_key(value: Text) = length(value) <= 191
+    public query navigate_SocialApp_sites(owner: identity<SocialApp>) {
+        select { Site as target
+            where exists SocialApp_sites edge where edge.socialapp == owner and edge.site ==
+            target }
+    }
+    public resource SocialApp of SocialAppRow {
+        identity(id) generated
+    }
+
+    // allauth: SocialAccount
+    public record SocialAccountRow {
+        id: Integer
+        identity user: identity<User> { inverse socialaccount_set deletion cascade }
+        provider: Text
+        uid: Text
+        last_login: ZonedTimestamp assigned
+            applicationDefaults.initial_SocialAccount_last_login() on create, update
+        date_joined: ZonedTimestamp assigned
+            applicationDefaults.initial_SocialAccount_date_joined() on create
+        extra_data: Json default {}
+    }
+    requires pure function validate_blank_validation_SocialAccount_user(value: identity<User>)
+            returns Boolean
+    requires pure function validate_blank_validation_SocialAccount_provider(value: Text) returns
+            Boolean
+    public predicate validate_length_SocialAccount_provider(value: Text) = length(value) <= 200
+    requires pure function validate_blank_validation_SocialAccount_uid(value: Text) returns Boolean
+    requires pure function validate_blank_validation_SocialAccount_last_login(value:
+            ZonedTimestamp) returns Boolean
+    requires pure function validate_blank_validation_SocialAccount_date_joined(value:
+            ZonedTimestamp) returns Boolean
+    requires pure function validate_blank_validation_SocialAccount_extra_data(value: Json)
+            returns Boolean
+    public resource SocialAccount of SocialAccountRow {
+        identity(id) generated
+        unique(provider, uid)
+    }
+
+    // allauth: SocialToken
+    public record SocialTokenRow {
+        id: Integer
+        identity app: optional identity<SocialApp> { inverse socialtoken_set deletion detach }
+        identity account: identity<SocialAccount> { inverse socialtoken_set deletion cascade }
+        token: Text
+        token_secret: Text
+        expires_at: optional ZonedTimestamp
+    }
+    requires pure function validate_blank_validation_SocialToken_account(value:
+            identity<SocialAccount>) returns Boolean
+    requires pure function validate_blank_validation_SocialToken_token(value: Text) returns Boolean
+    public resource SocialToken of SocialTokenRow {
+        identity(id) generated
+        unique(app, account)
+    }
+
+    // drf: Token
+    public record TokenRow {
+        key: Text
+        identity user: identity<User> { inverse auth_token deletion cascade }
+        created: ZonedTimestamp assigned applicationDefaults.initial_Token_created() on create
+    }
+    requires pure function validate_blank_validation_Token_key(value: Text) returns Boolean
+    public predicate validate_length_Token_key(value: Text) = length(value) <= 40
+    requires pure function validate_blank_validation_Token_user(value: identity<User>) returns
+            Boolean
+    requires pure function validate_blank_validation_Token_created(value: ZonedTimestamp)
+            returns Boolean
+    public resource Token of TokenRow {
+        identity(key) supplied
+        unique(user)
+    }
+
+    // drf: TokenProxy
+    public record TokenProxyRow {
+        key: Text
+        identity user: identity<User> { inverse auth_token deletion cascade }
+        created: ZonedTimestamp assigned applicationDefaults.initial_TokenProxy_created() on create
+    }
+    requires pure function validate_blank_validation_TokenProxy_key(value: Text) returns Boolean
+    public predicate validate_length_TokenProxy_key(value: Text) = length(value) <= 40
+    requires pure function validate_blank_validation_TokenProxy_user(value: identity<User>)
+            returns Boolean
+    requires pure function validate_blank_validation_TokenProxy_created(value: ZonedTimestamp)
+            returns Boolean
+
+    // CAPEv2: TestSession
+    public record TestSessionRow {
+        id: Integer
+        added_on: NaiveTimestamp default applicationDefaults.initial_TestSession_added_on()
+    }
+    public resource TestSession of TestSessionRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: AvailableTest
+    public record AvailableTestRow {
+        id: Integer
+        name: Text
+        description: optional Text
+        payload_notes: optional Text
+        result_notes: optional Text
+        zip_password: optional Text
+        package: Text
+        timeout: optional Integer
+        targets: optional Text
+        payload_path: Text
+        module_path: Text
+        task_config: Json
+        is_active: Boolean default true
+    }
+    public predicate validate_length_AvailableTest_name(value: Text) = length(value) <= 255
+    public predicate validate_length_AvailableTest_package(value: Text) = length(value) <= 64
+    public query navigate_AvailableTest_objective_templates(owner: identity<AvailableTest>) {
+        select { TestObjectiveTemplate as target
+            where exists test_template_association edge where edge.test_id == owner and
+            edge.template_id == target }
+    }
+    public resource AvailableTest of AvailableTestRow {
+        identity(id) generated
+        unique(name)
+    }
+
+    // CAPEv2: TestObjectiveTemplate
+    public record TestObjectiveTemplateRow {
+        id: Integer
+        full_name: Text
+        name: Text
+        requirement: optional Text
+        identity parent_id: optional identity<TestObjectiveTemplate> { inverse children }
+    }
+    public predicate validate_length_TestObjectiveTemplate_full_name(value: Text) =
+            length(value) <= 512
+    public predicate validate_length_TestObjectiveTemplate_name(value: Text) = length(value) <= 255
+    public resource TestObjectiveTemplate of TestObjectiveTemplateRow {
+        identity(id) generated
+        unique(full_name)
+    }
+
+    // CAPEv2: TestObjectiveInstance
+    public record TestObjectiveInstanceRow {
+        id: Integer
+        identity template_id: identity<TestObjectiveTemplate>
+        identity run_id: identity<TestRun> { inverse objectives }
+        identity parent_id: optional identity<TestObjectiveInstance> { inverse children }
+        state: optional Text
+        state_reason: optional Text
+    }
+    public resource TestObjectiveInstance of TestObjectiveInstanceRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: TestRun
+    public record TestRunRow {
+        id: Integer
+        identity session_id: identity<TestSession> { inverse runs }
+        identity test_id: identity<AvailableTest> { inverse runs }
+        cape_task_id: optional Integer
+        status: Text default "unqueued"
+        started_at: optional NaiveTimestamp
+        completed_at: optional NaiveTimestamp
+        logs: optional Text
+        raw_results: optional Json
+    }
+    public predicate validate_length_TestRun_status(value: Text) = length(value) <= 50
+    public resource TestRun of TestRunRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: Tag
+    public record TagRow {
+        id: Integer
+        name: Text
+    }
+    public query navigate_Tag_machines(owner: identity<Tag>) {
+        select { Machine as target
+            where exists machines_tags edge where edge.tag_id == owner and edge.machine_id ==
+            target }
+    }
+    public query navigate_Tag_tasks(owner: identity<Tag>) {
+        select { Task as target
+            where exists tasks_tags edge where edge.tag_id == owner and edge.task_id == target }
+    }
+    public resource Tag of TagRow {
+        identity(id) generated
+        unique(name)
+    }
+
+    // CAPEv2: Error
+    public record ErrorRow {
+        id: Integer
+        message: Text
+        identity task_id: identity<Task> { inverse errors deletion cascade }
+    }
+    public predicate validate_length_Error_message(value: Text) = length(value) <= 1024
+    public resource Error of ErrorRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: GuacSession
+    public record GuacSessionRow {
+        id: Integer
+        token: Text
+        task_id: Integer
+        vm_label: Text
+        guest_ip: optional Text
+        created_at: NaiveTimestamp default applicationDefaults.initial_GuacSession_created_at()
+    }
+    public predicate validate_length_GuacSession_token(value: Text) = length(value) <= 36
+    public predicate validate_length_GuacSession_vm_label(value: Text) = length(value) <= 128
+    public predicate validate_length_GuacSession_guest_ip(value: optional Text) = value == null
+            or length(value) <= 128
+    public resource GuacSession of GuacSessionRow {
+        identity(id) generated
+        unique(token)
+    }
+
+    // CAPEv2: Guest
+    public record GuestRow {
+        id: Integer
+        status: Text
+        name: Text
+        label: Text
+        platform: Text
+        manager: Text
+        started_on: NaiveTimestamp default applicationDefaults.initial_Guest_started_on()
+        shutdown_on: optional NaiveTimestamp
+        identity task_id: identity<Task> { inverse guest deletion cascade }
+    }
+    public resource Guest of GuestRow {
+        identity(id) generated
+        unique(task_id)
+    }
+
+    // CAPEv2: Machine
+    public record MachineRow {
+        id: Integer
+        name: Text
+        label: Text
+        arch: Text
+        ip: Text
+        platform: Text
+        interface: optional Text
+        snapshot: optional Text
+        locked: Boolean default false
+        locked_changed_on: optional NaiveTimestamp
+        status: optional Text
+        status_changed_on: optional NaiveTimestamp
+        resultserver_ip: Text
+        resultserver_port: Text
+        reserved: Boolean default false
+        attributes: optional Json default {}
+    }
+    public predicate validate_length_Machine_name(value: Text) = length(value) <= 255
+    public predicate validate_length_Machine_label(value: Text) = length(value) <= 255
+    public predicate validate_length_Machine_arch(value: Text) = length(value) <= 255
+    public predicate validate_length_Machine_ip(value: Text) = length(value) <= 255
+    public predicate validate_length_Machine_platform(value: Text) = length(value) <= 255
+    public query navigate_Machine_tags(owner: identity<Machine>) {
+        select { Tag as target
+            where exists machines_tags edge where edge.machine_id == owner and edge.tag_id ==
+            target }
+    }
+    public predicate validate_length_Machine_interface(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Machine_snapshot(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Machine_status(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Machine_resultserver_ip(value: Text) = length(value) <= 255
+    public predicate validate_length_Machine_resultserver_port(value: Text) = length(value) <= 255
+    public resource Machine of MachineRow {
+        identity(id) generated
+        unique(name)
+        unique(label)
+    }
+
+    // CAPEv2: SampleAssociation
+    public record SampleAssociationRow {
+        identity parent_id: identity<Sample> { inverse child_links }
+        identity child_id: identity<Sample> { inverse parent_links }
+        identity task_id: identity<Task> { inverse association deletion cascade }
+    }
+    public resource SampleAssociation of SampleAssociationRow {
+        identity(parent_id, child_id, task_id) supplied
+    }
+
+    // CAPEv2: Sample
+    public record SampleRow {
+        id: Integer
+        file_size: Integer
+        file_type: Text
+        md5: Text
+        crc32: Text
+        sha1: Text
+        sha256: Text
+        sha512: Text
+        ssdeep: optional Text
+        source_url: optional Text
+    }
+    public predicate validate_length_Sample_md5(value: Text) = length(value) <= 32
+    public predicate validate_length_Sample_crc32(value: Text) = length(value) <= 8
+    public predicate validate_length_Sample_sha1(value: Text) = length(value) <= 40
+    public predicate validate_length_Sample_sha256(value: Text) = length(value) <= 64
+    public predicate validate_length_Sample_sha512(value: Text) = length(value) <= 128
+    public predicate validate_length_Sample_ssdeep(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Sample_source_url(value: optional Text) = value == null or
+            length(value) <= 2000
+    public resource Sample of SampleRow {
+        identity(id) generated
+        unique(sha256)
+    }
+
+    // CAPEv2: Task
+    public record TaskRow {
+        id: Integer
+        target: Text
+        category: Text
+        cape: optional Text
+        timeout: Integer default 0
+        priority: Integer default 1
+        custom: optional Text
+        machine: optional Text
+        package: optional Text
+        route: optional Text default false
+        tags_tasks: optional Text
+        options: optional Text
+        platform: optional Text
+        memory: Boolean default false
+        enforce_timeout: Boolean default false
+        clock: NaiveTimestamp default applicationDefaults.initial_Task_clock()
+        added_on: NaiveTimestamp default applicationDefaults.initial_Task_added_on()
+        started_on: optional NaiveTimestamp
+        completed_on: optional NaiveTimestamp
+        status: Text default applicationDefaults.initial_Task_status()
+        dropped_files: optional Integer
+        running_processes: optional Integer
+        api_calls: optional Integer
+        domains: optional Integer
+        signatures_total: optional Integer
+        signatures_alert: optional Integer
+        files_written: optional Integer
+        registry_keys_modified: optional Integer
+        crash_issues: optional Integer
+        anti_issues: optional Integer
+        analysis_started_on: optional NaiveTimestamp
+        analysis_finished_on: optional NaiveTimestamp
+        processing_started_on: optional NaiveTimestamp
+        processing_finished_on: optional NaiveTimestamp
+        signatures_started_on: optional NaiveTimestamp
+        signatures_finished_on: optional NaiveTimestamp
+        reporting_started_on: optional NaiveTimestamp
+        reporting_finished_on: optional NaiveTimestamp
+        timedout: Boolean default false
+        identity sample_id: optional identity<Sample> { inverse tasks }
+        machine_id: optional Integer
+        tlp: optional Text
+        user_id: optional Integer
+        tenant_id: optional Integer
+        visibility: Text default "private"
+        attributes: optional Json default {}
+    }
+    public predicate validate_length_Task_category(value: Text) = length(value) <= 255
+    public predicate validate_length_Task_cape(value: optional Text) = value == null or
+            length(value) <= 2048
+    public predicate validate_length_Task_custom(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Task_machine(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Task_package(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Task_route(value: optional Text) = value == null or
+            length(value) <= 128
+    public predicate validate_length_Task_tags_tasks(value: optional Text) = value == null or
+            length(value) <= 256
+    public query navigate_Task_tags(owner: identity<Task>) {
+        select { Tag as target
+            where exists tasks_tags edge where edge.task_id == owner and edge.tag_id == target }
+    }
+    public predicate validate_length_Task_platform(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_enum_Task_status(value: Text) = value in {"banned", "pending",
+            "running", "completed", "distributed", "reported", "recovered", "failed_analysis",
+            "failed_processing", "failed_reporting"}
+    public predicate validate_length_Task_tlp(value: optional Text) = value == null or
+            length(value) <= 255
+    public predicate validate_length_Task_visibility(value: Text) = length(value) <= 16
+    public resource Task of TaskRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: AlembicVersion
+    public record AlembicVersionRow {
+        version_num: Text
+    }
+    public predicate validate_length_AlembicVersion_version_num(value: Text) = length(value) <= 32
+    public resource AlembicVersion of AlembicVersionRow {
+        identity(version_num) supplied
+    }
+
+    // CAPEv2: ExitNodes
+    public record ExitNodesRow {
+        id: Integer
+        name: Text
+    }
+    public predicate validate_length_ExitNodes_name(value: Text) = length(value) <= 255
+    public query navigate_ExitNodes_nodes(owner: identity<ExitNodes>) {
+        select { Node as target
+            where exists worker_exitnodes edge where edge.exit_id == owner and edge.node_id ==
+            target }
+    }
+    public resource ExitNodes of ExitNodesRow {
+        identity(id) generated
+        unique(name)
+    }
+
+    // CAPEv2: Node
+    public record NodeRow {
+        id: Integer
+        name: Text
+        url: optional Text
+        enabled: Boolean default false
+        apikey: Text
+        last_check: optional NaiveTimestamp
+    }
+    public predicate validate_length_Node_apikey(value: Text) = length(value) <= 255
+    public query navigate_Node_exitnodes(owner: identity<Node>) {
+        select { ExitNodes as target
+            where exists worker_exitnodes edge where edge.node_id == owner and edge.exit_id ==
+            target }
+    }
+    public resource Node of NodeRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: Machine
+    public record DistributedMachineRow {
+        id: Integer
+        name: Text
+        platform: Text
+        tags: optional list<Text>
+        identity node_id: optional identity<Node> { inverse machines }
+    }
+    public resource DistributedMachine of DistributedMachineRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: Task
+    public record DistributedTaskRow {
+        id: Integer
+        path: optional Text
+        category: optional Text
+        package: optional Text
+        timeout: optional Integer
+        priority: optional Integer
+        options: optional Text
+        machine: optional Text
+        platform: optional Text
+        route: optional Text
+        tags: optional Text
+        custom: optional Text
+        memory: optional Text
+        clock: NaiveTimestamp default applicationDefaults.initial_DistributedTask_clock()
+        enforce_timeout: optional Text
+        tlp: optional Text
+        identity node_id: optional identity<Node>
+        task_id: optional Integer
+        main_task_id: optional Integer
+        finished: Boolean default false
+        retrieved: Boolean default false
+        notificated: Boolean default false
+        deleted: Boolean default false
+    }
+    public resource DistributedTask of DistributedTaskRow {
+        identity(id) generated
+    }
+
+    // CAPEv2: test_template_association
+    public record test_template_associationRow {
+        identity test_id: identity<AvailableTest> { deletion cascade }
+        identity template_id: identity<TestObjectiveTemplate> { deletion cascade }
+    }
+    public resource test_template_association of test_template_associationRow {
+        identity(test_id, template_id) supplied
+    }
+
+    // CAPEv2: machines_tags
+    public record machines_tagsRow {
+        identity machine_id: optional identity<Machine>
+        identity tag_id: optional identity<Tag>
+    }
+    public resource machines_tags of machines_tagsRow {
+    }
+
+    // CAPEv2: tasks_tags
+    public record tasks_tagsRow {
+        identity task_id: optional identity<Task> { deletion cascade }
+        identity tag_id: optional identity<Tag> { deletion cascade }
+    }
+    public resource tasks_tags of tasks_tagsRow {
+    }
+
+    // CAPEv2: worker_exitnodes
+    public record worker_exitnodesRow {
+        identity node_id: identity<Node>
+        identity exit_id: identity<ExitNodes>
+    }
+    public resource worker_exitnodes of worker_exitnodesRow {
+        identity(node_id, exit_id) supplied
+    }
+
+    // CAPEv2: ApiKey
+    public record ApiKeyRow {
+        id: Integer
+        identity user: identity<User> { inverse api_keys deletion cascade }
+        name: Text
+        key: Text
+        created_at: ZonedTimestamp assigned applicationDefaults.initial_ApiKey_created_at() on
+            create
+        last_used_at: optional ZonedTimestamp
+        revoked_at: optional ZonedTimestamp
+    }
+    requires pure function validate_blank_validation_ApiKey_user(value: identity<User>) returns
+            Boolean
+    requires pure function validate_blank_validation_ApiKey_name(value: Text) returns Boolean
+    public predicate validate_length_ApiKey_name(value: Text) = length(value) <= 100
+    requires pure function validate_blank_validation_ApiKey_key(value: Text) returns Boolean
+    public predicate validate_length_ApiKey_key(value: Text) = length(value) <= 64
+    requires pure function validate_blank_validation_ApiKey_created_at(value: ZonedTimestamp)
+            returns Boolean
+    public resource ApiKey of ApiKeyRow {
+        identity(id) generated
+        unique(key)
+    }
+
+    // CAPEv2: Tenant
+    public record TenantRow {
+        id: Integer
+        slug: Text
+        name: Text
+        idp_groups: Json default []
+        admin_idp_groups: Json default []
+        active: Boolean default true
+        created_at: ZonedTimestamp assigned applicationDefaults.initial_Tenant_created_at() on
+            create
+    }
+    requires pure function validate_blank_validation_Tenant_slug(value: Text) returns Boolean
+    requires pure function validate_builtin_validation_Tenant_slug(value: Text) returns Boolean
+    public predicate validate_length_Tenant_slug(value: Text) = length(value) <= 48
+    requires pure function validate_blank_validation_Tenant_name(value: Text) returns Boolean
+    public predicate validate_length_Tenant_name(value: Text) = length(value) <= 128
+    requires pure function validate_blank_validation_Tenant_active(value: Boolean) returns Boolean
+    requires pure function validate_blank_validation_Tenant_created_at(value: ZonedTimestamp)
+            returns Boolean
+    public resource Tenant of TenantRow {
+        identity(id) generated
+        unique(slug)
+    }
+
+    // CAPEv2: UserProfile
+    public record UserProfileRow {
+        id: Integer
+        identity user: identity<User> { inverse userprofile deletion cascade }
+        subscription: Text default "5/m"
+        reports: Boolean default false
+        identity tenant: optional identity<Tenant> { inverse members deletion detach }
+        is_tenant_admin: Boolean default false
+    }
+    requires pure function validate_blank_validation_UserProfile_user(value: identity<User>)
+            returns Boolean
+    requires pure function validate_blank_validation_UserProfile_subscription(value: Text)
+            returns Boolean
+    public predicate validate_length_UserProfile_subscription(value: Text) = length(value) <= 50
+    requires pure function validate_blank_validation_UserProfile_reports(value: Boolean) returns
+            Boolean
+    requires pure function validate_blank_validation_UserProfile_is_tenant_admin(value: Boolean)
+            returns Boolean
+    public resource UserProfile of UserProfileRow {
+        identity(id) generated
+        unique(user)
+    }
+
+    // django: Group_permissions
+    public record Group_permissionsRow {
+        id: Integer
+        identity group: identity<Group> { deletion cascade }
+        identity permission: identity<Permission> { deletion cascade }
+    }
+    public resource Group_permissions of Group_permissionsRow {
+        identity(id) generated
+        unique(group, permission)
+    }
+
+    // django: User_groups
+    public record User_groupsRow {
+        id: Integer
+        identity user: identity<User> { deletion cascade }
+        identity group: identity<Group> { deletion cascade }
+    }
+    public resource User_groups of User_groupsRow {
+        identity(id) generated
+        unique(user, group)
+    }
+
+    // django: User_user_permissions
+    public record User_user_permissionsRow {
+        id: Integer
+        identity user: identity<User> { deletion cascade }
+        identity permission: identity<Permission> { deletion cascade }
+    }
+    public resource User_user_permissions of User_user_permissionsRow {
+        identity(id) generated
+        unique(user, permission)
+    }
+
+    // allauth: SocialApp_sites
+    public record SocialApp_sitesRow {
+        id: Integer
+        identity socialapp: identity<SocialApp> { deletion cascade }
+        identity site: identity<Site> { deletion cascade }
+    }
+    public resource SocialApp_sites of SocialApp_sitesRow {
+        identity(id) generated
+        unique(socialapp, site)
+    }
+}

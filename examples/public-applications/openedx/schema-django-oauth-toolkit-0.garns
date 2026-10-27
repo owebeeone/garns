@@ -1,0 +1,337 @@
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoOauthToolkitOauth2Provider {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AbstractApplication {
+        id: Integer key
+        client_id: Valid_AbstractApplication_client_id_Length default
+            sourceDefaults_AbstractApplication.default_AbstractApplication_client_id()
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_abstractapplication
+        redirect_uris: Text
+        client_type: Valid_AbstractApplication_client_type_Length
+        authorization_grant_type: Valid_AbstractApplication_authorization_grant_type_Length
+        client_secret: Valid_AbstractApplication_client_secret_Length default
+            sourceDefaults_AbstractApplication.default_AbstractApplication_client_secret()
+        column_name: Valid_AbstractApplication_column_name_Length
+        skip_authorization: Boolean default false
+        created: Instant assigned lifecycle_AbstractApplication.next_created() on create
+        updated: Instant assigned lifecycle_AbstractApplication.next_updated() on create, change
+        algorithm: Valid_AbstractApplication_algorithm_Length default
+            sourceDefaults_AbstractApplication.default_AbstractApplication_algorithm()
+    }
+    public intent Valid_AbstractApplication_client_id_Length: Text requires length(value) <= 100
+    public intent Valid_AbstractApplication_client_type_Length: Text requires length(value) <= 32
+    public intent Valid_AbstractApplication_authorization_grant_type_Length: Text requires
+        length(value) <= 32
+    public intent Valid_AbstractApplication_client_secret_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractApplication_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractApplication_algorithm_Length: Text requires length(value) <= 5
+    signature SourceDefaults_AbstractApplication {
+        method default_AbstractApplication_client_id() returns Text
+        method default_AbstractApplication_client_secret() returns Text
+        method default_AbstractApplication_algorithm() returns Text
+    }
+    requires context sourceDefaults_AbstractApplication: SourceDefaults_AbstractApplication
+
+    public record Application {
+        id: StoredMySQLBigAutoField key
+        client_id: Valid_Application_client_id_Length default sourceDefaults_Application.
+        default_Application_client_id()
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_application
+        redirect_uris: Text
+        client_type: Valid_Application_client_type_Length
+        authorization_grant_type: Valid_Application_authorization_grant_type_Length
+        client_secret: Valid_Application_client_secret_Length default sourceDefaults_Application.
+        default_Application_client_secret()
+        column_name: Valid_Application_column_name_Length
+        skip_authorization: Boolean default false
+        created: Instant assigned lifecycle_Application.next_created() on create
+        updated: Instant assigned lifecycle_Application.next_updated() on create, change
+        algorithm: Valid_Application_algorithm_Length default sourceDefaults_Application.
+        default_Application_algorithm()
+    }
+    public resource ApplicationRows of Application {
+        identity(id) generated
+        unique(client_id)
+    }
+    public intent Valid_Application_client_id_Length: Text requires length(value) <= 100
+    public intent Valid_Application_client_type_Length: Text requires length(value) <= 32
+    public intent Valid_Application_authorization_grant_type_Length: Text requires length(value) <=
+        32
+    public intent Valid_Application_client_secret_Length: Text requires length(value) <= 255
+    public intent Valid_Application_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_Application_algorithm_Length: Text requires length(value) <= 5
+    signature SourceDefaults_Application {
+        method default_Application_client_id() returns Text
+        method default_Application_client_secret() returns Text
+        method default_Application_algorithm() returns Text
+    }
+    requires context sourceDefaults_Application: SourceDefaults_Application
+
+    public record AbstractGrant {
+        id: Integer key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        oauth2_provider_abstractgrant
+        code: Valid_AbstractGrant_code_Length
+        application: Integer deletion cascade inverse abstractgrant_set
+        expires: Instant
+        redirect_uri: Text
+        scope: Text
+        created: Instant assigned lifecycle_AbstractGrant.next_created() on create
+        updated: Instant assigned lifecycle_AbstractGrant.next_updated() on create, change
+        code_challenge: Valid_AbstractGrant_code_challenge_Length default ""
+        code_challenge_method: Valid_AbstractGrant_code_challenge_method_Length default ""
+        nonce: Valid_AbstractGrant_nonce_Length default ""
+        claims: Text
+    }
+    public intent Valid_AbstractGrant_code_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractGrant_code_challenge_Length: Text requires length(value) <= 128
+    public intent Valid_AbstractGrant_code_challenge_method_Length: Text requires length(value) <=
+        10
+    public intent Valid_AbstractGrant_nonce_Length: Text requires length(value) <= 255
+
+    public record Grant {
+        id: StoredMySQLBigAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse oauth2_provider_grant
+        code: Valid_Grant_code_Length
+        application: Integer deletion cascade inverse grant_set
+        expires: Instant
+        redirect_uri: Text
+        scope: Text
+        created: Instant assigned lifecycle_Grant.next_created() on create
+        updated: Instant assigned lifecycle_Grant.next_updated() on create, change
+        code_challenge: Valid_Grant_code_challenge_Length default ""
+        code_challenge_method: Valid_Grant_code_challenge_method_Length default ""
+        nonce: Valid_Grant_nonce_Length default ""
+        claims: Text
+    }
+    public resource GrantRows of Grant {
+        identity(id) generated
+        unique(code)
+    }
+    public intent Valid_Grant_code_Length: Text requires length(value) <= 255
+    public intent Valid_Grant_code_challenge_Length: Text requires length(value) <= 128
+    public intent Valid_Grant_code_challenge_method_Length: Text requires length(value) <= 10
+    public intent Valid_Grant_nonce_Length: Text requires length(value) <= 255
+
+    public record AbstractAccessToken {
+        id: Integer key
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_abstractaccesstoken
+        source_refresh_token: optional<Integer> deletion detach inverse refreshed_access_token
+        token: Valid_AbstractAccessToken_token_Length
+        id_token: optional<Integer> deletion cascade inverse access_token
+        application: optional<Integer> deletion cascade inverse abstractaccesstoken_set
+        expires: Instant
+        scope: Text
+        created: Instant assigned lifecycle_AbstractAccessToken.next_created() on create
+        updated: Instant assigned lifecycle_AbstractAccessToken.next_updated() on create, change
+    }
+    public intent Valid_AbstractAccessToken_token_Length: Text requires length(value) <= 255
+
+    public record AccessToken {
+        id: StoredMySQLBigAutoField key
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_accesstoken
+        source_refresh_token: optional<Integer> deletion detach inverse refreshed_access_token
+        token: Valid_AccessToken_token_Length
+        id_token: optional<Integer> deletion cascade inverse access_token
+        application: optional<Integer> deletion cascade inverse accesstoken_set
+        expires: Instant
+        scope: Text
+        created: Instant assigned lifecycle_AccessToken.next_created() on create
+        updated: Instant assigned lifecycle_AccessToken.next_updated() on create, change
+    }
+    public resource AccessTokenRows of AccessToken {
+        identity(id) generated
+        unique(source_refresh_token)
+        unique(token)
+        unique(id_token)
+    }
+    public intent Valid_AccessToken_token_Length: Text requires length(value) <= 255
+
+    public record AbstractRefreshToken {
+        id: Integer key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        oauth2_provider_abstractrefreshtoken
+        token: Valid_AbstractRefreshToken_token_Length
+        application: Integer deletion cascade inverse abstractrefreshtoken_set
+        access_token: optional<Integer> deletion detach inverse refresh_token
+        created: Instant assigned lifecycle_AbstractRefreshToken.next_created() on create
+        updated: Instant assigned lifecycle_AbstractRefreshToken.next_updated() on create, change
+        revoked: optional<Instant>
+    }
+    public intent Valid_AbstractRefreshToken_token_Length: Text requires length(value) <= 255
+
+    public record RefreshToken {
+        id: StoredMySQLBigAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        oauth2_provider_refreshtoken
+        token: Valid_RefreshToken_token_Length
+        application: Integer deletion cascade inverse refreshtoken_set
+        access_token: optional<Integer> deletion detach inverse refresh_token
+        created: Instant assigned lifecycle_RefreshToken.next_created() on create
+        updated: Instant assigned lifecycle_RefreshToken.next_updated() on create, change
+        revoked: optional<Instant>
+    }
+    public resource RefreshTokenRows of RefreshToken {
+        identity(id) generated
+        unique(access_token)
+        unique(token, revoked)
+    }
+    public intent Valid_RefreshToken_token_Length: Text requires length(value) <= 255
+
+    public record AbstractIDToken {
+        id: Integer key
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_abstractidtoken
+        jti: Text default sourceDefaults_AbstractIDToken.default_AbstractIDToken_jti()
+        application: optional<Integer> deletion cascade inverse abstractidtoken_set
+        expires: Instant
+        scope: Text
+        created: Instant assigned lifecycle_AbstractIDToken.next_created() on create
+        updated: Instant assigned lifecycle_AbstractIDToken.next_updated() on create, change
+    }
+    signature SourceDefaults_AbstractIDToken {
+        method default_AbstractIDToken_jti() returns Text
+    }
+    requires context sourceDefaults_AbstractIDToken: SourceDefaults_AbstractIDToken
+
+    public record IDToken {
+        id: StoredMySQLBigAutoField key
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse oauth2_provider_idtoken
+        jti: Text default sourceDefaults_IDToken.default_IDToken_jti()
+        application: optional<Integer> deletion cascade inverse idtoken_set
+        expires: Instant
+        scope: Text
+        created: Instant assigned lifecycle_IDToken.next_created() on create
+        updated: Instant assigned lifecycle_IDToken.next_updated() on create, change
+    }
+    public resource IDTokenRows of IDToken {
+        identity(id) generated
+        unique(jti)
+    }
+    signature SourceDefaults_IDToken {
+        method default_IDToken_jti() returns Text
+    }
+    requires context sourceDefaults_IDToken: SourceDefaults_IDToken
+    signature Lifecycle_AbstractApplication {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AbstractApplication: Lifecycle_AbstractApplication
+
+    signature Lifecycle_Application {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_Application: Lifecycle_Application
+
+    signature Lifecycle_AbstractGrant {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AbstractGrant: Lifecycle_AbstractGrant
+
+    signature Lifecycle_Grant {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_Grant: Lifecycle_Grant
+
+    signature Lifecycle_AbstractAccessToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AbstractAccessToken: Lifecycle_AbstractAccessToken
+
+    signature Lifecycle_AccessToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AccessToken: Lifecycle_AccessToken
+
+    signature Lifecycle_AbstractRefreshToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AbstractRefreshToken: Lifecycle_AbstractRefreshToken
+
+    signature Lifecycle_RefreshToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_RefreshToken: Lifecycle_RefreshToken
+
+    signature Lifecycle_AbstractIDToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_AbstractIDToken: Lifecycle_AbstractIDToken
+
+    signature Lifecycle_IDToken {
+        method next_created() returns Instant
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_IDToken: Lifecycle_IDToken
+
+    public intent SourceValidated_AbstractApplication_client_type_choices: Text requires value in
+        {"confidential", "public"}
+
+    public intent SourceValidated_AbstractApplication_authorization_grant_type_choices: Text
+        requires value in {"authorization-code", "implicit", "password", "client-credentials",
+        "openid-hybrid"}
+
+    public intent SourceValidated_AbstractApplication_algorithm_choices: Text requires value in {"",
+        "RS256", "HS256"}
+
+    signature Choices_Application_client_type { method values() returns list<Text> }
+
+    requires context choices_Application_client_type: Choices_Application_client_type
+
+    public intent SourceValidated_Application_client_type_choices: Text requires value in
+        choices_Application_client_type.values()
+
+    signature Choices_Application_authorization_grant_type { method values() returns list<Text> }
+
+    requires context choices_Application_authorization_grant_type:
+        Choices_Application_authorization_grant_type
+
+    public intent SourceValidated_Application_authorization_grant_type_choices: Text requires value
+        in choices_Application_authorization_grant_type.values()
+
+    signature Choices_Application_algorithm { method values() returns list<Text> }
+
+    requires context choices_Application_algorithm: Choices_Application_algorithm
+
+    public intent SourceValidated_Application_algorithm_choices: Text requires value in
+        choices_Application_algorithm.values()
+
+    public intent SourceValidated_AbstractGrant_code_challenge_method_choices: Text requires value
+        in {"plain", "S256"}
+
+    signature Choices_Grant_code_challenge_method { method values() returns list<Text> }
+
+    requires context choices_Grant_code_challenge_method: Choices_Grant_code_challenge_method
+
+    public intent SourceValidated_Grant_code_challenge_method_choices: Text requires value in
+        choices_Grant_code_challenge_method.values()
+
+    public intent Valid_AbstractIDToken_jti_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_IDToken_jti_ConstructorLength: Text requires length(value) <= 32
+
+}
+
+instance C_4f29f66f7f5343 = OpenEdxDjangoOauthToolkitOauth2Provider
+export C_4f29f66f7f5343

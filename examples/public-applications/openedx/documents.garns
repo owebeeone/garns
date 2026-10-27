@@ -1,0 +1,191 @@
+// Fixed BSON envelope shapes are distinct from plugin-owned XBlock field payloads.
+export module OpenEdxDocuments {
+    public intent ObjectId: Text requires matches(value, "^[0-9a-fA-F]{24}$")
+    public intent BlockType: Text
+    public intent BlockId: Text
+    public intent UsageKey: Text
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Binary {}
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+    public record BlockKey {
+        block_type: BlockType
+        block_id: BlockId
+    }
+    public record EditInfo {
+        previous_version: optional<ObjectId>
+        update_version: optional<ObjectId>
+        source_version: optional<ObjectId>
+        edited_on: optional<Instant>
+        edited_by: optional<Integer>
+        original_usage: optional<UsageKey>
+        original_usage_version: optional<ObjectId>
+    }
+    public record DefinitionEditInfo {
+        edited_by: Integer
+        edited_on: Instant
+        previous_version: optional<ObjectId>
+        original_version: ObjectId
+    }
+    public record BlockData {
+        block_id: BlockId
+        block_type: optional<BlockType>
+        definition: optional<identity<Definitions>>
+        fields: object<Text, JsonValue>
+        defaults: object<Text, JsonValue>
+        asides: object<Text, JsonValue>
+        edit_info: EditInfo
+    }
+    public record CourseIndex {
+        _id: ObjectId key
+        org: Text
+        course: Text
+        run: Text
+        edited_by: Integer
+        edited_on: Instant
+        versions: object<Text, identity<Structures>>
+        search_targets: object<Text, JsonValue>
+    }
+    public resource ActiveVersions of CourseIndex { identity(_id) supplied }
+    public record Structure {
+        _id: ObjectId key
+        root: BlockKey
+        previous_version: optional<identity<Structures>>
+        original_version: ObjectId
+        edited_by: Integer
+        edited_on: Instant
+        blocks: list<BlockData>
+    }
+    public resource Structures of Structure { identity(_id) supplied }
+    public record Definition {
+        _id: ObjectId key
+        block_type: BlockType
+        fields: object<Text, JsonValue>
+        edit_info: DefinitionEditInfo
+    }
+    public resource Definitions of Definition { identity(_id) supplied }
+    public record LegacyLocation {
+        tag: Text
+        org: Text
+        course: Text
+        category: Text
+        name: Text
+        revision: optional<Text>
+    }
+    public record LegacyDefinition {
+        data: JsonValue
+        children: list<UsageKey>
+    }
+    public record LegacyModule {
+        _id: LegacyLocation key
+        metadata: object<Text, JsonValue>
+        definition: LegacyDefinition
+    }
+    public resource LegacyModules of LegacyModule { identity(_id) supplied }
+    public record AssetLocation {
+        tag: Text
+        org: Text
+        course: Text
+        category: Text
+        name: Text
+        run: optional<Text>
+    }
+    public type AssetId = Text | AssetLocation
+    public record GridFile {
+        _id: AssetId key
+        length: Integer
+        chunkSize: Integer
+        uploadDate: Instant
+        filename: Text
+        contentType: optional<Text>
+        md5: optional<Text>
+        custom_md5: optional<Text>
+        displayname: Text
+        content_son: AssetLocation
+        thumbnail_location: optional<list<optional<Text>>>
+        import_path: optional<Text>
+        locked: Boolean default false
+    }
+    public resource GridFiles of GridFile { identity(_id) supplied }
+    public record GridChunk {
+        _id: ObjectId key
+        files_id: AssetId
+        n: Integer
+        data: Binary
+    }
+    public resource GridChunks of GridChunk {
+        identity(_id) generated
+        unique(files_id, n)
+    }
+    public record Textbook {
+        title: Text
+        book_url: Text
+    }
+    public record GradeRulePayload {
+        op: Text
+        value: Float64
+        scale: Text
+    }
+    public record Score {
+        raw_earned: Float64
+        raw_possible: Float64
+    }
+    public intent BookmarkPathPair: list<Text> requires length(value) == 2
+    public intent TextbookPair: list<Text> requires length(value) == 2
+    public record BookmarkPathItem {
+        usage_key: UsageKey
+        display_name: Text
+    }
+    // Raw TeamsConfig source dictionaries are preserved; these are cleaned projections.
+    public enum TeamsetType { open, public_managed, private_managed, open_managed }
+    public record TeamsetConfig {
+        id: Text
+        name: Text
+        description: Text
+        max_team_size: optional<Integer>
+        type: TeamsetType
+        user_partition_id: JsonValue
+    }
+    public record TeamsConfig {
+        enabled: JsonValue
+        max_team_size: Integer
+        team_sets: list<TeamsetConfig>
+    }
+    public intent ValidScore: Score requires
+        value.raw_possible >= 0 and value.raw_earned >= 0
+        and value.raw_earned <= value.raw_possible
+    public signature DocumentCodecs {
+        method legacyOrderedKey(value: LegacyLocation) returns Binary
+        method assetOrderedKey(value: AssetId) returns Binary
+        method cleanTeams(value: object<Text, JsonValue>) returns TeamsConfig
+    }
+    public record DecimalInput {
+        negative: Boolean
+        digits: list<Integer>
+        exponent: Integer
+        rule { every digit in digits { digit >= 0; digit <= 9 } }
+    }
+
+    public signature BookmarkPathPairCodec {
+        method decode(value: BookmarkPathPair) returns BookmarkPathItem
+        method encode(value: BookmarkPathItem) returns BookmarkPathPair
+    }
+
+    public signature TextbookPairCodec {
+        method decode(value: TextbookPair) returns Textbook
+        method encode(value: Textbook) returns TextbookPair
+    }
+
+    public record CalendarDate {
+        year: Integer
+        month: Integer
+        day: Integer
+        rule {
+            year >= 1; year <= 9999; month >= 1; month <= 12; day >= 1; day <= 31;
+            month in {4,6,9,11} implies day <= 30;
+            month == 2 implies (day <= 28 or (day == 29 and
+                year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)))
+        }
+    }
+
+}

@@ -1,0 +1,1024 @@
+{
+  "schema": "garns.public-source-evidence.v1",
+  "application": "kobo",
+  "survey_date": "2026-10-26",
+  "availability": "All scoped public repositories cloned successfully at depth 1.",
+  "repositories": {
+    "kpi": {
+      "url": "https://github.com/kobotoolbox/kpi",
+      "commit": "32537fe5b9891d2418574d81b2b9107b4012603f",
+      "shallow": true,
+      "license": "AGPL-3.0 license text",
+      "license_path": "LICENSE",
+      "license_sha256": "7ac1d3861781513ac077783ff5ab583df31cf970ace59601cebe9d1d866447ee"
+    },
+    "kobocat": {
+      "url": "https://github.com/kobotoolbox/kobocat",
+      "commit": "5f5b605c27408b62a648d10f2dcacd96402b6de5",
+      "shallow": true,
+      "license": "BSD-2-Clause license text",
+      "license_path": "LICENSE",
+      "license_sha256": "02a1db7b6813e883ff01ee546f25960ec26c783246b0548a3cea65337d8a7b71"
+    },
+    "kobo-compose": {
+      "url": "https://github.com/kobotoolbox/kobo-compose",
+      "commit": "afa04ae1f435ae3a2c390294f0f81c0a839cbf8f",
+      "shallow": true,
+      "license": "MIT license text",
+      "license_path": "LICENSE",
+      "license_sha256": "b1fe99cd77816a411c1d1d1af8815be377b59f58056a70db6450f659bf8506fc"
+    }
+  },
+  "artifact": "survey.garns",
+  "artifact_kind": "Original bounded schema/query/host-adapter abstraction",
+  "source_files": [
+    {
+      "repository": "kobo-compose",
+      "path": "README.md",
+      "sha256": "c18282d80a7e2c837654bc1d5960d72086988ce4220e6d00fe0ead085dd92e0f",
+      "url": "https://github.com/kobotoolbox/kobo-compose/blob/afa04ae1f435ae3a2c390294f0f81c0a839cbf8f/README.md"
+    },
+    {
+      "repository": "kobo-compose",
+      "path": "docker-compose.yml",
+      "sha256": "33d9a2f831c87e8f891d065a803f4f8f133428bea8d95947ac0c2e10da07ee9f",
+      "url": "https://github.com/kobotoolbox/kobo-compose/blob/afa04ae1f435ae3a2c390294f0f81c0a839cbf8f/docker-compose.yml"
+    },
+    {
+      "repository": "kobocat",
+      "path": "README.md",
+      "sha256": "f6ffd0e454bf2791b6403ffcac6db4975c90c8af2d473562122956046488b7af",
+      "url": "https://github.com/kobotoolbox/kobocat/blob/5f5b605c27408b62a648d10f2dcacd96402b6de5/README.md"
+    },
+    {
+      "repository": "kpi",
+      "path": "README.md",
+      "sha256": "0b2f5be1d44d249e93e0b0ec73333e6387788ac34494fb7b4660b9baa05b7c04",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/README.md"
+    },
+    {
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/attachment.py",
+      "sha256": "0f2619633552b69b03e07e87759677dd0bac0acc5797ec4b28e5a5c8e9f77559",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kobo/apps/openrosa/apps/logger/models/attachment.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/instance.py",
+      "sha256": "c3b33bd6c6c464960f0af83093404342074acb691cb2cb9524addf44d90f0989",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kobo/apps/openrosa/apps/logger/models/instance.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/xform.py",
+      "sha256": "3e585e5e073c016f73a137c4156153c84dc5f53d582588e78e1fcbe437e3da35",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kobo/apps/openrosa/apps/logger/models/xform.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/viewer/models/parsed_instance.py",
+      "sha256": "efd600b264b3995dd06d9e8253c1b192fb6ae9000459b3d33f6160b162599e64",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kobo/apps/openrosa/apps/viewer/models/parsed_instance.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/models/abstract_models.py",
+      "sha256": "631f0267605c4c0cd41551d9b68603817a6b28f630966a8d67478efada4913ab",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/models/abstract_models.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/models/asset.py",
+      "sha256": "a87348993540f50a1e5dca0c6dd00abdb8cb1bdfb92bcab2a384f304f904022b",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/models/asset.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/models/asset_version.py",
+      "sha256": "9034f3fcd1cb7810639288ca349b41488034a716349636a08da72a097475b17b",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/models/asset_version.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/models/import_export_task.py",
+      "sha256": "d573ed2d8e3b4e859b45c3c8deb051d5daf28fdc9905c8a29612bbc2c000a8b7",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/models/import_export_task.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/models/object_permission.py",
+      "sha256": "a174f7df9aa876f18f3e2b0354271154915b69f3874b11984a2c366edd3c7525",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/models/object_permission.py"
+    },
+    {
+      "repository": "kpi",
+      "path": "kpi/tasks.py",
+      "sha256": "11137ad879671d4a140d59c013926aa4387b0b898ad46be42feeddfc1dfd3576",
+      "url": "https://github.com/kobotoolbox/kpi/blob/32537fe5b9891d2418574d81b2b9107b4012603f/kpi/tasks.py"
+    }
+  ],
+  "verified_model_inventory": [
+    {
+      "projection": "Asset",
+      "repository": "kpi",
+      "path": "kpi/models/asset.py",
+      "class": "Asset",
+      "line": 184,
+      "bases": [
+        "ObjectPermissionMixin",
+        "DeployableMixin",
+        "XlsExportableMixin",
+        "FormpackXLSFormUtilsMixin",
+        "StandardizeSearchableFieldMixin",
+        "AbstractTimeStampedModel"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "name",
+          "field_kind": "CharField",
+          "line": 192,
+          "nullable_explicit": null
+        },
+        {
+          "name": "date_deployed",
+          "field_kind": "DateTimeField",
+          "line": 193,
+          "nullable_explicit": true
+        },
+        {
+          "name": "content",
+          "field_kind": "JSONField",
+          "line": 194,
+          "nullable_explicit": null
+        },
+        {
+          "name": "summary",
+          "field_kind": "JSONField",
+          "line": 195,
+          "nullable_explicit": null
+        },
+        {
+          "name": "report_styles",
+          "field_kind": "JSONField",
+          "line": 196,
+          "nullable_explicit": null
+        },
+        {
+          "name": "report_custom",
+          "field_kind": "JSONField",
+          "line": 197,
+          "nullable_explicit": null
+        },
+        {
+          "name": "map_styles",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 198,
+          "nullable_explicit": null
+        },
+        {
+          "name": "map_custom",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 199,
+          "nullable_explicit": null
+        },
+        {
+          "name": "advanced_features",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 200,
+          "nullable_explicit": null
+        },
+        {
+          "name": "known_cols",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 201,
+          "nullable_explicit": null
+        },
+        {
+          "name": "asset_type",
+          "field_kind": "CharField",
+          "line": 202,
+          "nullable_explicit": null
+        },
+        {
+          "name": "parent",
+          "field_kind": "ForeignKey",
+          "line": 208,
+          "nullable_explicit": true,
+          "target": "Asset"
+        },
+        {
+          "name": "owner",
+          "field_kind": "ForeignKey",
+          "line": 210,
+          "nullable_explicit": true,
+          "target": "settings.AUTH_USER_MODEL"
+        },
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 216,
+          "nullable_explicit": null
+        },
+        {
+          "name": "settings",
+          "field_kind": "JSONField",
+          "line": 218,
+          "nullable_explicit": null
+        },
+        {
+          "name": "data_collector_group",
+          "field_kind": "ForeignKey",
+          "line": 219,
+          "nullable_explicit": true,
+          "target": "DataCollectorGroup"
+        },
+        {
+          "name": "_deployment_data",
+          "field_kind": "JSONField",
+          "line": 230,
+          "nullable_explicit": null
+        },
+        {
+          "name": "data_sharing",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 237,
+          "nullable_explicit": null
+        },
+        {
+          "name": "paired_data",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 252,
+          "nullable_explicit": null
+        },
+        {
+          "name": "pending_delete",
+          "field_kind": "BooleanField",
+          "line": 253,
+          "nullable_explicit": null
+        },
+        {
+          "name": "_deployment_status",
+          "field_kind": "CharField",
+          "line": 256,
+          "nullable_explicit": true
+        },
+        {
+          "name": "created_by",
+          "field_kind": "CharField",
+          "line": 263,
+          "nullable_explicit": true
+        },
+        {
+          "name": "last_modified_by",
+          "field_kind": "CharField",
+          "line": 264,
+          "nullable_explicit": true
+        },
+        {
+          "name": "is_excluded_from_projects_list",
+          "field_kind": "BooleanField",
+          "line": 271,
+          "nullable_explicit": true
+        },
+        {
+          "name": "search_field",
+          "field_kind": "LazyDefaultJSONBField",
+          "line": 272,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "AssetVersion",
+      "repository": "kpi",
+      "path": "kpi/models/asset_version.py",
+      "class": "AssetVersion",
+      "line": 15,
+      "bases": [
+        "AbstractTimeStampedModel"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 16,
+          "nullable_explicit": null
+        },
+        {
+          "name": "asset",
+          "field_kind": "ForeignKey",
+          "line": 17,
+          "nullable_explicit": null,
+          "target": "Asset"
+        },
+        {
+          "name": "name",
+          "field_kind": "CharField",
+          "line": 19,
+          "nullable_explicit": true
+        },
+        {
+          "name": "_reversion_version",
+          "field_kind": "IntegerField",
+          "line": 23,
+          "nullable_explicit": true
+        },
+        {
+          "name": "version_content",
+          "field_kind": "JSONField",
+          "line": 26,
+          "nullable_explicit": null
+        },
+        {
+          "name": "uid_aliases",
+          "field_kind": "JSONField",
+          "line": 27,
+          "nullable_explicit": true
+        },
+        {
+          "name": "deployed_content",
+          "field_kind": "JSONField",
+          "line": 30,
+          "nullable_explicit": true
+        },
+        {
+          "name": "_deployment_data",
+          "field_kind": "JSONField",
+          "line": 31,
+          "nullable_explicit": null
+        },
+        {
+          "name": "deployed",
+          "field_kind": "BooleanField",
+          "line": 32,
+          "nullable_explicit": null
+        },
+        {
+          "name": "_content_hash",
+          "field_kind": "CharField",
+          "line": 33,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "ObjectPermission",
+      "repository": "kpi",
+      "path": "kpi/models/object_permission.py",
+      "class": "ObjectPermission",
+      "line": 10,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 16,
+          "nullable_explicit": null,
+          "target": "settings.AUTH_USER_MODEL"
+        },
+        {
+          "name": "permission",
+          "field_kind": "ForeignKey",
+          "line": 17,
+          "nullable_explicit": null,
+          "target": "auth.Permission"
+        },
+        {
+          "name": "deny",
+          "field_kind": "BooleanField",
+          "line": 18,
+          "nullable_explicit": null
+        },
+        {
+          "name": "inherited",
+          "field_kind": "BooleanField",
+          "line": 22,
+          "nullable_explicit": null
+        },
+        {
+          "name": "asset",
+          "field_kind": "ForeignKey",
+          "line": 23,
+          "nullable_explicit": null,
+          "target": "kpi.Asset"
+        },
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 26,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "Subscription",
+      "repository": "kpi",
+      "path": "kpi/models/asset.py",
+      "class": "UserAssetSubscription",
+      "line": 1578,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "asset",
+          "field_kind": "ForeignKey",
+          "line": 1581,
+          "nullable_explicit": null,
+          "target": "Asset"
+        },
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 1582,
+          "nullable_explicit": null,
+          "target": "settings.AUTH_USER_MODEL"
+        },
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 1583,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "XForm",
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/xform.py",
+      "class": "XForm",
+      "line": 49,
+      "bases": [
+        "AbstractTimeStampedModel"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "xls",
+          "field_kind": "ExtendedFileField",
+          "line": 54,
+          "nullable_explicit": true
+        },
+        {
+          "name": "json",
+          "field_kind": "TextField",
+          "line": 60,
+          "nullable_explicit": null
+        },
+        {
+          "name": "description",
+          "field_kind": "TextField",
+          "line": 61,
+          "nullable_explicit": true
+        },
+        {
+          "name": "xml",
+          "field_kind": "TextField",
+          "line": 62,
+          "nullable_explicit": null
+        },
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 64,
+          "nullable_explicit": true,
+          "target": "User"
+        },
+        {
+          "name": "require_auth",
+          "field_kind": "BooleanField",
+          "line": 67,
+          "nullable_explicit": null
+        },
+        {
+          "name": "shared",
+          "field_kind": "BooleanField",
+          "line": 71,
+          "nullable_explicit": null
+        },
+        {
+          "name": "shared_data",
+          "field_kind": "BooleanField",
+          "line": 72,
+          "nullable_explicit": null
+        },
+        {
+          "name": "downloadable",
+          "field_kind": "BooleanField",
+          "line": 73,
+          "nullable_explicit": null
+        },
+        {
+          "name": "encrypted",
+          "field_kind": "BooleanField",
+          "line": 74,
+          "nullable_explicit": null
+        },
+        {
+          "name": "id_string",
+          "field_kind": "SlugField",
+          "line": 76,
+          "nullable_explicit": null
+        },
+        {
+          "name": "title",
+          "field_kind": "CharField",
+          "line": 79,
+          "nullable_explicit": null
+        },
+        {
+          "name": "last_submission_time",
+          "field_kind": "DateTimeField",
+          "line": 80,
+          "nullable_explicit": true
+        },
+        {
+          "name": "has_start_time",
+          "field_kind": "BooleanField",
+          "line": 81,
+          "nullable_explicit": null
+        },
+        {
+          "name": "uuid",
+          "field_kind": "CharField",
+          "line": 82,
+          "nullable_explicit": null
+        },
+        {
+          "name": "mongo_uuid",
+          "field_kind": "CharField",
+          "line": 83,
+          "nullable_explicit": true
+        },
+        {
+          "name": "instances_with_geopoints",
+          "field_kind": "BooleanField",
+          "line": 93,
+          "nullable_explicit": null
+        },
+        {
+          "name": "num_of_submissions",
+          "field_kind": "IntegerField",
+          "line": 94,
+          "nullable_explicit": null
+        },
+        {
+          "name": "attachment_storage_bytes",
+          "field_kind": "BigIntegerField",
+          "line": 95,
+          "nullable_explicit": null
+        },
+        {
+          "name": "kpi_asset_uid",
+          "field_kind": "CharField",
+          "line": 99,
+          "nullable_explicit": true
+        },
+        {
+          "name": "pending_delete",
+          "field_kind": "BooleanField",
+          "line": 100,
+          "nullable_explicit": null
+        },
+        {
+          "name": "pending_transfer",
+          "field_kind": "BooleanField",
+          "line": 101,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "Submission",
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/instance.py",
+      "class": "Instance",
+      "line": 67,
+      "bases": [
+        "AbstractTimeStampedModel"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "json",
+          "field_kind": "JSONField",
+          "line": 71,
+          "nullable_explicit": false
+        },
+        {
+          "name": "xml",
+          "field_kind": "TextField",
+          "line": 72,
+          "nullable_explicit": null
+        },
+        {
+          "name": "xml_hash",
+          "field_kind": "CharField",
+          "line": 73,
+          "nullable_explicit": true
+        },
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 79,
+          "nullable_explicit": true,
+          "target": "User"
+        },
+        {
+          "name": "xform",
+          "field_kind": "ForeignKey",
+          "line": 82,
+          "nullable_explicit": true,
+          "target": "XForm"
+        },
+        {
+          "name": "survey_type",
+          "field_kind": "ForeignKey",
+          "line": 85,
+          "nullable_explicit": null,
+          "target": "SurveyType"
+        },
+        {
+          "name": "deleted_at",
+          "field_kind": "DateTimeField",
+          "line": 89,
+          "nullable_explicit": true
+        },
+        {
+          "name": "root_uuid",
+          "field_kind": "CharField",
+          "line": 91,
+          "nullable_explicit": true
+        },
+        {
+          "name": "status",
+          "field_kind": "CharField",
+          "line": 95,
+          "nullable_explicit": null
+        },
+        {
+          "name": "uuid",
+          "field_kind": "CharField",
+          "line": 97,
+          "nullable_explicit": null
+        },
+        {
+          "name": "geom",
+          "field_kind": "GeometryCollectionField",
+          "line": 100,
+          "nullable_explicit": true
+        },
+        {
+          "name": "validation_status",
+          "field_kind": "JSONField",
+          "line": 104,
+          "nullable_explicit": true
+        },
+        {
+          "name": "is_synced_with_mongo",
+          "field_kind": "LazyDefaultBooleanField",
+          "line": 107,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "Attachment",
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/logger/models/attachment.py",
+      "class": "Attachment",
+      "line": 69,
+      "bases": [
+        "AbstractTimeStampedModel",
+        "AudioTranscodingMixin"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 70,
+          "nullable_explicit": null
+        },
+        {
+          "name": "instance",
+          "field_kind": "ForeignKey",
+          "line": 71,
+          "nullable_explicit": null,
+          "target": "Instance"
+        },
+        {
+          "name": "media_file",
+          "field_kind": "ExtendedFileField",
+          "line": 74,
+          "nullable_explicit": null
+        },
+        {
+          "name": "media_file_basename",
+          "field_kind": "CharField",
+          "line": 80,
+          "nullable_explicit": true
+        },
+        {
+          "name": "media_file_size",
+          "field_kind": "PositiveIntegerField",
+          "line": 84,
+          "nullable_explicit": true
+        },
+        {
+          "name": "mimetype",
+          "field_kind": "CharField",
+          "line": 85,
+          "nullable_explicit": false
+        },
+        {
+          "name": "deleted_at",
+          "field_kind": "DateTimeField",
+          "line": 87,
+          "nullable_explicit": true
+        },
+        {
+          "name": "delete_status",
+          "field_kind": "CharField",
+          "line": 88,
+          "nullable_explicit": true
+        },
+        {
+          "name": "xform",
+          "field_kind": "ForeignKey",
+          "line": 92,
+          "nullable_explicit": null,
+          "target": "XForm"
+        },
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 98,
+          "nullable_explicit": null,
+          "target": "User"
+        },
+        {
+          "name": "hash",
+          "field_kind": "CharField",
+          "line": 104,
+          "nullable_explicit": true
+        },
+        {
+          "name": "audio_length",
+          "field_kind": "FloatField",
+          "line": 105,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "SubmissionExport",
+      "repository": "kpi",
+      "path": "kpi/models/import_export_task.py",
+      "class": "SubmissionExportTask",
+      "line": 1435,
+      "bases": [
+        "SubmissionExportTaskBase"
+      ],
+      "direct_field_declarations": [],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": null,
+      "repository": "kpi",
+      "path": "kpi/models/import_export_task.py",
+      "class": "SubmissionExportTaskBase",
+      "line": 900,
+      "bases": [
+        "ImportExportTask"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "uid",
+          "field_kind": "KpiUidField",
+          "line": 936,
+          "nullable_explicit": null
+        },
+        {
+          "name": "last_submission_time",
+          "field_kind": "DateTimeField",
+          "line": 937,
+          "nullable_explicit": true
+        },
+        {
+          "name": "result",
+          "field_kind": "PrivateFileField",
+          "line": 938,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": null,
+      "repository": "kpi",
+      "path": "kpi/models/import_export_task.py",
+      "class": "ImportExportTask",
+      "line": 114,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 123,
+          "nullable_explicit": null,
+          "target": "settings.AUTH_USER_MODEL"
+        },
+        {
+          "name": "data",
+          "field_kind": "JSONField",
+          "line": 124,
+          "nullable_explicit": null
+        },
+        {
+          "name": "messages",
+          "field_kind": "JSONField",
+          "line": 125,
+          "nullable_explicit": null
+        },
+        {
+          "name": "status",
+          "field_kind": "CharField",
+          "line": 126,
+          "nullable_explicit": null
+        },
+        {
+          "name": "date_created",
+          "field_kind": "DateTimeField",
+          "line": 131,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": null,
+      "repository": "kpi",
+      "path": "kobo/apps/openrosa/apps/viewer/models/parsed_instance.py",
+      "class": "ParsedInstance",
+      "line": 69,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "instance",
+          "field_kind": "OneToOneField",
+          "line": 75,
+          "nullable_explicit": null,
+          "target": "Instance"
+        },
+        {
+          "name": "start_time",
+          "field_kind": "DateTimeField",
+          "line": 78,
+          "nullable_explicit": true
+        },
+        {
+          "name": "end_time",
+          "field_kind": "DateTimeField",
+          "line": 79,
+          "nullable_explicit": true
+        },
+        {
+          "name": "lat",
+          "field_kind": "FloatField",
+          "line": 81,
+          "nullable_explicit": true
+        },
+        {
+          "name": "lng",
+          "field_kind": "FloatField",
+          "line": 82,
+          "nullable_explicit": true
+        },
+        {
+          "name": "submitted_by",
+          "field_kind": "CharField",
+          "line": 83,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    }
+  ],
+  "claim_corrections": [
+    "Standalone KoboCAT is archived; current KPI contains OpenRosa collection models.",
+    "kobo-compose is unsupported developer infrastructure, not a production recommendation.",
+    "ImportExportTask is abstract; SubmissionExport represents its concrete subclass projection.",
+    "Asset.owner, XForm.user, Instance.user/xform and selected attachment fields are nullable.",
+    "Deployment-status refresh is an in-memory computation, not deployment or a save."
+  ],
+  "store_roles": [
+    {
+      "role": "relational models",
+      "evidence": "kobo-compose:docker-compose.yml; PostGIS URLs"
+    },
+    {
+      "role": "submission document querying and synchronization",
+      "evidence": "kpi:ParsedInstance; Instance.is_synced_with_mongo"
+    },
+    {
+      "role": "cache/session/Celery broker",
+      "evidence": "kobo-compose:docker-compose.yml; Redis URLs"
+    },
+    {
+      "role": "media bytes",
+      "evidence": "kobo-compose:docker-compose.yml; mounted media volumes"
+    }
+  ],
+  "coverage_limit": "Selected models/fields only; not a complete upstream application model inventory.",
+  "omissions_and_outside_scope_findings": [
+    {
+      "observation": "Full authorization/partial permission evaluation",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Dynamic XLSForm/repeat semantics",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Cross-store publication and consistency",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Submission/media deletion lifecycle",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Billing/project views",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    }
+  ],
+  "validation": {
+    "supported_route": "python -m garns check examples/public-applications/kobo --json --require-complete",
+    "dependency_route": "Existing cached Lark 1.3.1 exposed through PYTHONPATH; no install.",
+    "level": "Admitted semantic frontend name/scope, type and collection checks; no runtime lowering or execution.",
+    "static_review": "Field nullability, source relationships, unique constraints and host boundaries reviewed.",
+    "columns": 100,
+    "result": "passed and complete",
+    "all_source_digests_rechecked": true,
+    "line_count": 158,
+    "maximum_columns": 90,
+    "frontend_schema": "garns.frontend.v1",
+    "exit_status": 0,
+    "passed": true,
+    "complete": true,
+    "diagnostics_count": 0,
+    "dependent_obligations_count": 0,
+    "files": 1,
+    "declarations": 98,
+    "resolutions": 5,
+    "read_dependencies_count": 4,
+    "external_bindings": [
+      {
+        "name": "exportInBackground",
+        "kind": "typed host requirement",
+        "contract_kind": "task"
+      },
+      {
+        "name": "importInBackground",
+        "kind": "typed host requirement",
+        "contract_kind": "task"
+      },
+      {
+        "name": "formHost",
+        "kind": "typed host requirement",
+        "contract_kind": "host"
+      }
+    ],
+    "external_binding_limit": "Host/task requirements and source providers need real bindings; none executed.",
+    "repair": "Removed empty local Text/Integer/Boolean primitive shadows; use frontend builtins.",
+    "all_source_pins_rechecked": true
+  },
+  "safety_scope": "Public source only; no upstream implementation code, fixtures, app data, generated output or old history imported.",
+  "artifact_sha256": "d6dab1fe4478a039f422795f3c861bb463c9e9846da924fb419b52a52dc21b58"
+}

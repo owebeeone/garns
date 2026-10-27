@@ -1,0 +1,108 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TaskResult {
+        id: StoredMySQLAutoField key
+        task_id: Text
+        periodic_task_name: optional<Valid_TaskResult_periodic_task_name_Length>
+        task_name: optional<Text>
+        task_args: optional<Text>
+        task_kwargs: optional<Text>
+        column_status: Valid_TaskResult_column_status_Length default sourceDefaults_TaskResult.
+        default_TaskResult_column_status()
+        worker: optional<Valid_TaskResult_worker_Length> default null
+        content_type: Valid_TaskResult_content_type_Length
+        content_encoding: Valid_TaskResult_content_encoding_Length
+        result: optional<Text> default null
+        date_created: Instant assigned lifecycle_TaskResult.next_date_created() on create
+        date_started: optional<Instant> default null
+        date_done: Instant assigned lifecycle_TaskResult.next_date_done() on create, change
+        traceback: optional<Text>
+        meta: optional<Text> default null
+    }
+    public resource TaskResultRows of TaskResult {
+        identity(id) generated
+        unique(task_id)
+    }
+    public intent Valid_TaskResult_periodic_task_name_Length: Text requires length(value) <= 255
+    public intent Valid_TaskResult_column_status_Length: Text requires length(value) <= 50
+    public intent Valid_TaskResult_worker_Length: Text requires length(value) <= 100
+    public intent Valid_TaskResult_content_type_Length: Text requires length(value) <= 128
+    public intent Valid_TaskResult_content_encoding_Length: Text requires length(value) <= 64
+    signature SourceDefaults_TaskResult {
+        method default_TaskResult_column_status() returns Text
+    }
+    requires context sourceDefaults_TaskResult: SourceDefaults_TaskResult
+
+    public record ChordCounter {
+        id: StoredMySQLAutoField key
+        group_id: Text
+        sub_tasks: Text
+        count: StoredMySQLPositiveIntegerField
+    }
+    public resource ChordCounterRows of ChordCounter {
+        identity(id) generated
+        unique(group_id)
+    }
+
+    public record GroupResult {
+        id: StoredMySQLAutoField key
+        group_id: Text
+        date_created: Instant assigned lifecycle_GroupResult.next_date_created() on create
+        date_done: Instant assigned lifecycle_GroupResult.next_date_done() on create, change
+        content_type: Valid_GroupResult_content_type_Length
+        content_encoding: Valid_GroupResult_content_encoding_Length
+        result: optional<Text> default null
+    }
+    public resource GroupResultRows of GroupResult {
+        identity(id) generated
+        unique(group_id)
+    }
+    public intent Valid_GroupResult_content_type_Length: Text requires length(value) <= 128
+    public intent Valid_GroupResult_content_encoding_Length: Text requires length(value) <= 64
+    signature Lifecycle_TaskResult {
+        method next_date_created() returns Instant
+        method next_date_done() returns Instant
+    }
+    requires context lifecycle_TaskResult: Lifecycle_TaskResult
+
+    signature Lifecycle_GroupResult {
+        method next_date_created() returns Instant
+        method next_date_done() returns Instant
+    }
+    requires context lifecycle_GroupResult: Lifecycle_GroupResult
+
+    requires value sourceLength_TaskResult_task_id: Integer
+
+    public intent SourceValidated_TaskResult_task_id_max_length: Text requires length(value) <=
+        sourceLength_TaskResult_task_id
+
+    requires value sourceLength_TaskResult_task_name: Integer
+
+    public intent SourceValidated_TaskResult_task_name_max_length: Text requires length(value) <=
+        sourceLength_TaskResult_task_name
+
+    requires value sourceLength_ChordCounter_group_id: Integer
+
+    public intent SourceValidated_ChordCounter_group_id_max_length: Text requires length(value) <=
+        sourceLength_ChordCounter_group_id
+
+    requires value sourceLength_GroupResult_group_id: Integer
+
+    public intent SourceValidated_GroupResult_group_id_max_length: Text requires length(value) <=
+        sourceLength_GroupResult_group_id
+
+}
+
+instance C_96dba1bd11d07e =
+        OpenEdxDjangoCeleryResultsDjangoCeleryResults
+export C_96dba1bd11d07e

@@ -1,0 +1,549 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-enterprise-1.garns" as S9
+import "schema-edx-enterprise-3.garns" as S11
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record MoodleEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_MoodleEnterpriseCustomerConfiguration.
+        default_MoodleEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_MoodleEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_MoodleEnterpriseCustomerConfiguration.
+        default_MoodleEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_MoodleEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_MoodleEnterpriseCustomerConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse moodleenterprisecustomerconfiguration_set deletion cascade
+        idp_id: Valid_MoodleEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 1
+        channel_worker_username:
+        VarcharBound_ecfbead13077cb default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_MoodleEnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        moodle_base_url: Valid_MoodleEnterpriseCustomerConfiguration_moodle_base_url_Length
+        service_short_name: Valid_MoodleEnterpriseCustomerConfiguration_service_short_name_Length
+        category_id: optional<StoredMySQLIntegerField>
+        decrypted_username: optional<Text>
+        decrypted_password: optional<Text>
+        decrypted_token: optional<Text>
+        grade_scale: StoredMySQLIntegerField default 100
+        grade_assignment_name:
+        VarcharBound_7d915fee1d03fd default
+        "(edX integration) Final Grade"
+        enable_incomplete_progress_transmission: Boolean default false
+    }
+    public resource MoodleEnterpriseCustomerConfigurationRows of
+        MoodleEnterpriseCustomerConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_ecfbead13077cb: Text
+        requires length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_moodle_base_url_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_service_short_name_Length: Text
+        requires length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_username_Length: Text
+        requires length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_password_Length: Text
+        requires length(value) <= 255
+    public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_token_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_7d915fee1d03fd: Text
+        requires length(value) <= 255
+    signature SourceDefaults_MoodleEnterpriseCustomerConfiguration {
+        method default_MoodleEnterpriseCustomerConfiguration_created() returns Instant
+        method default_MoodleEnterpriseCustomerConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_MoodleEnterpriseCustomerConfiguration:
+        SourceDefaults_MoodleEnterpriseCustomerConfiguration
+
+    public record MoodleLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_MoodleLearnerDataTransmissionAudit.
+        default_MoodleLearnerDataTransmissionAudit_created() assigned
+        lifecycle_MoodleLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_MoodleLearnerDataTransmissionAudit.
+        default_MoodleLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_MoodleLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_MoodleLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_MoodleLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_MoodleLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_MoodleLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_MoodleLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_MoodleLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_MoodleLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_MoodleLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_ccd88091e1196d> default
+        null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse moodlelearnerdatatransmissionaudit
+        moodle_user_email: Valid_MoodleLearnerDataTransmissionAudit_moodle_user_email_Length
+        moodle_completed_timestamp:
+        optional<VarcharBound_df7195c76b9eb2>
+    }
+    public resource MoodleLearnerDataTransmissionAuditRows of MoodleLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(enterprise_course_enrollment_id, course_id)
+    }
+    public intent Valid_MoodleLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_ccd88091e1196d: Text
+        requires length(value) <= 255
+    public intent Valid_MoodleLearnerDataTransmissionAudit_moodle_user_email_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_df7195c76b9eb2: Text
+        requires length(value) <= 10
+    signature SourceDefaults_MoodleLearnerDataTransmissionAudit {
+        method default_MoodleLearnerDataTransmissionAudit_created() returns Instant
+        method default_MoodleLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_MoodleLearnerDataTransmissionAudit:
+        SourceDefaults_MoodleLearnerDataTransmissionAudit
+    signature Lifecycle_MoodleEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_MoodleEnterpriseCustomerConfiguration:
+        Lifecycle_MoodleEnterpriseCustomerConfiguration
+
+    signature Lifecycle_MoodleLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_MoodleLearnerDataTransmissionAudit:
+        Lifecycle_MoodleLearnerDataTransmissionAudit
+
+    public intent
+        ConstructorLength_49f6633a1dbbc6: Text
+        requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SAPSuccessFactorsGlobalConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_SAPSuccessFactorsGlobalConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse sapsuccessfactorsglobalconfiguration_set
+        enabled: Boolean default false
+        completion_status_api_path:
+        VarcharBound_45944b67971f0f
+        course_api_path: Valid_SAPSuccessFactorsGlobalConfiguration_course_api_path_Length
+        oauth_api_path: Valid_SAPSuccessFactorsGlobalConfiguration_oauth_api_path_Length
+        search_student_api_path:
+        VarcharBound_7b3e2648e5ff33
+        provider_id: Valid_SAPSuccessFactorsGlobalConfiguration_provider_id_Length default "EDX"
+    }
+    public resource SAPSuccessFactorsGlobalConfigurationRows of SAPSuccessFactorsGlobalConfiguration
+        {
+        identity(id) generated
+    }
+    public intent VarcharBound_45944b67971f0f: Text
+        requires length(value) <= 255
+    public intent Valid_SAPSuccessFactorsGlobalConfiguration_course_api_path_Length: Text requires
+        length(value) <= 255
+    public intent Valid_SAPSuccessFactorsGlobalConfiguration_oauth_api_path_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_7b3e2648e5ff33: Text
+        requires length(value) <= 255
+    public intent Valid_SAPSuccessFactorsGlobalConfiguration_provider_id_Length: Text requires
+        length(value) <= 100
+
+    public record SAPSuccessFactorsEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration.
+        default_SAPSuccessFactorsEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration.
+        default_SAPSuccessFactorsEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: VarcharBound_9d1729cc4db051
+        default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse sapsuccessfactorsenterprisecustomerconfiguration_set
+        deletion cascade
+        idp_id: Valid_SAPSuccessFactorsEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 1
+        channel_worker_username:
+        VarcharBound_0279f8103b63a6
+        default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration.next_last_modified_at() on
+            create, change
+        decrypted_key: optional<Text> default ""
+        sapsf_base_url: VarcharBound_1f9aa4570df0c9
+        default ""
+        sapsf_company_id:
+        VarcharBound_290aafc4bc9cae default ""
+        sapsf_user_id: VarcharBound_f942b7830a6028
+        default ""
+        decrypted_secret: optional<Text> default ""
+        user_type: VarcharBound_9e98d59ecb976c default
+            sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration.
+        default_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type()
+        additional_locales: Text default ""
+        transmit_total_hours: Boolean default false
+        prevent_self_submit_grades: Boolean default false
+    }
+    public resource SAPSuccessFactorsEnterpriseCustomerConfigurationRows of
+        SAPSuccessFactorsEnterpriseCustomerConfiguration {
+        identity(id) generated
+    }
+    public intent VarcharBound_9d1729cc4db051: Text
+        requires length(value) <= 255
+    public intent Valid_SAPSuccessFactorsEnterpriseCustomerConfiguration_idp_id_Length: Text
+        requires length(value) <= 255
+    public intent
+        VarcharBound_0279f8103b63a6: Text
+        requires length(value) <= 255
+    public intent VarcharBound_b2dfa81eb2e191: Text
+        requires length(value) <= 255
+    public intent VarcharBound_1f9aa4570df0c9: Text
+        requires length(value) <= 255
+    public intent VarcharBound_290aafc4bc9cae:
+        Text requires length(value) <= 255
+    public intent VarcharBound_f942b7830a6028: Text
+        requires length(value) <= 255
+    public intent VarcharBound_ae053e50da4e06:
+        Text requires length(value) <= 255
+    public intent VarcharBound_9e98d59ecb976c: Text
+        requires length(value) <= 20
+    signature SourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration {
+        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_created() returns Instant
+        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_modified() returns Instant
+        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type() returns Text
+    }
+    requires context sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration:
+        SourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration
+
+    public record SapSuccessFactorsLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit.
+        default_SapSuccessFactorsLearnerDataTransmissionAudit_created() assigned
+        lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit.
+        default_SapSuccessFactorsLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_SapSuccessFactorsLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_SapSuccessFactorsLearnerDataTransmissionAudit_course_id_Length
+        content_title:
+        optional<VarcharBound_6e6ebf3dbfac21> default
+        null
+        course_completed: Boolean default true
+        progress_status: VarcharBound_f62c8a90190401
+        completed_timestamp: optional<Instant>
+        instructor_name: VarcharBound_858ef3d14300f9
+        grade: Valid_SapSuccessFactorsLearnerDataTransmissionAudit_grade_Length
+        total_hours: optional<Float64>
+        subsection_id:
+        optional<VarcharBound_49373d07dd4fcd>
+        subsection_name:
+        optional<VarcharBound_a1591ea5a20369>
+        column_status:
+        optional<VarcharBound_653bef7092b966>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_82a8f45e4887c2>
+        default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse
+        sapsuccessfactorslearnerdatatransmissionaudit
+        sapsf_user_id: VarcharBound_1a556f72d3c75b
+        credit_hours: optional<Float64>
+        sap_completed_timestamp: optional<StoredMySQLBigIntegerField>
+    }
+    public resource SapSuccessFactorsLearnerDataTransmissionAuditRows of
+        SapSuccessFactorsLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(enterprise_course_enrollment_id, course_id)
+    }
+    public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_user_email_Length: Text
+        requires length(value) <= 255
+    public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_course_id_Length: Text
+        requires length(value) <= 255
+    public intent VarcharBound_6e6ebf3dbfac21: Text
+        requires length(value) <= 255
+    public intent VarcharBound_f62c8a90190401: Text
+        requires length(value) <= 255
+    public intent VarcharBound_858ef3d14300f9: Text
+        requires length(value) <= 255
+    public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_grade_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_49373d07dd4fcd: Text
+        requires length(value) <= 255
+    public intent VarcharBound_a1591ea5a20369: Text
+        requires length(value) <= 255
+    public intent VarcharBound_653bef7092b966: Text
+        requires length(value) <= 100
+    public intent
+        VarcharBound_82a8f45e4887c2: Text
+        requires length(value) <= 255
+    public intent VarcharBound_1a556f72d3c75b: Text
+        requires length(value) <= 255
+    signature SourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit {
+        method default_SapSuccessFactorsLearnerDataTransmissionAudit_created() returns Instant
+        method default_SapSuccessFactorsLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit:
+        SourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit
+    signature Lifecycle_SAPSuccessFactorsGlobalConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_SAPSuccessFactorsGlobalConfiguration:
+        Lifecycle_SAPSuccessFactorsGlobalConfiguration
+
+    signature Lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration:
+        Lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration
+
+    signature Lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit:
+        Lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit
+
+    public intent
+        SourceValidated_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type_choices: Text
+        requires value in {"user", "admin"}
+
+    public intent
+        ConstructorLength_8a4099422f63f5: Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record XAPILRSConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_XAPILRSConfiguration.default_XAPILRSConfiguration_created() assigned
+            lifecycle_XAPILRSConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_XAPILRSConfiguration.default_XAPILRSConfiguration_modified() assigned
+            lifecycle_XAPILRSConfiguration.next_modified() on create, change
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse xapilrsconfiguration deletion cascade
+        version: Valid_XAPILRSConfiguration_version_Length default "1.0.1"
+        endpoint: Valid_XAPILRSConfiguration_endpoint_ConstructorLength
+        column_key: Valid_XAPILRSConfiguration_column_key_Length
+        secret: Valid_XAPILRSConfiguration_secret_Length
+        active: Boolean
+    }
+    public resource XAPILRSConfigurationRows of XAPILRSConfiguration {
+        identity(id) generated
+        unique(enterprise_customer)
+    }
+    public intent Valid_XAPILRSConfiguration_version_Length: Text requires length(value) <= 16
+    public intent Valid_XAPILRSConfiguration_column_key_Length: Text requires length(value) <= 255
+    public intent Valid_XAPILRSConfiguration_secret_Length: Text requires length(value) <= 255
+    signature SourceDefaults_XAPILRSConfiguration {
+        method default_XAPILRSConfiguration_created() returns Instant
+        method default_XAPILRSConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_XAPILRSConfiguration: SourceDefaults_XAPILRSConfiguration
+
+    public record XAPILearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_XAPILearnerDataTransmissionAudit.
+        default_XAPILearnerDataTransmissionAudit_created() assigned
+        lifecycle_XAPILearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_XAPILearnerDataTransmissionAudit.
+        default_XAPILearnerDataTransmissionAudit_modified() assigned
+        lifecycle_XAPILearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_XAPILearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_XAPILearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_XAPILearnerDataTransmissionAudit_content_title_Length> default
+        null
+        course_completed: Boolean default true
+        progress_status: Valid_XAPILearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_XAPILearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_XAPILearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_XAPILearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_XAPILearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<Valid_XAPILearnerDataTransmissionAudit_friendly_status_message_Length> default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse xapilearnerdatatransmissionaudit
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        xapi_transmission_audit
+    }
+    public resource XAPILearnerDataTransmissionAuditRows of XAPILearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(user, course_id)
+    }
+    public intent Valid_XAPILearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_XAPILearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent Valid_XAPILearnerDataTransmissionAudit_friendly_status_message_Length: Text
+        requires length(value) <= 255
+    signature SourceDefaults_XAPILearnerDataTransmissionAudit {
+        method default_XAPILearnerDataTransmissionAudit_created() returns Instant
+        method default_XAPILearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_XAPILearnerDataTransmissionAudit:
+        SourceDefaults_XAPILearnerDataTransmissionAudit
+    signature Lifecycle_XAPILRSConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XAPILRSConfiguration: Lifecycle_XAPILRSConfiguration
+
+    signature Lifecycle_XAPILearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_XAPILearnerDataTransmissionAudit:
+        Lifecycle_XAPILearnerDataTransmissionAudit
+
+    public intent Valid_XAPILRSConfiguration_endpoint_ConstructorLength: Text requires length(value)
+        <= 200
+
+    public intent ConstructorLength_5c2d5a2dcb07a9:
+        Text requires length(value) <= 32
+
+}
+
+instance C_0523754a6f3b62 =
+        OpenEdxEdxEnterpriseIntegratedChannelsMoodle
+export C_0523754a6f3b62
+
+instance C_5de3e0b21c9fa1 =
+        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors
+export C_5de3e0b21c9fa1
+
+instance C_941b52907ca9af =
+        OpenEdxEdxEnterpriseIntegratedChannelsXapi
+export C_941b52907ca9af

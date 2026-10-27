@@ -1,0 +1,420 @@
+import "documents.garns" as D
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleItemBankBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ItemBankMixin {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        max_count: optional<Integer> default 1
+        selected: optional<list<JsonValue>> default []
+        allow_resetting_children: Boolean default false
+    }
+
+    public record ItemBankBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default "Problem Bank"
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        max_count: optional<Integer> default 1
+        selected: optional<list<JsonValue>> default []
+        allow_resetting_children: Boolean default false
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleLibraryContentBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LegacyLibraryContentBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default "Randomized Content Block"
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        max_count: optional<Integer> default 1
+        selected: optional<list<JsonValue>> default []
+        allow_resetting_children: Boolean default false
+        source_library_id: optional<Text> default null
+        source_library_version: optional<Text> default null
+        capa_type: optional<Text> default "any"
+        is_migrated_to_v2: Boolean default false
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleLibraryRootXblock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LibraryRoot {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Library"
+        advanced_modules: optional<list<JsonValue>> default []
+        show_children_previews: Boolean default true
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleLtiBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LTIFields {
+        display_name: optional<Text> default "LTI"
+        lti_id: optional<Text> default ""
+        launch_url: optional<Text> default "http://www.example.com"
+        custom_parameters: optional<list<JsonValue>> default []
+        open_in_a_new_page: Boolean default true
+        has_score: Boolean default false
+        weight: optional<Float64> default 1.0
+        module_score: optional<Float64> default null
+        score_comment: optional<Text> default ""
+        hide_launch: Boolean default false
+        ask_to_send_username: Boolean default false
+        ask_to_send_email: Boolean default false
+        description: optional<Text> default ""
+        button_text: optional<Text> default ""
+        accept_grades_past_due: Boolean default true
+    }
+
+    public record _BuiltInLTIBlock {
+        display_name: optional<Text> default null
+        lti_id: optional<Text> default ""
+        launch_url: optional<Text> default "http://www.example.com"
+        custom_parameters: optional<list<JsonValue>> default []
+        open_in_a_new_page: Boolean default true
+        has_score: Boolean default false
+        weight: optional<Float64> default 1.0
+        module_score: optional<Float64> default null
+        score_comment: optional<Text> default ""
+        hide_launch: Boolean default false
+        ask_to_send_username: Boolean default false
+        ask_to_send_email: Boolean default false
+        description: optional<Text> default ""
+        button_text: optional<Text> default ""
+        accept_grades_past_due: Boolean default true
+        data: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleModulestoreInheritance {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record InheritanceMixin {
+        graded: Boolean default false
+        column_start: optional<Instant> default
+            sourceDefaults_InheritanceMixin.default_InheritanceMixin_column_start()
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        visible_to_staff_only: Boolean default false
+        course_edit_method: optional<Text> default "Studio"
+        giturl: optional<Text> default null
+        xqa_key: optional<Text> default null
+        graceperiod: optional<Duration> default null
+        group_access: optional<object<Text, JsonValue>> default {}
+        showanswer: optional<Text> default "finished"
+        show_correctness: optional<Text> default "always"
+        rerandomize: optional<Text> default "never"
+        days_early_for_beta: optional<Float64> default null
+        static_asset_path: optional<Text> default ""
+        use_latex_compiler: Boolean default false
+        max_attempts: optional<Integer> default null
+        matlab_api_key: optional<Text> default null
+        video_speed_optimizations: Boolean default true
+        video_auto_advance: Boolean default false
+        video_bumper: optional<object<Text, JsonValue>> default {}
+        show_reset_button: Boolean default false
+        edxnotes: Boolean default false
+        edxnotes_visibility: Boolean default true
+        in_entrance_exam: Boolean default false
+        self_paced: Boolean default false
+        hide_from_toc: Boolean default false
+    }
+    signature SourceDefaults_InheritanceMixin {
+        method default_InheritanceMixin_column_start() returns Instant
+    }
+    requires context sourceDefaults_InheritanceMixin: SourceDefaults_InheritanceMixin
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmodulePollBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record _BuiltInPollBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        voted: Boolean default false
+        poll_answer: optional<Text> default ""
+        poll_answers: optional<object<Text, JsonValue>> default {}
+        answers: optional<list<JsonValue>> default []
+        question: optional<Text> default ""
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleRandomizeBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record RandomizeBlock {
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        choice: optional<Integer> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleRawBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record RawMixin {
+        data: optional<Text> default ""
+    }
+
+    public record EmptyDataRawMixin {
+        data: optional<Text> default ""
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleSeqBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SequenceFields {
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+    }
+
+    public record SequenceMixin {
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+    }
+
+    public record ProctoringFields {
+        is_time_limited: Boolean default false
+        default_time_limit_minutes: optional<Integer> default null
+        is_proctored_enabled: Boolean default false
+        exam_review_rules: optional<Text> default ""
+        is_practice_exam: Boolean default false
+        is_onboarding_exam: Boolean default false
+    }
+
+    public record SequenceBlock {
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+        is_time_limited: Boolean default false
+        default_time_limit_minutes: optional<Integer> default null
+        is_proctored_enabled: Boolean default false
+        exam_review_rules: optional<Text> default ""
+        is_practice_exam: Boolean default false
+        is_onboarding_exam: Boolean default false
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+
+    public record HighlightsFields {
+        highlights: optional<list<JsonValue>> default []
+    }
+
+    public record SectionBlock {
+        highlights: optional<list<JsonValue>> default []
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+        is_time_limited: Boolean default false
+        default_time_limit_minutes: optional<Integer> default null
+        is_proctored_enabled: Boolean default false
+        exam_review_rules: optional<Text> default ""
+        is_practice_exam: Boolean default false
+        is_onboarding_exam: Boolean default false
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleSplitTestBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SplitTestFields {
+        display_name: optional<Text> default "Content Experiment"
+        user_partition_id: optional<Integer> default
+            sourceDefaults_SplitTestFields.default_SplitTestFields_user_partition_id()
+        group_id_to_child: optional<object<Text, D.OpenEdxDocuments.UsageKey>> default {}
+    }
+    signature SourceDefaults_SplitTestFields {
+        method default_SplitTestFields_user_partition_id() returns Integer
+    }
+    requires context sourceDefaults_SplitTestFields: SourceDefaults_SplitTestFields
+
+    public record SplitTestBlock {
+        display_name: optional<Text> default null
+        user_partition_id: optional<Integer> default
+            sourceDefaults_SplitTestBlock.default_SplitTestBlock_user_partition_id()
+        group_id_to_child: optional<object<Text, D.OpenEdxDocuments.UsageKey>> default {}
+        position: optional<Integer> default null
+        due: optional<Instant> default null
+        relative_weeks_due: optional<Integer> default null
+        hide_after_due: Boolean default false
+        is_entrance_exam: Boolean default false
+        is_time_limited: Boolean default false
+        default_time_limit_minutes: optional<Integer> default null
+        is_proctored_enabled: Boolean default false
+        exam_review_rules: optional<Text> default ""
+        is_practice_exam: Boolean default false
+        is_onboarding_exam: Boolean default false
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+    signature SourceDefaults_SplitTestBlock {
+        method default_SplitTestBlock_user_partition_id() returns Integer
+    }
+    requires context sourceDefaults_SplitTestBlock: SourceDefaults_SplitTestBlock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleTemplateBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CustomTagTemplateBlock {
+        data: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+
+    public record CustomTagBlock {
+        data: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+
+    public record TranslateCustomTagBlock {
+        data: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        display_name: optional<Text> default null
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformXmoduleUnitBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record UnitBlock {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Unit"
+    }
+}
+
+instance C_061bce40982e0e = OpenEdxEdxPlatformXmoduleItemBankBlock
+export C_061bce40982e0e
+
+instance C_bec4b4b811ec2f =
+        OpenEdxEdxPlatformXmoduleLibraryContentBlock
+export C_bec4b4b811ec2f
+
+instance C_82fd4818cc464f =
+        OpenEdxEdxPlatformXmoduleLibraryRootXblock
+export C_82fd4818cc464f
+
+instance C_3b21195148232f = OpenEdxEdxPlatformXmoduleLtiBlock
+export C_3b21195148232f
+
+instance C_5d7fbae259d85e =
+        OpenEdxEdxPlatformXmoduleModulestoreInheritance
+export C_5d7fbae259d85e
+
+instance C_aacd3cd48308a0 = OpenEdxEdxPlatformXmodulePollBlock
+export C_aacd3cd48308a0
+
+instance C_330e7701aa0b22 = OpenEdxEdxPlatformXmoduleRandomizeBlock
+export C_330e7701aa0b22
+
+instance C_3cdd6c116bf664 = OpenEdxEdxPlatformXmoduleRawBlock
+export C_3cdd6c116bf664
+
+instance C_4440b3c2c898e8 = OpenEdxEdxPlatformXmoduleSeqBlock
+export C_4440b3c2c898e8
+
+instance C_ba4078af473745 = OpenEdxEdxPlatformXmoduleSplitTestBlock
+export C_ba4078af473745
+
+instance C_f6678df8ec7143 = OpenEdxEdxPlatformXmoduleTemplateBlock
+export C_f6678df8ec7143
+
+instance C_88f5d52d629eb1 = OpenEdxEdxPlatformXmoduleUnitBlock
+export C_88f5d52d629eb1

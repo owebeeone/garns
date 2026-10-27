@@ -1,0 +1,10 @@
+import "schema-django-celery-results-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_celery_results_0 {
+    instance Profile_4ccdfaae542445 = F.DjangoFieldContract<R0.C_96dba1bd11d07e.Instant, R0.
+        C_96dba1bd11d07e.Instant>
+    instance Profile_22299e6ec3eda9 = F.DjangoFieldContract<optional<R0.C_96dba1bd11d07e.Instant>,
+        optional<R0.C_96dba1bd11d07e.Instant>>
+}

@@ -1,0 +1,838 @@
+{
+  "schema": "garns.public-source-evidence.v1",
+  "application": "openedx",
+  "survey_date": "2026-10-26",
+  "availability": "All scoped public repositories cloned successfully at depth 1.",
+  "repositories": {
+    "edx-platform": {
+      "url": "https://github.com/openedx/edx-platform",
+      "commit": "87cd3811a4257f000a93448d72e178bcacd54aee",
+      "shallow": true,
+      "license": "AGPL-3.0 license text",
+      "license_path": "LICENSE",
+      "license_sha256": "e12d785697426f9d3e9a9ac7c319387cb18157ad7551fad5e2458c2148209e16"
+    }
+  },
+  "artifact": "learning.garns",
+  "artifact_kind": "Original bounded schema/query/host-adapter abstraction",
+  "source_files": [
+    {
+      "repository": "edx-platform",
+      "path": "README.rst",
+      "sha256": "f015390f93f1a53bb103add93fd5d00c8bf926f649b84f09eeec67291f2e05d8",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/README.rst"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "common/djangoapps/student/models/course_enrollment.py",
+      "sha256": "4281c3a93298c3d8044ec225fbb1fe8223fc0b8658800b3a10c70ae3f2d29132",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/common/djangoapps/student/models/course_enrollment.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "lms/djangoapps/certificates/models.py",
+      "sha256": "a017d002454c96b5b55939ad8b8e8e750658cd4ddee2d122311415ab4b8ad42f",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/lms/djangoapps/certificates/models.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "lms/djangoapps/certificates/tasks.py",
+      "sha256": "aeeb317e02f3a30abdb6a855594b6186215dcbe1c4b5d07db02f2016e81cfe11",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/lms/djangoapps/certificates/tasks.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "lms/djangoapps/courseware/models.py",
+      "sha256": "1b03a2d9a78241103a19f167bb791a750506c517b549567dad18051985646e71",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/lms/djangoapps/courseware/models.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "lms/envs/common.py",
+      "sha256": "4ac0dcf51f0bd82bcf40d569e807de925c009bf830dd2994a0a673a0e0c92247",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/lms/envs/common.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "openedx/core/djangoapps/content/course_overviews/models.py",
+      "sha256": "87f0a4c3e5ced9d0655eaabbbc0fcad780fc6a4013939b62e25d4b02b08dad5f",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/openedx/core/djangoapps/content/course_overviews/models.py"
+    },
+    {
+      "repository": "edx-platform",
+      "path": "xmodule/modulestore/split_mongo/split.py",
+      "sha256": "89f103c1a8e361523d4356900888f3c85f0fea86b4165c7ee9f1f2fc305079f0",
+      "url": "https://github.com/openedx/edx-platform/blob/87cd3811a4257f000a93448d72e178bcacd54aee/xmodule/modulestore/split_mongo/split.py"
+    }
+  ],
+  "verified_model_inventory": [
+    {
+      "projection": "CourseOverview",
+      "repository": "edx-platform",
+      "path": "openedx/core/djangoapps/content/course_overviews/models.py",
+      "class": "CourseOverview",
+      "line": 44,
+      "bases": [
+        "TimeStampedModel"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "version",
+          "field_kind": "IntegerField",
+          "line": 71,
+          "nullable_explicit": null
+        },
+        {
+          "name": "id",
+          "field_kind": "CourseKeyField",
+          "line": 74,
+          "nullable_explicit": null
+        },
+        {
+          "name": "_location",
+          "field_kind": "UsageKeyField",
+          "line": 75,
+          "nullable_explicit": null
+        },
+        {
+          "name": "org",
+          "field_kind": "TextField",
+          "line": 76,
+          "nullable_explicit": null
+        },
+        {
+          "name": "display_name",
+          "field_kind": "TextField",
+          "line": 77,
+          "nullable_explicit": true
+        },
+        {
+          "name": "display_number_with_default",
+          "field_kind": "TextField",
+          "line": 78,
+          "nullable_explicit": null
+        },
+        {
+          "name": "display_org_with_default",
+          "field_kind": "TextField",
+          "line": 79,
+          "nullable_explicit": null
+        },
+        {
+          "name": "start",
+          "field_kind": "DateTimeField",
+          "line": 81,
+          "nullable_explicit": true
+        },
+        {
+          "name": "end",
+          "field_kind": "DateTimeField",
+          "line": 82,
+          "nullable_explicit": true
+        },
+        {
+          "name": "start_date",
+          "field_kind": "DateTimeField",
+          "line": 87,
+          "nullable_explicit": true
+        },
+        {
+          "name": "end_date",
+          "field_kind": "DateTimeField",
+          "line": 88,
+          "nullable_explicit": true
+        },
+        {
+          "name": "advertised_start",
+          "field_kind": "TextField",
+          "line": 90,
+          "nullable_explicit": true
+        },
+        {
+          "name": "announcement",
+          "field_kind": "DateTimeField",
+          "line": 91,
+          "nullable_explicit": true
+        },
+        {
+          "name": "banner_image_url",
+          "field_kind": "TextField",
+          "line": 95,
+          "nullable_explicit": null
+        },
+        {
+          "name": "course_image_url",
+          "field_kind": "TextField",
+          "line": 96,
+          "nullable_explicit": null
+        },
+        {
+          "name": "social_sharing_url",
+          "field_kind": "TextField",
+          "line": 97,
+          "nullable_explicit": true
+        },
+        {
+          "name": "end_of_course_survey_url",
+          "field_kind": "TextField",
+          "line": 98,
+          "nullable_explicit": true
+        },
+        {
+          "name": "certificates_display_behavior",
+          "field_kind": "TextField",
+          "line": 101,
+          "nullable_explicit": true
+        },
+        {
+          "name": "certificates_show_before_end",
+          "field_kind": "BooleanField",
+          "line": 102,
+          "nullable_explicit": null
+        },
+        {
+          "name": "cert_html_view_enabled",
+          "field_kind": "BooleanField",
+          "line": 103,
+          "nullable_explicit": null
+        },
+        {
+          "name": "has_any_active_web_certificate",
+          "field_kind": "BooleanField",
+          "line": 104,
+          "nullable_explicit": null
+        },
+        {
+          "name": "cert_name_short",
+          "field_kind": "TextField",
+          "line": 105,
+          "nullable_explicit": null
+        },
+        {
+          "name": "cert_name_long",
+          "field_kind": "TextField",
+          "line": 106,
+          "nullable_explicit": null
+        },
+        {
+          "name": "certificate_available_date",
+          "field_kind": "DateTimeField",
+          "line": 107,
+          "nullable_explicit": true
+        },
+        {
+          "name": "lowest_passing_grade",
+          "field_kind": "DecimalField",
+          "line": 110,
+          "nullable_explicit": true
+        },
+        {
+          "name": "days_early_for_beta",
+          "field_kind": "FloatField",
+          "line": 113,
+          "nullable_explicit": true
+        },
+        {
+          "name": "mobile_available",
+          "field_kind": "BooleanField",
+          "line": 114,
+          "nullable_explicit": null
+        },
+        {
+          "name": "visible_to_staff_only",
+          "field_kind": "BooleanField",
+          "line": 115,
+          "nullable_explicit": null
+        },
+        {
+          "name": "_pre_requisite_courses_json",
+          "field_kind": "TextField",
+          "line": 116,
+          "nullable_explicit": null
+        },
+        {
+          "name": "enrollment_start",
+          "field_kind": "DateTimeField",
+          "line": 119,
+          "nullable_explicit": true
+        },
+        {
+          "name": "enrollment_end",
+          "field_kind": "DateTimeField",
+          "line": 120,
+          "nullable_explicit": true
+        },
+        {
+          "name": "enrollment_domain",
+          "field_kind": "TextField",
+          "line": 121,
+          "nullable_explicit": true
+        },
+        {
+          "name": "invitation_only",
+          "field_kind": "BooleanField",
+          "line": 122,
+          "nullable_explicit": null
+        },
+        {
+          "name": "max_student_enrollments_allowed",
+          "field_kind": "IntegerField",
+          "line": 123,
+          "nullable_explicit": true
+        },
+        {
+          "name": "catalog_visibility",
+          "field_kind": "TextField",
+          "line": 126,
+          "nullable_explicit": true
+        },
+        {
+          "name": "short_description",
+          "field_kind": "TextField",
+          "line": 127,
+          "nullable_explicit": true
+        },
+        {
+          "name": "course_video_url",
+          "field_kind": "TextField",
+          "line": 128,
+          "nullable_explicit": true
+        },
+        {
+          "name": "effort",
+          "field_kind": "TextField",
+          "line": 129,
+          "nullable_explicit": true
+        },
+        {
+          "name": "self_paced",
+          "field_kind": "BooleanField",
+          "line": 130,
+          "nullable_explicit": null
+        },
+        {
+          "name": "marketing_url",
+          "field_kind": "TextField",
+          "line": 131,
+          "nullable_explicit": true
+        },
+        {
+          "name": "eligible_for_financial_aid",
+          "field_kind": "BooleanField",
+          "line": 132,
+          "nullable_explicit": null
+        },
+        {
+          "name": "has_highlights",
+          "field_kind": "BooleanField",
+          "line": 135,
+          "nullable_explicit": true
+        },
+        {
+          "name": "enable_proctored_exams",
+          "field_kind": "BooleanField",
+          "line": 138,
+          "nullable_explicit": null
+        },
+        {
+          "name": "proctoring_provider",
+          "field_kind": "TextField",
+          "line": 139,
+          "nullable_explicit": true
+        },
+        {
+          "name": "proctoring_escalation_email",
+          "field_kind": "TextField",
+          "line": 140,
+          "nullable_explicit": true
+        },
+        {
+          "name": "allow_proctoring_opt_out",
+          "field_kind": "BooleanField",
+          "line": 141,
+          "nullable_explicit": null
+        },
+        {
+          "name": "entrance_exam_enabled",
+          "field_kind": "BooleanField",
+          "line": 144,
+          "nullable_explicit": null
+        },
+        {
+          "name": "entrance_exam_id",
+          "field_kind": "CharField",
+          "line": 145,
+          "nullable_explicit": null
+        },
+        {
+          "name": "entrance_exam_minimum_score_pct",
+          "field_kind": "FloatField",
+          "line": 146,
+          "nullable_explicit": null
+        },
+        {
+          "name": "force_on_flexible_peer_openassessments",
+          "field_kind": "BooleanField",
+          "line": 149,
+          "nullable_explicit": null
+        },
+        {
+          "name": "external_id",
+          "field_kind": "CharField",
+          "line": 151,
+          "nullable_explicit": true
+        },
+        {
+          "name": "language",
+          "field_kind": "TextField",
+          "line": 153,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "CourseTab",
+      "repository": "edx-platform",
+      "path": "openedx/core/djangoapps/content/course_overviews/models.py",
+      "class": "CourseOverviewTab",
+      "line": 1017,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "tab_id",
+          "field_kind": "CharField",
+          "line": 1023,
+          "nullable_explicit": null
+        },
+        {
+          "name": "course_overview",
+          "field_kind": "ForeignKey",
+          "line": 1024,
+          "nullable_explicit": null,
+          "target": "CourseOverview"
+        },
+        {
+          "name": "type",
+          "field_kind": "CharField",
+          "line": 1025,
+          "nullable_explicit": true
+        },
+        {
+          "name": "name",
+          "field_kind": "TextField",
+          "line": 1026,
+          "nullable_explicit": true
+        },
+        {
+          "name": "course_staff_only",
+          "field_kind": "BooleanField",
+          "line": 1027,
+          "nullable_explicit": null
+        },
+        {
+          "name": "url_slug",
+          "field_kind": "TextField",
+          "line": 1028,
+          "nullable_explicit": true
+        },
+        {
+          "name": "link",
+          "field_kind": "TextField",
+          "line": 1029,
+          "nullable_explicit": true
+        },
+        {
+          "name": "is_hidden",
+          "field_kind": "BooleanField",
+          "line": 1030,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "Enrollment",
+      "repository": "edx-platform",
+      "path": "common/djangoapps/student/models/course_enrollment.py",
+      "class": "CourseEnrollment",
+      "line": 298,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 314,
+          "nullable_explicit": null,
+          "target": "User"
+        },
+        {
+          "name": "course",
+          "field_kind": "ForeignKey",
+          "line": 316,
+          "nullable_explicit": null,
+          "target": "CourseOverview"
+        },
+        {
+          "name": "created",
+          "field_kind": "DateTimeField",
+          "line": 326,
+          "nullable_explicit": true
+        },
+        {
+          "name": "is_active",
+          "field_kind": "BooleanField",
+          "line": 330,
+          "nullable_explicit": null
+        },
+        {
+          "name": "mode",
+          "field_kind": "CharField",
+          "line": 334,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "ManualEnrollmentAudit",
+      "repository": "edx-platform",
+      "path": "common/djangoapps/student/models/course_enrollment.py",
+      "class": "ManualEnrollmentAudit",
+      "line": 1534,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "enrollment",
+          "field_kind": "ForeignKey",
+          "line": 1542,
+          "nullable_explicit": true,
+          "target": "CourseEnrollment"
+        },
+        {
+          "name": "enrolled_by",
+          "field_kind": "ForeignKey",
+          "line": 1543,
+          "nullable_explicit": true,
+          "target": "User"
+        },
+        {
+          "name": "enrolled_email",
+          "field_kind": "CharField",
+          "line": 1544,
+          "nullable_explicit": null
+        },
+        {
+          "name": "time_stamp",
+          "field_kind": "DateTimeField",
+          "line": 1545,
+          "nullable_explicit": true
+        },
+        {
+          "name": "state_transition",
+          "field_kind": "CharField",
+          "line": 1546,
+          "nullable_explicit": null
+        },
+        {
+          "name": "reason",
+          "field_kind": "TextField",
+          "line": 1547,
+          "nullable_explicit": true
+        },
+        {
+          "name": "role",
+          "field_kind": "CharField",
+          "line": 1548,
+          "nullable_explicit": true
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "StudentModule",
+      "repository": "edx-platform",
+      "path": "lms/djangoapps/courseware/models.py",
+      "class": "StudentModule",
+      "line": 78,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "id",
+          "field_kind": "UnsignedBigIntAutoField",
+          "line": 88,
+          "nullable_explicit": null
+        },
+        {
+          "name": "module_type",
+          "field_kind": "CharField",
+          "line": 91,
+          "nullable_explicit": null
+        },
+        {
+          "name": "module_state_key",
+          "field_kind": "UsageKeyField",
+          "line": 94,
+          "nullable_explicit": null
+        },
+        {
+          "name": "student",
+          "field_kind": "ForeignKey",
+          "line": 95,
+          "nullable_explicit": null,
+          "target": "User"
+        },
+        {
+          "name": "course_id",
+          "field_kind": "LearningContextKeyField",
+          "line": 98,
+          "nullable_explicit": null
+        },
+        {
+          "name": "state",
+          "field_kind": "TextField",
+          "line": 108,
+          "nullable_explicit": true
+        },
+        {
+          "name": "grade",
+          "field_kind": "FloatField",
+          "line": 111,
+          "nullable_explicit": true
+        },
+        {
+          "name": "max_grade",
+          "field_kind": "FloatField",
+          "line": 112,
+          "nullable_explicit": true
+        },
+        {
+          "name": "done",
+          "field_kind": "CharField",
+          "line": 118,
+          "nullable_explicit": null
+        },
+        {
+          "name": "created",
+          "field_kind": "DateTimeField",
+          "line": 120,
+          "nullable_explicit": null
+        },
+        {
+          "name": "modified",
+          "field_kind": "DateTimeField",
+          "line": 121,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    },
+    {
+      "projection": "GeneratedCertificate",
+      "repository": "edx-platform",
+      "path": "lms/djangoapps/certificates/models.py",
+      "class": "GeneratedCertificate",
+      "line": 169,
+      "bases": [
+        "models.Model"
+      ],
+      "direct_field_declarations": [
+        {
+          "name": "user",
+          "field_kind": "ForeignKey",
+          "line": 229,
+          "nullable_explicit": null,
+          "target": "User"
+        },
+        {
+          "name": "course_id",
+          "field_kind": "CourseKeyField",
+          "line": 230,
+          "nullable_explicit": null
+        },
+        {
+          "name": "verify_uuid",
+          "field_kind": "CharField",
+          "line": 231,
+          "nullable_explicit": null
+        },
+        {
+          "name": "grade",
+          "field_kind": "CharField",
+          "line": 232,
+          "nullable_explicit": null
+        },
+        {
+          "name": "key",
+          "field_kind": "CharField",
+          "line": 233,
+          "nullable_explicit": null
+        },
+        {
+          "name": "distinction",
+          "field_kind": "BooleanField",
+          "line": 234,
+          "nullable_explicit": null
+        },
+        {
+          "name": "status",
+          "field_kind": "CharField",
+          "line": 235,
+          "nullable_explicit": null
+        },
+        {
+          "name": "mode",
+          "field_kind": "CharField",
+          "line": 236,
+          "nullable_explicit": null
+        },
+        {
+          "name": "name",
+          "field_kind": "CharField",
+          "line": 237,
+          "nullable_explicit": null
+        },
+        {
+          "name": "created_date",
+          "field_kind": "DateTimeField",
+          "line": 238,
+          "nullable_explicit": null
+        },
+        {
+          "name": "modified_date",
+          "field_kind": "DateTimeField",
+          "line": 239,
+          "nullable_explicit": null
+        },
+        {
+          "name": "download_uuid",
+          "field_kind": "CharField",
+          "line": 243,
+          "nullable_explicit": null
+        },
+        {
+          "name": "download_url",
+          "field_kind": "CharField",
+          "line": 244,
+          "nullable_explicit": null
+        },
+        {
+          "name": "error_reason",
+          "field_kind": "CharField",
+          "line": 245,
+          "nullable_explicit": null
+        }
+      ],
+      "inventory_scope": "Only direct field declarations; inherited fields and implicit IDs not expanded."
+    }
+  ],
+  "claim_corrections": [
+    "CourseEnrollment.course has db_constraint=False; course summaries may be missing.",
+    "StudentModule.course_id is a LearningContextKey, not necessarily a course.",
+    "CourseOverview is a relational summary/cache, not the full content tree.",
+    "Enrollment admission checks depend on check_access, whose upstream default is false.",
+    "Unenrollment sets active state through host methods rather than deleting the row."
+  ],
+  "store_roles": [
+    {
+      "role": "relational learner/enrollment/certificate state",
+      "evidence": "Django models and README MySQL requirement"
+    },
+    {
+      "role": "versioned course content",
+      "evidence": "xmodule/modulestore/split_mongo/split.py:SplitMongoModuleStore"
+    },
+    {
+      "role": "shared cache",
+      "evidence": "README.rst Memcached and Redis cache discussion"
+    },
+    {
+      "role": "certificate background work",
+      "evidence": "lms/djangoapps/certificates/tasks.py:generate_certificate"
+    }
+  ],
+  "coverage_limit": "Selected models/fields only; not a complete upstream application model inventory.",
+  "omissions_and_outside_scope_findings": [
+    {
+      "observation": "XBlock/course content and branches",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Enterprise/commerce/entitlements",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Grade policy/exams/discussions",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Enrollment history materialization",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    },
+    {
+      "observation": "Complete authorization",
+      "classification": "deliberate coverage limitation",
+      "impact": "Requires host behavior or a separately scoped language/runtime study.",
+      "suggested_follow_up": "Inspect public source in a separately authorized expansion.",
+      "blocks_admitted_frontend_checks": false
+    }
+  ],
+  "validation": {
+    "supported_route": "python -m garns check examples/public-applications/openedx --json --require-complete",
+    "dependency_route": "Existing cached Lark 1.3.1 exposed through PYTHONPATH; no install.",
+    "level": "Admitted semantic frontend name/scope, type and collection checks; no runtime lowering or execution.",
+    "static_review": "Field nullability, source relationships, unique constraints and host boundaries reviewed.",
+    "columns": 100,
+    "result": "passed and complete",
+    "all_source_digests_rechecked": true,
+    "line_count": 144,
+    "maximum_columns": 93,
+    "frontend_schema": "garns.frontend.v1",
+    "exit_status": 0,
+    "passed": true,
+    "complete": true,
+    "diagnostics_count": 0,
+    "dependent_obligations_count": 0,
+    "files": 1,
+    "declarations": 85,
+    "resolutions": 7,
+    "read_dependencies_count": 4,
+    "external_bindings": [
+      {
+        "name": "enrollmentHost",
+        "kind": "typed host requirement",
+        "contract_kind": "host"
+      },
+      {
+        "name": "generateCertificate",
+        "kind": "typed host requirement",
+        "contract_kind": "task"
+      }
+    ],
+    "external_binding_limit": "Host/task requirements and source providers need real bindings; none executed.",
+    "repair": "Removed empty local Text/Integer/Boolean primitive shadows; use frontend builtins.",
+    "all_source_pins_rechecked": true
+  },
+  "safety_scope": "Public source only; no upstream implementation code, fixtures, app data, generated output or old history imported.",
+  "artifact_sha256": "bd994215a80288427459aaae4be91869095ac9e1e4f1274c5cd207949c6b5923"
+}

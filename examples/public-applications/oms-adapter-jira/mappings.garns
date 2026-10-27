@@ -1,0 +1,114 @@
+// Original syntax study; source paths and differences are recorded in README.md.
+export module OMSJiraMappings {
+    public intent SqlInteger: Integer
+        requires value >= -2147483648 and value <= 2147483647
+    primitive Timestamp {}
+    public type Json = Text | ExactNumber | Boolean | null
+        | list<Json> | object<Text, Json>
+
+    // Abstract ORM contribution, never a fifth SQL table.
+    public record MP2JIRAMappable { id: SqlInteger; mp_id: SqlInteger; jira_id: SqlInteger }
+
+    // Repeated fields come from the abstract MP2JIRAMappable SQLAlchemy base.
+    record ProjectRow { id: SqlInteger mp_id: SqlInteger jira_id: SqlInteger }
+    resource Project of ProjectRow {
+        identity(id) generated
+        unique(jira_id)
+    }
+    record ProjectItemRow {
+        id: SqlInteger
+        mp_id: SqlInteger
+        jira_id: SqlInteger
+        project_id: SqlInteger
+    }
+    resource ProjectItem of ProjectItemRow {
+        identity(id) generated
+        unique(jira_id)
+    }
+    enum CommentType { Project, ProjectItem }
+    record CommentRow {
+        id: SqlInteger
+        mp_id: SqlInteger
+        jira_id: SqlInteger
+        parent_type: optional CommentType
+        parent_id: SqlInteger
+    }
+    resource Comment of CommentRow {
+        identity(id) generated
+        unique(jira_id)
+    }
+    record BookkeepingRow {
+        id: SqlInteger
+        last_event_timestamp: optional Timestamp
+        last_event_id: optional SqlInteger
+    }
+    resource Bookkeeping of BookkeepingRow { identity(id) generated }
+
+    // These are logical lookups, deliberately not invented database foreign keys.
+    query project_items(project: identity<Project>) {
+        select {
+            from ProjectItem as item
+            where item.project_id == project.mp_id
+            show id=item.id, mp_id=item.mp_id, jira_id=item.jira_id
+        }
+    }
+    query project_comments(project: identity<Project>) {
+        select {
+            from Comment as comment
+            where comment.parent_type == CommentType.Project
+                and comment.parent_id == project.mp_id
+            show id=comment.id, mp_id=comment.mp_id, jira_id=comment.jira_id
+        }
+    }
+    query item_comments(item: identity<ProjectItem>) {
+        select {
+            from Comment as comment
+            where comment.parent_type == CommentType.ProjectItem
+                and comment.parent_id == item.mp_id
+            show id=comment.id, mp_id=comment.mp_id, jira_id=comment.jira_id
+        }
+    }
+    // The source checks item mappings before project mappings for a webhook issue.
+    query find_jira_item(issue_id: SqlInteger) {
+        select {
+            first_of {
+                ProjectItem as item where item.jira_id == issue_id;
+                Project as project where project.jira_id == issue_id
+            }
+        }
+    }
+    query find_comment(jira_id: SqlInteger) {
+        select { from Comment as comment where comment.jira_id == jira_id }
+    }
+
+    // Host roles preserve the public task signatures, not a new durable job schema.
+    requires task process_mp_trigger()
+    requires task process_jira_webhook(issue_id: optional SqlInteger, data: Json)
+
+    // Endpoint response 204 does not wait for the external Jira/Marketplace work.
+    operation trigger_mp() {
+        after_commit { enqueue process_mp_trigger {} }
+    }
+    operation receive_jira_webhook(issue_id: optional SqlInteger, data: Json) {
+        after_commit { enqueue process_jira_webhook { issue_id=issue_id, data=data } }
+    }
+    // This depicts the local cursor mutation after external host execution.
+    // There is no claim of a distributed transaction or exactly-once delivery.
+    operation advance_cursor(bookkeeping: identity<Bookkeeping>, timestamp: Timestamp) {
+        effects { set bookkeeping { last_event_timestamp=timestamp } }
+    }
+    operation bind_project(mp_id: SqlInteger, jira_id: SqlInteger) {
+        effects { new Project { mp_id=mp_id, jira_id=jira_id } }
+    }
+    operation bind_item(mp_id: SqlInteger, jira_id: SqlInteger, project_id: SqlInteger) {
+        effects { new ProjectItem { mp_id=mp_id, jira_id=jira_id, project_id=project_id } }
+    }
+    operation bind_comment(mp_id: SqlInteger, jira_id: SqlInteger,
+                           parent_type: CommentType, parent_id: SqlInteger) {
+        effects {
+            new Comment {
+                mp_id=mp_id, jira_id=jira_id, parent_type=parent_type, parent_id=parent_id
+            }
+        }
+    }
+}

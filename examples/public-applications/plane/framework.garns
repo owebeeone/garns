@@ -1,0 +1,111 @@
+// Original current-schema interpretation of public facts; inventory.json pins all evidence.
+import "persistence_types.garns" as Types
+import "persistence_shapes.garns" as Shapes
+
+module DjangoPersistence {
+    requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
+    requires context validationPolicy: Text
+    requires context objectPaths: Types.PersistenceTypes.ObjectPaths
+    public intent AbstractBaseUser_password_Value : Text requires length(value) <= 128
+    public record AbstractBaseUserRow {
+        password: AbstractBaseUser_password_Value
+        last_login: optional<Types.PersistenceTypes.Timestamp>
+    }
+
+    public intent Permission_name_Value : Text requires length(value) <= 255
+    public intent Permission_codename_Value : Text requires length(value) <= 100
+    public intent Native_Permission_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record PermissionRow {
+        id: Native_Permission_id key
+        name: Permission_name_Value
+        content_type: identity<ContentTypeTable> inverse permission_set deletion cascade
+        codename: Permission_codename_Value
+    }
+    public resource PermissionTable of PermissionRow {
+        identity (id) generated
+        unique U0 (content_type, codename)
+    }
+
+    public intent Group_name_Value : Text requires length(value) <= 150
+    public intent Native_Group_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record GroupRow {
+        id: Native_Group_id key
+        name: Group_name_Value
+    }
+    public resource GroupTable of GroupRow {
+        identity (id) generated
+        unique U0 (name)
+    }
+
+    public record PermissionsMixinRow {
+        is_superuser: Boolean default false
+        groups: list<identity<GroupTable>>
+        user_permissions: list<identity<PermissionTable>>
+    }
+
+    public intent ContentType_app_label_Value : Text requires length(value) <= 100
+    public intent ContentType_model_Value : Text requires length(value) <= 100
+    public intent Native_ContentType_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record ContentTypeRow {
+        id: Native_ContentType_id key
+        app_label: ContentType_app_label_Value
+        model: ContentType_model_Value
+    }
+    public resource ContentTypeTable of ContentTypeRow {
+        identity (id) generated
+        unique U0 (app_label, model)
+    }
+
+    public intent AbstractBaseSession_session_key_Value : Text requires length(value) <= 40
+    public record AbstractBaseSessionRow {
+        session_key: AbstractBaseSession_session_key_Value key
+        session_data: Text
+        expire_date: Types.PersistenceTypes.Timestamp
+    }
+
+    public intent Session_session_key_Value : Text requires length(value) <= 40
+    public record SessionRow {
+        session_key: Session_session_key_Value key
+        session_data: Text
+        expire_date: Types.PersistenceTypes.Timestamp
+    }
+    public resource SessionTable of SessionRow {
+        identity (session_key) supplied
+    }
+
+    public intent Native_Group_permissions_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record Group_permissionsRow {
+        id: Native_Group_permissions_id key
+        group: identity<GroupTable> deletion cascade
+        permission: identity<PermissionTable> deletion cascade
+    }
+    public resource Group_permissionsTable of Group_permissionsRow {
+        identity (id) generated
+        unique U0 (group, permission)
+    }
+
+    // Django's dynamically declared migration-recorder table has no app migration of its own.
+    public intent MigrationRecordName : Text requires length(value) <= 255
+    public intent Native_MigrationRecorder_Migration_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record MigrationRecordRow {
+        id: Native_MigrationRecorder_Migration_id key
+        app: MigrationRecordName
+        name: MigrationRecordName
+        applied: Types.PersistenceTypes.Timestamp default lifecycle.timestamp()
+    }
+    public resource MigrationRecordTable of MigrationRecordRow { identity (id) generated }
+
+    public query Group_permissions_Navigation(owner: identity<GroupTable>) {
+        from Group_permissionsTable as edge
+        where edge.group == owner and edge.permission != null
+        show member = edge.permission
+    }
+
+}
+instance CanonicalDjango = DjangoPersistence
+export DjangoPersistence, CanonicalDjango

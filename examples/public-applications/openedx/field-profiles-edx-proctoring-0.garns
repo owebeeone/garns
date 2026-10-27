@@ -1,0 +1,24 @@
+import "schema-edx-proctoring-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_proctoring_0 {
+    instance Profile_f534dc31269b97 = F.DjangoFieldContract<R0.C_aaa48ba5411fef.Instant, R0.
+        C_aaa48ba5411fef.Instant>
+    instance Profile_d7f47aa430e481 = F.DjangoFieldContract<R0.C_aaa48ba5411fef.Instant, R0.
+        C_aaa48ba5411fef.Instant>
+    instance Profile_d1d5600d17d67e = F.DjangoFieldContract<optional<R0.C_aaa48ba5411fef.Instant>,
+        optional<R0.C_aaa48ba5411fef.Instant>>
+    instance Profile_678967bb0d2180 = F.DjangoFieldContract<identity<R0.C_aaa48ba5411fef.
+        ProctoredExamRows>, identity<R0.C_aaa48ba5411fef.ProctoredExamRows>>
+    instance Profile_b6f98319f9e1db = F.DjangoFieldContract<optional<Bytes>, F.OpenEdxFieldHooks.
+        Binary>
+    instance Profile_afcc98516354f1 = F.DjangoFieldContract<optional<identity<R0.C_aaa48ba5411fef.
+        ProctoredExamRows>>, optional<identity<R0.C_aaa48ba5411fef.ProctoredExamRows>>>
+    instance Profile_dfb248c55af1cf = F.DjangoFieldContract<identity<R0.C_aaa48ba5411fef.
+        ProctoredExamSoftwareSecureReviewRows>,
+        identity<R0.C_aaa48ba5411fef.
+        ProctoredExamSoftwareSecureReviewRows>>
+    instance Profile_67ba88932b0fb1 = F.DjangoFieldContract<R0.C_aaa48ba5411fef.Instant, R0.
+        C_aaa48ba5411fef.Instant>
+}

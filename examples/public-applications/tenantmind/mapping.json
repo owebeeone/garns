@@ -1,0 +1,1406 @@
+{
+  "schema": "garns.public-mapping.v1",
+  "application": "tenantmind",
+  "models": [
+    {
+      "source": "tenantmind:backend/app/api/organizations.py:Organization",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPlatform",
+        "declaration": "Organization",
+        "resource": "OrganizationRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Platform",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Platform.OrganizationRows"
+        },
+        "partition": {
+          "kind": "central_database",
+          "database": "platform_db"
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "Organization._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 38
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Organization._id",
+            "declaration": "PlatformFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "name": {
+          "status": "modeled",
+          "target": "Organization.name",
+          "carrier": "Text"
+        },
+        "slug": {
+          "status": "modeled",
+          "target": "Organization.slug",
+          "carrier": "Text"
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "Organization.created_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 41
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Organization.created_at",
+            "declaration": "PlatformFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "updated_at": {
+          "status": "modeled",
+          "target": "Organization.updated_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 42
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Organization.updated_at",
+            "declaration": "PlatformFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "OrganizationRows.identity"
+        },
+        "slug_precheck": {
+          "status": "gap",
+          "reason": "Read-before-insert duplicate check is imperative and race-prone; no database unique declaration exists to model as GARNS unique.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/organizations.py",
+              "line": 31
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/api/users.py:User",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "User",
+        "resource": "UserRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.UserRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "User._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 41
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "User._id",
+            "declaration": "PersistenceFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "user_id": {
+          "status": "modeled",
+          "target": "User.user_id",
+          "carrier": "Text",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 42
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "User.user_id",
+            "declaration": "PersistenceFactories.nextUuid",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "User.tenant_id",
+          "carrier": "Text"
+        },
+        "username": {
+          "status": "modeled",
+          "target": "User.username",
+          "carrier": "Text"
+        },
+        "email": {
+          "status": "modeled",
+          "target": "User.email",
+          "carrier": "Text"
+        },
+        "role": {
+          "status": "modeled",
+          "target": "User.role",
+          "carrier": "Text",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 46
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "User.role",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "User.created_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 47
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "User.created_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "updated_at": {
+          "status": "modeled",
+          "target": "User.updated_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 48
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "User.updated_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "UserRows.identity"
+        },
+        "email_tenant_precheck": {
+          "status": "gap",
+          "reason": "Read-before-insert duplicate check is imperative and race-prone; no database unique declaration exists to model as GARNS unique.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/users.py",
+              "line": 34
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/api/documents.py:Document",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "Document",
+        "resource": "DocumentRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.DocumentRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "Document._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 53
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Document._id",
+            "declaration": "PersistenceFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "document_id": {
+          "status": "modeled",
+          "target": "Document.document_id",
+          "carrier": "Text"
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "Document.tenant_id",
+          "carrier": "Text"
+        },
+        "filename": {
+          "status": "modeled",
+          "target": "Document.filename",
+          "carrier": "Text"
+        },
+        "bucket_name": {
+          "status": "modeled",
+          "target": "Document.bucket_name",
+          "carrier": "Text"
+        },
+        "minio_key": {
+          "status": "modeled",
+          "target": "Document.minio_key",
+          "carrier": "Text"
+        },
+        "status": {
+          "status": "modeled",
+          "target": "Document.status",
+          "carrier": "Text",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Document.status",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "error": {
+          "status": "modeled",
+          "target": "Document.error",
+          "carrier": "optional<Text>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Document.error",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "metadata": {
+          "status": "modeled",
+          "target": "Document.metadata",
+          "carrier": "optional<DocumentMetadata>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "Document.metadata",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "Document.created_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 62
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Document.created_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "updated_at": {
+          "status": "modeled",
+          "target": "Document.updated_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 63
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Document.updated_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "DocumentRows.identity"
+        },
+        "states": {
+          "status": "gap",
+          "reason": "These are observed writer strings, not enforced BSON enum constraints; GARNS Text deliberately does not strengthen them into a closed enum.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 58
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/api/chats.py:Chat",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "Chat",
+        "resource": "ChatRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.ChatRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "Chat._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 127
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Chat._id",
+            "declaration": "PersistenceFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "session_id": {
+          "status": "modeled",
+          "target": "Chat.session_id",
+          "carrier": "Text",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 64
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Chat.session_id",
+            "declaration": "PersistenceFactories.resolveSessionId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "Chat.tenant_id",
+          "carrier": "Text"
+        },
+        "messages": {
+          "status": "modeled",
+          "target": "Chat.messages",
+          "carrier": "list<Message>"
+        },
+        "mcp_verification": {
+          "status": "modeled",
+          "target": "Chat.mcp_verification",
+          "carrier": "Presence<McpVerification>",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 67
+            }
+          ],
+          "wire_codec": {
+            "format": "ChatBsonWire",
+            "host": "ChatDocumentCodec",
+            "key": "mcp_verification",
+            "Absent": "Omit this key entirely from the containing BSON document.",
+            "Present": "Write the contained scalar/record as the existing source key value, without a wrapper object or tag column.",
+            "nullability": "Present<null> is excluded for these absent-only non-null source branches."
+          }
+        },
+        "timestamp": {
+          "status": "modeled",
+          "target": "Chat.timestamp",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 68
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "Chat.timestamp",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "provider": {
+          "status": "modeled",
+          "target": "Chat.provider",
+          "carrier": "Presence<Text>",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 131
+            }
+          ],
+          "wire_codec": {
+            "format": "ChatBsonWire",
+            "host": "ChatDocumentCodec",
+            "key": "provider",
+            "Absent": "Omit this key entirely from the containing BSON document.",
+            "Present": "Write the contained scalar/record as the existing source key value, without a wrapper object or tag column.",
+            "nullability": "Present<null> is excluded for these absent-only non-null source branches."
+          }
+        },
+        "model": {
+          "status": "modeled",
+          "target": "Chat.model",
+          "carrier": "Presence<Text>",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 132
+            }
+          ],
+          "wire_codec": {
+            "format": "ChatBsonWire",
+            "host": "ChatDocumentCodec",
+            "key": "model",
+            "Absent": "Omit this key entirely from the containing BSON document.",
+            "Present": "Write the contained scalar/record as the existing source key value, without a wrapper object or tag column.",
+            "nullability": "Present<null> is excluded for these absent-only non-null source branches."
+          }
+        },
+        "latency": {
+          "status": "modeled",
+          "target": "Chat.latency",
+          "carrier": "Presence<Float64>",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 133
+            }
+          ],
+          "wire_codec": {
+            "format": "ChatBsonWire",
+            "host": "ChatDocumentCodec",
+            "key": "latency",
+            "Absent": "Omit this key entirely from the containing BSON document.",
+            "Present": "Write the contained scalar/record as the existing source key value, without a wrapper object or tag column.",
+            "nullability": "Present<null> is excluded for these absent-only non-null source branches."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "ChatRows.identity"
+        },
+        "variants": {
+          "status": "modeled",
+          "target": "Chat.mcp_verification",
+          "boundary_predicate": "sourceChatConstructorShape",
+          "enforcement_locus": "Source chat constructor control-flow paths; no Mongo validator or arbitrary raw-database enforcement is claimed.",
+          "wire_format": "ChatBsonWire",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 63
+            },
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/chats.py",
+              "line": 127
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/gateways/model_gateway.py:LlmMetric",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "LlmMetric",
+        "resource": "LlmMetricRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.LlmMetricRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "LlmMetric._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 19
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "LlmMetric._id",
+            "declaration": "PersistenceFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "LlmMetric.tenant_id",
+          "carrier": "Text"
+        },
+        "provider": {
+          "status": "modeled",
+          "target": "LlmMetric.provider",
+          "carrier": "Text"
+        },
+        "model": {
+          "status": "modeled",
+          "target": "LlmMetric.model",
+          "carrier": "Text"
+        },
+        "latency_seconds": {
+          "status": "modeled",
+          "target": "LlmMetric.latency_seconds",
+          "carrier": "Float64"
+        },
+        "status": {
+          "status": "modeled",
+          "target": "LlmMetric.status",
+          "carrier": "Text"
+        },
+        "input_tokens": {
+          "status": "modeled",
+          "target": "LlmMetric.input_tokens",
+          "carrier": "Integer"
+        },
+        "output_tokens": {
+          "status": "modeled",
+          "target": "LlmMetric.output_tokens",
+          "carrier": "Integer"
+        },
+        "total_tokens": {
+          "status": "modeled",
+          "target": "LlmMetric.total_tokens",
+          "carrier": "Integer"
+        },
+        "error": {
+          "status": "modeled",
+          "target": "LlmMetric.error",
+          "carrier": "optional<Text>"
+        },
+        "timestamp": {
+          "status": "modeled",
+          "target": "LlmMetric.timestamp",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/model_gateway.py",
+              "line": 29
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "LlmMetric.timestamp",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "LlmMetricRows.identity"
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/gateways/mcp_gateway.py:McpApproval",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "McpApproval",
+        "resource": "McpApprovalRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.McpApprovalRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "_id": {
+          "status": "modeled",
+          "target": "McpApproval._id",
+          "carrier": "MongoObjectId",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 63
+            }
+          ],
+          "representation": "12-byte nominal BSON ObjectId domain, canonical display via declared objectIdHex host function",
+          "generation_policy": {
+            "status": "modeled",
+            "target": "McpApproval._id",
+            "declaration": "PersistenceFactories.nextObjectId",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "approval_id": {
+          "status": "modeled",
+          "target": "McpApproval.approval_id",
+          "carrier": "Text"
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "McpApproval.tenant_id",
+          "carrier": "Text"
+        },
+        "tool_name": {
+          "status": "modeled",
+          "target": "McpApproval.tool_name",
+          "carrier": "Text"
+        },
+        "arguments": {
+          "status": "modeled",
+          "target": "McpApproval.arguments",
+          "carrier": "Json",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 67
+            }
+          ],
+          "json_policy": "Recursive complete JSON value domain with caller-defined keys."
+        },
+        "risk_level": {
+          "status": "modeled",
+          "target": "McpApproval.risk_level",
+          "carrier": "Text"
+        },
+        "status": {
+          "status": "modeled",
+          "target": "McpApproval.status",
+          "carrier": "Text"
+        },
+        "requested_by": {
+          "status": "modeled",
+          "target": "McpApproval.requested_by",
+          "carrier": "Text",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 70
+            }
+          ],
+          "default_policy": {
+            "status": "modeled",
+            "target": "McpApproval.requested_by",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "created_at": {
+          "status": "modeled",
+          "target": "McpApproval.created_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 71
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "McpApproval.created_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "updated_at": {
+          "status": "modeled",
+          "target": "McpApproval.updated_at",
+          "carrier": "Float64",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 72
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "McpApproval.updated_at",
+            "declaration": "PersistenceFactories.nowEpochSeconds",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "reviewed_by": {
+          "status": "modeled",
+          "target": "McpApproval.reviewed_by",
+          "carrier": "optional<Text>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "McpApproval.reviewed_by",
+            "contract": "Source constructor/API argument default retained."
+          }
+        },
+        "action_result": {
+          "status": "modeled",
+          "target": "McpApproval.action_result",
+          "carrier": "optional<Text>",
+          "default_policy": {
+            "status": "modeled",
+            "target": "McpApproval.action_result",
+            "contract": "Source constructor/API argument default retained."
+          }
+        }
+      },
+      "constraints": {
+        "mongo_id": {
+          "status": "modeled",
+          "target": "McpApprovalRows.identity"
+        },
+        "risk_values": {
+          "status": "gap",
+          "reason": "These are observed writer strings, not enforced BSON enum constraints; GARNS Text deliberately does not strengthen them into a closed enum.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/gateways/mcp_gateway.py",
+              "line": 9
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        },
+        "status_values": {
+          "status": "gap",
+          "reason": "These are observed writer strings, not enforced BSON enum constraints; GARNS Text deliberately does not strengthen them into a closed enum.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/approvals.py",
+              "line": 55
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/api/chats.py:Message",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "Message",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.Message"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "role": {
+          "status": "modeled",
+          "target": "Message.role",
+          "carrier": "Text"
+        },
+        "content": {
+          "status": "modeled",
+          "target": "Message.content",
+          "carrier": "Text"
+        }
+      },
+      "constraints": {}
+    },
+    {
+      "source": "tenantmind:backend/app/workers/tasks.py:DocumentMetadata",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "DocumentMetadata",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.DocumentMetadata"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "chunks_count": {
+          "status": "modeled",
+          "target": "DocumentMetadata.chunks_count",
+          "carrier": "Integer"
+        },
+        "secrets_detected": {
+          "status": "modeled",
+          "target": "DocumentMetadata.secrets_detected",
+          "carrier": "list<Text>"
+        },
+        "injection_detected": {
+          "status": "modeled",
+          "target": "DocumentMetadata.injection_detected",
+          "carrier": "Boolean"
+        },
+        "collection_name": {
+          "status": "modeled",
+          "target": "DocumentMetadata.collection_name",
+          "carrier": "Text"
+        }
+      },
+      "constraints": {}
+    },
+    {
+      "source": "tenantmind:backend/app/gateways/mcp_gateway.py:McpVerification",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "McpVerification",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.McpVerification"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "approval_id": {
+          "status": "modeled",
+          "target": "McpVerification.approval_id",
+          "carrier": "Text"
+        },
+        "risk_level": {
+          "status": "modeled",
+          "target": "McpVerification.risk_level",
+          "carrier": "Text"
+        },
+        "status": {
+          "status": "modeled",
+          "target": "McpVerification.status",
+          "carrier": "Text"
+        },
+        "requires_approval": {
+          "status": "modeled",
+          "target": "McpVerification.requires_approval",
+          "carrier": "Boolean"
+        }
+      },
+      "constraints": {}
+    },
+    {
+      "source": "tenantmind:backend/app/ingestion/extractor.py:VectorPayload",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "VectorPayload",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.VectorPayload"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "filename": {
+          "status": "modeled",
+          "target": "VectorPayload.filename",
+          "carrier": "Text"
+        },
+        "tenant_id": {
+          "status": "modeled",
+          "target": "VectorPayload.tenant_id",
+          "carrier": "Text"
+        },
+        "chunk_index": {
+          "status": "modeled",
+          "target": "VectorPayload.chunk_index",
+          "carrier": "Integer"
+        },
+        "content": {
+          "status": "modeled",
+          "target": "VectorPayload.content",
+          "carrier": "Text"
+        },
+        "secrets_detected": {
+          "status": "modeled",
+          "target": "VectorPayload.secrets_detected",
+          "carrier": "list<Text>"
+        },
+        "injection_detected": {
+          "status": "modeled",
+          "target": "VectorPayload.injection_detected",
+          "carrier": "Boolean"
+        },
+        "model_name": {
+          "status": "modeled",
+          "target": "VectorPayload.model_name",
+          "carrier": "Text"
+        }
+      },
+      "constraints": {
+        "no_document_id": {
+          "status": "gap",
+          "reason": "The writer does not persist document_id; this is an evidenced writer/reader mismatch, not a field that can be invented in the schema.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 181
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "confirmed_source_writer_reader_mismatch",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/ingestion/extractor.py:VectorPoint",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "VectorPoint",
+        "resource": "VectorPointRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.VectorPointRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "id": {
+          "status": "modeled",
+          "target": "VectorPoint.id",
+          "carrier": "Text",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/ingestion/extractor.py",
+              "line": 192
+            }
+          ],
+          "generation_policy": {
+            "status": "modeled",
+            "target": "VectorPoint.id",
+            "declaration": "PersistenceFactories.nextUuid",
+            "lifetime": "Method invoked for each create; timestamp also invoked per document/approval update.",
+            "contract": "Fresh per-event host method invocation, not a module-wide cached scalar. resolveSessionId preserves nonempty supplied session or allocates a UUID4."
+          }
+        },
+        "vector": {
+          "status": "modeled",
+          "target": "VectorPoint.vector",
+          "carrier": "list<Float64>"
+        },
+        "payload": {
+          "status": "modeled",
+          "target": "VectorPoint.payload",
+          "carrier": "VectorPayload"
+        }
+      },
+      "constraints": {
+        "point_id": {
+          "status": "modeled",
+          "target": "VectorPointRows.identity",
+          "allocation_contract": "Source allocation remains a host contract; supplied admits existing persisted keys."
+        },
+        "vector_dimension": {
+          "status": "gap",
+          "reason": "Qdrant collection dimension/distance configuration, create-if-absent and existing-collection reconciliation have no GARNS provider lowering.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/database.py",
+              "line": 78
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "provider_realization_or_allocation_contract",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    },
+    {
+      "source": "tenantmind:backend/app/api/documents.py:MinioObject",
+      "target": {
+        "file": "persistence.garns",
+        "module": "TenantMindPersistence",
+        "declaration": "MinioObject",
+        "resource": "MinioObjectRows",
+        "selected": {
+          "assembly": "TenantMindSource",
+          "instance": "Data.Tenant",
+          "world": "TenantMindSourceWorld",
+          "path": "TenantMindSource.Data.Tenant.MinioObjectRows"
+        },
+        "partition": {
+          "kind": "module_value_parameter",
+          "parameter": "DatabaseName",
+          "scope": "Canonical MongoDB database name, after tenant sanitization and hyphen-to-underscore replacement.",
+          "selected_value": "TenantMindRouting.canonicalDatabaseName host input; provider fallback org_default",
+          "dynamic_host_contract": "Instantiate one TenantMindPersistence family per actual canonical database name. Same canonical name must reuse same instance; raw slugs that normalize to the same database do not create isolated resources.",
+          "stored_fields": "No synthetic partition column is added.",
+          "external_namespace": "External MinIO/Qdrant routing remains keyed by the corresponding canonical bucket/collection as separately inventoried.",
+          "host_requirement": "TenantMindRouting.canonicalDatabaseName is stable for the lifetime of each partition instance, unlike invoked fresh generation methods."
+        }
+      },
+      "fields": {
+        "bucket_name": {
+          "status": "modeled",
+          "target": "MinioObject.bucket_name",
+          "carrier": "Text"
+        },
+        "object_name": {
+          "status": "modeled",
+          "target": "MinioObject.object_name",
+          "carrier": "Text"
+        },
+        "data": {
+          "status": "modeled",
+          "target": "MinioObject.data",
+          "carrier": "Bytes"
+        },
+        "length": {
+          "status": "modeled",
+          "target": "MinioObject.length",
+          "carrier": "Integer"
+        },
+        "content_type": {
+          "status": "modeled",
+          "target": "MinioObject.content_type",
+          "carrier": "Text"
+        }
+      },
+      "constraints": {
+        "object_key": {
+          "status": "modeled",
+          "target": "MinioObjectRows.identity",
+          "allocation_contract": "Source allocation remains a host contract; supplied admits existing persisted keys."
+        },
+        "content_type_fallback": {
+          "status": "gap",
+          "reason": "MIME fallback is an upload-time Python expression; GARNS does not implement UploadFile MIME inference or the MinIO client contract.",
+          "evidence": [
+            {
+              "repository": "tenantmind",
+              "path": "backend/app/api/documents.py",
+              "line": 43
+            }
+          ],
+          "limitation": "Static frontend admission does not implement database/framework enforcement.",
+          "gap_classification": {
+            "category": "source_behavior_or_non_enforcement",
+            "proven_native_grammar_impossibility": false,
+            "scope": "Remaining mapping/realization annotation; this status alone does not establish missing grammar."
+          }
+        }
+      }
+    }
+  ],
+  "gap_summary": {
+    "unit": "Existing mapping entries marked gap or carrying semantic_gap; categories are mutually exclusive. These annotations do not all denote language deficiencies.",
+    "counts": {
+      "confirmed_source_writer_reader_mismatch.constraints": 1,
+      "provider_realization_or_allocation_contract.constraints": 1,
+      "source_behavior_or_non_enforcement.constraints": 6
+    },
+    "representative_source_evidence": {
+      "source_behavior_or_non_enforcement": [
+        {
+          "repository": "tenantmind",
+          "path": "backend/app/api/organizations.py",
+          "line": 31
+        }
+      ],
+      "confirmed_source_writer_reader_mismatch": [
+        {
+          "repository": "tenantmind",
+          "path": "backend/app/ingestion/extractor.py",
+          "line": 181
+        }
+      ],
+      "provider_realization_or_allocation_contract": [
+        {
+          "repository": "tenantmind",
+          "path": "backend/app/database.py",
+          "line": 78
+        }
+      ]
+    },
+    "proven_globally_unexpressible_native_garns_features": 0,
+    "native_limit_note": "No remaining Tenant field-presence gap: logical Presence<T> plus the explicit transparent ChatBsonWire codec retains source key absence. Host BSON implementation remains a provider obligation, not a missing logical schema feature.",
+    "presence_feasibility": {
+      "probe": "Generic logical Presence<T> = Absent | Present<T>, typed row field, typed encode/decode host signature, format canonical codec with missing_distinct_from_null.",
+      "result": {
+        "exit": 0,
+        "passed": true,
+        "complete": true,
+        "diagnostics": 0
+      },
+      "conclusion": "Admitted transparent logical representation preserves absent-only source keys without adding physical columns. Earlier optional-carrier probe was insufficient; logical wrappers need not be persisted wrapper objects.",
+      "resource_binding_probes": {
+        "resource_of_format": {
+          "exit": 1,
+          "diagnostic": "E_MEMBER: formatted resource cannot resolve identity field/member id through RowWire."
+        },
+        "deployment_document_codec": {
+          "exit": 0,
+          "passed": true,
+          "complete": true,
+          "diagnostics": 0,
+          "route": "Resource of concrete record, selected resource authority and document_codec to its typed canonical format in a narrow deployment."
+        }
+      }
+    }
+  },
+  "validation": {
+    "application_directory": "examples/public-applications/tenantmind",
+    "strict_command": "python -m garns check examples/public-applications/tenantmind --json --require-complete",
+    "inventory_command": "python tools/check_public_inventory.py examples/public-applications/tenantmind --json --check-selections",
+    "environment": "GARNS project environment with required Lark dependency available; no user-specific cache path required.",
+    "last_semantic_result": {
+      "exit": 0,
+      "passed": true,
+      "complete": true,
+      "diagnostics": 0,
+      "dependent_obligations": 0
+    },
+    "world": "TenantMindSourceWorld"
+  },
+  "logical_codecs": {
+    "ChatBsonWire": {
+      "row": "TenantMindPersistence.Chat",
+      "carrier": "Bytes (encoded BSON document)",
+      "signature": "ChatDocumentCodec",
+      "encode": "Logical Absent omits the existing key; Present<T> writes T directly at the existing key. Other Chat fields retain their existing BSON keys and documented codecs.",
+      "decode": "Missing BSON key becomes Absent. A non-null existing key becomes Present<T>. Explicit BSON null is not accepted for these four fields because the source variants omit rather than null them.",
+      "source_columns_added": [],
+      "provider_obligation": "Host implements this declared reversible layout mapping; no native BSON implementation is claimed.",
+      "presence_predicates": "Declared pure functions return whether the logical value is Present, rather than collapsing absence and null.",
+      "native_binding": {
+        "declaration": "TenantMindChatBsonStorage",
+        "world": "TenantMindSourceWorld",
+        "store": "TenantDocuments",
+        "authority": "TenantMindSource.Data.Tenant.ChatRows",
+        "document_codec": "TenantMindSource.Data.Tenant.ChatBsonWire",
+        "scope": "Only selected ChatRows authority is placed in this codec-bound deployment. Other collections are not assigned the Chat document codec."
+      }
+    }
+  }
+}

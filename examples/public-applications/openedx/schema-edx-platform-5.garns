@@ -1,0 +1,240 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-1.garns" as S16
+import "schema-edx-platform-11.garns" as S18
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsBulkEmail {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Email {
+        sender: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> default 1
+        deletion
+            cascade inverse email_set
+        slug: Valid_Email_slug_Length
+        subject: Valid_Email_subject_Length
+        html_message: optional<Text>
+        text_message: optional<Text>
+        created: Instant assigned lifecycle_Email.next_created() on create
+        modified: Instant assigned lifecycle_Email.next_modified() on create, change
+    }
+    public intent Valid_Email_slug_Length: Text requires length(value) <= 128
+    public intent Valid_Email_subject_Length: Text requires length(value) <= 128
+
+    public record Target {
+        id: StoredMySQLAutoField key
+        target_type: Valid_Target_target_type_Length
+    }
+    public resource TargetRows of Target {
+        identity(id) generated
+    }
+    public intent Valid_Target_target_type_Length: Text requires length(value) <= 64
+
+    public record CohortTarget {
+        target_ptr: identity<C_2a1b1b6f44c308.TargetRows> key deletion
+        cascade inverse cohorttarget
+        cohort: identity<S18.C_d9268de76384cf.
+        CourseUserGroupRows> deletion
+            cascade inverse cohorttarget_set
+    }
+    public resource CohortTargetRows of CohortTarget {
+        identity(target_ptr) supplied
+        unique(target_ptr)
+    }
+
+    public record CourseModeTarget {
+        target_ptr: identity<C_2a1b1b6f44c308.TargetRows> key deletion
+        cascade inverse coursemodetarget
+        track: identity<S16.C_fde9d9786e5fdd.CourseModeRows> deletion
+        cascade inverse coursemodetarget_set
+    }
+    public resource CourseModeTargetRows of CourseModeTarget {
+        identity(target_ptr) supplied
+        unique(target_ptr)
+    }
+
+    public record CourseEmail {
+        id: StoredMySQLAutoField key
+        sender: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> default 1
+        deletion
+            cascade inverse courseemail_set
+        slug: Valid_CourseEmail_slug_Length
+        subject: Valid_CourseEmail_subject_Length
+        html_message: optional<Text>
+        text_message: optional<Text>
+        created: Instant assigned lifecycle_CourseEmail.next_created() on create
+        modified: Instant assigned lifecycle_CourseEmail.next_modified() on create, change
+        course_id: Valid_CourseEmail_course_id_ConstructorLength
+        to_option: Valid_CourseEmail_to_option_Length
+        template_name: optional<Valid_CourseEmail_template_name_Length>
+        from_addr: optional<Valid_CourseEmail_from_addr_Length>
+    }
+    public resource CourseEmailRows of CourseEmail {
+        identity(id) generated
+    }
+    public intent Valid_CourseEmail_slug_Length: Text requires length(value) <= 128
+    public intent Valid_CourseEmail_subject_Length: Text requires length(value) <= 128
+    public intent Valid_CourseEmail_to_option_Length: Text requires length(value) <= 64
+    public intent Valid_CourseEmail_to_option_Choice: Text requires value in {"deprecated"}
+    public intent Valid_CourseEmail_template_name_Length: Text requires length(value) <= 255
+    public intent Valid_CourseEmail_from_addr_Length: Text requires length(value) <= 255
+
+    public record Optout {
+        id: StoredMySQLAutoField key
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse optout_set
+        course_id: Valid_Optout_course_id_ConstructorLength
+    }
+    public resource OptoutRows of Optout {
+        identity(id) generated
+        unique(user, course_id)
+    }
+
+    public record CourseEmailTemplate {
+        id: StoredMySQLAutoField key
+        html_template: optional<Text>
+        plain_template: optional<Text>
+        column_name: optional<Valid_CourseEmailTemplate_column_name_Length>
+    }
+    public resource CourseEmailTemplateRows of CourseEmailTemplate {
+        identity(id) generated
+        unique(column_name)
+    }
+    public intent Valid_CourseEmailTemplate_column_name_Length: Text requires length(value) <= 255
+
+    public record CourseAuthorization {
+        id: StoredMySQLAutoField key
+        course_id: Valid_CourseAuthorization_course_id_ConstructorLength
+        email_enabled: Boolean default false
+    }
+    public resource CourseAuthorizationRows of CourseAuthorization {
+        identity(id) generated
+        unique(course_id)
+    }
+
+    public record DisabledCourse {
+        id: StoredMySQLAutoField key
+        course_id: Valid_DisabledCourse_course_id_ConstructorLength
+    }
+    public resource DisabledCourseRows of DisabledCourse {
+        identity(id) generated
+        unique(course_id)
+    }
+
+    public record BulkEmailFlag {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BulkEmailFlag.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse bulkemailflag_set
+        enabled: Boolean default false
+        require_course_email_auth: Boolean default true
+    }
+    public resource BulkEmailFlagRows of BulkEmailFlag {
+        identity(id) generated
+    }
+
+    public record CourseEmail_targets {
+        id: StoredMySQLAutoField key
+        courseemail: identity<C_2a1b1b6f44c308.CourseEmailRows> deletion
+        cascade
+        target: identity<C_2a1b1b6f44c308.TargetRows> deletion cascade
+    }
+    public resource CourseEmail_targetsRows of CourseEmail_targets {
+        identity(id) generated
+        unique(courseemail, target)
+    }
+    signature Lifecycle_Email {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Email: Lifecycle_Email
+
+    signature Lifecycle_CourseEmail {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseEmail: Lifecycle_CourseEmail
+
+    signature Lifecycle_BulkEmailFlag {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BulkEmailFlag: Lifecycle_BulkEmailFlag
+
+    signature Choices_Target_target_type { method values() returns list<Text> }
+
+    requires context choices_Target_target_type: Choices_Target_target_type
+
+    public intent SourceValidated_Target_target_type_choices: Text requires value in
+        choices_Target_target_type.values()
+
+    public query CourseEmail_targets_Navigation(owner:
+        identity<C_2a1b1b6f44c308.CourseEmailRows>) {
+        from C_2a1b1b6f44c308.CourseEmail_targetsRows as edge
+        where edge.courseemail == owner
+        show member = edge.target
+    }
+
+    public intent Valid_CourseEmail_course_id_ConstructorLength: Text requires length(value) <= 255
+
+    public intent Valid_Optout_course_id_ConstructorLength: Text requires length(value) <= 255
+
+    public intent Valid_CourseAuthorization_course_id_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_DisabledCourse_course_id_ConstructorLength: Text requires length(value) <=
+        255
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCcx {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CustomCourseForEdX {
+        id: StoredMySQLAutoField key
+        course_id: Valid_CustomCourseForEdX_course_id_ConstructorLength
+        display_name: Valid_CustomCourseForEdX_display_name_Length
+        coach: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        customcourseforedx_set
+        structure_json: optional<Text>
+    }
+    public resource CustomCourseForEdXRows of CustomCourseForEdX {
+        identity(id) generated
+    }
+    public intent Valid_CustomCourseForEdX_display_name_Length: Text requires length(value) <= 255
+
+    public record CcxFieldOverride {
+        id: StoredMySQLAutoField key
+        ccx: identity<C_d3b02ff4325c06.CustomCourseForEdXRows> deletion cascade inverse
+        ccxfieldoverride_set
+        location: Valid_CcxFieldOverride_location_ConstructorLength
+        column_field: Valid_CcxFieldOverride_column_field_Length
+        column_value: Text default "null"
+    }
+    public resource CcxFieldOverrideRows of CcxFieldOverride {
+        identity(id) generated
+        unique(ccx, location, column_field)
+    }
+    public intent Valid_CcxFieldOverride_column_field_Length: Text requires length(value) <= 255
+    public intent Valid_CustomCourseForEdX_course_id_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_CcxFieldOverride_location_ConstructorLength: Text requires length(value) <=
+        255
+
+}
+
+instance C_2a1b1b6f44c308 = OpenEdxEdxPlatformLmsBulkEmail
+export C_2a1b1b6f44c308
+
+instance C_d3b02ff4325c06 = OpenEdxEdxPlatformLmsCcx
+export C_d3b02ff4325c06

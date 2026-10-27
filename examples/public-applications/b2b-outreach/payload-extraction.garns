@@ -1,0 +1,109 @@
+import "storage-shapes.garns" as StorageSource select { OutreachStorageShapes }
+// Persisted payload and directly supporting builder projections; never extra tables.
+export module OutreachExtractionPayloads {
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    primitive Timestamp { }
+    primitive ObjectId { }
+
+    // backend/app/services/enrichment/contact_enricher.py:100; json_file_writer.
+    record Payload100C15_ContactEnricherRow {
+        domain: Text
+        phones: list<OutreachStorageShapes.EnrichedContactValueRow>
+        whatsapp: list<OutreachStorageShapes.EnrichedContactValueRow>
+        linkedin_profiles: list<OutreachStorageShapes.EnrichedContactValueRow>
+        social_media: object<Text, OutreachStorageShapes.EnrichedContactValueRow>
+        sources_checked: list<Text>
+        search_mode: Text
+        contact_score: Text
+        enriched_at: Text
+        notes: Text
+    }
+
+    // backend/app/services/enrichment/contact_enricher.py:499; json_file_writer.
+    record Payload499C47_ContactEnricherRow {
+        last_enriched: Text
+        sources_checked: list<Text>
+        contact_score: Text
+        search_mode: Text
+        notes: Text
+    }
+
+    // backend/app/services/extraction/extract.py:261; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload261C25_ExtractRow {
+        email: list<JsonDocument>
+        phone: list<JsonDocument>
+        address: list<JsonDocument>
+        contact_page: Text
+    }
+
+    // backend/app/services/extraction/extract.py:267; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload267C24_ExtractRow {
+        linkedin: Text
+        instagram: Text
+        twitter: Text
+        facebook: Text
+        youtube: Text
+        tiktok: Text
+    }
+
+    // backend/app/services/extraction/extract.py:256; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload256C13_ExtractRow {
+        domain: Text
+        company: Text
+        description: Text
+        smykm_notes: list<JsonDocument>
+        main_contacts: Payload261C25_ExtractRow
+        social_media: Payload267C24_ExtractRow
+    }
+
+    // backend/app/services/extraction/extract.py:718; jsonl_file_writer.
+    record Payload718C37_ExtractRow {
+        domain: JsonDocument
+        company: JsonDocument
+        email: JsonDocument
+        products_count: Integer
+    }
+
+    // backend/app/services/extraction/extract.py:736; jsonl_file_writer.
+    record Payload736C44_ExtractRow {
+        domain: JsonDocument
+        product_id: JsonDocument
+        brand: JsonDocument
+        name: JsonDocument
+        category: JsonDocument
+        price: JsonDocument
+        url: JsonDocument
+    }
+
+    // backend/app/services/extraction/pipeline.py:270; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload270C11_PipelineRow {
+        email: list<Text>
+        phone: list<Text>
+        address: list<Text>
+        contact_page: Text
+        social_media: object<Text, Text>
+    }
+
+    // backend/app/services/extraction/pipeline.py:314; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload314C11_PipelineRow {
+        company: JsonDocument
+        description: JsonDocument
+        smykm_notes: JsonDocument
+        main_contacts: MergedContactsRow
+        social_media: object<Text, JsonDocument>
+    }
+    format Payload314C11_PipelineWire: Payload314C11_PipelineRow { preserve_unknown }
+    // pipeline.py:305-309: fixed merge keys and subsequent contact_page assignment.
+    record MergedContactsRow {
+        email: list<Text>
+        phone: list<Text>
+        address: list<Text>
+        contact_page: Text
+    }
+}

@@ -1,0 +1,253 @@
+// Exact source shapes. Mapping documents native storage and framework semantics.
+export module T2Persistence {
+    public primitive MillisecondInstant { epoch unix unit millisecond zone utc }
+    public intent Int32: Integer requires value >= -2147483648 and value <= 2147483647
+    public intent Int64: Integer
+        requires value >= -9223372036854775808 and value <= 9223372036854775807
+    public intent ColumnText: Text requires length(value) <= 255
+    public intent ProductKey: Text { existence governed }
+    public intent SessionKey: Text { existence external }
+    public intent ColumnSessionKey: SessionKey requires length(value) <= 255
+    public intent OrderKey: Text { existence governed }
+    public enum OrderStatus { SUCCESS, FAILURE }
+
+    public record InventoryItem {
+        id: ProductKey
+        name: optional ColumnText
+        description: optional ColumnText
+        units: Int32
+        price: Float64
+    }
+    public resource InventoryItems of InventoryItem {
+        identity(id) generated
+        rule { length(id) <= 255 }
+    }
+    public record Reservation {
+        id: Int32
+        creationDate: optional MillisecondInstant
+        units: Int32
+        userId: optional ColumnSessionKey
+        identity item: optional identity<InventoryItems> { inverse reservations }
+    }
+    public resource Reservations of Reservation { identity(id) generated }
+    public predicate HasReservations(item: identity<InventoryItems>) = present(item.reservations.id)
+
+    // The map stays embedded; it does not create a line-item collection.
+    public record CartItem {
+        id: SessionKey
+        content: optional object<Text, Int32>
+        creationDate: optional MillisecondInstant
+        _class: optional Text
+    }
+    public resource CartItems of CartItem { identity(id) supplied }
+    public record OrderItem {
+        orderId: OrderKey
+        sessionId: optional SessionKey
+        status: optional OrderStatus
+        timestamp: optional MillisecondInstant
+        _class: optional Text
+    }
+    public resource OrderItems of OrderItem { identity(orderId) generated }
+    // Context is host-bound; clients cannot supply an authoritative creation timestamp.
+    public signature ClockProvider { method now() returns MillisecondInstant }
+    requires context clock: ClockProvider
+    operation create_cart(session: SessionKey, content: object<Text, Int32>) {
+        effects {
+            new CartItems {
+                id=session, content=content, creationDate=clock.now(),
+                _class="de.unistuttgart.t2.modulith.cart.repository.CartItem"
+            }
+        }
+    }
+    operation create_order(session: SessionKey) {
+        effects {
+            new OrderItems {
+                sessionId=session, status=OrderStatus.SUCCESS, timestamp=clock.now(),
+                _class="de.unistuttgart.t2.modulith.order.repository.OrderItem"
+            }
+        }
+    }
+    operation create_reservation(units: Int32, session: ColumnSessionKey,
+                                 item: identity<InventoryItems>) {
+        effects {
+            new Reservations { units=units, userId=session, item=item, creationDate=clock.now() }
+        }
+    }
+
+    public record CartContent { content: optional object<Text, Int32> }
+    public record Product {
+        id: optional ProductKey
+        name: optional Text
+        description: optional Text
+        units: Int32
+        price: Float64
+    }
+    public record PaymentData {
+        cardNumber: optional Text
+        cardOwner: optional Text
+        checksum: optional Text
+        total: Float64
+    }
+    public record ItemToAdd { productId: optional ProductKey; units: Int32 }
+    public record PaymentDetails {
+        cardNumber: optional Text
+        cardOwner: optional Text
+        checksum: optional Text
+    }
+    public record OrderRequest {
+        cardNumber: optional Text
+        cardOwner: optional Text
+        checksum: optional Text
+        sessionId: optional SessionKey
+    }
+    // This Java field is serialized as content.
+    public record UpdateCartRequest { difference: optional object<Text, Int32> }
+
+    // Operational JSON values are transient process data, never extra collections.
+    public primitive DurationNanos { unit nanosecond }
+    public record CPUUsage {
+        interval: DurationNanos
+        minCPUUsagePerCore: Float64
+        minCPUUsageTotal: Float64
+        availableCores: Int32
+    }
+    public signature InvalidRatioHandler { method accept(value: Float64) returns Unit }
+    public record CPUUsageRequest {
+        timeUnit: optional Text
+        intervalLength: optional Int64
+        cpuPercentage: optional Float64
+        errorHandler: optional InvalidRatioHandler
+    }
+    public record MemoryInfo {
+        used: Int64
+        free: Int64
+        total: Int64
+        max: Int64
+        usedRatio: Float64
+    }
+
+    // Java constructors can produce objects before generated persistence identity exists.
+    // These transient carriers do not add tables or change persisted-state defaults.
+    public record InventoryDraft {
+        id: optional ProductKey
+        name: optional Text
+        description: optional Text
+        units: Int32
+        price: Float64
+        reservations: list<ReservationDraft>
+    }
+    public record ReservationDraft {
+        id: Int32
+        creationDate: optional MillisecondInstant
+        units: Int32
+        userId: optional SessionKey
+        item: optional InventoryDraft
+    }
+    public record CartDraft {
+        id: optional SessionKey
+        content: optional object<Text, Int32>
+        creationDate: optional MillisecondInstant
+    }
+    public record OrderDraft {
+        orderId: optional OrderKey
+        sessionId: optional SessionKey
+        status: optional OrderStatus
+        timestamp: optional MillisecondInstant
+    }
+    // Host-bound, non-pure constructor/conversion contracts; no public creation timestamp input.
+    public signature ConstructorHost {
+        method inventoryNoArgs() returns InventoryDraft
+        method inventory(id: optional ProductKey, name: optional Text, description: optional Text,
+                         units: Int32, price: Float64) returns InventoryDraft
+        method inventoryWithReservations(id: optional ProductKey, name: optional Text,
+            description: optional Text, units: Int32, price: Float64,
+            reservations: list<ReservationDraft>) returns InventoryDraft
+        method reservationNoArgs() returns ReservationDraft
+        method reservation(units: Int32, userId: optional SessionKey,
+                           item: optional InventoryDraft) returns ReservationDraft
+        method reservationFromStoredValue(units: Int32, creationDate: optional MillisecondInstant,
+            userId: optional SessionKey, item: optional InventoryDraft) returns ReservationDraft
+        method cartNoArgs() returns CartDraft
+        method cartForSession(id: optional SessionKey) returns CartDraft
+        method cartWithContent(id: optional SessionKey, content: optional object<Text, Int32>)
+            returns CartDraft
+        method cartFromStoredValue(id: optional SessionKey, content: optional object<Text, Int32>,
+                                  creationDate: optional MillisecondInstant) returns CartDraft
+        method orderNoArgs() returns OrderDraft
+        method orderForSession(session: optional SessionKey) returns OrderDraft
+        method cartContentNoArgs() returns CartContent
+        method cartContent(content: optional object<Text, Int32>) returns CartContent
+        method productNoArgs() returns Product
+        method product(id: optional ProductKey, name: optional Text, description: optional Text,
+                       units: Int32, price: Float64) returns Product
+        method productWithoutId(name: optional Text, description: optional Text,
+                                units: Int32, price: Float64) returns Product
+        method paymentNoArgs() returns PaymentData
+        method payment(cardNumber: optional Text, cardOwner: optional Text, checksum: optional Text,
+                       total: Float64) returns PaymentData
+        method itemNoArgs() returns ItemToAdd
+        method item(productId: optional ProductKey, units: Int32) returns ItemToAdd
+        method paymentDetailsNoArgs() returns PaymentDetails
+        method paymentDetails(cardNumber: optional Text, cardOwner: optional Text,
+                              checksum: optional Text) returns PaymentDetails
+        method orderRequestNoArgs() returns OrderRequest
+        method orderRequest(cardNumber: optional Text, cardOwner: optional Text,
+                            checksum: optional Text, sessionId: optional SessionKey)
+            returns OrderRequest
+        method updateRequestNoArgs() returns UpdateCartRequest
+        method updateRequest(content: optional object<Text, Int32>) returns UpdateCartRequest
+        method cpuUsageNoArgs() returns CPUUsage
+        method cpuUsage(timeUnit: optional Text, intervalLength: Int64, minCPUPercentage: Float64)
+            returns CPUUsage
+        method cpuUsageWithHandler(timeUnit: optional Text, intervalLength: Int64,
+            minCPUPercentage: Float64, handler: optional InvalidRatioHandler) returns CPUUsage
+        method cpuUsageWithMode(timeUnit: optional Text, intervalLength: Int64,
+            minCPUPercentage: Float64, handler: optional InvalidRatioHandler, human: Boolean)
+            returns CPUUsage
+        method cpuRequestNoArgs() returns CPUUsageRequest
+        method cpuRequestFromRatio(request: CPUUsageRequest) returns CPUUsage
+        method cpuRequestFromHumanPercentage(request: CPUUsageRequest) returns CPUUsage
+        method memorySnapshot() returns MemoryInfo
+    }
+    requires context constructors: ConstructorHost
+
+    query inventory_by_id(id: ProductKey) {
+        from InventoryItems as item where item.id == id show item
+    }
+    query cart_by_session(session: SessionKey) {
+        from CartItems as cart where cart.id == session show cart
+    }
+    query order_by_id(id: OrderKey) {
+        from OrderItems as order where order.orderId == id show order
+    }
+    operation reject_order(order: identity<OrderItems>) {
+        effects { set order.status = OrderStatus.FAILURE }
+    }
+    operation delete_cart(cart: identity<CartItems>) {
+        effects { remove cart }
+    }
+    public signature RepositoryHost {
+        method saveInventory(item: InventoryItem) returns InventoryItem
+        method saveReservation(reservation: Reservation) returns Reservation
+        method saveCart(cart: CartItem) returns CartItem
+        method saveOrder(order: OrderItem) returns OrderItem
+        method expireCarts(cutoff: MillisecondInstant) returns Unit
+        method expireReservations(cutoff: MillisecondInstant) returns Unit
+    }
+}
+
+assembly NativeStoreModels { instance Data = T2Persistence }
+export world T2SourceWorld {
+    assembly NativeStoreModels
+    durability durable
+    writers governed
+    publication strong
+}
+deployment T2NativeStorage {
+    world T2SourceWorld
+    store Relational = postgres
+    store Documents = mongo
+    authority Relational for NativeStoreModels.Data.InventoryItems,
+        NativeStoreModels.Data.Reservations
+    authority Documents for NativeStoreModels.Data.CartItems, NativeStoreModels.Data.OrderItems
+}

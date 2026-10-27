@@ -1,0 +1,51 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonGithub<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/github/models.py:102 model
+    public record GithubNodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+            addons_github_node_settings deletion cascade }
+        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+            addons_github_node_settings deletion cascade }
+        user: optional<Text>
+        repo: optional<Text>
+        hook_id: optional<Text>
+        hook_secret: optional<Text>
+        registration_data: optional<T.DateTimeAwareDocument> default {}
+        identity user_settings: optional<identity<GithubUserSettingsRows>> { inverse
+            nodesettings_set deletion cascade }
+        id: T.Signed32
+    }
+    public resource GithubNodeSettingsRows of GithubNodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/github/models.py:75 model
+    public record GithubUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_github_user_settings
+            deletion cascade }
+        oauth_grants: T.DateTimeAwareDocument default {}
+        id: T.Signed32
+    }
+    public resource GithubUserSettingsRows of GithubUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

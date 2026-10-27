@@ -1,0 +1,10 @@
+import "schema-edx-completion-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_completion_0 {
+    instance Profile_d1fd924207240b = F.DjangoFieldContract<R0.C_6f38c396d4dd36.Instant, R0.
+        C_6f38c396d4dd36.Instant>
+    instance Profile_4a1b7dbec8a1cb = F.DjangoFieldContract<R0.C_6f38c396d4dd36.Instant, R0.
+        C_6f38c396d4dd36.Instant>
+}

@@ -1,0 +1,3148 @@
+import "values.garns" as V
+
+// Canonical relational owner; all references below name the selected resource family.
+export module KoboRelational<module S: V.KoboValues.Surface> {
+    public signature SourceLifecycle {
+        method sourceOrganizationSlugInsert(current: Text, name: Text) returns Text
+        method sourceOrganizationSlugUpdate(current: Text, name: Text) returns Text
+        method sourceFactory1() returns S.Timestamp
+        method sourceFactory2() returns S.Timestamp
+        method sourceFactory3() returns Text
+        method sourceFactory4() returns S.beat_PeriodicTasksId
+        method sourceFactory5(current: Text, prefix: Text) returns Text
+        method sourceFactory6() returns S.Timestamp
+        method sourceFactory7(current: S.kpi_DataCollectorGroupId, prefix: Text)
+            returns S.kpi_DataCollectorGroupId
+        method sourceFactory8(current: S.kpi_DataCollectorId, prefix: Text)
+            returns S.kpi_DataCollectorId
+        method sourceFactory9(current: S.kpi_IdentityProviderId, prefix: Text)
+            returns S.kpi_IdentityProviderId
+        method sourceFactory10(current: S.kpi_ScimGroupId, prefix: Text) returns S.kpi_ScimGroupId
+        method sourceFactory11(current: S.kpi_OrganizationId, prefix: Text)
+            returns S.kpi_OrganizationId
+        method sourceFactory12(current: S.kpi_QuestionAdvancedFeatureId, prefix: Text)
+            returns S.kpi_QuestionAdvancedFeatureId
+        method sourceFactory13(current: S.kpi_SubsequenceBulkActionId, prefix: Text)
+            returns S.kpi_SubsequenceBulkActionId
+        method sourceFactory14(current: S.kpi_SubsequenceBulkActionItemId, prefix: Text)
+            returns S.kpi_SubsequenceBulkActionItemId
+        method sourceFactory15() returns Text
+        method sourceFactory16() returns Text
+        method sourceFactory17() returns Text
+        method sourceFactory18() returns Text
+    }
+    requires context lifecycle: SourceLifecycle
+    public record AllauthEmailAddress {
+        f_id: S.allauth_EmailAddressId key
+        f_user: identity<KpiUserRows> inverse emailaddress_set deletion cascade
+        f_email: Text
+        f_verified: Boolean default false
+        f_primary: Boolean default false
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email) <= 254
+    }
+    public resource AllauthEmailAddressRows of AllauthEmailAddress {
+        identity (f_id) generated
+        unique (f_user, f_email)
+            unique (f_user, f_primary) when row.f_primary == true
+    }
+    public record AllauthEmailConfirmation {
+        f_id: S.allauth_EmailConfirmationId key
+        f_email_address: identity<AllauthEmailAddressRows>
+            inverse emailconfirmation_set deletion cascade
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_sent: optional<S.Timestamp>
+        f_key: Text
+        rule: length(f_key) <= 64
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource AllauthEmailConfirmationRows of AllauthEmailConfirmation {
+        identity (f_id) generated
+        unique (f_key)
+    }
+    public record AllauthAuthenticator {
+        f_id: S.allauth_AuthenticatorId key
+        f_user: identity<KpiUserRows> inverse authenticator_set deletion cascade
+        f_type: Text
+        f_data: S.JsonValue
+        f_created_at: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_last_used_at: optional<S.Timestamp>
+        rule: length(f_type) <= 20
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource AllauthAuthenticatorRows of AllauthAuthenticator {
+        identity (f_id) generated
+            unique (f_user, f_type) when row.f_type == "totp" or row.f_type == "recovery_codes"
+    }
+    public record AllauthSocialApp {
+        f_id: S.allauth_SocialAppId key
+        f_provider: Text
+        f_provider_id: Text
+        f_name: Text
+        f_client_id: Text
+        f_secret: Text
+        f_key: Text
+        f_settings: S.JsonValue default {}
+        rule: length(f_provider) <= 30
+        rule: length(f_provider_id) <= 200
+        rule: length(f_name) <= 40
+        rule: length(f_client_id) <= 191
+        rule: length(f_secret) <= 191
+        rule: length(f_key) <= 191
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource AllauthSocialAppRows of AllauthSocialApp {
+        identity (f_id) generated
+    }
+    public record AllauthSocialAccount {
+        f_id: S.allauth_SocialAccountId key
+        f_user: identity<KpiUserRows> inverse socialaccount_set deletion cascade
+        f_provider: Text
+        f_uid: Text
+        f_last_login: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_login
+        f_date_joined: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_extra_data: S.JsonValue default {}
+        rule: length(f_provider) <= 200
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 191
+    }
+    public resource AllauthSocialAccountRows of AllauthSocialAccount {
+        identity (f_id) generated
+        unique (f_provider, f_uid)
+    }
+    public record AllauthSocialToken {
+        f_id: S.allauth_SocialTokenId key
+        f_app: optional<identity<AllauthSocialAppRows>> inverse socialtoken_set deletion detach
+        f_account: identity<AllauthSocialAccountRows> inverse socialtoken_set deletion cascade
+        f_token: Text
+        f_token_secret: Text
+        f_expires_at: optional<S.Timestamp>
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource AllauthSocialTokenRows of AllauthSocialToken {
+        identity (f_id) generated
+        unique (f_app, f_account)
+    }
+    public record AllauthUserSession {
+        f_id: S.allauth_UserSessionId key
+        f_user: identity<KpiUserRows> inverse usersession_set deletion cascade
+        f_created_at: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_ip: Text
+        f_last_seen_at: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_session_key: Text
+        f_user_agent: Text
+        f_data: S.JsonValue default {}
+        rule: length(f_session_key) <= 40
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: length(f_ip) <= 39
+        rule: length(f_user_agent) <= 200
+    }
+    public resource AllauthUserSessionRows of AllauthUserSession {
+        identity (f_id) generated
+        unique (f_session_key)
+    }
+    public record BeatSolarSchedule {
+        f_id: S.beat_SolarScheduleId key
+        f_event: Text
+        f_latitude: ExactNumber
+        f_longitude: ExactNumber
+        rule: length(f_event) <= 24
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource BeatSolarScheduleRows of BeatSolarSchedule {
+        identity (f_id) generated
+        unique (f_event, f_latitude, f_longitude)
+    }
+    public record BeatIntervalSchedule {
+        f_id: S.beat_IntervalScheduleId key
+        f_every: Integer
+        f_period: Text
+        rule: length(f_period) <= 24
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_every >= -2147483648 and f_every <= 2147483647
+    }
+    public resource BeatIntervalScheduleRows of BeatIntervalSchedule {
+        identity (f_id) generated
+    }
+    public record BeatClockedSchedule {
+        f_id: S.beat_ClockedScheduleId key
+        f_clocked_time: S.Timestamp
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource BeatClockedScheduleRows of BeatClockedSchedule {
+        identity (f_id) generated
+    }
+    public record BeatCrontabSchedule {
+        f_id: S.beat_CrontabScheduleId key
+        f_minute: Text default "*"
+        f_hour: Text default "*"
+        f_day_of_month: Text default "*"
+        f_month_of_year: Text default "*"
+        f_day_of_week: Text default "*"
+        f_timezone: Text
+            default lifecycle.sourceFactory3()
+        rule: length(f_minute) <= 240
+        rule: length(f_hour) <= 96
+        rule: length(f_day_of_month) <= 124
+        rule: length(f_month_of_year) <= 64
+        rule: length(f_day_of_week) <= 64
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_timezone) <= 63
+    }
+    public resource BeatCrontabScheduleRows of BeatCrontabSchedule {
+        identity (f_id) generated
+    }
+    public record BeatPeriodicTasks {
+        f_ident: S.beat_PeriodicTasksId key
+            default lifecycle.sourceFactory4()
+        f_last_update: S.Timestamp
+        rule: f_ident >= -32768 and f_ident <= 32767
+    }
+    public resource BeatPeriodicTasksRows of BeatPeriodicTasks {
+        identity (f_ident) supplied
+        unique (f_ident)
+    }
+    public record BeatPeriodicTask {
+        f_id: S.beat_PeriodicTaskId key
+        f_name: Text
+        f_task: Text
+        f_interval: optional<identity<BeatIntervalScheduleRows>>
+            inverse periodictask_set deletion cascade
+        f_crontab: optional<identity<BeatCrontabScheduleRows>>
+            inverse periodictask_set deletion cascade
+        f_solar: optional<identity<BeatSolarScheduleRows>> inverse periodictask_set deletion cascade
+        f_clocked: optional<identity<BeatClockedScheduleRows>>
+            inverse periodictask_set deletion cascade
+        f_args: Text default "[]"
+        f_kwargs: Text default "{}"
+        f_queue: optional<Text> default null
+        f_exchange: optional<Text> default null
+        f_routing_key: optional<Text> default null
+        f_headers: Text default "{}"
+        f_priority: optional<Integer> default null
+        f_expires: optional<S.Timestamp>
+        f_expire_seconds: optional<Integer>
+        f_one_off: Boolean default false
+        f_start_time: optional<S.Timestamp>
+        f_enabled: Boolean default true
+        f_last_run_at: optional<S.Timestamp>
+        f_total_run_count: Integer default 0
+        f_date_changed: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_changed
+        f_description: Text
+        rule: length(f_name) <= 200
+        rule: length(f_task) <= 200
+        rule: f_queue == null or length(f_queue) <= 200
+        rule: f_exchange == null or length(f_exchange) <= 200
+        rule: f_routing_key == null or length(f_routing_key) <= 200
+        rule: f_priority == null or f_priority >= 0
+        rule: f_expire_seconds == null or f_expire_seconds >= 0
+        rule: f_total_run_count >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_priority == null or (f_priority >= 0 and f_priority <= 2147483647)
+        rule: f_expire_seconds == null or (f_expire_seconds >= 0 and f_expire_seconds <= 2147483647)
+        rule: f_total_run_count >= 0 and f_total_run_count <= 2147483647
+    }
+    public resource BeatPeriodicTaskRows of BeatPeriodicTask {
+        identity (f_id) generated
+        unique (f_name)
+    }
+    public record ConstanceConstance {
+        f_id: S.constance_ConstanceId key
+        f_key: Text
+        f_value: optional<Text>
+        rule: length(f_key) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource ConstanceConstanceRows of ConstanceConstance {
+        identity (f_id) generated
+        unique (f_key)
+    }
+    public record DigestUserNonce {
+        f_id: S.digest_UserNonceId key
+        f_user: identity<KpiUserRows> inverse usernonce_set deletion cascade
+        f_nonce: Text
+        f_count: optional<Integer>
+        f_last_used_at: S.Timestamp
+        rule: length(f_nonce) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_count == null or (f_count >= -2147483648 and f_count <= 2147483647)
+    }
+    public resource DigestUserNonceRows of DigestUserNonce {
+        identity (f_id) generated
+        unique (f_nonce)
+    }
+    public record DigestPartialDigest {
+        f_id: S.digest_PartialDigestId key
+        f_user: identity<KpiUserRows> inverse partialdigest_set deletion cascade
+        f_login: Text
+        f_partial_digest: Text
+        f_confirmed: Boolean default true
+        rule: length(f_login) <= 128
+        rule: length(f_partial_digest) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource DigestPartialDigestRows of DigestPartialDigest {
+        identity (f_id) generated
+        unique (f_login, f_confirmed)
+    }
+    public record DjangoLogEntry {
+        f_id: S.django_LogEntryId key
+        f_action_time: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_user: identity<KpiUserRows> inverse logentry_set
+        f_content_type: optional<identity<DjangoContentTypeRows>> inverse logentry_set
+        f_object_id: optional<Text>
+        f_object_repr: Text
+        f_action_flag: Integer
+        f_change_message: Text
+        rule: length(f_object_repr) <= 200
+        rule: f_action_flag >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_action_flag >= 0 and f_action_flag <= 32767
+    }
+    public resource DjangoLogEntryRows of DjangoLogEntry {
+        identity (f_id) generated
+    }
+    public record DjangoAbstractBaseUser {
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        rule: length(f_password) <= 128
+    }
+    public record DjangoPermission {
+        f_id: S.django_PermissionId key
+        f_name: Text
+        f_content_type: identity<DjangoContentTypeRows> inverse permission_set
+        f_codename: Text
+        rule: length(f_name) <= 255
+        rule: length(f_codename) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource DjangoPermissionRows of DjangoPermission {
+        identity (f_id) generated
+        unique (f_content_type, f_codename)
+    }
+    public record DjangoGroup {
+        f_id: S.django_GroupId key
+        f_name: Text
+        rule: length(f_name) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource DjangoGroupRows of DjangoGroup {
+        identity (f_id) generated
+        unique (f_name)
+    }
+    public record DjangoPermissionsMixin {
+        f_is_superuser: Boolean default false
+        f_groups: set<identity<DjangoGroupRows>>
+        f_user_permissions: set<identity<DjangoPermissionRows>>
+    }
+    public record DjangoAbstractUser {
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        f_is_superuser: Boolean default false
+        f_groups: set<identity<DjangoGroupRows>>
+        f_user_permissions: set<identity<DjangoPermissionRows>>
+        f_username: Text
+        f_first_name: Text
+        f_last_name: Text
+        f_email: Text
+        f_is_staff: Boolean default false
+        f_is_active: Boolean default true
+        f_date_joined: S.Timestamp
+            default lifecycle.sourceFactory1()
+        rule: length(f_password) <= 128
+        rule: length(f_username) <= 150
+        rule: length(f_first_name) <= 150
+        rule: length(f_last_name) <= 150
+        rule: length(f_email) <= 254
+    }
+    public record DjangoUser {
+        f_id: S.django_UserId key
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        f_is_superuser: Boolean default false
+        f_groups: set<identity<DjangoGroupRows>>
+        f_user_permissions: set<identity<DjangoPermissionRows>>
+        f_username: Text
+        f_first_name: Text
+        f_last_name: Text
+        f_email: Text
+        f_is_staff: Boolean default false
+        f_is_active: Boolean default true
+        f_date_joined: S.Timestamp
+            default lifecycle.sourceFactory1()
+        rule: length(f_password) <= 128
+        rule: length(f_username) <= 150
+        rule: length(f_first_name) <= 150
+        rule: length(f_last_name) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email) <= 254
+    }
+    public record DjangoContentType {
+        f_id: S.django_ContentTypeId key
+        f_app_label: Text
+        f_model: Text
+        rule: length(f_app_label) <= 100
+        rule: length(f_model) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource DjangoContentTypeRows of DjangoContentType {
+        identity (f_id) generated
+        unique (f_app_label, f_model)
+    }
+    public record DjangoAbstractBaseSession {
+        f_session_key: Text key
+        f_session_data: Text
+        f_expire_date: S.Timestamp
+        rule: length(f_session_key) <= 40
+    }
+    public record DjangoSession {
+        f_session_key: S.django_SessionId key
+        f_session_data: Text
+        f_expire_date: S.Timestamp
+        rule: length(f_session_key) <= 40
+    }
+    public resource DjangoSessionRows of DjangoSession {
+        identity (f_session_key) supplied
+    }
+    public record DrfToken {
+        f_key: S.drf_TokenId key
+        f_user: identity<KpiUserRows> inverse auth_token deletion cascade
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        rule: length(f_key) <= 40
+    }
+    public resource DrfTokenRows of DrfToken {
+        identity (f_key) supplied
+        unique (f_user)
+    }
+    public record DrfTokenProxy {
+        f_key: S.drf_TokenProxyId key
+        f_user: identity<KpiUserRows> inverse auth_token deletion cascade
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        rule: length(f_key) <= 40
+    }
+    public resource DrfTokenProxyRows of DrfTokenProxy {
+        identity (f_key) supplied
+        unique (f_user)
+    }
+    public record ImportexportExportJob {
+        f_id: S.importexport_ExportJobId key
+        f_file: Text
+        f_processing_initiated: optional<S.Timestamp> default null
+        f_job_status: Text
+        f_format: optional<Text>
+        f_app_label: Text
+        f_model: Text
+        f_resource: Text default ""
+        f_queryset: Text
+        f_email_on_completion: Boolean default true
+        f_site_of_origin: Text default ""
+        f_created_by: optional<identity<KpiUserRows>> inverse exportjob_create deletion detach
+        f_updated_by: optional<identity<KpiUserRows>> inverse exportjob_update deletion detach
+        rule: length(f_file) <= 255
+        rule: length(f_job_status) <= 160
+        rule: f_format == null or length(f_format) <= 255
+        rule: length(f_app_label) <= 160
+        rule: length(f_model) <= 160
+        rule: length(f_resource) <= 255
+        rule: length(f_site_of_origin) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource ImportexportExportJobRows of ImportexportExportJob {
+        identity (f_id) generated
+    }
+    public record ImportexportImportJob {
+        f_id: S.importexport_ImportJobId key
+        f_file: Text
+        f_processing_initiated: optional<S.Timestamp> default null
+        f_imported: optional<S.Timestamp> default null
+        f_format: Text
+        f_change_summary: optional<Text>
+        f_errors: Text default ""
+        f_model: Text
+        f_job_status: Text
+        f_created_by: optional<identity<KpiUserRows>> inverse importjob_create deletion detach
+        f_updated_by: optional<identity<KpiUserRows>> inverse importjob_update deletion detach
+        rule: length(f_file) <= 255
+        rule: length(f_format) <= 255
+        rule: length(f_model) <= 160
+        rule: length(f_job_status) <= 160
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource ImportexportImportJobRows of ImportexportImportJob {
+        identity (f_id) generated
+    }
+    public record KpiConfigurationFile {
+        f_id: S.kpi_ConfigurationFileId key
+        f_slug: Text
+        f_content: Text
+        rule: length(f_slug) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_content) <= 100
+    }
+    public resource KpiConfigurationFileRows of KpiConfigurationFile {
+        identity (f_id) generated
+        unique (f_slug)
+    }
+    public record KpiExtraUserDetail {
+        f_id: S.kpi_ExtraUserDetailId key
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "u") on create, sourceUpdateIncludes_uid
+            default ""
+        f_user: identity<KpiUserRows> inverse extra_details deletion cascade
+        f_data: S.JsonValue default {}
+        f_private_data: S.JsonValue default {}
+        f_date_removal_requested: optional<S.Timestamp>
+        f_date_removed: optional<S.Timestamp>
+        f_password_date_changed: optional<S.Timestamp>
+        f_validated_password: Boolean default true
+        f_last_project_activity: optional<S.Timestamp>
+        f_sso_exempt: Boolean default false
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiExtraUserDetailRows of KpiExtraUserDetail {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_user)
+    }
+    public record KpiPasswordValidation {
+        f_id: S.kpi_UserId key
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        f_is_superuser: Boolean default false
+        f_groups: set<identity<DjangoGroupRows>>
+        f_user_permissions: set<identity<DjangoPermissionRows>>
+        f_username: Text
+        f_first_name: Text
+        f_last_name: Text
+        f_email: Text
+        f_is_staff: Boolean default false
+        f_is_active: Boolean default true
+        f_date_joined: S.Timestamp
+            default lifecycle.sourceFactory1()
+        rule: length(f_password) <= 128
+        rule: length(f_username) <= 150
+        rule: length(f_first_name) <= 150
+        rule: length(f_last_name) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email) <= 254
+    }
+    public record KpiPerUserSetting {
+        f_id: S.kpi_PerUserSettingId key
+        f_user_queries: S.JsonValue
+        f_name: Text default "INTERCOM_APP_ID"
+        f_value_when_matched: Text
+        f_value_when_not_matched: Text
+        rule: length(f_name) <= 255
+        rule: length(f_value_when_matched) <= 2048
+        rule: length(f_value_when_not_matched) <= 2048
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiPerUserSettingRows of KpiPerUserSetting {
+        identity (f_id) generated
+        unique (f_name)
+    }
+    public record KpiSitewideMessage {
+        f_id: S.kpi_SitewideMessageId key
+        f_slug: Text
+        f_body: Text
+        rule: length(f_slug) <= 50
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiSitewideMessageRows of KpiSitewideMessage {
+        identity (f_id) generated
+        unique (f_slug)
+    }
+    public record KpiMfaMethodsWrapper {
+        f_id: S.kpi_MfaMethodsWrapperId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_name: Text
+        f_user: identity<KpiUserRows> inverse mfa_methods_wrapper deletion cascade
+        f_secret: Text
+        f_totp: optional<identity<AllauthAuthenticatorRows>> deletion detach
+        f_recovery_codes: optional<identity<AllauthAuthenticatorRows>> deletion detach
+        f_is_active: Boolean default false
+        f_date_disabled: optional<S.Timestamp>
+        rule: length(f_name) <= 255
+        rule: length(f_secret) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiMfaMethodsWrapperRows of KpiMfaMethodsWrapper {
+        identity (f_id) generated
+        unique (f_user, f_name)
+    }
+    public record KpiEmailContent {
+        f_id: S.kpi_EmailContentId key
+        f_email_name: Text
+        f_section_name: Text
+        f_content: Text
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email_name) <= 120
+        rule: length(f_section_name) <= 120
+    }
+    public resource KpiEmailContentRows of KpiEmailContent {
+        identity (f_id) generated
+        unique (f_email_name, f_section_name)
+    }
+    public record KpiImportedVerification {
+        f_email: identity<AllauthEmailAddressRows> key deletion cascade
+    }
+    public resource KpiImportedVerificationRows of KpiImportedVerification {
+        identity (f_email) supplied
+        unique (f_email)
+    }
+    public record KpiSocialAppCustomData {
+        f_social_app: identity<AllauthSocialAppRows> key inverse custom_data deletion cascade
+        f_is_public: Boolean default false
+        f_managed: Boolean default false
+        f_send_in_app_message: Boolean default true
+        f_in_app_message: optional<identity<KpiInAppMessageRows>>
+            inverse custom_data deletion detach
+    }
+    public resource KpiSocialAppCustomDataRows of KpiSocialAppCustomData {
+        identity (f_social_app) supplied
+        unique (f_social_app)
+        unique (f_in_app_message)
+    }
+    public record KpiSocialAppManagedDomain {
+        f_id: S.kpi_SocialAppManagedDomainId key
+        f_social_app: identity<KpiSocialAppCustomDataRows> inverse domains deletion cascade
+        f_domain: Text
+        rule: length(f_domain) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiSocialAppManagedDomainRows of KpiSocialAppManagedDomain {
+        identity (f_id) generated
+        unique (f_domain)
+    }
+    public record KpiAuditLog {
+        f_id: S.kpi_AuditLogId key
+        f_user: optional<identity<KpiUserRows>> inverse auditlog_set deletion detach
+        f_app_label: Text
+        f_model_name: Text
+        f_object_id: optional<Text>
+        f_object_id_legacy: optional<Integer>
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_metadata: S.JsonValue default {}
+        f_action: Text default "delete"
+        f_user_uid: Text
+        f_log_type: Text
+        rule: length(f_app_label) <= 100
+        rule: length(f_model_name) <= 100
+        rule: f_object_id == null or length(f_object_id) <= 255
+        rule: length(f_action) <= 60
+        rule: length(f_user_uid) <= 22
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: f_object_id_legacy == null or (f_object_id_legacy >= -9223372036854775808 and
+            f_object_id_legacy <= 9223372036854775807)
+    }
+    public resource KpiAuditLogRows of KpiAuditLog {
+        identity (f_id) generated
+    }
+    public record KpiAccessLog {
+        f_id: S.kpi_AuditLogId key
+        f_user: optional<identity<KpiUserRows>> inverse accesslog_set deletion detach
+        f_app_label: Text
+        f_model_name: Text
+        f_object_id: optional<Text>
+        f_object_id_legacy: optional<Integer>
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_metadata: S.JsonValue default {}
+        f_action: Text default "delete"
+        f_user_uid: Text
+        f_log_type: Text
+        rule: length(f_app_label) <= 100
+        rule: length(f_model_name) <= 100
+        rule: f_object_id == null or length(f_object_id) <= 255
+        rule: length(f_action) <= 60
+        rule: length(f_user_uid) <= 22
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: f_object_id_legacy == null or (f_object_id_legacy >= -9223372036854775808 and
+            f_object_id_legacy <= 9223372036854775807)
+    }
+    public record KpiProjectHistoryLog {
+        f_id: S.kpi_AuditLogId key
+        f_user: optional<identity<KpiUserRows>> inverse projecthistorylog_set deletion detach
+        f_app_label: Text
+        f_model_name: Text
+        f_object_id: optional<Text>
+        f_object_id_legacy: optional<Integer>
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory1()
+        f_metadata: S.JsonValue default {}
+        f_action: Text default "delete"
+        f_user_uid: Text
+        f_log_type: Text
+        rule: length(f_app_label) <= 100
+        rule: length(f_model_name) <= 100
+        rule: f_object_id == null or length(f_object_id) <= 255
+        rule: length(f_action) <= 60
+        rule: length(f_user_uid) <= 22
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: f_object_id_legacy == null or (f_object_id_legacy >= -9223372036854775808 and
+            f_object_id_legacy <= 9223372036854775807)
+    }
+    public record KpiDataCollectorGroup {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_owner: optional<identity<KpiUserRows>> inverse datacollectorgroup_set deletion detach
+        f_uid: S.kpi_DataCollectorGroupId key
+            assigned lifecycle.sourceFactory7(f_uid, "dcg") on create
+            default ""
+        f_name: Text
+        rule: length(f_name) <= 200
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiDataCollectorGroupRows of KpiDataCollectorGroup {
+        identity (f_uid) supplied
+        unique (f_uid)
+    }
+    public record KpiDataCollector {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: S.kpi_DataCollectorId key
+            assigned lifecycle.sourceFactory8(f_uid, "dc") on create
+            default ""
+        f_name: optional<Text>
+        f_token: Text
+        f_group: optional<identity<KpiDataCollectorGroupRows>>
+            inverse data_collectors deletion detach
+        rule: f_name == null or length(f_name) <= 200
+        rule: length(f_token) <= 40
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiDataCollectorRows of KpiDataCollector {
+        identity (f_uid) supplied
+        unique (f_uid)
+    }
+    public record KpiCorsModel {
+        f_id: S.kpi_CorsModelId key
+        f_cors: Text
+        rule: length(f_cors) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiCorsModelRows of KpiCorsModel {
+        identity (f_id) generated
+    }
+    public record KpiFormDisclaimer {
+        f_id: S.kpi_FormDisclaimerId key
+        f_language: optional<identity<KpiLanguageRows>> inverse languages deletion cascade
+        f_asset: optional<identity<KpiAssetRows>> inverse disclaimers deletion cascade
+        f_message: Text
+        f_default: Boolean default false
+        f_hidden: Boolean default false
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiFormDisclaimerRows of KpiFormDisclaimer {
+        identity (f_id) generated
+        unique (f_language, f_asset)
+            unique (f_language) when row.f_asset == null
+            unique (f_asset, f_hidden) when row.f_hidden == true
+    }
+    public record KpiOverriddenFormDisclaimer {
+        f_id: S.kpi_FormDisclaimerId key
+        f_language: optional<identity<KpiLanguageRows>> inverse languages deletion cascade
+        f_asset: optional<identity<KpiAssetRows>> inverse disclaimers deletion cascade
+        f_message: Text
+        f_default: Boolean default false
+        f_hidden: Boolean default false
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public record KpiInAppMessage {
+        f_id: S.kpi_InAppMessageId key
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "iam") on create, sourceUpdateIncludes_uid
+            default ""
+        f_title: Text
+        f_snippet: Text
+        f_body: Text
+        f_published: Boolean default false
+        f_always_display_as_new: Boolean default false
+        f_valid_from: S.Timestamp
+            default "1970-01-01T00:00:00"
+        f_valid_until: S.Timestamp
+            default "1970-01-01T00:00:00"
+        f_last_editor: optional<identity<KpiUserRows>> inverse inappmessage_set deletion detach
+        f_generic_related_objects: S.JsonValue default {}
+        f_message_type: optional<Text>
+        rule: length(f_title) <= 255
+        rule: f_message_type == null or length(f_message_type) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiInAppMessageRows of KpiInAppMessage {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiInAppMessageUsers {
+        f_id: S.kpi_InAppMessageUsersId key
+        f_in_app_message: identity<KpiInAppMessageRows>
+            inverse inappmessageusers_set deletion cascade
+        f_user: identity<KpiUserRows> inverse inappmessageusers_set deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiInAppMessageUsersRows of KpiInAppMessageUsers {
+        identity (f_id) generated
+    }
+    public record KpiInAppMessageFile {
+        f_id: S.kpi_MarkdownxUploaderFileId key
+        f_content: Text
+        rule: length(f_content) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public record KpiInAppMessageUserInteractions {
+        f_id: S.kpi_InAppMessageUserInteractionsId key
+        f_message: identity<KpiInAppMessageRows>
+            inverse inappmessageuserinteractions_set deletion cascade
+        f_user: identity<KpiUserRows> inverse inappmessageuserinteractions_set deletion cascade
+        f_interactions: S.JsonValue default {}
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiInAppMessageUserInteractionsRows of KpiInAppMessageUserInteractions {
+        identity (f_id) generated
+        unique (f_message, f_user)
+    }
+    public record KpiHook {
+        f_id: S.kpi_HookId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_asset: identity<KpiAssetRows> inverse hooks deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "h") on create, sourceUpdateIncludes_uid
+            default ""
+        f_name: Text
+        f_endpoint: Text
+        f_active: Boolean default true
+        f_export_type: Text default "json"
+        f_auth_level: Text default "no_auth"
+        f_settings: S.JsonValue default {}
+        f_email_notification: Boolean default true
+        f_subset_fields: list<optional<S.ArrayText500>> default []
+        f_payload_template: optional<Text>
+        rule: length(f_name) <= 255
+        rule: length(f_endpoint) <= 500
+        rule: length(f_export_type) <= 10
+        rule: length(f_auth_level) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiHookRows of KpiHook {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiHookLog {
+        f_id: S.kpi_HookLogId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_hook: identity<KpiHookRows> inverse logs deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "hl") on create, sourceUpdateIncludes_uid
+            default ""
+        f_submission_id: Integer default 0
+        f_tries: Integer default 0
+        f_status: Integer default 1
+        f_status_code: optional<Integer> default null
+        f_message: Text default ""
+        rule: f_tries >= 0
+        rule: f_status >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_submission_id >= -2147483648 and f_submission_id <= 2147483647
+        rule: f_tries >= 0 and f_tries <= 32767
+        rule: f_status >= 0 and f_status <= 32767
+        rule:
+            f_status_code == null or (f_status_code >= -2147483648 and f_status_code <= 2147483647)
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiHookLogRows of KpiHookLog {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_hook, f_submission_id)
+    }
+    public record KpiUser {
+        f_id: S.kpi_UserId key
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        f_is_superuser: Boolean default false
+        f_username: Text
+        f_first_name: Text
+        f_last_name: Text
+        f_email: Text
+        f_is_staff: Boolean default false
+        f_is_active: Boolean default true
+        f_date_joined: S.Timestamp
+            default lifecycle.sourceFactory1()
+        rule: length(f_password) <= 128
+        rule: length(f_username) <= 150
+        rule: length(f_first_name) <= 150
+        rule: length(f_last_name) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email) <= 254
+    }
+    public resource KpiUserRows of KpiUser {
+        identity (f_id) generated
+        unique (f_username)
+    }
+    public record KpiIdentityProvider {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_id: S.kpi_IdentityProviderId key
+            assigned lifecycle.sourceFactory9(f_id, "idp") on create
+            default ""
+        f_name: Text
+        f_slug: Text
+        f_scim_api_key: Text
+        f_is_active: Boolean default true
+        f_social_app: optional<identity<AllauthSocialAppRows>> inverse scim_idps deletion detach
+        f_enforce_strict_metadata_validation: Boolean default false
+        rule: length(f_name) <= 255
+        rule: length(f_scim_api_key) <= 255
+        rule: length(f_slug) <= 50
+        rule: length(f_id) <= 24
+    }
+    public resource KpiIdentityProviderRows of KpiIdentityProvider {
+        identity (f_id) supplied
+        unique (f_id)
+        unique (f_slug)
+        unique (f_scim_api_key)
+    }
+    public record KpiScimGroup {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_id: S.kpi_ScimGroupId key
+            assigned lifecycle.sourceFactory10(f_id, "scg") on create
+            default ""
+        f_idp: identity<KpiIdentityProviderRows> inverse scim_groups deletion cascade
+        f_name: Text
+        f_scim_external_id: Text
+        rule: length(f_name) <= 255
+        rule: length(f_scim_external_id) <= 255
+        rule: length(f_id) <= 24
+    }
+    public resource KpiScimGroupRows of KpiScimGroup {
+        identity (f_id) supplied
+        unique (f_id)
+        unique (f_idp, f_name)
+    }
+    public record KpiBaseLanguageService {
+        f_name: Text
+        f_code: Text
+        rule: length(f_name) <= 100
+        rule: length(f_code) <= 10
+    }
+    public record KpiBaseLanguageServiceM2M {
+        f_language: identity<KpiLanguageRows> inverse baselanguageservicem2m_set deletion cascade
+        f_region: identity<KpiLanguageRegionRows>
+            inverse baselanguageservicem2m_set deletion cascade
+        f_mapping_code: optional<Text>
+        rule: f_mapping_code == null or length(f_mapping_code) <= 10
+    }
+    public record KpiLanguage {
+        f_id: S.kpi_LanguageId key
+        f_name: Text
+        f_code: Text
+        f_featured: Boolean default false
+        rule: length(f_name) <= 200
+        rule: length(f_code) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiLanguageRows of KpiLanguage {
+        identity (f_id) generated
+    }
+    public record KpiLanguageRegion {
+        f_id: S.kpi_LanguageRegionId key
+        f_language: identity<KpiLanguageRows> inverse regions deletion cascade
+        f_name: Text
+        f_code: Text
+        rule: length(f_name) <= 200
+        rule: length(f_code) <= 20
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiLanguageRegionRows of KpiLanguageRegion {
+        identity (f_id) generated
+        unique (f_code)
+    }
+    public record KpiTranscriptionService {
+        f_id: S.kpi_TranscriptionServiceId key
+        f_name: Text
+        f_code: Text
+        rule: length(f_name) <= 100
+        rule: length(f_code) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTranscriptionServiceRows of KpiTranscriptionService {
+        identity (f_id) generated
+        unique (f_code)
+    }
+    public record KpiTranscriptionServiceLanguageM2M {
+        f_id: S.kpi_TranscriptionServiceLanguageM2MId key
+        f_language: identity<KpiLanguageRows>
+            inverse transcriptionservicelanguagem2m_set deletion cascade
+        f_region: identity<KpiLanguageRegionRows>
+            inverse transcriptionservicelanguagem2m_set deletion cascade
+        f_mapping_code: optional<Text>
+        f_service: identity<KpiTranscriptionServiceRows> inverse services deletion cascade
+        f_location_code: optional<Text>
+        f_model_code: optional<Text>
+        rule: f_mapping_code == null or length(f_mapping_code) <= 10
+        rule: f_location_code == null or length(f_location_code) <= 50
+        rule: f_model_code == null or length(f_model_code) <= 50
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTranscriptionServiceLanguageM2MRows of KpiTranscriptionServiceLanguageM2M {
+        identity (f_id) generated
+        unique (f_language, f_service, f_region)
+    }
+    public record KpiTranslationService {
+        f_id: S.kpi_TranslationServiceId key
+        f_name: Text
+        f_code: Text
+        rule: length(f_name) <= 100
+        rule: length(f_code) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTranslationServiceRows of KpiTranslationService {
+        identity (f_id) generated
+        unique (f_code)
+    }
+    public record KpiTranslationServiceLanguageM2M {
+        f_id: S.kpi_TranslationServiceLanguageM2MId key
+        f_language: identity<KpiLanguageRows>
+            inverse translationservicelanguagem2m_set deletion cascade
+        f_region: optional<identity<KpiLanguageRegionRows>> inverse regions deletion cascade
+        f_mapping_code: optional<Text>
+        f_service: identity<KpiTranslationServiceRows> inverse services deletion cascade
+        rule: f_mapping_code == null or length(f_mapping_code) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTranslationServiceLanguageM2MRows of KpiTranslationServiceLanguageM2M {
+        identity (f_id) generated
+    }
+    public record KpiLongRunningMigration {
+        f_id: S.kpi_LongRunningMigrationId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_name: Text
+        f_status: Text default "created"
+        f_error: optional<Text>
+        f_attempts: Integer default 0
+        rule: length(f_name) <= 255
+        rule: length(f_status) <= 20
+        rule: f_attempts >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_attempts >= 0 and f_attempts <= 32767
+    }
+    public resource KpiLongRunningMigrationRows of KpiLongRunningMigration {
+        identity (f_id) generated
+        unique (f_name)
+    }
+    public record KpiAbstractMarkdownxModel {
+    }
+    public record KpiMarkdownxUploaderFile {
+        f_id: S.kpi_MarkdownxUploaderFileId key
+        f_content: Text
+        rule: length(f_content) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiMarkdownxUploaderFileRows of KpiMarkdownxUploaderFile {
+        identity (f_id) generated
+    }
+    public record KpiMarkdownxUploaderFileReference {
+        f_id: S.kpi_MarkdownxUploaderFileReferenceId key
+        f_file: identity<KpiMarkdownxUploaderFileRows> inverse markdown_fields deletion cascade
+        f_app_label: Text
+        f_model_name: Text
+        f_object_id: Integer
+        rule: length(f_app_label) <= 100
+        rule: length(f_model_name) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_object_id >= -2147483648 and f_object_id <= 2147483647
+    }
+    public resource KpiMarkdownxUploaderFileReferenceRows of KpiMarkdownxUploaderFileReference {
+        identity (f_id) generated
+    }
+    public record KpiMassEmailConfig {
+        f_id: S.kpi_MassEmailConfigId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "mec") on create, sourceUpdateIncludes_uid
+            default ""
+        f_name: Text
+        f_subject: optional<Text>
+        f_template: optional<Text>
+        f_query: optional<Text>
+        f_frequency: Integer default -1
+        f_live: Boolean default false
+        rule: f_subject == null or length(f_subject) <= 200
+        rule: f_query == null or length(f_query) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_frequency >= -2147483648 and f_frequency <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiMassEmailConfigRows of KpiMassEmailConfig {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiMassEmailQueryParam {
+        f_id: S.kpi_MassEmailQueryParamId key
+        f_email_config: identity<KpiMassEmailConfigRows> inverse parameters deletion cascade
+        f_name: Text
+        f_value: Text
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiMassEmailQueryParamRows of KpiMassEmailQueryParam {
+        identity (f_id) generated
+    }
+    public record KpiMassEmailJob {
+        f_id: S.kpi_MassEmailJobId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_email_config: identity<KpiMassEmailConfigRows> inverse jobs deletion restrict
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "mej") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiMassEmailJobRows of KpiMassEmailJob {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiMassEmailRecord {
+        f_id: S.kpi_MassEmailRecordId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_user: optional<identity<KpiUserRows>> inverse massemailrecord_set deletion detach
+        f_email_job: identity<KpiMassEmailJobRows> inverse records deletion restrict
+        f_status: optional<Text>
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "mer") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiMassEmailRecordRows of KpiMassEmailRecord {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_email_job, f_user)
+    }
+    public record KpiAttachment {
+        f_id: S.kpi_AttachmentId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "att") on create, sourceUpdateIncludes_uid
+            default ""
+        f_instance: identity<KpiInstanceRows> inverse attachments deletion cascade
+        f_media_file: Text
+        f_media_file_basename: optional<Text>
+        f_media_file_size: optional<Integer>
+        f_mimetype: Text default ""
+        f_deleted_at: optional<S.Timestamp>
+        f_delete_status: optional<Text>
+        f_xform: identity<KpiXFormRows> inverse attachments deletion cascade
+        f_user: identity<KpiUserRows> inverse attachments deletion cascade
+        f_hash: optional<Text>
+        f_audio_length: optional<Float64>
+        rule: length(f_media_file) <= 380
+        rule: f_media_file_basename == null or length(f_media_file_basename) <= 260
+        rule: f_media_file_size == null or f_media_file_size >= 0
+        rule: length(f_mimetype) <= 100
+        rule: f_delete_status == null or length(f_delete_status) <= 20
+        rule: f_hash == null or length(f_hash) <= 64
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_media_file_size == null or (f_media_file_size >= 0 and
+            f_media_file_size <= 2147483647)
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiAttachmentRows of KpiAttachment {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiDailyXFormSubmissionCounter {
+        f_id: S.kpi_DailyXFormSubmissionCounterId key
+        f_date: S.CalendarDate
+        f_user: identity<KpiUserRows> inverse daily_counts deletion cascade
+        f_xform: optional<identity<KpiXFormRows>> inverse daily_counters deletion cascade
+        f_counter: Integer default 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_counter >= -2147483648 and f_counter <= 2147483647
+    }
+    public resource KpiDailyXFormSubmissionCounterRows of KpiDailyXFormSubmissionCounter {
+        identity (f_id) generated
+        unique (f_date, f_user, f_xform)
+            unique (f_date, f_user) when row.f_xform == null
+    }
+    public record KpiInstance {
+        f_id: S.kpi_InstanceId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_json: S.JsonValue default {}
+        f_xml: Text
+        f_xml_hash: optional<Text> default null
+        f_user: optional<identity<KpiUserRows>> inverse instances deletion detach
+        f_xform: optional<identity<KpiXFormRows>> inverse instances deletion cascade
+        f_survey_type: identity<KpiSurveyTypeRows> inverse instance_set deletion cascade
+        f_deleted_at: optional<S.Timestamp> default null
+        f_root_uuid: optional<Text>
+        f_status: Text default "submitted_via_web"
+        f_uuid: Text default ""
+        f_geom: optional<S.GeometryCollection>
+        f_validation_status: optional<S.JsonValue> default null
+        f_is_synced_with_mongo: Boolean default false
+        rule: f_xml_hash == null or length(f_xml_hash) <= 64
+        rule: f_root_uuid == null or length(f_root_uuid) <= 249
+        rule: length(f_status) <= 20
+        rule: length(f_uuid) <= 249
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiInstanceRows of KpiInstance {
+        identity (f_id) generated
+        unique (f_root_uuid, f_xform)
+    }
+    public record KpiInstanceHistory {
+        f_id: S.kpi_InstanceHistoryId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_xform_instance: optional<identity<KpiInstanceRows>>
+            inverse submission_history deletion detach
+        f_xml: Text
+        f_uuid: Text default ""
+        f_root_uuid: optional<Text>
+        rule: length(f_uuid) <= 249
+        rule: f_root_uuid == null or length(f_root_uuid) <= 249
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiInstanceHistoryRows of KpiInstanceHistory {
+        identity (f_id) generated
+    }
+    public record KpiMonthlyXFormSubmissionCounter {
+        f_id: S.kpi_MonthlyXFormSubmissionCounterId key
+        f_year: Integer
+        f_month: Integer
+        f_user: identity<KpiUserRows> inverse users deletion cascade
+        f_xform: optional<identity<KpiXFormRows>>
+            inverse monthlyxformsubmissioncounter_set deletion cascade
+        f_counter: Integer default 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_year >= -2147483648 and f_year <= 2147483647
+        rule: f_month >= -2147483648 and f_month <= 2147483647
+        rule: f_counter >= -2147483648 and f_counter <= 2147483647
+    }
+    public resource KpiMonthlyXFormSubmissionCounterRows of KpiMonthlyXFormSubmissionCounter {
+        identity (f_id) generated
+        unique (f_year, f_month, f_user, f_xform)
+            unique (f_year, f_month, f_user) when row.f_xform == null
+    }
+    public record KpiNote {
+        f_id: S.kpi_NoteId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_note: Text
+        f_instance: identity<KpiInstanceRows> inverse notes deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiNoteRows of KpiNote {
+        identity (f_id) generated
+    }
+    public record KpiSurveyType {
+        f_id: S.kpi_SurveyTypeId key
+        f_slug: Text
+        rule: length(f_slug) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiSurveyTypeRows of KpiSurveyType {
+        identity (f_id) generated
+        unique (f_slug)
+    }
+    public record KpiXForm {
+        f_id: S.kpi_XFormId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_xls: optional<Text>
+        f_json: Text default ""
+        f_description: optional<Text> default ""
+        f_xml: Text
+        f_user: optional<identity<KpiUserRows>> inverse xforms deletion cascade
+        f_require_auth: Boolean default true
+        f_shared: Boolean default false
+        f_shared_data: Boolean default false
+        f_downloadable: Boolean default true
+        f_encrypted: Boolean default false
+        f_id_string: Text
+        f_title: Text
+        f_last_submission_time: optional<S.Timestamp>
+        f_has_start_time: Boolean default false
+        f_uuid: Text default ""
+        f_mongo_uuid: optional<Text>
+        f_instances_with_geopoints: Boolean default false
+        f_num_of_submissions: Integer default 0
+        f_attachment_storage_bytes: Integer default 0
+        f_kpi_asset_uid: optional<Text>
+        f_pending_delete: Boolean default false
+        f_pending_transfer: optional<Boolean> default false
+        rule: f_xls == null or length(f_xls) <= 380
+        rule: length(f_id_string) <= 100
+        rule: length(f_title) <= 255
+        rule: length(f_uuid) <= 32
+        rule: f_mongo_uuid == null or length(f_mongo_uuid) <= 100
+        rule: f_kpi_asset_uid == null or length(f_kpi_asset_uid) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_num_of_submissions >= -2147483648 and f_num_of_submissions <= 2147483647
+        rule: f_attachment_storage_bytes >= -9223372036854775808 and
+            f_attachment_storage_bytes <= 9223372036854775807
+    }
+    public resource KpiXFormRows of KpiXForm {
+        identity (f_id) generated
+        unique (f_mongo_uuid)
+        unique (f_user, f_id_string)
+    }
+    public record KpiMetaData {
+        f_id: S.kpi_MetaDataId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_xform: identity<KpiXFormRows> inverse metadata_set deletion cascade
+        f_data_type: Text
+        f_data_value: Text
+        f_data_file: optional<Text>
+        f_data_file_type: optional<Text>
+        f_file_hash: optional<Text>
+        f_from_kpi: Boolean default false
+        f_data_filename: optional<Text>
+        rule: length(f_data_type) <= 255
+        rule: length(f_data_value) <= 255
+        rule: f_data_file == null or length(f_data_file) <= 380
+        rule: f_data_file_type == null or length(f_data_file_type) <= 255
+        rule: f_file_hash == null or length(f_file_hash) <= 50
+        rule: f_data_filename == null or length(f_data_filename) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiMetaDataRows of KpiMetaData {
+        identity (f_id) generated
+        unique (f_xform, f_data_type, f_data_value)
+    }
+    public record KpiUserProfile {
+        f_id: S.kpi_UserProfileId key
+        f_user: identity<KpiUserRows> inverse profile deletion cascade
+        f_name: Text
+        f_city: Text
+        f_country: Text
+        f_organization: Text
+        f_home_page: Text
+        f_twitter: Text
+        f_description: Text
+        f_require_auth: Boolean default true
+        f_address: Text
+        f_phonenumber: Text
+        f_num_of_submissions: Integer default 0
+        f_attachment_storage_bytes: Integer default 0
+        f_metadata: S.JsonValue default {}
+        f_is_mfa_active: Boolean default false
+        f_validated_password: Boolean default true
+        f_submissions_suspended: Boolean default false
+        rule: length(f_name) <= 255
+        rule: length(f_city) <= 255
+        rule: length(f_country) <= 2
+        rule: length(f_organization) <= 255
+        rule: length(f_home_page) <= 255
+        rule: length(f_twitter) <= 255
+        rule: length(f_description) <= 255
+        rule: length(f_address) <= 255
+        rule: length(f_phonenumber) <= 30
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_num_of_submissions >= -2147483648 and f_num_of_submissions <= 2147483647
+        rule: f_attachment_storage_bytes >= -9223372036854775808 and
+            f_attachment_storage_bytes <= 9223372036854775807
+    }
+    public resource KpiUserProfileRows of KpiUserProfile {
+        identity (f_id) generated
+        unique (f_user)
+    }
+    public record KpiColumnRename {
+        f_id: S.kpi_ColumnRenameId key
+        f_xpath: Text
+        f_column_name: Text
+        rule: length(f_xpath) <= 255
+        rule: length(f_column_name) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiColumnRenameRows of KpiColumnRename {
+        identity (f_id) generated
+        unique (f_xpath)
+    }
+    public record KpiDataDictionary {
+        f_id: S.kpi_XFormId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_xls: optional<Text>
+        f_json: Text default ""
+        f_description: optional<Text> default ""
+        f_xml: Text
+        f_user: optional<identity<KpiUserRows>> inverse xforms deletion cascade
+        f_require_auth: Boolean default true
+        f_shared: Boolean default false
+        f_shared_data: Boolean default false
+        f_downloadable: Boolean default true
+        f_encrypted: Boolean default false
+        f_id_string: Text
+        f_title: Text
+        f_last_submission_time: optional<S.Timestamp>
+        f_has_start_time: Boolean default false
+        f_uuid: Text default ""
+        f_mongo_uuid: optional<Text>
+        f_instances_with_geopoints: Boolean default false
+        f_num_of_submissions: Integer default 0
+        f_attachment_storage_bytes: Integer default 0
+        f_tags: set<identity<TaggitTagRows>>
+        f_kpi_asset_uid: optional<Text>
+        f_pending_delete: Boolean default false
+        f_pending_transfer: optional<Boolean> default false
+        rule: f_xls == null or length(f_xls) <= 380
+        rule: length(f_id_string) <= 100
+        rule: length(f_title) <= 255
+        rule: length(f_uuid) <= 32
+        rule: f_mongo_uuid == null or length(f_mongo_uuid) <= 100
+        rule: f_kpi_asset_uid == null or length(f_kpi_asset_uid) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_num_of_submissions >= -2147483648 and f_num_of_submissions <= 2147483647
+        rule: f_attachment_storage_bytes >= -9223372036854775808 and
+            f_attachment_storage_bytes <= 9223372036854775807
+    }
+    public record KpiExport {
+        f_id: S.kpi_ExportId key
+        f_xform: identity<KpiXFormRows> inverse export_set deletion cascade
+        f_created_on: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_filename: optional<Text>
+        f_filedir: optional<Text>
+        f_export_type: Text default "xls"
+        f_task_id: optional<Text>
+        f_time_of_last_submission: optional<S.Timestamp> default null
+        f_internal_status: Integer default 0
+        f_export_url: optional<Text> default null
+        rule: f_filename == null or length(f_filename) <= 255
+        rule: f_filedir == null or length(f_filedir) <= 255
+        rule: length(f_export_type) <= 10
+        rule: f_task_id == null or length(f_task_id) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_internal_status >= -32768 and f_internal_status <= 32767
+        rule: f_export_url == null or length(f_export_url) <= 200
+    }
+    public resource KpiExportRows of KpiExport {
+        identity (f_id) generated
+        unique (f_xform, f_filename)
+    }
+    public record KpiInstanceModification {
+        f_id: S.kpi_InstanceModificationId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_user: optional<identity<KpiUserRows>> inverse instancemodification_set deletion cascade
+        f_action: Text
+        f_instance: identity<KpiInstanceRows> inverse modifications deletion cascade
+        f_xpath: Text
+        rule: length(f_action) <= 50
+        rule: length(f_xpath) <= 50
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiInstanceModificationRows of KpiInstanceModification {
+        identity (f_id) generated
+    }
+    public record KpiParsedInstance {
+        f_id: S.kpi_ParsedInstanceId key
+        f_instance: identity<KpiInstanceRows> inverse parsed_instance deletion cascade
+        f_start_time: optional<S.Timestamp>
+        f_end_time: optional<S.Timestamp>
+        f_lat: optional<Float64>
+        f_lng: optional<Float64>
+        f_submitted_by: optional<Text>
+        rule: f_submitted_by == null or length(f_submitted_by) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiParsedInstanceRows of KpiParsedInstance {
+        identity (f_id) generated
+        unique (f_instance)
+    }
+    public record KpiOrganization {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_name: Text
+        f_is_active: Boolean default true
+        f_slug: Text
+            default ""
+            assigned lifecycle.sourceOrganizationSlugInsert(f_slug, f_name) on create
+            assigned lifecycle.sourceOrganizationSlugUpdate(f_slug, f_name)
+                on sourceUpdateIncludes_slug
+        f_id: S.kpi_OrganizationId key
+            assigned lifecycle.sourceFactory11(f_id, "org") on create
+            default ""
+        f_mmo_override: Boolean default false
+        f_website: Text default ""
+        f_organization_type: Text default "none"
+        rule: length(f_name) <= 200
+        rule: length(f_slug) <= 200
+        rule: length(f_website) <= 255
+        rule: length(f_organization_type) <= 20
+        rule: length(f_id) <= 24
+    }
+    public resource KpiOrganizationRows of KpiOrganization {
+        identity (f_id) supplied
+        unique (f_slug)
+        unique (f_id)
+    }
+    public record KpiEmptyOrganization {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_name: Text
+        f_is_active: Boolean default true
+        f_slug: Text
+            default ""
+            assigned lifecycle.sourceOrganizationSlugInsert(f_slug, f_name) on create
+            assigned lifecycle.sourceOrganizationSlugUpdate(f_slug, f_name)
+                on sourceUpdateIncludes_slug
+        f_id: S.kpi_OrganizationId key
+            assigned lifecycle.sourceFactory11(f_id, "org") on create
+            default ""
+        f_mmo_override: Boolean default false
+        f_website: Text default ""
+        f_organization_type: Text default "none"
+        f_users: set<identity<KpiUserRows>>
+        rule: length(f_name) <= 200
+        rule: length(f_slug) <= 200
+        rule: length(f_website) <= 255
+        rule: length(f_organization_type) <= 20
+        rule: length(f_id) <= 24
+    }
+    public record KpiOrganizationUser {
+        f_id: S.kpi_OrganizationUserId key
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_is_admin: Boolean default false
+        f_user: identity<KpiUserRows> inverse organizations_organizationuser deletion cascade
+        f_organization: identity<KpiOrganizationRows> inverse organization_users deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiOrganizationUserRows of KpiOrganizationUser {
+        identity (f_id) generated
+        unique (f_user, f_organization)
+    }
+    public record KpiOrganizationOwner {
+        f_id: S.kpi_OrganizationOwnerId key
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_organization_user: identity<KpiOrganizationUserRows>
+            inverse organizationowner deletion cascade
+        f_organization: identity<KpiOrganizationRows> inverse owner deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiOrganizationOwnerRows of KpiOrganizationOwner {
+        identity (f_id) generated
+        unique (f_organization_user)
+        unique (f_organization)
+    }
+    public record KpiOrganizationInvitation {
+        f_id: S.kpi_OrganizationInvitationId key
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_guid: Text
+        f_invitee_identifier: Text
+        f_status: Text default "pending"
+        f_invitee_role: Text default "member"
+        f_invited_by: identity<KpiUserRows>
+            inverse organizations_organizationinvitation_sent_invitations deletion cascade
+        f_invitee: optional<identity<KpiUserRows>>
+            inverse organizations_organizationinvitation_invitations deletion cascade
+        f_organization: identity<KpiOrganizationRows> inverse organization_invites deletion cascade
+        rule: length(f_invitee_identifier) <= 1000
+        rule: length(f_status) <= 11
+        rule: length(f_invitee_role) <= 10
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiOrganizationInvitationRows of KpiOrganizationInvitation {
+        identity (f_id) generated
+    }
+    public record KpiInvite {
+        f_id: S.kpi_InviteId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "poi") on create, sourceUpdateIncludes_uid
+            default ""
+        f_sender: identity<KpiUserRows> inverse transfer_ownership_requests deletion cascade
+        f_recipient: identity<KpiUserRows> inverse transfer_ownership_responses deletion cascade
+        f_status: Text default "pending"
+        f_invite_type: Text default "user-ownership-transfer"
+        rule: length(f_status) <= 11
+        rule: length(f_invite_type) <= 30
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiInviteRows of KpiInvite {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiOrgMembershipAutoInvite {
+        f_id: S.kpi_InviteId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "poi") on create, sourceUpdateIncludes_uid
+            default ""
+        f_sender: identity<KpiUserRows> inverse transfer_ownership_requests deletion cascade
+        f_recipient: identity<KpiUserRows> inverse transfer_ownership_responses deletion cascade
+        f_status: Text default "pending"
+        f_invite_type: Text default "user-ownership-transfer"
+        rule: length(f_status) <= 11
+        rule: length(f_invite_type) <= 30
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public record KpiTransfer {
+        f_id: S.kpi_TransferId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "pot") on create, sourceUpdateIncludes_uid
+            default ""
+        f_asset: identity<KpiAssetRows> inverse transfers deletion cascade
+        f_invite: identity<KpiInviteRows> inverse transfers deletion cascade
+        f_invite_type: Text default "user-ownership-transfer"
+        rule: length(f_invite_type) <= 30
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiTransferRows of KpiTransfer {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiTransferStatus {
+        f_id: S.kpi_TransferStatusId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_transfer: identity<KpiTransferRows> inverse statuses deletion cascade
+        f_status: Text default "pending"
+        f_status_type: Text default "global"
+        f_error: optional<Text>
+        rule: length(f_status) <= 11
+        rule: length(f_status_type) <= 11
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTransferStatusRows of KpiTransferStatus {
+        identity (f_id) generated
+        unique (f_transfer, f_status_type)
+    }
+    public record KpiTransferStatusError {
+        f_id: S.kpi_TransferStatusErrorId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_transfer_status: identity<KpiTransferStatusRows> inverse errors deletion cascade
+        f_error: optional<Text>
+        f_level: Text default "error"
+        rule: length(f_level) <= 7
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiTransferStatusErrorRows of KpiTransferStatusError {
+        identity (f_id) generated
+    }
+    public record KpiAssignment {
+        f_id: S.kpi_UserId key
+        f_password: Text
+        f_last_login: optional<S.Timestamp>
+        f_is_superuser: Boolean default false
+        f_groups: set<identity<DjangoGroupRows>>
+        f_user_permissions: set<identity<DjangoPermissionRows>>
+        f_username: Text
+        f_first_name: Text
+        f_last_name: Text
+        f_email: Text
+        f_is_staff: Boolean default false
+        f_is_active: Boolean default true
+        f_date_joined: S.Timestamp
+            default lifecycle.sourceFactory1()
+        rule: length(f_password) <= 128
+        rule: length(f_username) <= 150
+        rule: length(f_first_name) <= 150
+        rule: length(f_last_name) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_email) <= 254
+    }
+    public record KpiAssignmentProjectViewM2M {
+        f_id: S.kpi_AssignmentProjectViewM2MId key
+        f_user: optional<identity<KpiUserRows>>
+            inverse assignmentprojectviewm2m_set deletion cascade
+        f_project_view: optional<identity<KpiProjectViewRows>>
+            inverse assignmentprojectviewm2m_set deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiAssignmentProjectViewM2MRows of KpiAssignmentProjectViewM2M {
+        identity (f_id) generated
+    }
+    public record KpiProjectView {
+        f_id: S.kpi_ProjectViewId key
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "pv") on create, sourceUpdateIncludes_uid
+            default ""
+        f_name: Text
+        f_countries: Text
+        f_permissions: list<optional<S.ArrayText25>> default []
+        rule: length(f_name) <= 200
+        rule: length(f_countries) <= 1000
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiProjectViewRows of KpiProjectView {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiSubmissionSupplement {
+        f_id: S.kpi_SubmissionSupplementId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_submission_uuid: Text
+        f_content: S.JsonValue default {}
+        f_asset: identity<KpiAssetRows> inverse submission_extras deletion cascade
+        rule: length(f_submission_uuid) <= 249
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiSubmissionSupplementRows of KpiSubmissionSupplement {
+        identity (f_id) generated
+        unique (f_asset, f_submission_uuid)
+    }
+    public record KpiQuestionAdvancedFeature {
+        f_uid: S.kpi_QuestionAdvancedFeatureId key
+            assigned lifecycle.sourceFactory12(f_uid, "qaf") on create
+            default ""
+        f_asset: identity<KpiAssetRows> inverse advanced_features_set deletion cascade
+        f_action: Text
+        f_question_xpath: Text
+        f_params: S.JsonValue default {}
+        rule: length(f_action) <= 60
+        rule: length(f_question_xpath) <= 2000
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiQuestionAdvancedFeatureRows of KpiQuestionAdvancedFeature {
+        identity (f_uid) supplied
+        unique (f_uid)
+        unique (f_asset, f_question_xpath, f_action)
+    }
+    public record KpiQATagTracker {
+        f_id: S.kpi_QATagTrackerId key
+        f_asset: identity<KpiAssetRows> inverse qa_tag_trackers deletion cascade
+        f_question_uuid: Text
+        f_value: Text
+        rule: length(f_question_uuid) <= 36
+        rule: length(f_value) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiQATagTrackerRows of KpiQATagTracker {
+        identity (f_id) generated
+        unique (f_asset, f_question_uuid, f_value)
+    }
+    public record KpiSubsequenceBulkAction {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: S.kpi_SubsequenceBulkActionId key
+            assigned lifecycle.sourceFactory13(f_uid, "sba") on create
+            default ""
+        f_asset: identity<KpiAssetRows> inverse subsequence_bulk_actions deletion cascade
+        f_status: Text default "pending"
+        f_action_id: Text
+        f_question_xpath: Text
+        f_params: S.JsonValue default {}
+        f_auto_accept: Boolean default false
+        f_created_by: Text
+        f_cancelled_by: optional<Text>
+        f_progress: Integer default 0
+        rule: length(f_status) <= 20
+        rule: length(f_action_id) <= 60
+        rule: length(f_question_xpath) <= 2000
+        rule: length(f_created_by) <= 150
+        rule: f_cancelled_by == null or length(f_cancelled_by) <= 150
+        rule: f_progress >= 0
+        rule: f_progress >= 0 and f_progress <= 32767
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiSubsequenceBulkActionRows of KpiSubsequenceBulkAction {
+        identity (f_uid) supplied
+        unique (f_uid)
+    }
+    public record KpiSubsequenceBulkActionItem {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: S.kpi_SubsequenceBulkActionItemId key
+            assigned lifecycle.sourceFactory14(f_uid, "sbai") on create
+            default ""
+        f_parent: identity<KpiSubsequenceBulkActionRows> inverse items deletion cascade
+        f_submission_root_uuid: Text
+        f_action_id: Text
+        f_question_xpath: Text
+        f_status: Text default "pending"
+        f_hash: Text
+        f_service_id: optional<Text>
+        f_failure_error: optional<Text>
+        rule: length(f_submission_root_uuid) <= 249
+        rule: length(f_action_id) <= 60
+        rule: length(f_question_xpath) <= 2000
+        rule: length(f_status) <= 20
+        rule: length(f_hash) <= 64
+        rule: f_service_id == null or length(f_service_id) <= 2048
+        rule: length(f_uid) <= 25
+    }
+    public resource KpiSubsequenceBulkActionItemRows of KpiSubsequenceBulkActionItem {
+        identity (f_uid) supplied
+        unique (f_uid)
+            unique (f_action_id, f_submission_root_uuid, f_question_xpath, f_hash)
+           when row.f_status == "pending" or row.f_status == "in_progress"
+    }
+    public record KpiSuperuserStatsModel {
+        f_id: S.kpi_MonthlyXFormSubmissionCounterId key
+        f_year: Integer
+        f_month: Integer
+        f_user: identity<KpiUserRows> inverse users deletion cascade
+        f_xform: optional<identity<KpiXFormRows>> inverse superuserstatsmodel_set deletion cascade
+        f_counter: Integer default 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_year >= -2147483648 and f_year <= 2147483647
+        rule: f_month >= -2147483648 and f_month <= 2147483647
+        rule: f_counter >= -2147483648 and f_counter <= 2147483647
+    }
+    public record KpiAbstractRestoreJob {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_asset_uid: Text
+        f_status: Text default "pending"
+        f_scanned: Integer default 0
+        f_log: Text default ""
+        f_created_by: optional<identity<KpiUserRows>> deletion detach
+        rule: length(f_asset_uid) <= 32
+        rule: length(f_status) <= 20
+        rule: f_scanned >= 0
+        rule: f_scanned >= 0 and f_scanned <= 2147483647
+    }
+    public record KpiAttachmentRestoreJob {
+        f_id: S.kpi_AttachmentRestoreJobId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_asset_uid: Text
+        f_status: Text default "pending"
+        f_scanned: Integer default 0
+        f_log: Text default ""
+        f_created_by: optional<identity<KpiUserRows>> deletion detach
+        f_dry_run: Boolean default true
+        f_resume: Boolean default true
+        f_restored: Integer default 0
+        rule: length(f_asset_uid) <= 32
+        rule: length(f_status) <= 20
+        rule: f_scanned >= 0
+        rule: f_restored >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_scanned >= 0 and f_scanned <= 2147483647
+        rule: f_restored >= 0 and f_restored <= 2147483647
+    }
+    public resource KpiAttachmentRestoreJobRows of KpiAttachmentRestoreJob {
+        identity (f_id) generated
+    }
+    public record KpiFormVersionsRestoreJob {
+        f_id: S.kpi_FormVersionsRestoreJobId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_asset_uid: Text
+        f_status: Text default "pending"
+        f_scanned: Integer default 0
+        f_log: Text default ""
+        f_created_by: optional<identity<KpiUserRows>> deletion detach
+        f_dry_run: Boolean default true
+        f_resume: Boolean default true
+        f_restore_attachments: Boolean default false
+        f_updated: Integer default 0
+        rule: length(f_asset_uid) <= 32
+        rule: length(f_status) <= 20
+        rule: f_scanned >= 0
+        rule: f_updated >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_scanned >= 0 and f_scanned <= 2147483647
+        rule: f_updated >= 0 and f_updated <= 2147483647
+    }
+    public resource KpiFormVersionsRestoreJobRows of KpiFormVersionsRestoreJob {
+        identity (f_id) generated
+    }
+    public record KpiNLPUsageCounter {
+        f_id: S.kpi_NLPUsageCounterId key
+        f_date: S.CalendarDate
+        f_user: identity<KpiUserRows> inverse nlp_counters deletion cascade
+        f_asset: optional<identity<KpiAssetRows>> inverse nlpusagecounter_set deletion cascade
+        f_counters: S.JsonValue default {}
+        f_total_asr_seconds: Integer default 0
+        f_total_mt_characters: Integer default 0
+        f_total_llm_requests: Integer default 0
+        rule: f_total_asr_seconds >= 0
+        rule: f_total_mt_characters >= 0
+        rule: f_total_llm_requests >= 0
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_total_asr_seconds >= 0 and f_total_asr_seconds <= 2147483647
+        rule: f_total_mt_characters >= 0 and f_total_mt_characters <= 2147483647
+        rule: f_total_llm_requests >= 0 and f_total_llm_requests <= 2147483647
+    }
+    public resource KpiNLPUsageCounterRows of KpiNLPUsageCounter {
+        identity (f_id) generated
+        unique (f_date, f_user, f_asset)
+            unique (f_date, f_user) when row.f_asset == null
+    }
+    public record KpiBaseTrash {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_status: Text default "pending"
+        f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
+            inverse basetrash deletion restrict
+        f_request_author: identity<KpiUserRows> inverse basetrash_set deletion cascade
+        f_metadata: S.JsonValue default {}
+        f_empty_manually: Boolean default false
+        f_retain_placeholder: Boolean default true
+        rule: length(f_status) <= 11
+    }
+    public record KpiAccountTrash {
+        f_id: S.kpi_AccountTrashId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_status: Text default "pending"
+        f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
+            inverse accounttrash deletion restrict
+        f_request_author: identity<KpiUserRows> inverse accounttrash_set deletion cascade
+        f_metadata: S.JsonValue default {}
+        f_empty_manually: Boolean default false
+        f_retain_placeholder: Boolean default true
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "at") on create, sourceUpdateIncludes_uid
+            default ""
+        f_user: identity<KpiUserRows> inverse trash deletion cascade
+        rule: length(f_status) <= 11
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiAccountTrashRows of KpiAccountTrash {
+        identity (f_id) generated
+        unique (f_periodic_task)
+        unique (f_uid)
+        unique (f_user)
+    }
+    public record KpiAttachmentTrash {
+        f_id: S.kpi_AttachmentTrashId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_status: Text default "pending"
+        f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
+            inverse attachmenttrash deletion restrict
+        f_request_author: identity<KpiUserRows> inverse attachmenttrash_set deletion cascade
+        f_metadata: S.JsonValue default {}
+        f_empty_manually: Boolean default false
+        f_retain_placeholder: Boolean default true
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "attt") on create, sourceUpdateIncludes_uid
+            default ""
+        f_attachment_id: Integer default 0
+        rule: length(f_status) <= 11
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_attachment_id >= -2147483648 and f_attachment_id <= 2147483647
+        rule: length(f_uid) <= 25
+    }
+    public resource KpiAttachmentTrashRows of KpiAttachmentTrash {
+        identity (f_id) generated
+        unique (f_periodic_task)
+        unique (f_uid)
+        unique (f_attachment_id)
+    }
+    public record KpiProjectTrash {
+        f_id: S.kpi_ProjectTrashId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_status: Text default "pending"
+        f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
+            inverse projecttrash deletion restrict
+        f_request_author: identity<KpiUserRows> inverse projecttrash_set deletion cascade
+        f_metadata: S.JsonValue default {}
+        f_empty_manually: Boolean default false
+        f_retain_placeholder: Boolean default true
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "pt") on create, sourceUpdateIncludes_uid
+            default ""
+        f_asset: identity<KpiAssetRows> inverse trash deletion cascade
+        rule: length(f_status) <= 11
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiProjectTrashRows of KpiProjectTrash {
+        identity (f_id) generated
+        unique (f_periodic_task)
+        unique (f_uid)
+        unique (f_asset)
+    }
+    public record KpiBillingAndUsageSnapshot {
+        f_id: S.kpi_BillingAndUsageSnapshotId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_organization: identity<KpiOrganizationRows>
+            inverse billingandusagesnapshot deletion cascade
+        f_effective_user_id: optional<Integer>
+        f_total_storage_bytes: Integer default 0
+        f_total_submission_count_all_time: Integer default 0
+        f_total_submission_count_current_period: Integer default 0
+        f_billing_period_start: optional<S.Timestamp>
+        f_billing_period_end: optional<S.Timestamp>
+        f_last_snapshot_run: identity<KpiBillingAndUsageSnapshotRunRows>
+            inverse snapshots deletion cascade
+        f_submission_limit: optional<Integer>
+        f_storage_bytes_limit: optional<Integer>
+        f_asr_seconds_limit: optional<Integer>
+        f_mt_characters_limit: optional<Integer>
+        f_llm_requests_limit: optional<Integer>
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_effective_user_id == null or (f_effective_user_id >= -2147483648 and
+            f_effective_user_id <= 2147483647)
+        rule: f_total_storage_bytes >= -9223372036854775808 and
+            f_total_storage_bytes <= 9223372036854775807
+        rule: f_total_submission_count_all_time >= -9223372036854775808 and
+            f_total_submission_count_all_time <= 9223372036854775807
+        rule: f_total_submission_count_current_period >= -9223372036854775808 and
+            f_total_submission_count_current_period <= 9223372036854775807
+        rule: f_submission_limit == null or (f_submission_limit >= -9223372036854775808 and
+            f_submission_limit <= 9223372036854775807)
+        rule: f_storage_bytes_limit == null or (f_storage_bytes_limit >= -9223372036854775808 and
+            f_storage_bytes_limit <= 9223372036854775807)
+        rule: f_asr_seconds_limit == null or (f_asr_seconds_limit >= -9223372036854775808 and
+            f_asr_seconds_limit <= 9223372036854775807)
+        rule: f_mt_characters_limit == null or (f_mt_characters_limit >= -9223372036854775808 and
+            f_mt_characters_limit <= 9223372036854775807)
+        rule: f_llm_requests_limit == null or (f_llm_requests_limit >= -9223372036854775808 and
+            f_llm_requests_limit <= 9223372036854775807)
+    }
+    public resource KpiBillingAndUsageSnapshotRows of KpiBillingAndUsageSnapshot {
+        identity (f_id) generated
+        unique (f_organization)
+        unique (f_organization)
+    }
+    public record KpiBillingAndUsageSnapshotRun {
+        f_id: S.kpi_BillingAndUsageSnapshotRunId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "busr") on create, sourceUpdateIncludes_uid
+            default ""
+        f_status: Text default "in_progress"
+        f_last_processed_org_id: optional<Text>
+        f_details: optional<S.JsonValue>
+        f_singleton: Boolean default true
+        rule: length(f_status) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 25
+    }
+    public resource KpiBillingAndUsageSnapshotRunRows of KpiBillingAndUsageSnapshotRun {
+        identity (f_id) generated
+        unique (f_uid)
+            unique (f_singleton) when row.f_status == "in_progress"
+    }
+    public record KpiAbstractTimeStampedModel {
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+    }
+    public record KpiAsset {
+        f_id: S.kpi_AssetId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_name: Text default ""
+        f_date_deployed: optional<S.Timestamp>
+        f_content: S.JsonValue default {}
+        f_summary: S.JsonValue default {}
+        f_report_styles: S.JsonValue default {}
+        f_report_custom: S.JsonValue default {}
+        f_map_styles: S.JsonValue default {}
+        f_map_custom: S.JsonValue default {}
+        f_advanced_features: S.JsonValue default {}
+        f_known_cols: S.JsonValue default []
+        f_asset_type: Text default "survey"
+        f_parent: optional<identity<KpiAssetRows>> inverse children deletion cascade
+        f_owner: optional<identity<KpiUserRows>> inverse assets deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "a") on create, sourceUpdateIncludes_uid
+            default ""
+        f_settings: S.JsonValue default {}
+        f_data_collector_group: optional<identity<KpiDataCollectorGroupRows>>
+            inverse assets deletion detach
+        f__deployment_data: S.JsonValue default {}
+        f_data_sharing: S.JsonValue default {}
+        f_paired_data: S.JsonValue default {}
+        f_pending_delete: Boolean default false
+        f__deployment_status: optional<Text>
+        f_created_by: optional<Text>
+        f_last_modified_by: optional<Text>
+        f_is_excluded_from_projects_list: optional<Boolean>
+        f_search_field: S.JsonValue default {}
+        rule: length(f_name) <= 255
+        rule: length(f_asset_type) <= 20
+        rule: f__deployment_status == null or length(f__deployment_status) <= 8
+        rule: f_created_by == null or length(f_created_by) <= 150
+        rule: f_last_modified_by == null or length(f_last_modified_by) <= 150
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiAssetRows of KpiAsset {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiUserAssetSubscription {
+        f_id: S.kpi_UserAssetSubscriptionId key
+        f_asset: identity<KpiAssetRows> inverse userassetsubscription_set deletion cascade
+        f_user: identity<KpiUserRows> inverse userassetsubscription_set deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "b") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiUserAssetSubscriptionRows of KpiUserAssetSubscription {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_asset, f_user)
+    }
+    public record KpiAssetExportSettings {
+        f_id: S.kpi_AssetExportSettingsId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "es") on create, sourceUpdateIncludes_uid
+            default ""
+        f_asset: identity<KpiAssetRows> inverse asset_export_settings deletion cascade
+        f_name: Text default ""
+        f_export_settings: S.JsonValue default {}
+        rule: length(f_name) <= 255
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiAssetExportSettingsRows of KpiAssetExportSettings {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_asset, f_name)
+    }
+    public record KpiAssetFile {
+        f_id: S.kpi_AssetFileId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "af") on create, sourceUpdateIncludes_uid
+            default ""
+        f_asset: identity<KpiAssetRows> inverse asset_files deletion cascade
+        f_user: identity<KpiUserRows> inverse asset_files deletion cascade
+        f_file_type: Text
+        f_description: Text
+        f_content: optional<Text>
+        f_metadata: S.JsonValue default {}
+        f_date_deleted: optional<S.Timestamp> default null
+        f_synced_with_backend: Boolean default false
+        rule: length(f_file_type) <= 32
+        rule: length(f_description) <= 255
+        rule: f_content == null or length(f_content) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 23
+    }
+    public resource KpiAssetFileRows of KpiAssetFile {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiAssetSnapshot {
+        f_id: S.kpi_AssetSnapshotId key
+        f_xml: Text
+        f_source: S.JsonValue default {}
+        f_details: S.JsonValue default {}
+        f_owner: optional<identity<KpiUserRows>> inverse asset_snapshots deletion cascade
+        f_asset: optional<identity<KpiAssetRows>> inverse assetsnapshot_set deletion cascade
+        f_submission_uuid: optional<Text>
+        f__reversion_version_id: optional<Integer>
+        f_asset_version: optional<identity<KpiAssetVersionRows>>
+            inverse assetsnapshot_set deletion cascade
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "s") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_submission_uuid == null or length(f_submission_uuid) <= 249
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f__reversion_version_id == null or (f__reversion_version_id >= -2147483648 and
+            f__reversion_version_id <= 2147483647)
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiAssetSnapshotRows of KpiAssetSnapshot {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiAssetUserPartialPermission {
+        f_id: S.kpi_AssetUserPartialPermissionId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_asset: identity<KpiAssetRows> inverse asset_partial_permissions deletion cascade
+        f_user: identity<KpiUserRows> inverse user_partial_permissions deletion cascade
+        f_permissions: S.JsonValue default {}
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiAssetUserPartialPermissionRows of KpiAssetUserPartialPermission {
+        identity (f_id) generated
+        unique (f_asset, f_user)
+    }
+    public record KpiAssetVersion {
+        f_id: S.kpi_AssetVersionId key
+        f_date_created: S.Timestamp
+            default lifecycle.sourceFactory6()
+        f_date_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.sourceFactory6()
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "v") on create, sourceUpdateIncludes_uid
+            default ""
+        f_asset: identity<KpiAssetRows> inverse asset_versions deletion cascade
+        f_name: optional<Text>
+        f__reversion_version: optional<Integer>
+        f_version_content: S.JsonValue
+        f_uid_aliases: optional<S.JsonValue>
+        f_deployed_content: optional<S.JsonValue>
+        f__deployment_data: S.JsonValue default {}
+        f_deployed: Boolean default false
+        f__content_hash: optional<Text>
+        rule: f_name == null or length(f_name) <= 255
+        rule: f__content_hash == null or length(f__content_hash) <= 60
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f__reversion_version == null or (f__reversion_version >= -2147483648 and
+            f__reversion_version <= 2147483647)
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiAssetVersionRows of KpiAssetVersion {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f__reversion_version)
+    }
+    public record KpiAuthorizedApplication {
+        f_id: S.kpi_AuthorizedApplicationId key
+        f_name: Text
+        f_key: Text
+            default lifecycle.sourceFactory15()
+        rule: length(f_name) <= 50
+        rule: length(f_key) <= 60
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiAuthorizedApplicationRows of KpiAuthorizedApplication {
+        identity (f_id) generated
+    }
+    public record KpiExtraProjectMetadataField {
+        f_id: S.kpi_ExtraProjectMetadataFieldId key
+        f_name: Text
+        f_label: S.JsonValue default {}
+        f_type: Text default "text"
+        f_is_required: Boolean default false
+        f_options: S.JsonValue default []
+        rule: length(f_name) <= 100
+        rule: length(f_type) <= 20
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiExtraProjectMetadataFieldRows of KpiExtraProjectMetadataField {
+        identity (f_id) generated
+        unique (f_name)
+    }
+    public record KpiImportExportTask {
+        f_user: identity<KpiUserRows> inverse importexporttask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        rule: length(f_status) <= 32
+    }
+    public record KpiImportTask {
+        f_id: S.kpi_ImportTaskId key
+        f_user: identity<KpiUserRows> inverse importtask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "i") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: length(f_status) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiImportTaskRows of KpiImportTask {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiAccessLogExportTask {
+        f_id: S.kpi_AccessLogExportTaskId key
+        f_user: identity<KpiUserRows> inverse accesslogexporttask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "ale") on create, sourceUpdateIncludes_uid
+            default ""
+        f_get_all_logs: Boolean default false
+        f_result: Text
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiAccessLogExportTaskRows of KpiAccessLogExportTask {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiProjectHistoryLogExportTask {
+        f_id: S.kpi_ProjectHistoryLogExportTaskId key
+        f_user: identity<KpiUserRows> inverse projecthistorylogexporttask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "phe") on create, sourceUpdateIncludes_uid
+            default ""
+        f_result: Text
+        f_asset_uid: optional<Text>
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiProjectHistoryLogExportTaskRows of KpiProjectHistoryLogExportTask {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiProjectViewExportTask {
+        f_id: S.kpi_ProjectViewExportTaskId key
+        f_user: identity<KpiUserRows> inverse projectviewexporttask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "pve") on create, sourceUpdateIncludes_uid
+            default ""
+        f_result: Text
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 24
+    }
+    public resource KpiProjectViewExportTaskRows of KpiProjectViewExportTask {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiSubmissionExportTaskBase {
+        f_user: identity<KpiUserRows> inverse submissionexporttaskbase_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            default ""
+        f_last_submission_time: optional<S.Timestamp>
+        f_result: Text
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: length(f_uid) <= 22
+    }
+    public record KpiSubmissionExportTask {
+        f_id: S.kpi_SubmissionExportTaskId key
+        f_user: identity<KpiUserRows> inverse submissionexporttask_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            default ""
+        f_last_submission_time: optional<S.Timestamp>
+        f_result: Text
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiSubmissionExportTaskRows of KpiSubmissionExportTask {
+        identity (f_id) generated
+        unique (f_uid)
+    }
+    public record KpiSubmissionSynchronousExport {
+        f_id: S.kpi_SubmissionSynchronousExportId key
+        f_user: identity<KpiUserRows> inverse submissionsynchronousexport_set deletion cascade
+        f_data: S.JsonValue
+        f_messages: S.JsonValue default {}
+        f_status: Text default "created"
+        f_date_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            default ""
+        f_last_submission_time: optional<S.Timestamp>
+        f_result: Text
+        f_asset_export_settings: identity<KpiAssetExportSettingsRows>
+            inverse submissionsynchronousexport_set deletion cascade
+        f_format_type: Text
+        rule: length(f_status) <= 32
+        rule: length(f_result) <= 380
+        rule: length(f_format_type) <= 32
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiSubmissionSynchronousExportRows of KpiSubmissionSynchronousExport {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_user, f_asset_export_settings, f_format_type)
+    }
+    public record KpiObjectPermission {
+        f_id: S.kpi_ObjectPermissionId key
+        f_user: identity<KpiUserRows> inverse objectpermission_set deletion cascade
+        f_permission: identity<DjangoPermissionRows> inverse objectpermission_set deletion cascade
+        f_deny: Boolean default false
+        f_inherited: Boolean default false
+        f_asset: identity<KpiAssetRows> inverse permissions deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "p") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiObjectPermissionRows of KpiObjectPermission {
+        identity (f_id) generated
+        unique (f_uid)
+        unique (f_user, f_permission, f_deny, f_inherited, f_asset)
+    }
+    public record KpiTagUid {
+        f_id: S.kpi_TagUidId key
+        f_tag: identity<TaggitTagRows> inverse taguid deletion cascade
+        f_uid: Text
+            assigned lifecycle.sourceFactory5(f_uid, "t") on create, sourceUpdateIncludes_uid
+            default ""
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: length(f_uid) <= 22
+    }
+    public resource KpiTagUidRows of KpiTagUid {
+        identity (f_id) generated
+        unique (f_tag)
+        unique (f_uid)
+    }
+    public record OauthAbstractApplication {
+        f_id: Integer key
+        f_client_id: Text
+            default lifecycle.sourceFactory16()
+        f_user: optional<identity<KpiUserRows>> inverse oauth_abstractapplication deletion cascade
+        f_redirect_uris: Text
+        f_post_logout_redirect_uris: Text default ""
+        f_client_type: Text
+        f_authorization_grant_type: Text
+        f_client_secret: Text
+            default lifecycle.sourceFactory17()
+        f_hash_client_secret: Boolean default true
+        f_name: Text
+        f_skip_authorization: Boolean default false
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_algorithm: Text default ""
+        f_allowed_origins: Text default ""
+        rule: length(f_client_id) <= 100
+        rule: length(f_client_type) <= 32
+        rule: length(f_authorization_grant_type) <= 44
+        rule: length(f_client_secret) <= 255
+        rule: length(f_name) <= 255
+        rule: length(f_algorithm) <= 5
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public record OauthApplication {
+        f_id: S.oauth_ApplicationId key
+        f_client_id: Text
+            default lifecycle.sourceFactory16()
+        f_user: optional<identity<KpiUserRows>> inverse oauth_application deletion cascade
+        f_redirect_uris: Text
+        f_post_logout_redirect_uris: Text default ""
+        f_client_type: Text
+        f_authorization_grant_type: Text
+        f_client_secret: Text
+            default lifecycle.sourceFactory17()
+        f_hash_client_secret: Boolean default true
+        f_name: Text
+        f_skip_authorization: Boolean default false
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_algorithm: Text default ""
+        f_allowed_origins: Text default ""
+        rule: length(f_client_id) <= 100
+        rule: length(f_client_type) <= 32
+        rule: length(f_authorization_grant_type) <= 44
+        rule: length(f_client_secret) <= 255
+        rule: length(f_name) <= 255
+        rule: length(f_algorithm) <= 5
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource OauthApplicationRows of OauthApplication {
+        identity (f_id) generated
+        unique (f_client_id)
+    }
+    public record OauthAbstractGrant {
+        f_id: Integer key
+        f_user: identity<KpiUserRows> inverse oauth_abstractgrant deletion cascade
+        f_code: Text
+        f_application: identity<OauthApplicationRows> inverse abstractgrant_set deletion cascade
+        f_expires: S.Timestamp
+        f_redirect_uri: Text
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_code_challenge: Text default ""
+        f_code_challenge_method: Text default ""
+        f_nonce: Text default ""
+        f_claims: Text
+        rule: length(f_code) <= 255
+        rule: length(f_code_challenge) <= 128
+        rule: length(f_code_challenge_method) <= 10
+        rule: length(f_nonce) <= 255
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public record OauthGrant {
+        f_id: S.oauth_GrantId key
+        f_user: identity<KpiUserRows> inverse oauth_grant deletion cascade
+        f_code: Text
+        f_application: identity<OauthApplicationRows> inverse grant_set deletion cascade
+        f_expires: S.Timestamp
+        f_redirect_uri: Text
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_code_challenge: Text default ""
+        f_code_challenge_method: Text default ""
+        f_nonce: Text default ""
+        f_claims: Text
+        rule: length(f_code) <= 255
+        rule: length(f_code_challenge) <= 128
+        rule: length(f_code_challenge_method) <= 10
+        rule: length(f_nonce) <= 255
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource OauthGrantRows of OauthGrant {
+        identity (f_id) generated
+        unique (f_code)
+    }
+    public record OauthAbstractAccessToken {
+        f_id: Integer key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_abstractaccesstoken deletion cascade
+        f_source_refresh_token: optional<identity<OauthRefreshTokenRows>>
+            inverse refreshed_access_token deletion detach
+        f_token: Text
+        f_token_checksum: Text
+        f_id_token: optional<identity<OauthIDTokenRows>> inverse access_token deletion cascade
+        f_application: optional<identity<OauthApplicationRows>>
+            inverse abstractaccesstoken_set deletion cascade
+        f_expires: S.Timestamp
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        rule: length(f_token_checksum) <= 64
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public record OauthAccessToken {
+        f_id: S.oauth_AccessTokenId key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_accesstoken deletion cascade
+        f_source_refresh_token: optional<identity<OauthRefreshTokenRows>>
+            inverse refreshed_access_token deletion detach
+        f_token: Text
+        f_token_checksum: Text
+        f_id_token: optional<identity<OauthIDTokenRows>> inverse access_token deletion cascade
+        f_application: optional<identity<OauthApplicationRows>>
+            inverse accesstoken_set deletion cascade
+        f_expires: S.Timestamp
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        rule: length(f_token_checksum) <= 64
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource OauthAccessTokenRows of OauthAccessToken {
+        identity (f_id) generated
+        unique (f_source_refresh_token)
+        unique (f_token_checksum)
+        unique (f_id_token)
+    }
+    public record OauthAbstractRefreshToken {
+        f_id: Integer key
+        f_user: identity<KpiUserRows> inverse oauth_abstractrefreshtoken deletion cascade
+        f_token: Text
+        f_application: identity<OauthApplicationRows>
+            inverse abstractrefreshtoken_set deletion cascade
+        f_access_token: optional<identity<OauthAccessTokenRows>>
+            inverse refresh_token deletion detach
+        f_token_family: optional<Text>
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_revoked: optional<S.Timestamp>
+        rule: length(f_token) <= 255
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public record OauthRefreshToken {
+        f_id: S.oauth_RefreshTokenId key
+        f_user: identity<KpiUserRows> inverse oauth_refreshtoken deletion cascade
+        f_token: Text
+        f_application: identity<OauthApplicationRows> inverse refreshtoken_set deletion cascade
+        f_access_token: optional<identity<OauthAccessTokenRows>>
+            inverse refresh_token deletion detach
+        f_token_family: optional<Text>
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        f_revoked: optional<S.Timestamp>
+        rule: length(f_token) <= 255
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource OauthRefreshTokenRows of OauthRefreshToken {
+        identity (f_id) generated
+        unique (f_access_token)
+        unique (f_token, f_revoked)
+    }
+    public record OauthAbstractIDToken {
+        f_id: Integer key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_abstractidtoken deletion cascade
+        f_jti: Text
+            default lifecycle.sourceFactory18()
+        f_application: optional<identity<OauthApplicationRows>>
+            inverse abstractidtoken_set deletion cascade
+        f_expires: S.Timestamp
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public record OauthIDToken {
+        f_id: S.oauth_IDTokenId key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_idtoken deletion cascade
+        f_jti: Text
+            default lifecycle.sourceFactory18()
+        f_application: optional<identity<OauthApplicationRows>> inverse idtoken_set deletion cascade
+        f_expires: S.Timestamp
+        f_scope: Text
+        f_created: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create
+        f_updated: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+    }
+    public resource OauthIDTokenRows of OauthIDToken {
+        identity (f_id) generated
+        unique (f_jti)
+    }
+    public record OauthAbstractDeviceGrant {
+        f_id: Integer key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_abstractdevicegrant deletion cascade
+        f_device_code: Text
+        f_user_code: Text
+        f_scope: optional<Text>
+        f_interval: Integer default 5
+        f_expires: S.Timestamp
+        f_status: Text default "authorization-pending"
+        f_client_id: Text
+        f_last_checked: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_checked
+        rule: length(f_device_code) <= 100
+        rule: length(f_user_code) <= 100
+        rule: f_scope == null or length(f_scope) <= 64
+        rule: length(f_status) <= 64
+        rule: length(f_client_id) <= 100
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: f_interval >= -2147483648 and f_interval <= 2147483647
+    }
+    public record OauthDeviceGrant {
+        f_id: S.oauth_DeviceGrantId key
+        f_user: optional<identity<KpiUserRows>> inverse oauth_devicegrant deletion cascade
+        f_device_code: Text
+        f_user_code: Text
+        f_scope: optional<Text>
+        f_interval: Integer default 5
+        f_expires: S.Timestamp
+        f_status: Text default "authorization-pending"
+        f_client_id: Text
+        f_last_checked: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_checked
+        rule: length(f_device_code) <= 100
+        rule: length(f_user_code) <= 100
+        rule: f_scope == null or length(f_scope) <= 64
+        rule: length(f_status) <= 64
+        rule: length(f_client_id) <= 100
+        rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
+        rule: f_interval >= -2147483648 and f_interval <= 2147483647
+    }
+    public resource OauthDeviceGrantRows of OauthDeviceGrant {
+        identity (f_id) generated
+        unique (f_device_code)
+        unique (f_device_code)
+    }
+    public record OrganizationsSharedBaseModel {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+    }
+    public record OrganizationsAbstractOrganization {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_name: Text
+        f_is_active: Boolean default true
+        f_slug: Text
+            default ""
+            assigned lifecycle.sourceOrganizationSlugInsert(f_slug, f_name) on create
+            assigned lifecycle.sourceOrganizationSlugUpdate(f_slug, f_name)
+                on sourceUpdateIncludes_slug
+        rule: length(f_name) <= 200
+        rule: length(f_slug) <= 200
+    }
+    public record OrganizationsAbstractOrganizationUser {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_is_admin: Boolean default false
+    }
+    public record OrganizationsAbstractOrganizationOwner {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+    }
+    public record OrganizationsAbstractOrganizationInvitation {
+        f_created: S.Timestamp
+            default lifecycle.sourceFactory2()
+        f_modified: S.Timestamp
+            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
+            default lifecycle.sourceFactory2()
+        f_guid: Text
+        f_invitee_identifier: Text
+        rule: length(f_invitee_identifier) <= 1000
+    }
+    public record OrganizationsAbstractBaseOrganization {
+        f_name: Text
+        f_is_active: Boolean default true
+        rule: length(f_name) <= 200
+    }
+    public record OrganizationsOrganizationBase {
+        f_name: Text
+        f_is_active: Boolean default true
+        rule: length(f_name) <= 200
+    }
+    public record OrganizationsAbstractBaseOrganizationUser {
+    }
+    public record OrganizationsOrganizationUserBase {
+    }
+    public record OrganizationsAbstractBaseOrganizationOwner {
+    }
+    public record OrganizationsOrganizationOwnerBase {
+    }
+    public record OrganizationsAbstractBaseInvitation {
+        f_guid: Text
+        f_invitee_identifier: Text
+        rule: length(f_invitee_identifier) <= 1000
+    }
+    public record OrganizationsOrganizationInvitationBase {
+        f_guid: Text
+        f_invitee_identifier: Text
+        rule: length(f_invitee_identifier) <= 1000
+    }
+    public record TaggitNaturalKeyModel {
+    }
+    public record TaggitTagBase {
+        f_name: Text
+        f_slug: Text
+        rule: length(f_name) <= 100
+        rule: length(f_slug) <= 100
+    }
+    public record TaggitTag {
+        f_id: S.taggit_TagId key
+        f_name: Text
+        f_slug: Text
+        rule: length(f_name) <= 100
+        rule: length(f_slug) <= 100
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource TaggitTagRows of TaggitTag {
+        identity (f_id) generated
+        unique (f_name)
+        unique (f_slug)
+    }
+    public record TaggitItemBase {
+    }
+    public record TaggitTaggedItemBase {
+        f_tag: identity<TaggitTagRows> inverse taggit_taggeditembase_items deletion cascade
+    }
+    public record TaggitCommonGenericTaggedItemBase {
+        f_content_type: identity<DjangoContentTypeRows>
+            inverse taggit_commongenerictaggeditembase_tagged_items deletion cascade
+        f_content_object: S.GenericReference
+    }
+    public record TaggitGenericTaggedItemBase {
+        f_content_type: identity<DjangoContentTypeRows>
+            inverse taggit_generictaggeditembase_tagged_items deletion cascade
+        f_content_object: S.GenericReference
+        f_object_id: Integer
+        rule: f_object_id >= -2147483648 and f_object_id <= 2147483647
+    }
+    public record TaggitGenericUUIDTaggedItemBase {
+        f_content_type: identity<DjangoContentTypeRows>
+            inverse taggit_genericuuidtaggeditembase_tagged_items deletion cascade
+        f_content_object: S.GenericReference
+        f_object_id: Text
+    }
+    public record TaggitTaggedItem {
+        f_id: S.taggit_TaggedItemId key
+        f_content_type: identity<DjangoContentTypeRows>
+            inverse taggit_taggeditem_tagged_items deletion cascade
+        f_object_id: Integer
+        f_tag: identity<TaggitTagRows> inverse taggit_taggeditem_items deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+        rule: f_object_id >= -2147483648 and f_object_id <= 2147483647
+    }
+    public resource TaggitTaggedItemRows of TaggitTaggedItem {
+        identity (f_id) generated
+        unique (f_content_type, f_object_id, f_tag)
+    }
+    public record KpiProjectView_organizations {
+        f_id: S.kpi_ProjectView_organizationsId key
+        f_projectview: identity<KpiProjectViewRows> deletion cascade
+        f_organization: identity<KpiOrganizationRows> deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiProjectView_organizationsRows of KpiProjectView_organizations {
+        identity (f_id) generated
+        unique (f_projectview, f_organization)
+    }
+    public record KpiScimGroup_members {
+        f_id: S.kpi_ScimGroup_membersId key
+        f_scimgroup: identity<KpiScimGroupRows> deletion cascade
+        f_user: identity<KpiUserRows> deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiScimGroup_membersRows of KpiScimGroup_members {
+        identity (f_id) generated
+        unique (f_scimgroup, f_user)
+    }
+    public record KpiUser_groups {
+        f_id: S.kpi_User_groupsId key
+        f_user: identity<KpiUserRows> deletion cascade
+        f_group: identity<DjangoGroupRows> deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiUser_groupsRows of KpiUser_groups {
+        identity (f_id) generated
+        unique (f_user, f_group)
+    }
+    public record KpiUser_user_permissions {
+        f_id: S.kpi_User_user_permissionsId key
+        f_user: identity<KpiUserRows> deletion cascade
+        f_permission: identity<DjangoPermissionRows> deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource KpiUser_user_permissionsRows of KpiUser_user_permissions {
+        identity (f_id) generated
+        unique (f_user, f_permission)
+    }
+    public record DjangoGroup_permissions {
+        f_id: S.django_Group_permissionsId key
+        f_group: identity<DjangoGroupRows> deletion cascade
+        f_permission: identity<DjangoPermissionRows> deletion cascade
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public resource DjangoGroup_permissionsRows of DjangoGroup_permissions {
+        identity (f_id) generated
+        unique (f_group, f_permission)
+    }
+    public record DjangoUser_groups {
+        f_id: S.django_User_groupsId key
+        f_user: S.django_UserId
+        f_group: identity<DjangoGroupRows>
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+    public record DjangoUser_user_permissions {
+        f_id: S.django_User_user_permissionsId key
+        f_user: S.django_UserId
+        f_permission: identity<DjangoPermissionRows>
+        rule: f_id >= -2147483648 and f_id <= 2147483647
+    }
+
+    query loadDjangoGroup_permissions(owner: identity<DjangoGroupRows>) {
+        select {
+            from DjangoGroup_permissionsRows as link
+            where link.f_group == owner
+            show target=link.f_permission
+        }
+    }
+    query loadKpiUser_groups(owner: identity<KpiUserRows>) {
+        select {
+            from KpiUser_groupsRows as link
+            where link.f_user == owner
+            show target=link.f_group
+        }
+    }
+    query loadKpiUser_user_permissions(owner: identity<KpiUserRows>) {
+        select {
+            from KpiUser_user_permissionsRows as link
+            where link.f_user == owner
+            show target=link.f_permission
+        }
+    }
+    query loadKpiScimGroup_members(owner: identity<KpiScimGroupRows>) {
+        select {
+            from KpiScimGroup_membersRows as link
+            where link.f_scimgroup == owner
+            show target=link.f_user
+        }
+    }
+    query loadKpiLanguage_transcription_services(owner: identity<KpiLanguageRows>) {
+        select {
+            from KpiTranscriptionServiceLanguageM2MRows as link
+            where link.f_language == owner
+            show target=link.f_service
+        }
+    }
+    query loadKpiLanguage_translation_services(owner: identity<KpiLanguageRows>) {
+        select {
+            from KpiTranslationServiceLanguageM2MRows as link
+            where link.f_language == owner
+            show target=link.f_service
+        }
+    }
+    query loadKpiInstance_tags(owner: identity<KpiInstanceRows>) {
+        select {
+            from TaggitTaggedItemRows as link
+            where link.f_object_id == owner.f_id
+                and link.f_content_type.f_app_label == "logger"
+                and link.f_content_type.f_model == "instance"
+            show target=link.f_tag
+        }
+    }
+    query loadKpiXForm_tags(owner: identity<KpiXFormRows>) {
+        select {
+            from TaggitTaggedItemRows as link
+            where link.f_object_id == owner.f_id
+                and link.f_content_type.f_app_label == "logger"
+                and link.f_content_type.f_model == "xform"
+            show target=link.f_tag
+        }
+    }
+    query loadKpiOrganization_users(owner: identity<KpiOrganizationRows>) {
+        select {
+            from KpiOrganizationUserRows as link
+            where link.f_organization == owner
+            show target=link.f_user
+        }
+    }
+    query loadKpiProjectView_organizations(owner: identity<KpiProjectViewRows>) {
+        select {
+            from KpiProjectView_organizationsRows as link
+            where link.f_projectview == owner
+            show target=link.f_organization
+        }
+    }
+    query loadKpiProjectView_users(owner: identity<KpiProjectViewRows>) {
+        select {
+            from KpiAssignmentProjectViewM2MRows as link
+            where link.f_project_view == owner and link.f_user != null
+            show target=link.f_user
+        }
+    }
+    query loadKpiAsset_tags(owner: identity<KpiAssetRows>) {
+        select {
+            from TaggitTaggedItemRows as link
+            where link.f_object_id == owner.f_id
+                and link.f_content_type.f_app_label == "kpi"
+                and link.f_content_type.f_model == "asset"
+            show target=link.f_tag
+        }
+    }
+    query loadTaggitTaggedItem_content_object(entry: identity<TaggitTaggedItemRows>) {
+        select {
+            from TaggitTaggedItemRows as row
+            where row.f_id == entry.f_id
+            show contentType=row.f_content_type, objectId=row.f_object_id
+        }
+    }
+}

@@ -1,0 +1,4578 @@
+{
+  "schema": "garns.public-inventory.v1",
+  "application": "veo312",
+  "source_repositories": [
+    {
+      "id": "veo312",
+      "url": "https://github.com/Chojikun/veo312-web",
+      "revision": "4ad153b2e1b2ff8a09255e500466a6ee5001d48e",
+      "license": "README claims MIT; no LICENSE file present, public facts independently expressed."
+    },
+    {
+      "id": "django",
+      "url": "https://github.com/django/django",
+      "revision": "fd1fb92ebd4967aa89f1325df995fb0fa07350c1",
+      "tag": "4.2.7",
+      "license": "BSD-3-Clause",
+      "license_sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669"
+    }
+  ],
+  "discovery": {
+    "roots": [
+      "apps",
+      "veo312/settings.py",
+      "requirements.txt",
+      "Django4.2.7 installed contrib model modules and migration recorder"
+    ],
+    "method": "AST enumerates every application model field; exact pinned framework definitions flattened through abstract inheritance; implicit id and association tables expanded. Model metadata compared to framework migrations.",
+    "exclusions": [
+      "Dashboard has no model declaration. MongoDB configuration is unused by application persistence, so no Mongo collection invented. Redis broker/results are provider contracts, not invented Django tables.",
+      "Dashboard tutorial dictionaries are transient hardcoded presentation data, not persisted models or contracts."
+    ],
+    "authority": "Application ships no migrations directory or initial migration. Current model definitions declare intended schema; deployed schema cannot be proven. Framework migration history is separately pinned.",
+    "framework_migrations": [
+      {
+        "repository": "django",
+        "path": "django/contrib/admin/migrations/0001_initial.py",
+        "sha256": "f4716989d9815b6231f0d7291754835e008c96818447fe57984bbf8985883335"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/admin/migrations/0002_logentry_remove_auto_add.py",
+        "sha256": "2c127e659a2236edea0ed57eccd38786ae84e365790a80b96b758c617f50be43"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/admin/migrations/0003_logentry_add_action_flag_choices.py",
+        "sha256": "02700a827190720e5c417495a395071b6baa28a34e74bc8f90824afaafc01841"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/admin/migrations/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0001_initial.py",
+        "sha256": "845cff319606332f49ef20ce165d1a17e522c426c5e56d7616133e9e4eaba5ef"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0002_alter_permission_name_max_length.py",
+        "sha256": "feaf97e0e8f7d148bec3db9bab2349c5e15888117c1ff2829deff63ef9e16cff"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0003_alter_user_email_max_length.py",
+        "sha256": "9d5657b4db9872dc26c2d634c2f5911a3d69ab1d8552af4c6d633bc4001dfabf"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0004_alter_user_username_opts.py",
+        "sha256": "9538db342c9a9bec4ca12b3137fb80772c4ea4afb861e8647a2962b1ea58344a"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0005_alter_user_last_login_null.py",
+        "sha256": "79f60a35dc000fdd427bc05c85233ae5b9c4ada078ff0688fc9f78604bf7eaee"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0006_require_contenttypes_0002.py",
+        "sha256": "00cb16e3405f14b62dbeffa15c68c9030291e4ddd513d733648ba460d6c5e781"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0007_alter_validators_add_error_messages.py",
+        "sha256": "115db87dc327530fb5e1964ba3d03f9746492f90600406947be39f54f6cc042f"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0008_alter_user_username_max_length.py",
+        "sha256": "02857f65f7d648147a5d12596b200a83e29145391d3f986ceb84b3b865a2c351"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0009_alter_user_last_name_max_length.py",
+        "sha256": "19a89500e7f108a7397da9b1733181f92105f758663b3685b60f5c2da384d76e"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0010_alter_group_name_max_length.py",
+        "sha256": "0963ed6498ac0b3a8430b6ca34c1b4a4b1d5f55b43d3db902f15a03ff74b14cd"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0011_update_proxy_permissions.py",
+        "sha256": "85a5dde708dc4b6111e1bc71ce723ecfba7b1f8aedecfd130900ff7782765436"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/0012_alter_user_first_name_max_length.py",
+        "sha256": "6cefbc9f80903763ff8492a537a22836ef69f2227e19d402509b8099d2baecb0"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/auth/migrations/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/contenttypes/migrations/0001_initial.py",
+        "sha256": "35ed8489a147e0b42a15c21b5d4f0e8940de6f73fb326e9d6dea91b4d0b953cc"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/contenttypes/migrations/0002_remove_content_type_name.py",
+        "sha256": "7d36494075750f0ed3c0f68d0cb1548eba59cc593f52f691f6cc37a043083766"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/contenttypes/migrations/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/sessions/migrations/0001_initial.py",
+        "sha256": "2aa438e2393ee5135c4dda94bfde65fd49e8300f1c3f93bed25ae3a09f2f69b9"
+      },
+      {
+        "repository": "django",
+        "path": "django/contrib/sessions/migrations/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "counts": {
+      "models": 17,
+      "fields": 88,
+      "constraints": 89,
+      "contracts": 11
+    },
+    "complete": true
+  },
+  "models": [
+    {
+      "id": "django:django/contrib/auth/base_user.py:AbstractBaseUser",
+      "name": "AbstractBaseUser",
+      "repository": "django",
+      "path": "django/contrib/auth/base_user.py",
+      "line": 57,
+      "kind": "abstract_model",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": null,
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": true,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "password",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ],
+          "max_length": 128,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "last_login",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "password_length",
+          "kind": "max_length",
+          "fields": [
+            "password"
+          ],
+          "semantics": 128,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:PermissionsMixin",
+      "name": "PermissionsMixin",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 242,
+      "kind": "abstract_model",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": null,
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": true,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "is_superuser",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "False"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "groups",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<GroupRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        },
+        {
+          "name": "user_permissions",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<PermissionRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "groups_relationship",
+          "kind": "relationship",
+          "fields": [
+            "groups"
+          ],
+          "semantics": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ]
+        },
+        {
+          "id": "user_permissions_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user_permissions"
+          ],
+          "semantics": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:AbstractUser",
+      "name": "AbstractUser",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 334,
+      "kind": "abstract_model",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": null,
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": true,
+      "bases": [
+        "AbstractBaseUser",
+        "PermissionsMixin"
+      ],
+      "fields": [
+        {
+          "name": "password",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ],
+          "max_length": 128,
+          "inherited_from": "AbstractBaseUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "last_login",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "inherited_from": "AbstractBaseUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        },
+        {
+          "name": "is_superuser",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "False"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "groups",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<GroupRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        },
+        {
+          "name": "user_permissions",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<PermissionRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        },
+        {
+          "name": "username",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ],
+          "max_length": 150,
+          "unique": true,
+          "validators_expression": "[username_validator]",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "first_name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 356
+            }
+          ],
+          "max_length": 150,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "last_name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 357
+            }
+          ],
+          "max_length": 150,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "email",
+          "type": "EmailField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ],
+          "max_length": 254,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "is_staff",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "False"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 359
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "is_active",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "True"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 364
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "date_joined",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "timezone.now"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 372
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "password_length",
+          "kind": "max_length",
+          "fields": [
+            "password"
+          ],
+          "semantics": 128,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "id": "groups_relationship",
+          "kind": "relationship",
+          "fields": [
+            "groups"
+          ],
+          "semantics": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ]
+        },
+        {
+          "id": "user_permissions_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user_permissions"
+          ],
+          "semantics": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ]
+        },
+        {
+          "id": "username_unique",
+          "kind": "unique",
+          "fields": [
+            "username"
+          ],
+          "semantics": "Database uniqueness",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ]
+        },
+        {
+          "id": "username_length",
+          "kind": "max_length",
+          "fields": [
+            "username"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ]
+        },
+        {
+          "id": "username_validator",
+          "kind": "validation",
+          "fields": [
+            "username"
+          ],
+          "semantics": "[username_validator]",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        },
+        {
+          "id": "first_name_length",
+          "kind": "max_length",
+          "fields": [
+            "first_name"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 356
+            }
+          ]
+        },
+        {
+          "id": "last_name_length",
+          "kind": "max_length",
+          "fields": [
+            "last_name"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 357
+            }
+          ]
+        },
+        {
+          "id": "email_length",
+          "kind": "max_length",
+          "fields": [
+            "email"
+          ],
+          "semantics": 254,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ]
+        },
+        {
+          "id": "email_email_validator",
+          "kind": "validation",
+          "fields": [
+            "email"
+          ],
+          "semantics": "Django validate_email; blank allowed where blank=True.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/sessions/base_session.py:AbstractBaseSession",
+      "name": "AbstractBaseSession",
+      "repository": "django",
+      "path": "django/contrib/sessions/base_session.py",
+      "line": 26,
+      "kind": "abstract_model",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": null,
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": true,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "session_key",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ],
+          "max_length": 40,
+          "primary_key": true,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "session_data",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 28
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "expire_date",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none",
+            "reason": "No declared model default or database server default. Unsaved None initialization is not a valid persisted default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "db_index": true,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults.",
+          "initialization": {
+            "value": null,
+            "scope": "Unsaved Django instance only; DateTimeField._get_default returns None without an explicit default. The non-null persisted field must receive an expiry before insertion.",
+            "evidence": [
+              {
+                "repository": "django",
+                "path": "django/db/models/fields/__init__.py",
+                "declaration": "Field._get_default"
+              }
+            ]
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "session_key_pk",
+          "kind": "primary_key",
+          "fields": [
+            "session_key"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "session_key_length",
+          "kind": "max_length",
+          "fields": [
+            "session_key"
+          ],
+          "semantics": 40,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "expire_date_index",
+          "kind": "index",
+          "fields": [
+            "expire_date"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/contenttypes/models.py:ContentType",
+      "name": "ContentType",
+      "repository": "django",
+      "path": "django/contrib/contenttypes/models.py",
+      "line": 139,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "django_content_type",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "app_label",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/contenttypes/models.py",
+              "line": 140
+            }
+          ],
+          "max_length": 100,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "model",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/contenttypes/models.py",
+              "line": 141
+            }
+          ],
+          "max_length": 100,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "app_label_length",
+          "kind": "max_length",
+          "fields": [
+            "app_label"
+          ],
+          "semantics": 100,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/contenttypes/models.py",
+              "line": 140
+            }
+          ]
+        },
+        {
+          "id": "model_length",
+          "kind": "max_length",
+          "fields": [
+            "model"
+          ],
+          "semantics": 100,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/contenttypes/models.py",
+              "line": 141
+            }
+          ]
+        },
+        {
+          "id": "unique_app_label_model",
+          "kind": "unique",
+          "fields": [
+            "app_label",
+            "model"
+          ],
+          "semantics": "Django Meta.unique_together database constraint",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/contenttypes/models.py",
+              "line": 139
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:Permission",
+      "name": "Permission",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 38,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_permission",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 62
+            }
+          ],
+          "max_length": 255,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "content_type",
+          "type": "ForeignKey",
+          "carrier": "identity<ContentTypeRows>",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 63
+            }
+          ],
+          "relationship": {
+            "target": "ContentType",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "codename",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 68
+            }
+          ],
+          "max_length": 100,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "name_length",
+          "kind": "max_length",
+          "fields": [
+            "name"
+          ],
+          "semantics": 255,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 62
+            }
+          ]
+        },
+        {
+          "id": "content_type_index",
+          "kind": "index",
+          "fields": [
+            "content_type"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 63
+            }
+          ]
+        },
+        {
+          "id": "content_type_relationship",
+          "kind": "relationship",
+          "fields": [
+            "content_type"
+          ],
+          "semantics": {
+            "target": "ContentType",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 63
+            }
+          ]
+        },
+        {
+          "id": "codename_length",
+          "kind": "max_length",
+          "fields": [
+            "codename"
+          ],
+          "semantics": 100,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 68
+            }
+          ]
+        },
+        {
+          "id": "unique_content_type_codename",
+          "kind": "unique",
+          "fields": [
+            "content_type",
+            "codename"
+          ],
+          "semantics": "Django Meta.unique_together database constraint",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 38
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:Group",
+      "name": "Group",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 98,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_group",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 116
+            }
+          ],
+          "max_length": 150,
+          "unique": true,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "permissions",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<PermissionRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 117
+            }
+          ],
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "Django default accessor",
+            "many": true,
+            "indexed": false
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "name_unique",
+          "kind": "unique",
+          "fields": [
+            "name"
+          ],
+          "semantics": "Database uniqueness",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 116
+            }
+          ]
+        },
+        {
+          "id": "name_length",
+          "kind": "max_length",
+          "fields": [
+            "name"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 116
+            }
+          ]
+        },
+        {
+          "id": "permissions_relationship",
+          "kind": "relationship",
+          "fields": [
+            "permissions"
+          ],
+          "semantics": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "Django default accessor",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 117
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:User",
+      "name": "User",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 405,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_user",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "AbstractUser"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "password",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ],
+          "max_length": 128,
+          "inherited_from": "AbstractBaseUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "last_login",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 59
+            }
+          ],
+          "inherited_from": "AbstractBaseUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        },
+        {
+          "name": "is_superuser",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "False"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 248
+            }
+          ],
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "groups",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<GroupRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ],
+          "relationship": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        },
+        {
+          "name": "user_permissions",
+          "type": "ManyToManyField",
+          "carrier": "list<identity<PermissionRows>>",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "none",
+            "reason": "No source ManyToManyField default argument or owner-column default. An empty ORM relation is the absence of through rows."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ],
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "inherited_from": "PermissionsMixin",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          },
+          "empty_relation": "Query returns zero membership rows when no through rows exist."
+        },
+        {
+          "name": "username",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ],
+          "max_length": 150,
+          "unique": true,
+          "validators_expression": "[username_validator]",
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "first_name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 356
+            }
+          ],
+          "max_length": 150,
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "last_name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 357
+            }
+          ],
+          "max_length": 150,
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "email",
+          "type": "EmailField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ],
+          "max_length": 254,
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "is_staff",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "False"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 359
+            }
+          ],
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "is_active",
+          "type": "BooleanField",
+          "carrier": "Boolean",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "True"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 364
+            }
+          ],
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "date_joined",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "timezone.now"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 372
+            }
+          ],
+          "inherited_from": "AbstractUser",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "password_length",
+          "kind": "max_length",
+          "fields": [
+            "password"
+          ],
+          "semantics": 128,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/base_user.py",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "id": "groups_relationship",
+          "kind": "relationship",
+          "fields": [
+            "groups"
+          ],
+          "semantics": {
+            "target": "Group",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 256
+            }
+          ]
+        },
+        {
+          "id": "user_permissions_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user_permissions"
+          ],
+          "semantics": {
+            "target": "Permission",
+            "delete": "CASCADE on implicit through foreign keys",
+            "inverse": "user_set",
+            "many": true,
+            "indexed": false
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 267
+            }
+          ]
+        },
+        {
+          "id": "username_unique",
+          "kind": "unique",
+          "fields": [
+            "username"
+          ],
+          "semantics": "Database uniqueness",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ]
+        },
+        {
+          "id": "username_length",
+          "kind": "max_length",
+          "fields": [
+            "username"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ]
+        },
+        {
+          "id": "username_validator",
+          "kind": "validation",
+          "fields": [
+            "username"
+          ],
+          "semantics": "[username_validator]",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 344
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        },
+        {
+          "id": "first_name_length",
+          "kind": "max_length",
+          "fields": [
+            "first_name"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 356
+            }
+          ]
+        },
+        {
+          "id": "last_name_length",
+          "kind": "max_length",
+          "fields": [
+            "last_name"
+          ],
+          "semantics": 150,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 357
+            }
+          ]
+        },
+        {
+          "id": "email_length",
+          "kind": "max_length",
+          "fields": [
+            "email"
+          ],
+          "semantics": 254,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ]
+        },
+        {
+          "id": "email_email_validator",
+          "kind": "validation",
+          "fields": [
+            "email"
+          ],
+          "semantics": "Django validate_email; blank allowed where blank=True.",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 358
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/sessions/models.py:Session",
+      "name": "Session",
+      "repository": "django",
+      "path": "django/contrib/sessions/models.py",
+      "line": 8,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "django_session",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "AbstractBaseSession"
+      ],
+      "fields": [
+        {
+          "name": "session_key",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ],
+          "max_length": 40,
+          "primary_key": true,
+          "inherited_from": "AbstractBaseSession",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "session_data",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 28
+            }
+          ],
+          "inherited_from": "AbstractBaseSession",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "expire_date",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none",
+            "reason": "No declared model default or database server default. Unsaved None initialization is not a valid persisted default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ],
+          "db_index": true,
+          "inherited_from": "AbstractBaseSession",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults.",
+          "initialization": {
+            "value": null,
+            "scope": "Unsaved Django instance only; DateTimeField._get_default returns None without an explicit default. The non-null persisted field must receive an expiry before insertion.",
+            "evidence": [
+              {
+                "repository": "django",
+                "path": "django/db/models/fields/__init__.py",
+                "declaration": "Field._get_default"
+              }
+            ]
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "session_key_pk",
+          "kind": "primary_key",
+          "fields": [
+            "session_key"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "session_key_length",
+          "kind": "max_length",
+          "fields": [
+            "session_key"
+          ],
+          "semantics": 40,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "expire_date_index",
+          "kind": "index",
+          "fields": [
+            "expire_date"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/sessions/base_session.py",
+              "line": 29
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/admin/models.py:LogEntry",
+      "name": "LogEntry",
+      "repository": "django",
+      "path": "django/contrib/admin/models.py",
+      "line": 48,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "django_admin_log",
+        "authority": "current model plus Django migration history"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "action_time",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "timezone.now"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 49
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        },
+        {
+          "name": "user",
+          "type": "ForeignKey",
+          "carrier": "identity<UserRows>",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 54
+            }
+          ],
+          "relationship": {
+            "target": "User",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "content_type",
+          "type": "ForeignKey",
+          "carrier": "identity<ContentTypeRows>",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 59
+            }
+          ],
+          "relationship": {
+            "target": "ContentType",
+            "delete": "models.SET_NULL",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "object_id",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 66
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "object_repr",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 69
+            }
+          ],
+          "max_length": 200,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "action_flag",
+          "type": "PositiveSmallIntegerField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 70
+            }
+          ],
+          "choices_expression": "ACTION_FLAG_CHOICES",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "change_message",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 74
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "user_index",
+          "kind": "index",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "id": "user_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user"
+          ],
+          "semantics": {
+            "target": "User",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "id": "content_type_index",
+          "kind": "index",
+          "fields": [
+            "content_type"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "id": "content_type_relationship",
+          "kind": "relationship",
+          "fields": [
+            "content_type"
+          ],
+          "semantics": {
+            "target": "ContentType",
+            "delete": "models.SET_NULL",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "id": "object_repr_length",
+          "kind": "max_length",
+          "fields": [
+            "object_repr"
+          ],
+          "semantics": 200,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 69
+            }
+          ]
+        },
+        {
+          "id": "action_flag_choices",
+          "kind": "validation",
+          "fields": [
+            "action_flag"
+          ],
+          "semantics": {
+            "expression": "ACTION_FLAG_CHOICES",
+            "values": [
+              1,
+              2,
+              3
+            ],
+            "enforcement": "Django model/form validation, not a database check"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 70
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        },
+        {
+          "id": "action_flag_range",
+          "kind": "check",
+          "fields": [
+            "action_flag"
+          ],
+          "semantics": "PostgreSQL nonnegative smallint, 0..32767; choices validation separately",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/admin/models.py",
+              "line": 70
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/db/migrations/recorder.py:Migration",
+      "name": "Migration",
+      "repository": "django",
+      "path": "django/db/migrations/recorder.py",
+      "line": 32,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "django_migrations",
+        "authority": "MigrationRecorder creates table directly; no app_config override, therefore project DEFAULT_AUTO_FIELD BigAutoField; existing deployed table may retain earlier schema."
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "BigAutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 31
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/options.py",
+              "line": 258
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 144
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "app",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 33
+            }
+          ],
+          "max_length": 255,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "name",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 34
+            }
+          ],
+          "max_length": 255,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "applied",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "now"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 35
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults."
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "app_length",
+          "kind": "max_length",
+          "fields": [
+            "app"
+          ],
+          "semantics": 255,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 33
+            }
+          ]
+        },
+        {
+          "id": "name_length",
+          "kind": "max_length",
+          "fields": [
+            "name"
+          ],
+          "semantics": 255,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/migrations/recorder.py",
+              "line": 34
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/models.py:VideoProject",
+      "name": "VideoProject",
+      "repository": "veo312",
+      "path": "apps/video_creation/models.py",
+      "line": 5,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "video_creation_videoproject",
+        "authority": "current model only; application migrations absent"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "BigAutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "user",
+          "type": "ForeignKey",
+          "carrier": "identity<UserRows>",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 15
+            }
+          ],
+          "relationship": {
+            "target": "User",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "title",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 16
+            }
+          ],
+          "max_length": 200,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "description",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 17
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "prompt_text",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 18
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "image",
+          "type": "ImageField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 19
+            }
+          ],
+          "max_length": 100,
+          "storage_path": "video_images/",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "status",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "explicit",
+            "expression": "'pending'"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 20
+            }
+          ],
+          "max_length": 20,
+          "choices_expression": "STATUS_CHOICES",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "video_url",
+          "type": "URLField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "implicit model initialization",
+            "value": null,
+            "semantics": "Django Field._get_default; auto timestamp generation applies at save where declared."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 21
+            }
+          ],
+          "max_length": 200,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "gcp_bucket_path",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": true,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 22
+            }
+          ],
+          "max_length": 500,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "auto_now_add"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 23
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults.",
+          "initialization": {
+            "value": null,
+            "scope": "Unsaved instance only; not a declared persisted default."
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "auto_now"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 24
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults.",
+          "initialization": {
+            "value": null,
+            "scope": "Unsaved instance only; not a declared persisted default."
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "user_index",
+          "kind": "index",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "id": "user_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user"
+          ],
+          "semantics": {
+            "target": "User",
+            "delete": "models.CASCADE",
+            "inverse": "Django default accessor",
+            "many": false,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "id": "title_length",
+          "kind": "max_length",
+          "fields": [
+            "title"
+          ],
+          "semantics": 200,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 16
+            }
+          ]
+        },
+        {
+          "id": "image_length",
+          "kind": "max_length",
+          "fields": [
+            "image"
+          ],
+          "semantics": 100,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "id": "status_length",
+          "kind": "max_length",
+          "fields": [
+            "status"
+          ],
+          "semantics": 20,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "id": "status_choices",
+          "kind": "validation",
+          "fields": [
+            "status"
+          ],
+          "semantics": {
+            "expression": "STATUS_CHOICES",
+            "values": [
+              "pending",
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "enforcement": "Django model/form validation, not a database check"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 20
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        },
+        {
+          "id": "video_url_length",
+          "kind": "max_length",
+          "fields": [
+            "video_url"
+          ],
+          "semantics": 200,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "id": "gcp_bucket_path_length",
+          "kind": "max_length",
+          "fields": [
+            "gcp_bucket_path"
+          ],
+          "semantics": 500,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "id": "default_ordering",
+          "kind": "ordering",
+          "fields": [
+            "created_at"
+          ],
+          "semantics": "descending created_at",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "video_url_url_validator",
+          "kind": "validation",
+          "fields": [
+            "video_url"
+          ],
+          "semantics": "Django URLValidator; allows blank where blank=True; not a PostgreSQL URL type.",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 21
+            }
+          ],
+          "enforcement_locus": "Django full_clean/forms; Model.save and bulk SQL do not invoke these validators automatically."
+        }
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/models.py:VideoGenerationLog",
+      "name": "VideoGenerationLog",
+      "repository": "veo312",
+      "path": "apps/video_creation/models.py",
+      "line": 33,
+      "kind": "table",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "video_creation_videogenerationlog",
+        "authority": "current model only; application migrations absent"
+      },
+      "abstract": false,
+      "bases": [
+        "models.Model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "BigAutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "implicit": true,
+          "primary_key": true,
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "project",
+          "type": "ForeignKey",
+          "carrier": "identity<VideoProjectRows>",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 36
+            }
+          ],
+          "relationship": {
+            "target": "VideoProject",
+            "delete": "models.CASCADE",
+            "inverse": "logs",
+            "many": false,
+            "indexed": true
+          },
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "status",
+          "type": "CharField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 37
+            }
+          ],
+          "max_length": 20,
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "message",
+          "type": "TextField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "implicit empty string",
+            "value": ""
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 38
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "api_response",
+          "type": "JSONField",
+          "carrier": "Json",
+          "optional": false,
+          "nullable": true,
+          "blank": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 39
+            }
+          ],
+          "encoding_gap": "Known accessed keys have explicit GenerationApiResponse shape; unknown provider keys and arbitrary nested values are preserved only by host JSON codec.",
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "validation": {
+            "blank_allowed": true,
+            "semantics": "Django form/model validation; does not imply database NULL"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "DateTimeField",
+          "carrier": "Text",
+          "optional": false,
+          "nullable": false,
+          "blank": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "auto_now_add"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 40
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT",
+          "representation": "DjangoTimestamp Text carrier with declared host predicate and timestamp defaults.",
+          "initialization": {
+            "value": null,
+            "scope": "Unsaved instance only; not a declared persisted default."
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Unique non-null database primary key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/base.py",
+              "line": 324
+            },
+            {
+              "repository": "veo312",
+              "path": "veo312/settings.py",
+              "line": 145
+            }
+          ]
+        },
+        {
+          "id": "project_index",
+          "kind": "index",
+          "fields": [
+            "project"
+          ],
+          "semantics": "Django automatically creates indexed foreign key or declared index",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "id": "project_relationship",
+          "kind": "relationship",
+          "fields": [
+            "project"
+          ],
+          "semantics": {
+            "target": "VideoProject",
+            "delete": "models.CASCADE",
+            "inverse": "logs",
+            "many": false,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "id": "status_length",
+          "kind": "max_length",
+          "fields": [
+            "status"
+          ],
+          "semantics": 20,
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/models.py",
+              "line": 37
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:GroupPermissions:implicit",
+      "name": "GroupPermissions",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 121,
+      "kind": "implicit_association",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_group_permissions"
+      },
+      "abstract": false,
+      "bases": [
+        "implicit Django through model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "implicit": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "group",
+          "type": "ForeignKey",
+          "carrier": "identity<GroupRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "Group",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 121
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "permission",
+          "type": "ForeignKey",
+          "carrier": "identity<PermissionRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 121
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "implicit auto-increment key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "pair_unique",
+          "kind": "unique",
+          "fields": [
+            "group",
+            "permission"
+          ],
+          "semantics": "implicit through-model unique_together",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "group_index",
+          "kind": "index",
+          "fields": [
+            "group"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "group_relationship",
+          "kind": "relationship",
+          "fields": [
+            "group"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "permission_index",
+          "kind": "index",
+          "fields": [
+            "permission"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "permission_relationship",
+          "kind": "relationship",
+          "fields": [
+            "permission"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:UserGroups:implicit",
+      "name": "UserGroups",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 257,
+      "kind": "implicit_association",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_user_groups"
+      },
+      "abstract": false,
+      "bases": [
+        "implicit Django through model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "implicit": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "user",
+          "type": "ForeignKey",
+          "carrier": "identity<UserRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "User",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 257
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "group",
+          "type": "ForeignKey",
+          "carrier": "identity<GroupRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "Group",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 257
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "implicit auto-increment key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "pair_unique",
+          "kind": "unique",
+          "fields": [
+            "user",
+            "group"
+          ],
+          "semantics": "implicit through-model unique_together",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "user_index",
+          "kind": "index",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "user_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "group_index",
+          "kind": "index",
+          "fields": [
+            "group"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "group_relationship",
+          "kind": "relationship",
+          "fields": [
+            "group"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "django:django/contrib/auth/models.py:UserPermissions:implicit",
+      "name": "UserPermissions",
+      "repository": "django",
+      "path": "django/contrib/auth/models.py",
+      "line": 268,
+      "kind": "implicit_association",
+      "storage": {
+        "engine": "PostgreSQL",
+        "table": "auth_user_user_permissions"
+      },
+      "abstract": false,
+      "bases": [
+        "implicit Django through model"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "AutoField",
+          "carrier": "Integer",
+          "optional": false,
+          "nullable": false,
+          "implicit": true,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "database auto increment"
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "user",
+          "type": "ForeignKey",
+          "carrier": "identity<UserRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "User",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 268
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        },
+        {
+          "name": "permission",
+          "type": "ForeignKey",
+          "carrier": "identity<PermissionRows>",
+          "optional": false,
+          "nullable": false,
+          "default": {
+            "kind": "none"
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "relationship": {
+            "target": "Permission",
+            "delete": "CASCADE",
+            "inverse": null,
+            "indexed": true
+          },
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/contrib/auth/models.py",
+              "line": 268
+            },
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ],
+          "default_scope": "Django model initialization/save, not a PostgreSQL server DEFAULT"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "id_pk",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "implicit auto-increment key",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "pair_unique",
+          "kind": "unique",
+          "fields": [
+            "user",
+            "permission"
+          ],
+          "semantics": "implicit through-model unique_together",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "user_index",
+          "kind": "index",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "user_relationship",
+          "kind": "relationship",
+          "fields": [
+            "user"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "permission_index",
+          "kind": "index",
+          "fields": [
+            "permission"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        },
+        {
+          "id": "permission_relationship",
+          "kind": "relationship",
+          "fields": [
+            "permission"
+          ],
+          "semantics": "Indexed FK with ORM CASCADE deletion",
+          "evidence": [
+            {
+              "repository": "django",
+              "path": "django/db/models/fields/related.py",
+              "line": 1283
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/tasks.py:GenerationApiResponse",
+      "name": "GenerationApiResponse",
+      "repository": "veo312",
+      "path": "apps/video_creation/tasks.py",
+      "line": 88,
+      "kind": "provider_response_getter_projection",
+      "storage": {
+        "kind": "read_only_projection",
+        "authority": "VideoGenerationLog.api_response",
+        "semantics": "Known .get(key, fallback) view of the complete raw Json response; no extra stored object or owner-column set."
+      },
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "generation_id",
+          "type": "provider JSON scalar",
+          "carrier": "Json",
+          "nullable": true,
+          "optional": true,
+          "default": {
+            "kind": "none",
+            "reason": "dict.get fallback is a read projection fact, not a persisted provider-document default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 80
+            }
+          ],
+          "default_scope": "provider supplied",
+          "getter_fallback": {
+            "kind": "dict.get fallback",
+            "value": null
+          },
+          "origin": {
+            "kind": "provider supplied value, read through dict.get"
+          }
+        },
+        {
+          "name": "status",
+          "type": "provider JSON scalar",
+          "carrier": "Json",
+          "nullable": true,
+          "optional": true,
+          "default": {
+            "kind": "none",
+            "reason": "dict.get fallback is a read projection fact, not a persisted provider-document default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 99
+            }
+          ],
+          "default_scope": "provider supplied",
+          "getter_fallback": {
+            "kind": "dict.get fallback",
+            "value": null
+          },
+          "origin": {
+            "kind": "provider supplied value, read through dict.get"
+          }
+        },
+        {
+          "name": "video_url",
+          "type": "provider JSON scalar",
+          "carrier": "Json",
+          "nullable": true,
+          "optional": true,
+          "default": {
+            "kind": "none",
+            "reason": "dict.get fallback is a read projection fact, not a persisted provider-document default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 109
+            }
+          ],
+          "default_scope": "provider supplied",
+          "getter_fallback": {
+            "kind": "dict.get fallback",
+            "value": null
+          },
+          "origin": {
+            "kind": "provider supplied value, read through dict.get"
+          }
+        },
+        {
+          "name": "error",
+          "type": "provider JSON scalar",
+          "carrier": "Json",
+          "nullable": true,
+          "optional": true,
+          "default": {
+            "kind": "none",
+            "reason": "dict.get fallback is a read projection fact, not a persisted provider-document default."
+          },
+          "generation": {
+            "kind": "none"
+          },
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 155
+            }
+          ],
+          "default_scope": "provider supplied",
+          "getter_fallback": {
+            "kind": "dict.get fallback",
+            "value": "Unknown error"
+          },
+          "origin": {
+            "kind": "provider supplied value, read through dict.get"
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "preserve_unknown",
+          "kind": "open_json",
+          "fields": [],
+          "semantics": "Full response stored, including arbitrary keys not inspected by source. Known values not schema-validated and may be non-text JSON.",
+          "evidence": [
+            {
+              "repository": "veo312",
+              "path": "apps/video_creation/tasks.py",
+              "line": 95
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "veo312:apps/video_creation/views.py:submit_video_creation",
+      "kind": "mutation",
+      "repository": "veo312",
+      "path": "apps/video_creation/views.py",
+      "line": 22,
+      "signature": "submit_video_creation(request)",
+      "roles": [
+        "Requires login and nonempty prompt; inserts pending project and initial log, then queues project id. No atomic database/queue publication protocol declared."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/views.py:video_projects",
+      "kind": "query",
+      "repository": "veo312",
+      "path": "apps/video_creation/views.py",
+      "line": 64,
+      "signature": "video_projects(request)",
+      "roles": [
+        "Authenticated owner-filtered project query; detail includes newest-first logs."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/views.py:project_detail",
+      "kind": "query",
+      "repository": "veo312",
+      "path": "apps/video_creation/views.py",
+      "line": 74,
+      "signature": "project_detail(request, project_id)",
+      "roles": [
+        "Authenticated owner-filtered project query; detail includes newest-first logs."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/views.py:get_project_status",
+      "kind": "query",
+      "repository": "veo312",
+      "path": "apps/video_creation/views.py",
+      "line": 87,
+      "signature": "get_project_status(request, project_id)",
+      "roles": [
+        "Authenticated owner-filtered project query; detail includes newest-first logs."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/tasks.py:generate_video_task",
+      "kind": "job",
+      "repository": "veo312",
+      "path": "apps/video_creation/tasks.py",
+      "line": 10,
+      "signature": "generate_video_task(project_id)",
+      "roles": [
+        "Celery project-id job: marks processing, appends logs, optionally uploads image, enhances prompt, starts provider generation, polls 60 times at 5s, stores generated object and completed/failed project state."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:generate_video",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 21,
+      "signature": "generate_video(self, prompt_text, image_path=None, duration=10)",
+      "roles": [
+        "Persistence-facing read, mutation or provider boundary; no claim of executable GARNS implementation."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:get_generation_status",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 55,
+      "signature": "get_generation_status(self, generation_id)",
+      "roles": [
+        "Persistence-facing read, mutation or provider boundary; no claim of executable GARNS implementation."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:upload_file",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 90,
+      "signature": "upload_file(self, file_path, destination_path)",
+      "roles": [
+        "Persistence-facing read, mutation or provider boundary; no claim of executable GARNS implementation."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:upload_file_from_memory",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 115,
+      "signature": "upload_file_from_memory(self, file_data, destination_path, content_type=None)",
+      "roles": [
+        "Persistence-facing read, mutation or provider boundary; no claim of executable GARNS implementation."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:delete_file",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 141,
+      "signature": "delete_file(self, destination_path)",
+      "roles": [
+        "Deletes a GCP object by destination path; no application model deletion hook invokes it."
+      ]
+    },
+    {
+      "id": "veo312:apps/video_creation/services.py:generate_text_prompt",
+      "kind": "provider",
+      "repository": "veo312",
+      "path": "apps/video_creation/services.py",
+      "line": 170,
+      "signature": "generate_text_prompt(self, base_prompt, context=None)",
+      "roles": [
+        "Placeholder deterministic text construction, not implemented Vertex AI inference."
+      ]
+    }
+  ],
+  "external_dependencies": [
+    {
+      "name": "Django",
+      "version": "4.2.7",
+      "repository": "django",
+      "contributions": "auth_user, auth_group, auth_permission, django_content_type, django_session, django_admin_log, three implicit auth association tables, django_migrations",
+      "source_digest": {
+        "django/contrib/auth/base_user.py": "93ba486fbce9a7c499b310642f4a0ec303fa8d5515943ed744e5dbdb13f3c329",
+        "django/contrib/auth/models.py": "ec32a1649744813926d63dfc5bf0527cc437aa1d72f8086a984950f241ca8406",
+        "django/contrib/contenttypes/models.py": "f4602d3daed1f0341135a85bede4098553d76daf05dfa47d629d9ef15884399a",
+        "django/contrib/admin/models.py": "cbedaccad27557e2a784aa94cfc29f421a3fc33c4d6cd857437f151b8d4a6f4f",
+        "django/contrib/sessions/base_session.py": "d70a121861782055a6d9aa4e69bc6d7501de552e8e9a78af2ff7f08d46062707",
+        "django/contrib/sessions/models.py": "060bb0b90483ce979335786d79844072ca60d6ba29e37d6d8c57995155993587",
+        "django/db/migrations/recorder.py": "dfabed8b1f7d0c01675a02906278f81bc550c0d7ce4143f6393b02fda7c03cd3",
+        "django/db/models/fields/related.py": "d0ac50d60a8fe5a9a60e35ec202edadc54ee8eeda93b4e464971647b881b322c",
+        "django/db/models/base.py": "24fa9de51f41179ca166bf6fc7d3ade969804fde870450e5c6e76e15ffc76b9a",
+        "django/db/models/fields/__init__.py": "130c444ff436304c57e8ee07210c7f484273e3943fc0883e64848b1fd8bd25cb",
+        "django/db/models/options.py": "a33fed33ae559484ec3f40a7dcd60157311d6be674e0add893a0ccb8cead0179",
+        "django/contrib/auth/apps.py": "244e73b95c3b4f1e8d1542cdfeef2c3b1b343a71dcccc0bd6ccd0dfe6d71b260",
+        "django/contrib/admin/apps.py": "04e8ae940e2db1bdf0b8052d2c64c68eb6f2c294975f474ba36a5408657c511c",
+        "django/contrib/contenttypes/apps.py": "d50d665a33ef7d853b11a3b9d09bec5ae0e0ff7b8af03a02c29bdd21d4fb88a6",
+        "django/contrib/sessions/apps.py": "e5620ca9adf29aa12f60c9c51dedee59907c5d28a3505fcd4a06a8ad10f9d0b8"
+      }
+    },
+    {
+      "name": "PostgreSQL",
+      "authority": "veo312/settings.py:DATABASES",
+      "role": "default ORM database"
+    },
+    {
+      "name": "Redis/Celery",
+      "authority": "veo312/settings.py:CELERY_BROKER_URL/CELERY_RESULT_BACKEND",
+      "role": "queued job and result storage"
+    },
+    {
+      "name": "GCP Storage",
+      "authority": "apps/video_creation/services.py",
+      "role": "local image upload and generated video object storage/public URL"
+    }
+  ]
+}

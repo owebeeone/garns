@@ -1,0 +1,847 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-enterprise-1.garns" as S9
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DegreedGlobalConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DegreedGlobalConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse degreedglobalconfiguration_set
+        enabled: Boolean default false
+        completion_status_api_path:
+        Valid_DegreedGlobalConfiguration_completion_status_api_path_Length
+        course_api_path: Valid_DegreedGlobalConfiguration_course_api_path_Length
+        oauth_api_path: Valid_DegreedGlobalConfiguration_oauth_api_path_Length
+    }
+    public resource DegreedGlobalConfigurationRows of DegreedGlobalConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_DegreedGlobalConfiguration_completion_status_api_path_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedGlobalConfiguration_course_api_path_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedGlobalConfiguration_oauth_api_path_Length: Text requires
+        length(value) <= 255
+
+    public record DegreedEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_DegreedEnterpriseCustomerConfiguration.
+        default_DegreedEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_DegreedEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_DegreedEnterpriseCustomerConfiguration.
+        default_DegreedEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_DegreedEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_DegreedEnterpriseCustomerConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse degreedenterprisecustomerconfiguration_set deletion cascade
+        idp_id: Valid_DegreedEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 500
+        channel_worker_username:
+        VarcharBound_c00872013c3af8 default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_DegreedEnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        column_key: Valid_DegreedEnterpriseCustomerConfiguration_column_key_Length default ""
+        secret: Valid_DegreedEnterpriseCustomerConfiguration_secret_Length default ""
+        degreed_company_id: Valid_DegreedEnterpriseCustomerConfiguration_degreed_company_id_Length
+        default ""
+        degreed_base_url: Valid_DegreedEnterpriseCustomerConfiguration_degreed_base_url_Length
+        default ""
+        degreed_user_id: Valid_DegreedEnterpriseCustomerConfiguration_degreed_user_id_Length default
+        ""
+        degreed_user_password:
+        VarcharBound_ef176a402a70ef default ""
+        provider_id: Valid_DegreedEnterpriseCustomerConfiguration_provider_id_Length default "EDX"
+    }
+    public resource DegreedEnterpriseCustomerConfigurationRows of
+        DegreedEnterpriseCustomerConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_c00872013c3af8: Text
+        requires length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_column_key_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_secret_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_degreed_company_id_Length: Text
+        requires length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_degreed_base_url_Length: Text
+        requires length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_degreed_user_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_ef176a402a70ef: Text
+        requires length(value) <= 255
+    public intent Valid_DegreedEnterpriseCustomerConfiguration_provider_id_Length: Text requires
+        length(value) <= 100
+    signature SourceDefaults_DegreedEnterpriseCustomerConfiguration {
+        method default_DegreedEnterpriseCustomerConfiguration_created() returns Instant
+        method default_DegreedEnterpriseCustomerConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_DegreedEnterpriseCustomerConfiguration:
+        SourceDefaults_DegreedEnterpriseCustomerConfiguration
+
+    public record DegreedLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_DegreedLearnerDataTransmissionAudit.
+        default_DegreedLearnerDataTransmissionAudit_created() assigned
+        lifecycle_DegreedLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_DegreedLearnerDataTransmissionAudit.
+        default_DegreedLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_DegreedLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_DegreedLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_DegreedLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_DegreedLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_DegreedLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_DegreedLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_DegreedLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_DegreedLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_DegreedLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_3c7ff451a36db6> default
+        null
+        api_record:
+            optional<identity<C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse degreedlearnerdatatransmissionaudit
+        degreed_user_email: Valid_DegreedLearnerDataTransmissionAudit_degreed_user_email_Length
+        degreed_completed_timestamp:
+        optional<VarcharBound_23a710879bc960>
+    }
+    public resource DegreedLearnerDataTransmissionAuditRows of DegreedLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+    }
+    public intent Valid_DegreedLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_3c7ff451a36db6: Text
+        requires length(value) <= 255
+    public intent Valid_DegreedLearnerDataTransmissionAudit_degreed_user_email_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_23a710879bc960: Text
+        requires length(value) <= 10
+    signature SourceDefaults_DegreedLearnerDataTransmissionAudit {
+        method default_DegreedLearnerDataTransmissionAudit_created() returns Instant
+        method default_DegreedLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_DegreedLearnerDataTransmissionAudit:
+        SourceDefaults_DegreedLearnerDataTransmissionAudit
+    signature Lifecycle_DegreedGlobalConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DegreedGlobalConfiguration: Lifecycle_DegreedGlobalConfiguration
+
+    signature Lifecycle_DegreedEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_DegreedEnterpriseCustomerConfiguration:
+        Lifecycle_DegreedEnterpriseCustomerConfiguration
+
+    signature Lifecycle_DegreedLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DegreedLearnerDataTransmissionAudit:
+        Lifecycle_DegreedLearnerDataTransmissionAudit
+
+    public intent
+        ConstructorLength_8cb954ead1606a: Text
+        requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Degreed2EnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_Degreed2EnterpriseCustomerConfiguration.
+        default_Degreed2EnterpriseCustomerConfiguration_created() assigned
+        lifecycle_Degreed2EnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_Degreed2EnterpriseCustomerConfiguration.
+        default_Degreed2EnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_Degreed2EnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_Degreed2EnterpriseCustomerConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse degreed2enterprisecustomerconfiguration_set deletion cascade
+        idp_id: Valid_Degreed2EnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 1
+        channel_worker_username:
+        VarcharBound_057aadc79e025f default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_Degreed2EnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        decrypted_client_id: optional<Text> default ""
+        decrypted_client_secret: optional<Text> default ""
+        degreed_base_url: Valid_Degreed2EnterpriseCustomerConfiguration_degreed_base_url_Length
+        default ""
+        degreed_token_fetch_base_url:
+        VarcharBound_8909f41f9382be default ""
+    }
+    public resource Degreed2EnterpriseCustomerConfigurationRows of
+        Degreed2EnterpriseCustomerConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_Degreed2EnterpriseCustomerConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2EnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_057aadc79e025f: Text
+        requires length(value) <= 255
+    public intent VarcharBound_729b2289d3945c: Text
+        requires length(value) <= 255
+    public intent VarcharBound_48130bbd80fa2c: Text
+        requires length(value) <= 255
+    public intent Valid_Degreed2EnterpriseCustomerConfiguration_degreed_base_url_Length: Text
+        requires length(value) <= 255
+    public intent VarcharBound_8909f41f9382be:
+        Text requires length(value) <= 255
+    signature SourceDefaults_Degreed2EnterpriseCustomerConfiguration {
+        method default_Degreed2EnterpriseCustomerConfiguration_created() returns Instant
+        method default_Degreed2EnterpriseCustomerConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_Degreed2EnterpriseCustomerConfiguration:
+        SourceDefaults_Degreed2EnterpriseCustomerConfiguration
+
+    public record Degreed2LearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_Degreed2LearnerDataTransmissionAudit.
+        default_Degreed2LearnerDataTransmissionAudit_created() assigned
+        lifecycle_Degreed2LearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_Degreed2LearnerDataTransmissionAudit.
+        default_Degreed2LearnerDataTransmissionAudit_modified() assigned
+        lifecycle_Degreed2LearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_Degreed2LearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_Degreed2LearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_Degreed2LearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_Degreed2LearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_Degreed2LearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_Degreed2LearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_Degreed2LearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_Degreed2LearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_012017cbcb3b7b> default
+        null
+        api_record:
+            optional<identity<C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse degreed2learnerdatatransmissionaudit
+        degreed_user_email: Valid_Degreed2LearnerDataTransmissionAudit_degreed_user_email_Length
+        degreed_completed_timestamp:
+        optional<VarcharBound_4ecee1dc3a0125>
+    }
+    public resource Degreed2LearnerDataTransmissionAuditRows of Degreed2LearnerDataTransmissionAudit
+        {
+        identity(id) generated
+        unique(api_record)
+        unique(enterprise_course_enrollment_id, course_id)
+    }
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_012017cbcb3b7b: Text
+        requires length(value) <= 255
+    public intent Valid_Degreed2LearnerDataTransmissionAudit_degreed_user_email_Length: Text
+        requires length(value) <= 255
+    public intent VarcharBound_4ecee1dc3a0125:
+        Text requires length(value) <= 19
+    signature SourceDefaults_Degreed2LearnerDataTransmissionAudit {
+        method default_Degreed2LearnerDataTransmissionAudit_created() returns Instant
+        method default_Degreed2LearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_Degreed2LearnerDataTransmissionAudit:
+        SourceDefaults_Degreed2LearnerDataTransmissionAudit
+    signature Lifecycle_Degreed2EnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_Degreed2EnterpriseCustomerConfiguration:
+        Lifecycle_Degreed2EnterpriseCustomerConfiguration
+
+    signature Lifecycle_Degreed2LearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_Degreed2LearnerDataTransmissionAudit:
+        Lifecycle_Degreed2LearnerDataTransmissionAudit
+
+    public intent
+        ConstructorLength_a1a4df43e65243: Text
+        requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SoftDeletionModel {
+        created: Instant default
+            sourceDefaults_SoftDeletionModel.default_SoftDeletionModel_created() assigned
+            lifecycle_SoftDeletionModel.next_created() on create
+        modified: Instant default
+            sourceDefaults_SoftDeletionModel.default_SoftDeletionModel_modified() assigned
+            lifecycle_SoftDeletionModel.next_modified() on create, change
+        deleted_at: optional<Instant>
+    }
+    signature SourceDefaults_SoftDeletionModel {
+        method default_SoftDeletionModel_created() returns Instant
+        method default_SoftDeletionModel_modified() returns Instant
+    }
+    requires context sourceDefaults_SoftDeletionModel: SourceDefaults_SoftDeletionModel
+
+    public record EnterpriseCustomerPluginConfiguration {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerPluginConfiguration.
+        default_EnterpriseCustomerPluginConfiguration_created() assigned
+        lifecycle_EnterpriseCustomerPluginConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerPluginConfiguration.
+        default_EnterpriseCustomerPluginConfiguration_modified() assigned
+        lifecycle_EnterpriseCustomerPluginConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_EnterpriseCustomerPluginConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse enterprisecustomerpluginconfiguration_set deletion cascade
+        idp_id: Valid_EnterpriseCustomerPluginConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 500
+        channel_worker_username:
+        VarcharBound_9a7f3e8d5cc756 default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_EnterpriseCustomerPluginConfiguration.next_last_modified_at() on create,
+            change
+    }
+    public intent Valid_EnterpriseCustomerPluginConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerPluginConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_9a7f3e8d5cc756: Text
+        requires length(value) <= 255
+    signature SourceDefaults_EnterpriseCustomerPluginConfiguration {
+        method default_EnterpriseCustomerPluginConfiguration_created() returns Instant
+        method default_EnterpriseCustomerPluginConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerPluginConfiguration:
+        SourceDefaults_EnterpriseCustomerPluginConfiguration
+
+    public record GenericEnterpriseCustomerPluginConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_GenericEnterpriseCustomerPluginConfiguration.
+        default_GenericEnterpriseCustomerPluginConfiguration_created() assigned
+        lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_GenericEnterpriseCustomerPluginConfiguration.
+        default_GenericEnterpriseCustomerPluginConfiguration_modified() assigned
+        lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_GenericEnterpriseCustomerPluginConfiguration_display_name_Length default
+        ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse genericenterprisecustomerpluginconfiguration_set deletion
+        cascade
+        idp_id: Valid_GenericEnterpriseCustomerPluginConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 500
+        channel_worker_username:
+        VarcharBound_5713227d534781 default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_last_modified_at() on
+            create, change
+    }
+    public resource GenericEnterpriseCustomerPluginConfigurationRows of
+        GenericEnterpriseCustomerPluginConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_GenericEnterpriseCustomerPluginConfiguration_display_name_Length: Text
+        requires length(value) <= 255
+    public intent Valid_GenericEnterpriseCustomerPluginConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_5713227d534781:
+        Text requires length(value) <= 255
+    signature SourceDefaults_GenericEnterpriseCustomerPluginConfiguration {
+        method default_GenericEnterpriseCustomerPluginConfiguration_created() returns Instant
+        method default_GenericEnterpriseCustomerPluginConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_GenericEnterpriseCustomerPluginConfiguration:
+        SourceDefaults_GenericEnterpriseCustomerPluginConfiguration
+
+    public record ApiResponseRecord {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_ApiResponseRecord.default_ApiResponseRecord_created() assigned
+            lifecycle_ApiResponseRecord.next_created() on create
+        modified: Instant default
+            sourceDefaults_ApiResponseRecord.default_ApiResponseRecord_modified() assigned
+            lifecycle_ApiResponseRecord.next_modified() on create, change
+        status_code: optional<StoredMySQLPositiveIntegerField>
+        body: optional<Text>
+    }
+    public resource ApiResponseRecordRows of ApiResponseRecord {
+        identity(id) generated
+    }
+    signature SourceDefaults_ApiResponseRecord {
+        method default_ApiResponseRecord_created() returns Instant
+        method default_ApiResponseRecord_modified() returns Instant
+    }
+    requires context sourceDefaults_ApiResponseRecord: SourceDefaults_ApiResponseRecord
+
+    public record LearnerDataTransmissionAudit {
+        created: Instant default
+            sourceDefaults_LearnerDataTransmissionAudit.
+        default_LearnerDataTransmissionAudit_created() assigned
+        lifecycle_LearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_LearnerDataTransmissionAudit.
+        default_LearnerDataTransmissionAudit_modified() assigned
+        lifecycle_LearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_LearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_LearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_LearnerDataTransmissionAudit_content_title_Length> default
+        null
+        course_completed: Boolean default true
+        progress_status: Valid_LearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_LearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_LearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_LearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_LearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<Valid_LearnerDataTransmissionAudit_friendly_status_message_Length> default null
+        api_record:
+            optional<identity<C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse learnerdatatransmissionaudit
+    }
+    public intent Valid_LearnerDataTransmissionAudit_user_email_Length: Text requires length(value)
+        <= 255
+    public intent Valid_LearnerDataTransmissionAudit_course_id_Length: Text requires length(value)
+        <= 255
+    public intent Valid_LearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_LearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_LearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_LearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_LearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_LearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent Valid_LearnerDataTransmissionAudit_friendly_status_message_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_LearnerDataTransmissionAudit {
+        method default_LearnerDataTransmissionAudit_created() returns Instant
+        method default_LearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_LearnerDataTransmissionAudit:
+        SourceDefaults_LearnerDataTransmissionAudit
+
+    public record GenericLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_GenericLearnerDataTransmissionAudit.
+        default_GenericLearnerDataTransmissionAudit_created() assigned
+        lifecycle_GenericLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_GenericLearnerDataTransmissionAudit.
+        default_GenericLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_GenericLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_GenericLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_GenericLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_GenericLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_GenericLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_GenericLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_GenericLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_GenericLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_GenericLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_02d1f44b883db0> default
+        null
+        api_record:
+            optional<identity<C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse genericlearnerdatatransmissionaudit
+    }
+    public resource GenericLearnerDataTransmissionAuditRows of GenericLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+    }
+    public intent Valid_GenericLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_GenericLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_02d1f44b883db0: Text
+        requires length(value) <= 255
+    signature SourceDefaults_GenericLearnerDataTransmissionAudit {
+        method default_GenericLearnerDataTransmissionAudit_created() returns Instant
+        method default_GenericLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_GenericLearnerDataTransmissionAudit:
+        SourceDefaults_GenericLearnerDataTransmissionAudit
+
+    public record ContentMetadataItemTransmission {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_ContentMetadataItemTransmission.
+        default_ContentMetadataItemTransmission_created() assigned
+        lifecycle_ContentMetadataItemTransmission.next_created() on create
+        modified: Instant default
+            sourceDefaults_ContentMetadataItemTransmission.
+        default_ContentMetadataItemTransmission_modified() assigned
+        lifecycle_ContentMetadataItemTransmission.next_modified() on create, change
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse contentmetadataitemtransmission_set
+        integrated_channel_code:
+        Valid_ContentMetadataItemTransmission_integrated_channel_code_Length
+        plugin_configuration_id: optional<StoredMySQLPositiveIntegerField>
+        content_id: Valid_ContentMetadataItemTransmission_content_id_Length
+        content_title: optional<Valid_ContentMetadataItemTransmission_content_title_Length> default
+        null
+        channel_metadata: object<Text, JsonValue>
+        content_last_changed: optional<Instant>
+        enterprise_customer_catalog_uuid: optional<Text>
+        remote_deleted_at: optional<Instant>
+        remote_created_at: optional<Instant>
+        remote_errored_at: optional<Instant>
+        remote_updated_at: optional<Instant>
+        api_response_status_code: optional<StoredMySQLPositiveIntegerField>
+        friendly_status_message:
+        optional<Valid_ContentMetadataItemTransmission_friendly_status_message_Length> default null
+        marked_for: optional<Valid_ContentMetadataItemTransmission_marked_for_Length>
+        api_record:
+            optional<identity<C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse contentmetadataitemtransmission
+    }
+    public resource ContentMetadataItemTransmissionRows of ContentMetadataItemTransmission {
+        identity(id) generated
+        unique(api_record)
+        unique(integrated_channel_code, plugin_configuration_id, content_id)
+    }
+    public intent Valid_ContentMetadataItemTransmission_integrated_channel_code_Length: Text
+        requires length(value) <= 30
+    public intent Valid_ContentMetadataItemTransmission_content_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_ContentMetadataItemTransmission_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_ContentMetadataItemTransmission_friendly_status_message_Length: Text
+        requires length(value) <= 255
+    public intent Valid_ContentMetadataItemTransmission_marked_for_Length: Text requires
+        length(value) <= 32
+    signature SourceDefaults_ContentMetadataItemTransmission {
+        method default_ContentMetadataItemTransmission_created() returns Instant
+        method default_ContentMetadataItemTransmission_modified() returns Instant
+    }
+    requires context sourceDefaults_ContentMetadataItemTransmission:
+        SourceDefaults_ContentMetadataItemTransmission
+
+    public record OrphanedContentTransmissions {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_OrphanedContentTransmissions.
+        default_OrphanedContentTransmissions_created() assigned
+        lifecycle_OrphanedContentTransmissions.next_created() on create
+        modified: Instant default
+            sourceDefaults_OrphanedContentTransmissions.
+        default_OrphanedContentTransmissions_modified() assigned
+        lifecycle_OrphanedContentTransmissions.next_modified() on create, change
+        integrated_channel_code: Valid_OrphanedContentTransmissions_integrated_channel_code_Length
+        plugin_configuration_id: StoredMySQLPositiveIntegerField
+        content_id: Valid_OrphanedContentTransmissions_content_id_Length
+        transmission:
+            identity<C_c1c1ecb17378d6.
+        ContentMetadataItemTransmissionRows> deletion cascade inverse orphaned_record
+        resolved: Boolean default false
+    }
+    public resource OrphanedContentTransmissionsRows of OrphanedContentTransmissions {
+        identity(id) generated
+    }
+    public intent Valid_OrphanedContentTransmissions_integrated_channel_code_Length: Text requires
+        length(value) <= 30
+    public intent Valid_OrphanedContentTransmissions_content_id_Length: Text requires length(value)
+        <= 255
+    signature SourceDefaults_OrphanedContentTransmissions {
+        method default_OrphanedContentTransmissions_created() returns Instant
+        method default_OrphanedContentTransmissions_modified() returns Instant
+    }
+    requires context sourceDefaults_OrphanedContentTransmissions:
+        SourceDefaults_OrphanedContentTransmissions
+
+    public record IntegratedChannelAPIRequestLogs {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_IntegratedChannelAPIRequestLogs.
+        default_IntegratedChannelAPIRequestLogs_created() assigned
+        lifecycle_IntegratedChannelAPIRequestLogs.next_created() on create
+        modified: Instant default
+            sourceDefaults_IntegratedChannelAPIRequestLogs.
+        default_IntegratedChannelAPIRequestLogs_modified() assigned
+        lifecycle_IntegratedChannelAPIRequestLogs.next_modified() on create, change
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse integratedchannelapirequestlogs_set
+        enterprise_customer_configuration_id: StoredMySQLIntegerField
+        endpoint: Valid_IntegratedChannelAPIRequestLogs_endpoint_Length
+        payload: Text
+        time_taken: Float64
+        status_code: optional<StoredMySQLPositiveIntegerField>
+        response_body: optional<Text>
+        channel_name: Text
+    }
+    public resource IntegratedChannelAPIRequestLogsRows of IntegratedChannelAPIRequestLogs {
+        identity(id) generated
+    }
+    public intent Valid_IntegratedChannelAPIRequestLogs_endpoint_Length: Text requires length(value)
+        <= 255
+    signature SourceDefaults_IntegratedChannelAPIRequestLogs {
+        method default_IntegratedChannelAPIRequestLogs_created() returns Instant
+        method default_IntegratedChannelAPIRequestLogs_modified() returns Instant
+    }
+    requires context sourceDefaults_IntegratedChannelAPIRequestLogs:
+        SourceDefaults_IntegratedChannelAPIRequestLogs
+    signature Lifecycle_SoftDeletionModel {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_SoftDeletionModel: Lifecycle_SoftDeletionModel
+
+    signature Lifecycle_EnterpriseCustomerPluginConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_EnterpriseCustomerPluginConfiguration:
+        Lifecycle_EnterpriseCustomerPluginConfiguration
+
+    signature Lifecycle_GenericEnterpriseCustomerPluginConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_GenericEnterpriseCustomerPluginConfiguration:
+        Lifecycle_GenericEnterpriseCustomerPluginConfiguration
+
+    signature Lifecycle_ApiResponseRecord {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ApiResponseRecord: Lifecycle_ApiResponseRecord
+
+    signature Lifecycle_LearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_LearnerDataTransmissionAudit: Lifecycle_LearnerDataTransmissionAudit
+
+    signature Lifecycle_GenericLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_GenericLearnerDataTransmissionAudit:
+        Lifecycle_GenericLearnerDataTransmissionAudit
+
+    signature Lifecycle_ContentMetadataItemTransmission {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ContentMetadataItemTransmission:
+        Lifecycle_ContentMetadataItemTransmission
+
+    signature Lifecycle_OrphanedContentTransmissions {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_OrphanedContentTransmissions: Lifecycle_OrphanedContentTransmissions
+
+    signature Lifecycle_IntegratedChannelAPIRequestLogs {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_IntegratedChannelAPIRequestLogs:
+        Lifecycle_IntegratedChannelAPIRequestLogs
+
+    public intent ConstructorLength_f761bf6227aa94:
+        Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_82a23fffe30ddb: Text
+        requires length(value) <= 32
+
+    public intent
+        ConstructorLength_003b79dc91cd51:
+        Text requires length(value) <= 32
+
+}
+
+instance C_5ff974b2af5db3 =
+        OpenEdxEdxEnterpriseIntegratedChannelsDegreed
+export C_5ff974b2af5db3
+
+instance C_afb293211b8ef0 =
+        OpenEdxEdxEnterpriseIntegratedChannelsDegreed2
+export C_afb293211b8ef0
+
+instance C_c1c1ecb17378d6 =
+        OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel
+export C_c1c1ecb17378d6

@@ -1,0 +1,309 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribAdmin {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+        65535
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LogEntry {
+        id: StoredMySQLAutoField key
+        action_time: Instant default sourceDefaults_LogEntry.default_LogEntry_action_time()
+        user: identity<C_defb84e7dd9f5f.UserRows> inverse logentry_set deletion cascade
+        content_type: optional<identity<C_d787ade0fa89ab.
+        ContentTypeRows>> inverse logentry_set deletion detach
+        object_id: optional<Text>
+        object_repr: Valid_LogEntry_object_repr_Length
+        action_flag: StoredMySQLPositiveSmallIntegerField
+        change_message: Text
+    }
+    public resource LogEntryRows of LogEntry {
+        identity(id) generated
+    }
+    public intent Valid_LogEntry_object_repr_Length: Text requires length(value) <= 200
+    public intent Valid_LogEntry_action_flag_Choice: Integer requires value in {1, 2, 3}
+    signature SourceDefaults_LogEntry {
+        method default_LogEntry_action_time() returns Instant
+    }
+    requires context sourceDefaults_LogEntry: SourceDefaults_LogEntry
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribAuth {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Permission {
+        id: StoredMySQLAutoField key
+        column_name: PermissionName_5c88a254d2
+        content_type: identity<C_d787ade0fa89ab.ContentTypeRows> inverse permission_set deletion
+        cascade
+        codename: Valid_Permission_codename_Length
+    }
+    public resource PermissionRows of Permission {
+        identity(id) generated
+        unique(content_type, codename)
+    }
+    public intent PermissionName_5c88a254d2: Text requires length(value) <= 255
+    public intent Valid_Permission_codename_Length: Text requires length(value) <= 100
+
+    public record Group {
+        id: StoredMySQLAutoField key
+        column_name: Valid_Group_column_name_Length
+    }
+    public resource GroupRows of Group {
+        identity(id) generated
+        unique(column_name)
+    }
+    public intent Valid_Group_column_name_Length: Text requires length(value) <= 150
+
+    public record PermissionsMixin {
+        is_superuser: Boolean default false
+    }
+
+    public record AbstractUser {
+        password: Valid_AbstractUser_password_Length
+        last_login: optional<Instant>
+        is_superuser: Boolean default false
+        username: Valid_AbstractUser_username_Length
+        first_name: Valid_AbstractUser_first_name_Length
+        last_name: Valid_AbstractUser_last_name_Length
+        email: Valid_AbstractUser_email_ConstructorLength
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: Instant default sourceDefaults_AbstractUser.default_AbstractUser_date_joined()
+    }
+    public intent Valid_AbstractUser_password_Length: Text requires length(value) <= 128
+    public intent Valid_AbstractUser_username_Length: Text requires length(value) <= 150
+    public intent Valid_AbstractUser_first_name_Length: Text requires length(value) <= 150
+    public intent Valid_AbstractUser_last_name_Length: Text requires length(value) <= 150
+    signature SourceDefaults_AbstractUser {
+        method default_AbstractUser_date_joined() returns Instant
+    }
+    requires context sourceDefaults_AbstractUser: SourceDefaults_AbstractUser
+
+    public record User {
+        id: StoredMySQLAutoField key
+        password: Valid_User_password_Length
+        last_login: optional<Instant>
+        is_superuser: Boolean default false
+        username: Valid_User_username_Length
+        first_name: Valid_User_first_name_Length
+        last_name: Valid_User_last_name_Length
+        email: Valid_User_email_ConstructorLength
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: Instant default sourceDefaults_User.default_User_date_joined()
+    }
+    public resource UserRows of User {
+        identity(id) generated
+        unique(username)
+    }
+    public intent Valid_User_password_Length: Text requires length(value) <= 128
+    public intent Valid_User_username_Length: Text requires length(value) <= 150
+    public intent Valid_User_first_name_Length: Text requires length(value) <= 150
+    public intent Valid_User_last_name_Length: Text requires length(value) <= 150
+    signature SourceDefaults_User {
+        method default_User_date_joined() returns Instant
+    }
+    requires context sourceDefaults_User: SourceDefaults_User
+
+    public record Group_permissions {
+        id: StoredMySQLAutoField key
+        column_group: identity<C_defb84e7dd9f5f.GroupRows> deletion cascade
+        permission: identity<C_defb84e7dd9f5f.PermissionRows> deletion
+        cascade
+    }
+    public resource Group_permissionsRows of Group_permissions {
+        identity(id) generated
+        unique(column_group, permission)
+    }
+
+    public record User_groups {
+        id: StoredMySQLAutoField key
+        user: identity<C_defb84e7dd9f5f.UserRows> deletion cascade
+        column_group: identity<C_defb84e7dd9f5f.GroupRows> deletion cascade
+    }
+    public resource User_groupsRows of User_groups {
+        identity(id) generated
+        unique(user, column_group)
+    }
+
+    public record User_user_permissions {
+        id: StoredMySQLAutoField key
+        user: identity<C_defb84e7dd9f5f.UserRows> deletion cascade
+        permission: identity<C_defb84e7dd9f5f.PermissionRows> deletion
+        cascade
+    }
+    public resource User_user_permissionsRows of User_user_permissions {
+        identity(id) generated
+        unique(user, permission)
+    }
+    signature Validation_User_validators_username { method accepts(value: Text) returns Boolean }
+
+    requires context validation_User_validators_username: Validation_User_validators_username
+
+    public intent SourceValidated_User_validators_username: Text requires
+        validation_User_validators_username.accepts(value)
+
+    public query Group_permissions_Navigation(owner:
+        identity<C_defb84e7dd9f5f.GroupRows>) {
+        from C_defb84e7dd9f5f.Group_permissionsRows as edge
+        where edge.column_group == owner
+        show member = edge.permission
+    }
+
+    public query User_groups_Navigation(owner: identity<C_defb84e7dd9f5f.
+        UserRows>) {
+        from C_defb84e7dd9f5f.User_groupsRows as edge
+        where edge.user == owner
+        show member = edge.column_group
+    }
+
+    public query User_user_permissions_Navigation(owner:
+        identity<C_defb84e7dd9f5f.UserRows>) {
+        from C_defb84e7dd9f5f.User_user_permissionsRows as edge
+        where edge.user == owner
+        show member = edge.permission
+    }
+
+    public intent Valid_AbstractUser_email_ConstructorLength: Text requires length(value) <= 254
+
+    public intent Valid_User_email_ConstructorLength: Text requires length(value) <= 254
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribContenttypes {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ContentType {
+        id: StoredMySQLAutoField key
+        app_label: Valid_ContentType_app_label_Length
+        column_model: Valid_ContentType_column_model_Length
+    }
+    public resource ContentTypeRows of ContentType {
+        identity(id) generated
+        unique(app_label, column_model)
+    }
+    public intent Valid_ContentType_app_label_Length: Text requires length(value) <= 100
+    public intent Valid_ContentType_column_model_Length: Text requires length(value) <= 100
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribRedirects {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Redirect {
+        id: StoredMySQLAutoField key
+        site: identity<C_31c01178f4181f.SiteRows> inverse redirect_set deletion cascade
+        old_path: Valid_Redirect_old_path_Length
+        new_path: Valid_Redirect_new_path_Length
+    }
+    public resource RedirectRows of Redirect {
+        identity(id) generated
+        unique(site, old_path)
+    }
+    public intent Valid_Redirect_old_path_Length: Text requires length(value) <= 200
+    public intent Valid_Redirect_new_path_Length: Text requires length(value) <= 200
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribSessionsBaseSession {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AbstractBaseSession {
+        session_key: Valid_AbstractBaseSession_session_key_Length key
+        session_data: Text
+        expire_date: Instant
+    }
+    public intent Valid_AbstractBaseSession_session_key_Length: Text requires length(value) <= 40
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribSessions {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Session {
+        session_key: Valid_Session_session_key_Length key
+        session_data: Text
+        expire_date: Instant
+    }
+    public resource SessionRows of Session {
+        identity(session_key) supplied
+    }
+    public intent Valid_Session_session_key_Length: Text requires length(value) <= 40
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoDjangoContribSites {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Site {
+        id: StoredMySQLAutoField key
+        domain: Valid_Site_domain_Length
+        column_name: Valid_Site_column_name_Length
+    }
+    public resource SiteRows of Site {
+        identity(id) generated
+        unique(domain)
+    }
+    public intent Valid_Site_domain_Length: Text requires length(value) <= 100
+    public intent Valid_Site_column_name_Length: Text requires length(value) <= 50
+    signature Validation_Site_validators_domain { method accepts(value: Text) returns Boolean }
+
+    requires context validation_Site_validators_domain: Validation_Site_validators_domain
+
+    public intent SourceValidated_Site_validators_domain: Text requires
+        validation_Site_validators_domain.accepts(value)
+
+}
+
+instance C_eaf815105369de = OpenEdxDjangoDjangoContribAdmin
+export C_eaf815105369de
+
+instance C_defb84e7dd9f5f = OpenEdxDjangoDjangoContribAuth
+export C_defb84e7dd9f5f
+
+instance C_d787ade0fa89ab = OpenEdxDjangoDjangoContribContenttypes
+export C_d787ade0fa89ab
+
+instance C_a5808081ea0411 = OpenEdxDjangoDjangoContribRedirects
+export C_a5808081ea0411
+
+instance C_a4c039a8df524d =
+        OpenEdxDjangoDjangoContribSessionsBaseSession
+export C_a4c039a8df524d
+
+instance C_50ec098018d4cc = OpenEdxDjangoDjangoContribSessions
+export C_50ec098018d4cc
+
+instance C_31c01178f4181f = OpenEdxDjangoDjangoContribSites
+export C_31c01178f4181f

@@ -1,0 +1,73 @@
+import "carriers.garns" as Values
+import "documents.garns" as Documents
+export module OmsObjects {
+    public type Timestamp = Values.OmsValues.Timestamp
+    public record StoredObject {
+        bucket: Text
+        key: Text
+        body: Bytes
+        content_type: Text
+        acl: optional<Text>
+        last_modified: Timestamp
+        size: Integer
+    }
+    public resource StoredObjectRows of StoredObject {
+        identity (bucket, key) supplied
+    }
+    requires task putObject(bucket: Text, key: Text, body: Bytes, contentType: Text)
+    requires task deleteObject(bucket: Text, key: Text)
+}
+export module OmsCache {
+    public type Timestamp = Values.OmsValues.Timestamp
+    public record CacheEntry {
+        key: Text
+        value: Text
+        expires_at: optional<Timestamp>
+    }
+    public resource CacheEntryRows of CacheEntry {
+        identity (key) supplied
+    }
+    requires task setExpiring(key: Text, value: Text, ttlSeconds: Integer)
+    requires task deleteKey(key: Text)
+}
+export module OmsSearch {
+    public type Timestamp = Values.OmsValues.Timestamp
+    public type SearchLine = Documents.OmsDocuments.SearchLine
+    public record OrderSearchDocument {
+        _id: Text
+        _index: Text
+        id: optional<Text>
+        order_number: optional<Text>
+        channel: optional<Text>
+        status: optional<Text>
+        fulfillment_type: optional<Text>
+        customer_email: optional<Text>
+        customer_name: optional<Text>
+        total_amount: optional<Float64>
+        currency: optional<Text>
+        created_at: optional<Timestamp>
+        updated_at: optional<Timestamp>
+        shipping_city: optional<Text>
+        shipping_state: optional<Text>
+        shipping_country: optional<Text>
+        line_items: optional<list<SearchLine>>
+        tags: optional<Text>
+    }
+    public record ProductSearchDocument {
+        _id: Text
+        _index: Text
+        sku: optional<Text>
+        name: optional<Text>
+        description: optional<Text>
+        category: optional<Text>
+        price: optional<Float64>
+        weight: optional<Float64>
+        active: optional<Boolean>
+    }
+    public source OrderSearchDocumentRows of OrderSearchDocument {
+        key (_id)
+    }
+    public source ProductSearchDocumentRows of ProductSearchDocument {
+        key (_id)
+    }
+}

@@ -1,0 +1,47 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonMendeley<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/mendeley/models.py:258 model
+    public record MendeleyNodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+            addons_mendeley_node_settings deletion cascade }
+        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+            addons_mendeley_node_settings deletion cascade }
+        identity user_settings: optional<identity<MendeleyUserSettingsRows>> { inverse
+            nodesettings_set deletion cascade }
+        list_id: optional<Text>
+        id: T.Signed32
+    }
+    public resource MendeleyNodeSettingsRows of MendeleyNodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/mendeley/models.py:253 model
+    public record MendeleyUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_mendeley_user_settings
+            deletion cascade }
+        oauth_grants: T.DateTimeAwareDocument default {}
+        id: T.Signed32
+    }
+    public resource MendeleyUserSettingsRows of MendeleyUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

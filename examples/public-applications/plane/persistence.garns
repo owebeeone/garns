@@ -1,0 +1,3306 @@
+// Original current-schema interpretation of public facts; inventory.json pins all evidence.
+import "persistence_types.garns" as Types
+import "persistence_shapes.garns" as Shapes
+import "framework.garns" as Framework
+
+module PlanePersistence {
+    requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
+    requires context validationPolicy: Text
+    requires context objectPaths: Types.PersistenceTypes.ObjectPaths
+    public derived Instance_FormExcludedFields : set<Text> = {"id"}
+    public intent Instance_instance_name_Value : Text requires length(value) <= 255
+    public intent Instance_instance_id_Value : Text requires length(value) <= 255
+    public intent Instance_current_version_Value : Text requires length(value) <= 255
+    public intent Instance_latest_version_Value : Text requires length(value) <= 255
+    public intent Instance_edition_Value : Text requires length(value) <= 255
+    public intent Instance_namespace_Value : Text requires length(value) <= 255
+    public record InstanceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse instance_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse instance_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        instance_name: Instance_instance_name_Value
+        whitelist_emails: optional<Text>
+        instance_id: Instance_instance_id_Value
+        current_version: Instance_current_version_Value
+        latest_version: optional<Instance_latest_version_Value>
+        edition: Instance_edition_Value default "PLANE_COMMUNITY"
+        domain: Text
+        last_checked_at: Types.PersistenceTypes.Timestamp
+        namespace: optional<Instance_namespace_Value>
+        is_telemetry_enabled: Boolean default true
+        is_support_required: Boolean default true
+        is_setup_done: Boolean default false
+        is_signup_screen_visited: Boolean default false
+        is_verified: Boolean default false
+        is_test: Boolean default false
+        is_current_version_deprecated: Boolean default false
+    }
+    public resource InstanceTable of InstanceRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (instance_id)
+    }
+
+    public derived InstanceAdmin_FormExcludedFields : set<Text> = {"id"}
+    public intent InstanceAdmin_role_ValidatedInput : Integer requires value in {20}
+    public intent InstanceAdmin_role_Value : Integer requires value >= 0
+    public intent Native_InstanceAdmin_role : InstanceAdmin_role_Value requires
+        value >= 0 and value <= 2147483647
+    public record InstanceAdminRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse instanceadmin_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse instanceadmin_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        user: optional<identity<UserTable>> inverse instance_owner deletion detach
+        instance: identity<InstanceTable> inverse admins deletion cascade
+        role: Native_InstanceAdmin_role default 20
+        is_verified: Boolean default false
+    }
+    public resource InstanceAdminTable of InstanceAdminRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (instance, user)
+    }
+
+    public derived InstanceConfiguration_FormExcludedFields : set<Text> = {"id"}
+    public intent InstanceConfiguration_key_Value : Text requires length(value) <= 100
+    public record InstanceConfigurationRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse instanceconfiguration_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse instanceconfiguration_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        key: InstanceConfiguration_key_Value
+        value: optional<Text> default null
+        category: Text
+        is_encrypted: Boolean default false
+    }
+    public resource InstanceConfigurationTable of InstanceConfigurationRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (key)
+    }
+
+    public derived ChangeLog_FormExcludedFields : set<Text> = {"id"}
+    public intent ChangeLog_title_Value : Text requires length(value) <= 255
+    public intent ChangeLog_version_Value : Text requires length(value) <= 255
+    public record ChangeLogRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse changelog_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse changelog_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        title: ChangeLog_title_Value
+        description: Text
+        version: ChangeLog_version_Value
+        tags: Types.PersistenceTypes.Json default []
+        release_date: optional<Types.PersistenceTypes.Timestamp>
+        is_release_candidate: Boolean default false
+    }
+    public resource ChangeLogTable of ChangeLogRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public record TimeAuditModelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+    }
+
+    public record UserAuditModelRow {
+        created_by: optional<identity<UserTable>> inverse userauditmodel_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse userauditmodel_updated_by deletion
+        detach
+    }
+
+    public record SoftDeleteModelRow {
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+
+    public record AuditModelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse auditmodel_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse auditmodel_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+
+    public derived Intake_FormExcludedFields : set<Text> = {"id"}
+    public intent Intake_name_Value : Text requires length(value) <= 255
+    public record IntakeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse intake_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse intake_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_intake deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_intake deletion cascade
+        name: Intake_name_Value
+        description: Text
+        is_default: Boolean default false
+        view_props: Types.PersistenceTypes.Json default {}
+        logo_props: Types.PersistenceTypes.Json default {}
+    }
+    public resource IntakeTable of IntakeRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name, project, deleted_at)
+        unique U2 (name, project) when row.deleted_at == null
+    }
+
+    public derived IntakeIssue_FormExcludedFields : set<Text> = {"id"}
+    public intent IntakeIssue_status_ValidatedInput : Integer requires value in {-2, -1, 0, 1, 2}
+    public intent IntakeIssue_source_Value : Text requires length(value) <= 255
+    public intent IntakeIssue_external_source_Value : Text requires length(value) <= 255
+    public intent IntakeIssue_external_id_Value : Text requires length(value) <= 255
+    public intent Native_IntakeIssue_status : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record IntakeIssueRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse intakeissue_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse intakeissue_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_intakeissue deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_intakeissue deletion cascade
+        intake: identity<IntakeTable> inverse issue_intake deletion cascade
+        issue: identity<IssueTable> inverse issue_intake deletion cascade
+        status: Native_IntakeIssue_status default -2
+        snoozed_till: optional<Types.PersistenceTypes.Timestamp>
+        duplicate_to: optional<identity<IssueTable>> inverse intake_duplicate deletion detach
+        source: optional<IntakeIssue_source_Value> default "IN_APP"
+        source_email: optional<Text>
+        external_source: optional<IntakeIssue_external_source_Value>
+        external_id: optional<IntakeIssue_external_id_Value>
+        extra: Types.PersistenceTypes.Json default {}
+    }
+    public resource IntakeIssueTable of IntakeIssueRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Cycle_FormExcludedFields : set<Text> = {"id"}
+    requires pure function Cycle_timezone_InputAccepted(policy: Text, value: Text) returns Boolean
+    public intent Cycle_timezone_PolicyValidatedInput : Text requires
+        Cycle_timezone_InputAccepted(validationPolicy, value)
+    public intent Cycle_name_Value : Text requires length(value) <= 255
+    public intent Cycle_external_source_Value : Text requires length(value) <= 255
+    public intent Cycle_external_id_Value : Text requires length(value) <= 255
+    public intent Cycle_timezone_Value : Text requires length(value) <= 255
+    public intent Native_Cycle_version : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record CycleRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse cycle_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse cycle_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_cycle deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_cycle deletion cascade
+        name: Cycle_name_Value
+        description: Text
+        start_date: optional<Types.PersistenceTypes.Timestamp>
+        end_date: optional<Types.PersistenceTypes.Timestamp>
+        owned_by: identity<UserTable> inverse owned_by_cycle deletion cascade
+        view_props: Types.PersistenceTypes.Json default {}
+        sort_order: Float64 default 65535
+        external_source: optional<Cycle_external_source_Value>
+        external_id: optional<Cycle_external_id_Value>
+        progress_snapshot: Types.PersistenceTypes.Json default {}
+        archived_at: optional<Types.PersistenceTypes.Timestamp>
+        logo_props: Types.PersistenceTypes.Json default {}
+        timezone: Cycle_timezone_Value default "UTC"
+        version: Native_Cycle_version default 1
+    }
+    public resource CycleTable of CycleRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived CycleIssue_FormExcludedFields : set<Text> = {"id"}
+    public record CycleIssueRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse cycleissue_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse cycleissue_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_cycleissue deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_cycleissue deletion cascade
+        issue: identity<IssueTable> inverse issue_cycle deletion cascade
+        cycle: identity<CycleTable> inverse issue_cycle deletion cascade
+    }
+    public resource CycleIssueTable of CycleIssueRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, cycle, deleted_at)
+        unique U2 (cycle, issue) when row.deleted_at == null
+    }
+
+    public derived CycleUserProperties_FormExcludedFields : set<Text> = {"id"}
+    public record CycleUserPropertiesRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse cycleuserproperties_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse cycleuserproperties_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_cycleuserproperties deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_cycleuserproperties deletion cascade
+        cycle: identity<CycleTable> inverse cycle_user_properties deletion cascade
+        user: identity<UserTable> inverse cycle_user_properties deletion cascade
+        filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.CycleUserProperties_filters_DefaultShape default {priority =
+        null, state = null, state_group = null, assignees = null, created_by = null, labels =
+        null, start_date = null, target_date = null, subscriber = null}
+        display_filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.CycleUserProperties_display_filters_DefaultShape default
+        {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+        display_properties: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.CycleUserProperties_display_properties_DefaultShape default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+        rich_filters: Types.PersistenceTypes.Json default {}
+    }
+    public resource CycleUserPropertiesTable of CycleUserPropertiesRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (cycle, user, deleted_at)
+        unique U2 (cycle, user) when row.deleted_at == null
+    }
+
+    public derived User_FormExcludedFields : set<Text> = {"id"}
+    requires pure function User_user_timezone_InputAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent User_user_timezone_PolicyValidatedInput : Text requires
+        User_user_timezone_InputAccepted(validationPolicy, value)
+    public intent User_password_Value : Text requires length(value) <= 128
+    public intent User_username_Value : Text requires length(value) <= 128
+    public intent User_mobile_number_Value : Text requires length(value) <= 255
+    public intent User_email_Value : Text requires length(value) <= 255
+    public intent User_display_name_Value : Text requires length(value) <= 255
+    public intent User_first_name_Value : Text requires length(value) <= 255
+    public intent User_last_name_Value : Text requires length(value) <= 255
+    public intent User_cover_image_Value : Text requires length(value) <= 800
+    public intent User_last_location_Value : Text requires length(value) <= 255
+    public intent User_created_location_Value : Text requires length(value) <= 255
+    public intent User_token_Value : Text requires length(value) <= 64
+    public intent User_last_login_ip_Value : Text requires length(value) <= 255
+    public intent User_last_logout_ip_Value : Text requires length(value) <= 255
+    public intent User_last_login_medium_Value : Text requires length(value) <= 20
+    public intent User_bot_type_Value : Text requires length(value) <= 30
+    public intent User_user_timezone_Value : Text requires length(value) <= 255
+    public record UserRow {
+        password: User_password_Value
+        last_login: optional<Types.PersistenceTypes.Timestamp>
+        is_superuser: Boolean default false
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        username: User_username_Value
+        mobile_number: optional<User_mobile_number_Value>
+        email: optional<User_email_Value>
+        display_name: User_display_name_Value default ""
+        first_name: User_first_name_Value
+        last_name: User_last_name_Value
+        avatar: Text
+        avatar_asset: optional<identity<FileAssetTable>> inverse user_avatar deletion detach
+        cover_image: optional<User_cover_image_Value>
+        cover_image_asset: optional<identity<FileAssetTable>> inverse user_cover_image deletion
+        detach
+        date_joined: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        last_location: User_last_location_Value
+        created_location: User_created_location_Value
+        is_managed: Boolean default false
+        is_password_expired: Boolean default false
+        is_active: Boolean default true
+        is_staff: Boolean default false
+        is_email_verified: Boolean default false
+        is_password_autoset: Boolean default false
+        is_password_reset_required: Boolean default false
+        token: User_token_Value
+        last_active: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
+        last_login_time: optional<Types.PersistenceTypes.Timestamp>
+        last_logout_time: optional<Types.PersistenceTypes.Timestamp>
+        last_login_ip: User_last_login_ip_Value
+        last_logout_ip: User_last_logout_ip_Value
+        last_login_medium: User_last_login_medium_Value default "email"
+        last_login_uagent: Text
+        token_updated_at: optional<Types.PersistenceTypes.Timestamp>
+        is_bot: Boolean default false
+        bot_type: optional<User_bot_type_Value>
+        user_timezone: User_user_timezone_Value default "UTC"
+        is_email_valid: Boolean default false
+        masked_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+    public resource UserTable of UserRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (username)
+        unique U2 (email)
+    }
+
+    public derived Profile_FormExcludedFields : set<Text> = {"id"}
+    public signature Profile_background_color_DefaultPort { method supply() returns Text }
+    requires context Profile_background_color_Default: Profile_background_color_DefaultPort
+    public intent Profile_role_Value : Text requires length(value) <= 300
+    public intent Profile_billing_address_country_Value : Text requires length(value) <= 255
+    public intent Profile_company_name_Value : Text requires length(value) <= 255
+    public intent Profile_notification_view_mode_ValidatedInput : Text requires value in { "full"
+        , "compact" }
+    public intent Profile_notification_view_mode_Value : Text requires length(value) <= 255
+    public intent Profile_language_Value : Text requires length(value) <= 255
+    public intent Profile_start_of_the_week_ValidatedInput : Integer requires value in {0, 1, 2,
+        3, 4, 5, 6}
+    public intent Profile_start_of_the_week_Value : Integer requires value >= 0
+    public intent Profile_background_color_Value : Text requires length(value) <= 255
+    public intent Native_Profile_start_of_the_week : Profile_start_of_the_week_Value requires
+        value >= 0 and value <= 32767
+    public record ProfileRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        user: identity<UserTable> inverse profile deletion cascade
+        theme: Types.PersistenceTypes.Json default {}
+        is_app_rail_docked: Boolean default true
+        is_tour_completed: Boolean default false
+        onboarding_step: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.Profile_onboarding_step_DefaultShape default {profile_complete =
+        false, workspace_create = false, workspace_invite = false, workspace_join = false}
+        use_case: optional<Text>
+        role: optional<Profile_role_Value>
+        is_onboarded: Boolean default false
+        last_workspace_id: optional<Types.PersistenceTypes.Uuid>
+        billing_address_country: Profile_billing_address_country_Value default "INDIA"
+        billing_address: optional<Types.PersistenceTypes.Json>
+        has_billing_address: Boolean default false
+        company_name: Profile_company_name_Value
+        notification_view_mode: Profile_notification_view_mode_Value default "full"
+        is_smooth_cursor_enabled: Boolean default false
+        is_mobile_onboarded: Boolean default false
+        mobile_onboarding_step: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.Profile_mobile_onboarding_step_DefaultShape default
+        {profile_complete = false, workspace_create = false, workspace_join = false}
+        mobile_timezone_auto_set: Boolean default false
+        language: Profile_language_Value default "en"
+        start_of_the_week: Native_Profile_start_of_the_week default 0
+        goals: Types.PersistenceTypes.Json default {}
+        background_color: Profile_background_color_Value default
+        Profile_background_color_Default.supply()
+        is_navigation_tour_completed: Boolean default false
+        has_marketing_email_consent: Boolean default false
+        is_subscribed_to_changelog: Boolean default false
+        product_tour: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.Profile_product_tour_DefaultShape default {work_items = false,
+        cycles = false, modules = false, intake = false, pages = false}
+    }
+    public resource ProfileTable of ProfileRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (user)
+    }
+
+    public derived Account_FormExcludedFields : set<Text> = {"id"}
+    public intent Account_provider_account_id_Value : Text requires length(value) <= 255
+    public intent Account_provider_ValidatedInput : Text requires value in { "google" , "github" ,
+        "gitlab" }
+    public record AccountRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        user: identity<UserTable> inverse accounts deletion cascade
+        provider_account_id: Account_provider_account_id_Value
+        provider: Text
+        access_token: Text
+        access_token_expired_at: optional<Types.PersistenceTypes.Timestamp>
+        refresh_token: optional<Text>
+        refresh_token_expired_at: optional<Types.PersistenceTypes.Timestamp>
+        last_connected_at: Types.PersistenceTypes.Timestamp default lifecycle.timestamp()
+        id_token: Text
+        metadata: Types.PersistenceTypes.Json default {}
+    }
+    public resource AccountTable of AccountRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (provider, provider_account_id)
+    }
+
+    public derived Description_FormExcludedFields : set<Text> = {"id"}
+    public record DescriptionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse description_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse description_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_description deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_description deletion cascade
+        description_json: Types.PersistenceTypes.Json default {}
+        description_html: Text default "<p></p>"
+        description_binary: optional<Bytes>
+        description_stripped: optional<Text>
+    }
+    public resource DescriptionTable of DescriptionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived DescriptionVersion_FormExcludedFields : set<Text> = {"id"}
+    public record DescriptionVersionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse descriptionversion_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse descriptionversion_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_descriptionversion deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_descriptionversion deletion
+        cascade
+        description: identity<DescriptionTable> inverse versions deletion cascade
+        description_json: Types.PersistenceTypes.Json default {}
+        description_html: Text default "<p></p>"
+        description_binary: optional<Bytes>
+        description_stripped: optional<Text>
+    }
+    public resource DescriptionVersionTable of DescriptionVersionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Importer_FormExcludedFields : set<Text> = {"id"}
+    public intent Importer_service_ValidatedInput : Text requires value in {"github", "jira"}
+    public intent Importer_service_Value : Text requires length(value) <= 50
+    public intent Importer_status_ValidatedInput : Text requires value in { "queued" ,
+        "processing" , "completed" , "failed" }
+    public intent Importer_status_Value : Text requires length(value) <= 50
+    public record ImporterRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse importer_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse importer_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_importer deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_importer deletion cascade
+        service: Importer_service_Value
+        status: Importer_status_Value default "queued"
+        initiated_by: identity<UserTable> inverse imports deletion cascade
+        metadata: Types.PersistenceTypes.Json default {}
+        config: Types.PersistenceTypes.Json default {}
+        data: Types.PersistenceTypes.Json default {}
+        token: identity<APITokenTable> inverse importer deletion cascade
+        imported_data: optional<Types.PersistenceTypes.Json>
+    }
+    public resource ImporterTable of ImporterRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived FileAsset_FormExcludedFields : set<Text> = {"id"}
+    public intent FileAsset_asset_Value : Text requires length(value) <= 800
+    public intent FileAsset_entity_type_Value : Text requires length(value) <= 255
+    public intent FileAsset_entity_identifier_Value : Text requires length(value) <= 255
+    public intent FileAsset_external_id_Value : Text requires length(value) <= 255
+    public intent FileAsset_external_source_Value : Text requires length(value) <= 255
+    public record FileAssetRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse fileasset_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse fileasset_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        attributes: Types.PersistenceTypes.Json default {}
+        asset: FileAsset_asset_Value
+        user: optional<identity<UserTable>> inverse assets deletion cascade
+        workspace: optional<identity<WorkspaceTable>> inverse assets deletion cascade
+        draft_issue: optional<identity<DraftIssueTable>> inverse assets deletion cascade
+        project: optional<identity<ProjectTable>> inverse assets deletion cascade
+        issue: optional<identity<IssueTable>> inverse assets deletion cascade
+        comment: optional<identity<IssueCommentTable>> inverse assets deletion cascade
+        page: optional<identity<PageTable>> inverse assets deletion cascade
+        entity_type: optional<FileAsset_entity_type_Value>
+        entity_identifier: optional<FileAsset_entity_identifier_Value>
+        is_deleted: Boolean default false
+        is_archived: Boolean default false
+        external_id: optional<FileAsset_external_id_Value>
+        external_source: optional<FileAsset_external_source_Value>
+        size: Float64 default 0
+        is_uploaded: Boolean default false
+        storage_metadata: optional<Types.PersistenceTypes.Json> default {}
+    }
+    public resource FileAssetTable of FileAssetRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Webhook_FormExcludedFields : set<Text> = {"id"}
+    requires pure function Webhook_url_InputAccepted(policy: Text, value: Text) returns Boolean
+    public intent Webhook_url_PolicyValidatedInput : Text requires
+        Webhook_url_InputAccepted(validationPolicy, value)
+    public signature Webhook_secret_key_DefaultPort { method supply() returns Text }
+    requires context Webhook_secret_key_Default: Webhook_secret_key_DefaultPort
+    public intent Webhook_url_Value : Text requires length(value) <= 1024
+    public intent Webhook_secret_key_Value : Text requires length(value) <= 255
+    public intent Webhook_version_Value : Text requires length(value) <= 50
+    public record WebhookRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse webhook_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse webhook_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_webhooks deletion cascade
+        url: Webhook_url_Value
+        is_active: Boolean default true
+        secret_key: Webhook_secret_key_Value default Webhook_secret_key_Default.supply()
+        project: Boolean default false
+        issue: Boolean default false
+        module: Boolean default false
+        cycle: Boolean default false
+        issue_comment: Boolean default false
+        is_internal: Boolean default false
+        version: Webhook_version_Value default "v1"
+    }
+    public resource WebhookTable of WebhookRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, url, deleted_at)
+        unique U2 (workspace, url) when row.deleted_at == null
+    }
+
+    public derived WebhookLog_FormExcludedFields : set<Text> = {"id"}
+    public intent WebhookLog_event_type_Value : Text requires length(value) <= 255
+    public intent WebhookLog_request_method_Value : Text requires length(value) <= 10
+    public intent WebhookLog_retry_count_Value : Integer requires value >= 0
+    public intent Native_WebhookLog_retry_count : WebhookLog_retry_count_Value requires
+        value >= 0 and value <= 32767
+    public record WebhookLogRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse webhooklog_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse webhooklog_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse webhook_logs deletion cascade
+        webhook: Types.PersistenceTypes.Uuid
+        event_type: optional<WebhookLog_event_type_Value>
+        request_method: optional<WebhookLog_request_method_Value>
+        request_headers: optional<Text>
+        request_body: optional<Text>
+        response_status: optional<Text>
+        response_headers: optional<Text>
+        response_body: optional<Text>
+        retry_count: Native_WebhookLog_retry_count default 0
+    }
+    public resource WebhookLogTable of WebhookLogRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ProjectWebhook_FormExcludedFields : set<Text> = {"id"}
+    public record ProjectWebhookRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectwebhook_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectwebhook_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectwebhook deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectwebhook deletion cascade
+        webhook: identity<WebhookTable> inverse project_webhooks deletion cascade
+    }
+    public resource ProjectWebhookTable of ProjectWebhookRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (project, webhook, deleted_at)
+        unique U2 (project, webhook) when row.deleted_at == null
+    }
+
+    public derived Device_FormExcludedFields : set<Text> = {"id"}
+    public intent Device_device_id_Value : Text requires length(value) <= 255
+    public intent Device_device_type_ValidatedInput : Text requires value in { "ANDROID" , "IOS" ,
+        "WEB" , "DESKTOP" }
+    public intent Device_device_type_Value : Text requires length(value) <= 255
+    public intent Device_push_token_Value : Text requires length(value) <= 255
+    public record DeviceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse device_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse device_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        user: identity<UserTable> inverse devices deletion cascade
+        device_id: optional<Device_device_id_Value>
+        device_type: Device_device_type_Value
+        push_token: optional<Device_push_token_Value>
+        is_active: Boolean default true
+    }
+    public resource DeviceTable of DeviceRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived DeviceSession_FormExcludedFields : set<Text> = {"id"}
+    public intent DeviceSession_user_agent_Value : Text requires length(value) <= 255
+    public record DeviceSessionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse devicesession_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse devicesession_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        device: identity<DeviceTable> inverse sessions deletion cascade
+        session: identity<SessionTable> inverse device_sessions deletion cascade
+        is_active: Boolean default true
+        user_agent: optional<DeviceSession_user_agent_Value>
+        ip_address: optional<Types.PersistenceTypes.InetAddress>
+        start_time: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        end_time: optional<Types.PersistenceTypes.Timestamp>
+    }
+    public resource DeviceSessionTable of DeviceSessionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Notification_FormExcludedFields : set<Text> = {"id"}
+    public intent Notification_entity_name_Value : Text requires length(value) <= 255
+    public intent Notification_sender_Value : Text requires length(value) <= 255
+    public record NotificationRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse notification_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse notification_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse notifications deletion cascade
+        project: optional<identity<ProjectTable>> inverse notifications deletion cascade
+        data: optional<Types.PersistenceTypes.Json>
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        entity_name: Notification_entity_name_Value
+        title: Text
+        message: optional<Types.PersistenceTypes.Json>
+        message_html: Text default "<p></p>"
+        message_stripped: optional<Text>
+        sender: Notification_sender_Value
+        triggered_by: optional<identity<UserTable>> inverse triggered_notifications deletion
+        detach
+        receiver: identity<UserTable> inverse received_notifications deletion cascade
+        read_at: optional<Types.PersistenceTypes.Timestamp>
+        snoozed_till: optional<Types.PersistenceTypes.Timestamp>
+        archived_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+    public resource NotificationTable of NotificationRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived UserNotificationPreference_FormExcludedFields : set<Text> = {"id"}
+    public record UserNotificationPreferenceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse usernotificationpreference_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse usernotificationpreference_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        user: identity<UserTable> inverse notification_preferences deletion cascade
+        workspace: optional<identity<WorkspaceTable>> inverse workspace_notification_preferences
+        deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_notification_preferences
+        deletion cascade
+        property_change: Boolean default true
+        state_change: Boolean default true
+        comment: Boolean default true
+        mention: Boolean default true
+        issue_completed: Boolean default true
+    }
+    public resource UserNotificationPreferenceTable of UserNotificationPreferenceRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived EmailNotificationLog_FormExcludedFields : set<Text> = {"id"}
+    public intent EmailNotificationLog_entity_name_Value : Text requires length(value) <= 255
+    public intent EmailNotificationLog_entity_Value : Text requires length(value) <= 200
+    public intent EmailNotificationLog_old_value_Value : Text requires length(value) <= 300
+    public intent EmailNotificationLog_new_value_Value : Text requires length(value) <= 300
+    public record EmailNotificationLogRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse emailnotificationlog_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse emailnotificationlog_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        receiver: identity<UserTable> inverse email_notifications deletion cascade
+        triggered_by: identity<UserTable> inverse triggered_emails deletion cascade
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        entity_name: EmailNotificationLog_entity_name_Value
+        data: optional<Types.PersistenceTypes.Json>
+        processed_at: optional<Types.PersistenceTypes.Timestamp>
+        sent_at: optional<Types.PersistenceTypes.Timestamp>
+        entity: EmailNotificationLog_entity_Value
+        old_value: optional<EmailNotificationLog_old_value_Value>
+        new_value: optional<EmailNotificationLog_new_value_Value>
+    }
+    public resource EmailNotificationLogTable of EmailNotificationLogRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ExporterHistory_FormExcludedFields : set<Text> = {"id"}
+    public signature ExporterHistory_token_DefaultPort { method supply() returns Text }
+    requires context ExporterHistory_token_Default: ExporterHistory_token_DefaultPort
+    public intent ExporterHistory_name_Value : Text requires length(value) <= 255
+    public intent ExporterHistory_type_ValidatedInput : Text requires value in { "issue_exports" ,
+        "issue_worklogs" }
+    public intent ExporterHistory_type_Value : Text requires length(value) <= 50
+    public intent ExporterHistory_provider_ValidatedInput : Text requires value in { "json" ,
+        "csv" , "xlsx" }
+    public intent ExporterHistory_provider_Value : Text requires length(value) <= 50
+    public intent ExporterHistory_status_ValidatedInput : Text requires value in { "queued" ,
+        "processing" , "completed" , "failed" }
+    public intent ExporterHistory_status_Value : Text requires length(value) <= 50
+    public intent ExporterHistory_url_Value : Text requires length(value) <= 800
+    public intent ExporterHistory_token_Value : Text requires length(value) <= 255
+    public value ExporterHistory_project_NonnullElementInput =
+        optional<list<Types.PersistenceTypes.Uuid>>
+    public record ExporterHistoryRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse exporterhistory_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse exporterhistory_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        name: optional<ExporterHistory_name_Value>
+        type: ExporterHistory_type_Value default "issue_exports"
+        workspace: identity<WorkspaceTable> inverse workspace_exporters deletion cascade
+        project: optional<list<optional<Types.PersistenceTypes.Uuid>>>
+        provider: ExporterHistory_provider_Value
+        status: ExporterHistory_status_Value default "queued"
+        reason: Text
+        key: Text
+        url: optional<ExporterHistory_url_Value>
+        token: ExporterHistory_token_Value default ExporterHistory_token_Default.supply()
+        initiated_by: identity<UserTable> inverse workspace_exporters deletion cascade
+        filters: optional<Types.PersistenceTypes.Json>
+        rich_filters: optional<Types.PersistenceTypes.Json> default {}
+    }
+    public resource ExporterHistoryTable of ExporterHistoryRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (token)
+    }
+
+    public intent Session_session_key_Value : Text requires length(value) <= 128
+    public intent Session_user_id_Value : Text requires length(value) <= 50
+    public record SessionRow {
+        session_key: Session_session_key_Value key
+        session_data: Text
+        expire_date: Types.PersistenceTypes.Timestamp
+        device_info: optional<Types.PersistenceTypes.Json> default null
+        user_id: optional<Session_user_id_Value>
+    }
+    public resource SessionTable of SessionRow {
+        identity (session_key) supplied
+    }
+
+    public derived Page_FormExcludedFields : set<Text> = {"id"}
+    public intent Page_access_ValidatedInput : Integer requires value in {0, 1}
+    public intent Page_access_Value : Integer requires value >= 0
+    public intent Page_color_Value : Text requires length(value) <= 255
+    public intent Page_external_id_Value : Text requires length(value) <= 255
+    public intent Page_external_source_Value : Text requires length(value) <= 255
+    public derived Page_FormRequiredAssociations : set<Text> = {"projects"}
+    public intent Native_Page_access : Page_access_Value requires
+        value >= 0 and value <= 32767
+    public record PageRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse page_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse page_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse pages deletion cascade
+        name: Text
+        description_json: Types.PersistenceTypes.Json default {}
+        description_binary: optional<Bytes>
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        owned_by: identity<UserTable> inverse pages deletion cascade
+        access: Native_Page_access default 0
+        color: Page_color_Value
+        parent: optional<identity<PageTable>> inverse child_page deletion cascade
+        archived_at: optional<Types.PersistenceTypes.CalendarDate>
+        is_locked: Boolean default false
+        view_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.Page_view_props_DefaultShape default {full_width = false}
+        logo_props: Types.PersistenceTypes.Json default {}
+        is_global: Boolean default false
+        moved_to_page: optional<Types.PersistenceTypes.Uuid>
+        moved_to_project: optional<Types.PersistenceTypes.Uuid>
+        sort_order: Float64 default 65535
+        external_id: optional<Page_external_id_Value>
+        external_source: optional<Page_external_source_Value>
+    }
+    public resource PageTable of PageRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived PageLog_FormExcludedFields : set<Text> = {"id"}
+    public intent PageLog_entity_name_Value : Text requires length(value) <= 30
+    public intent PageLog_entity_type_Value : Text requires length(value) <= 30
+    public record PageLogRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse pagelog_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse pagelog_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        transaction: Types.PersistenceTypes.Uuid default lifecycle.uuid4()
+        page: identity<PageTable> inverse page_log deletion cascade
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        entity_name: PageLog_entity_name_Value
+        entity_type: optional<PageLog_entity_type_Value>
+        workspace: identity<WorkspaceTable> inverse workspace_page_log deletion cascade
+    }
+    public resource PageLogTable of PageLogRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (page, transaction)
+    }
+
+    public derived PageLabel_FormExcludedFields : set<Text> = {"id"}
+    public record PageLabelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse pagelabel_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse pagelabel_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        label: identity<LabelTable> inverse page_labels deletion cascade
+        page: identity<PageTable> inverse page_labels deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_page_label deletion cascade
+    }
+    public resource PageLabelTable of PageLabelRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ProjectPage_FormExcludedFields : set<Text> = {"id"}
+    public record ProjectPageRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectpage_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse projectpage_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_pages deletion cascade
+        page: identity<PageTable> inverse project_pages deletion cascade
+        workspace: identity<WorkspaceTable> inverse project_pages deletion cascade
+    }
+    public resource ProjectPageTable of ProjectPageRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (project, page, deleted_at)
+        unique U2 (project, page) when row.deleted_at == null
+    }
+
+    public derived PageVersion_FormExcludedFields : set<Text> = {"id"}
+    public record PageVersionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse pageversion_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse pageversion_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse page_versions deletion cascade
+        page: identity<PageTable> inverse page_versions deletion cascade
+        last_saved_at: Types.PersistenceTypes.Timestamp default lifecycle.timestamp()
+        owned_by: identity<UserTable> inverse page_versions deletion cascade
+        description_binary: optional<Bytes>
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        description_json: Types.PersistenceTypes.Json default {}
+        sub_pages_data: Types.PersistenceTypes.Json default {}
+    }
+    public resource PageVersionTable of PageVersionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Sticky_FormExcludedFields : set<Text> = {"id"}
+    public intent Sticky_color_Value : Text requires length(value) <= 255
+    public intent Sticky_background_color_Value : Text requires length(value) <= 255
+    public record StickyRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse sticky_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse sticky_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        name: optional<Text>
+        description: Types.PersistenceTypes.Json default {}
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        description_binary: optional<Bytes>
+        logo_props: Types.PersistenceTypes.Json default {}
+        color: optional<Sticky_color_Value>
+        background_color: optional<Sticky_background_color_Value>
+        workspace: identity<WorkspaceTable> inverse stickies deletion cascade
+        owner: identity<UserTable> inverse stickies deletion cascade
+        sort_order: Float64 default 65535
+    }
+    public resource StickyTable of StickyRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived UserRecentVisit_FormExcludedFields : set<Text> = {"id"}
+    public intent UserRecentVisit_entity_name_Value : Text requires length(value) <= 30
+    public record UserRecentVisitRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse userrecentvisit_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse userrecentvisit_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_userrecentvisit deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_userrecentvisit deletion cascade
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        entity_name: UserRecentVisit_entity_name_Value
+        user: identity<UserTable> inverse user_recent_visit deletion cascade
+        visited_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+    }
+    public resource UserRecentVisitTable of UserRecentVisitRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived APIToken_FormExcludedFields : set<Text> = {"id"}
+    public signature APIToken_label_DefaultPort { method supply() returns Text }
+    requires context APIToken_label_Default: APIToken_label_DefaultPort
+    public signature APIToken_token_DefaultPort { method supply() returns Text }
+    requires context APIToken_token_Default: APIToken_token_DefaultPort
+    public intent APIToken_label_Value : Text requires length(value) <= 255
+    public intent APIToken_token_Value : Text requires length(value) <= 255
+    public intent APIToken_user_type_ValidatedInput : Integer requires value in {0, 1}
+    public intent APIToken_user_type_Value : Integer requires value >= 0
+    public intent Native_APIToken_user_type : APIToken_user_type_Value requires
+        value >= 0 and value <= 32767
+    public record APITokenRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse apitoken_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse apitoken_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        label: APIToken_label_Value default APIToken_label_Default.supply()
+        description: Text
+        is_active: Boolean default true
+        last_used: optional<Types.PersistenceTypes.Timestamp>
+        token: APIToken_token_Value default APIToken_token_Default.supply()
+        user: identity<UserTable> inverse bot_tokens deletion cascade
+        user_type: Native_APIToken_user_type default 0
+        workspace: optional<identity<WorkspaceTable>> inverse api_tokens deletion cascade
+        expired_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+    public resource APITokenTable of APITokenRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (token)
+    }
+
+    public derived APIActivityLog_FormExcludedFields : set<Text> = {"id"}
+    public intent APIActivityLog_token_identifier_Value : Text requires length(value) <= 255
+    public intent APIActivityLog_path_Value : Text requires length(value) <= 255
+    public intent APIActivityLog_method_Value : Text requires length(value) <= 10
+    public intent APIActivityLog_response_code_Value : Integer requires value >= 0
+    public intent APIActivityLog_user_agent_Value : Text requires length(value) <= 512
+    public intent Native_APIActivityLog_response_code : APIActivityLog_response_code_Value requires
+        value >= 0 and value <= 2147483647
+    public record APIActivityLogRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse apiactivitylog_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse apiactivitylog_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        token_identifier: APIActivityLog_token_identifier_Value
+        path: APIActivityLog_path_Value
+        method: APIActivityLog_method_Value
+        query_params: optional<Text>
+        headers: optional<Text>
+        body: optional<Text>
+        response_code: Native_APIActivityLog_response_code
+        response_body: optional<Text>
+        ip_address: optional<Types.PersistenceTypes.InetAddress>
+        user_agent: optional<APIActivityLog_user_agent_Value>
+    }
+    public resource APIActivityLogTable of APIActivityLogRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueView_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueView_name_Value : Text requires length(value) <= 255
+    public intent IssueView_access_ValidatedInput : Integer requires value in {0, 1}
+    public intent IssueView_access_Value : Integer requires value >= 0
+    public intent Native_IssueView_access : IssueView_access_Value requires
+        value >= 0 and value <= 32767
+    public record IssueViewRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueview_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issueview_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_issueview deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_issueview deletion cascade
+        name: IssueView_name_Value
+        description: Text
+        query: Types.PersistenceTypes.Json
+        filters: Types.PersistenceTypes.Json default {}
+        display_filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.IssueView_display_filters_DefaultShape default {group_by = null,
+        order_by = "-created_at" , type = null, sub_issue = true, show_empty_groups = true, layout
+        = "list" , calendar_date_range = "" }
+        display_properties: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.IssueView_display_properties_DefaultShape default {assignee =
+        true, attachment_count = true, created_on = true, due_date = true, estimate = true, key =
+        true, labels = true, link = true, priority = true, start_date = true, state = true,
+        sub_issue_count = true, updated_on = true}
+        rich_filters: Types.PersistenceTypes.Json default {}
+        access: Native_IssueView_access default 1
+        sort_order: Float64 default 65535
+        logo_props: Types.PersistenceTypes.Json default {}
+        owned_by: identity<UserTable> inverse views deletion cascade
+        is_locked: Boolean default false
+        archived_at: optional<Types.PersistenceTypes.Timestamp>
+    }
+    public resource IssueViewTable of IssueViewRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived UserFavorite_FormExcludedFields : set<Text> = {"id"}
+    public intent UserFavorite_entity_type_Value : Text requires length(value) <= 100
+    public intent UserFavorite_name_Value : Text requires length(value) <= 255
+    public record UserFavoriteRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse userfavorite_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse userfavorite_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_userfavorite deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_userfavorite deletion cascade
+        user: identity<UserTable> inverse favorites deletion cascade
+        entity_type: UserFavorite_entity_type_Value
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        name: optional<UserFavorite_name_Value>
+        is_folder: Boolean default false
+        sequence: Float64 default 65535
+        parent: optional<identity<UserFavoriteTable>> inverse parent_folder deletion cascade
+    }
+    public resource UserFavoriteTable of UserFavoriteRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (entity_type, user, entity_identifier, deleted_at)
+        unique U2 (entity_type, entity_identifier, user) when row.deleted_at == null
+    }
+
+    public derived Estimate_FormExcludedFields : set<Text> = {"id"}
+    public intent Estimate_name_Value : Text requires length(value) <= 255
+    public intent Estimate_type_ValidatedInput : Text requires value in {"categories", "points"}
+    public intent Estimate_type_Value : Text requires length(value) <= 255
+    public record EstimateRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse estimate_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse estimate_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_estimate deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_estimate deletion cascade
+        name: Estimate_name_Value
+        description: Text
+        type: Estimate_type_Value default "categories"
+        last_used: Boolean default false
+    }
+    public resource EstimateTable of EstimateRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name, project, deleted_at)
+        unique U2 (name, project) when row.deleted_at == null
+    }
+
+    public derived EstimatePoint_FormExcludedFields : set<Text> = {"id"}
+    public intent EstimatePoint_key_ValidatedInput : Integer requires value >= 0
+    public intent EstimatePoint_key_Value : Integer requires value >= 0
+    public intent EstimatePoint_value_Value : Text requires length(value) <= 255
+    public intent Native_EstimatePoint_key : EstimatePoint_key_Value requires
+        value >= -2147483648 and value <= 2147483647
+    public record EstimatePointRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse estimatepoint_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse estimatepoint_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_estimatepoint deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_estimatepoint deletion cascade
+        estimate: identity<EstimateTable> inverse points deletion cascade
+        key: Native_EstimatePoint_key default 0
+        description: Text
+        value: EstimatePoint_value_Value
+    }
+    public resource EstimatePointTable of EstimatePointRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived Label_FormExcludedFields : set<Text> = {"id"}
+    public intent Label_name_Value : Text requires length(value) <= 255
+    public intent Label_color_Value : Text requires length(value) <= 255
+    public intent Label_external_source_Value : Text requires length(value) <= 255
+    public intent Label_external_id_Value : Text requires length(value) <= 255
+    public record LabelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse label_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse label_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_label deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_label deletion cascade
+        parent: optional<identity<LabelTable>> inverse parent_label deletion cascade
+        name: Label_name_Value
+        description: Text
+        color: Label_color_Value
+        sort_order: Float64 default 65535
+        external_source: optional<Label_external_source_Value>
+        external_id: optional<Label_external_id_Value>
+    }
+    public resource LabelTable of LabelRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name) when row.project == null and row.deleted_at == null
+        unique U2 (project, name) when row.project != null and row.deleted_at == null
+    }
+
+    public derived IssueType_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueType_name_Value : Text requires length(value) <= 255
+    public intent IssueType_external_source_Value : Text requires length(value) <= 255
+    public intent IssueType_external_id_Value : Text requires length(value) <= 255
+    public record IssueTypeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuetype_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuetype_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse issue_types deletion cascade
+        name: IssueType_name_Value
+        description: Text
+        logo_props: Types.PersistenceTypes.Json default {}
+        is_epic: Boolean default false
+        is_default: Boolean default false
+        is_active: Boolean default true
+        level: Float64 default 0
+        external_source: optional<IssueType_external_source_Value>
+        external_id: optional<IssueType_external_id_Value>
+    }
+    public resource IssueTypeTable of IssueTypeRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ProjectIssueType_FormExcludedFields : set<Text> = {"id"}
+    public intent ProjectIssueType_level_Value : Integer requires value >= 0
+    public intent Native_ProjectIssueType_level : ProjectIssueType_level_Value requires
+        value >= 0 and value <= 2147483647
+    public record ProjectIssueTypeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectissuetype_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectissuetype_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectissuetype deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectissuetype deletion cascade
+        issue_type: identity<IssueTypeTable> inverse project_issue_types deletion cascade
+        level: Native_ProjectIssueType_level default 0
+        is_default: Boolean default false
+    }
+    public resource ProjectIssueTypeTable of ProjectIssueTypeRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (project, issue_type, deleted_at)
+        unique U2 (project, issue_type) when row.deleted_at == null
+    }
+
+    public derived Module_FormExcludedFields : set<Text> = {"id"}
+    public intent Module_name_Value : Text requires length(value) <= 255
+    public intent Module_status_ValidatedInput : Text requires value in { "backlog" , "planned" ,
+        "in-progress" , "paused" , "completed" , "cancelled" }
+    public intent Module_status_Value : Text requires length(value) <= 20
+    public intent Module_external_source_Value : Text requires length(value) <= 255
+    public intent Module_external_id_Value : Text requires length(value) <= 255
+    public record ModuleRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse module_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse module_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_module deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_module deletion cascade
+        name: Module_name_Value
+        description: Text
+        description_text: optional<Types.PersistenceTypes.Json>
+        description_html: optional<Types.PersistenceTypes.Json>
+        start_date: optional<Types.PersistenceTypes.CalendarDate>
+        target_date: optional<Types.PersistenceTypes.CalendarDate>
+        status: Module_status_Value default "planned"
+        lead: optional<identity<UserTable>> inverse module_leads deletion detach
+        view_props: Types.PersistenceTypes.Json default {}
+        sort_order: Float64 default 65535
+        external_source: optional<Module_external_source_Value>
+        external_id: optional<Module_external_id_Value>
+        archived_at: optional<Types.PersistenceTypes.Timestamp>
+        logo_props: Types.PersistenceTypes.Json default {}
+    }
+    public resource ModuleTable of ModuleRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name, project, deleted_at)
+        unique U2 (name, project) when row.deleted_at == null
+    }
+
+    public derived ModuleMember_FormExcludedFields : set<Text> = {"id"}
+    public record ModuleMemberRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse modulemember_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse modulemember_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_modulemember deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_modulemember deletion cascade
+        module: identity<ModuleTable> inverse modulemember_set deletion cascade
+        member: identity<UserTable> inverse modulemember_set deletion cascade
+    }
+    public resource ModuleMemberTable of ModuleMemberRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (module, member, deleted_at)
+        unique U2 (module, member) when row.deleted_at == null
+    }
+
+    public derived ModuleIssue_FormExcludedFields : set<Text> = {"id"}
+    public record ModuleIssueRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse moduleissue_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse moduleissue_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_moduleissue deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_moduleissue deletion cascade
+        module: identity<ModuleTable> inverse issue_module deletion cascade
+        issue: identity<IssueTable> inverse issue_module deletion cascade
+    }
+    public resource ModuleIssueTable of ModuleIssueRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, module, deleted_at)
+        unique U2 (issue, module) when row.deleted_at == null
+    }
+
+    public derived ModuleLink_FormExcludedFields : set<Text> = {"id"}
+    public intent ModuleLink_title_Value : Text requires length(value) <= 255
+    public intent ModuleLink_url_Value : Text requires length(value) <= 200
+    public record ModuleLinkRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse modulelink_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse modulelink_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_modulelink deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_modulelink deletion cascade
+        title: optional<ModuleLink_title_Value>
+        url: ModuleLink_url_Value
+        module: identity<ModuleTable> inverse link_module deletion cascade
+        metadata: Types.PersistenceTypes.Json default {}
+    }
+    public resource ModuleLinkTable of ModuleLinkRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ModuleUserProperties_FormExcludedFields : set<Text> = {"id"}
+    public record ModuleUserPropertiesRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse moduleuserproperties_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse moduleuserproperties_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_moduleuserproperties deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_moduleuserproperties deletion
+        cascade
+        module: identity<ModuleTable> inverse module_user_properties deletion cascade
+        user: identity<UserTable> inverse module_user_properties deletion cascade
+        filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ModuleUserProperties_filters_DefaultShape default {priority =
+        null, state = null, state_group = null, assignees = null, created_by = null, labels =
+        null, start_date = null, target_date = null, subscriber = null}
+        display_filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ModuleUserProperties_display_filters_DefaultShape default
+        {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+        display_properties: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ModuleUserProperties_display_properties_DefaultShape default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+        rich_filters: Types.PersistenceTypes.Json default {}
+    }
+    public resource ModuleUserPropertiesTable of ModuleUserPropertiesRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (module, user, deleted_at)
+        unique U2 (module, user) when row.deleted_at == null
+    }
+
+    public derived Workspace_FormExcludedFields : set<Text> = {"id"}
+    requires pure function Workspace_slug_InputAccepted(policy: Text, value: Text) returns Boolean
+    public intent Workspace_slug_PolicyValidatedInput : Text requires
+        Workspace_slug_InputAccepted(validationPolicy, value)
+    requires pure function Workspace_timezone_InputAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent Workspace_timezone_PolicyValidatedInput : Text requires
+        Workspace_timezone_InputAccepted(validationPolicy, value)
+    public signature Workspace_background_color_DefaultPort { method supply() returns Text }
+    requires context Workspace_background_color_Default: Workspace_background_color_DefaultPort
+    public intent Workspace_name_Value : Text requires length(value) <= 80
+    public intent Workspace_slug_Value : Text requires length(value) <= 48
+    public intent Workspace_organization_size_Value : Text requires length(value) <= 20
+    public intent Workspace_timezone_Value : Text requires length(value) <= 255
+    public intent Workspace_background_color_Value : Text requires length(value) <= 255
+    public record WorkspaceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspace_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse workspace_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        name: Workspace_name_Value
+        logo: optional<Text>
+        logo_asset: optional<identity<FileAssetTable>> inverse workspace_logo deletion detach
+        owner: identity<UserTable> inverse owner_workspace deletion cascade
+        slug: Workspace_slug_Value
+        organization_size: optional<Workspace_organization_size_Value>
+        timezone: Workspace_timezone_Value default "UTC"
+        background_color: Workspace_background_color_Value default
+        Workspace_background_color_Default.supply()
+    }
+    public resource WorkspaceTable of WorkspaceRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (slug)
+    }
+
+    public derived WorkspaceBaseModel_FormExcludedFields : set<Text> = {"id"}
+    public record WorkspaceBaseModelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspacebasemodel_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse workspacebasemodel_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_workspacebasemodel deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_workspacebasemodel deletion
+        cascade
+    }
+
+    public derived WorkspaceMember_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceMember_role_ValidatedInput : Integer requires value in {20, 15, 5}
+    public intent WorkspaceMember_role_Value : Integer requires value >= 0
+    public intent Native_WorkspaceMember_role : WorkspaceMember_role_Value requires
+        value >= 0 and value <= 32767
+    public record WorkspaceMemberRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspacemember_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse workspacemember_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_member deletion cascade
+        member: identity<UserTable> inverse member_workspace deletion cascade
+        role: Native_WorkspaceMember_role default 5
+        company_role: optional<Text>
+        view_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceMember_view_props_DefaultShape default {filters =
+        {priority = null, state = null, state_group = null, assignees = null, created_by = null,
+        labels = null, start_date = null, target_date = null, subscriber = null}, display_filters
+        = {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }, display_properties
+        = {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate
+        = true, key = true, labels = true, link = true, priority = true, start_date = true, state
+        = true, sub_issue_count = true, updated_on = true}}
+        default_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceMember_default_props_DefaultShape default {filters =
+        {priority = null, state = null, state_group = null, assignees = null, created_by = null,
+        labels = null, start_date = null, target_date = null, subscriber = null}, display_filters
+        = {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }, display_properties
+        = {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate
+        = true, key = true, labels = true, link = true, priority = true, start_date = true, state
+        = true, sub_issue_count = true, updated_on = true}}
+        issue_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceMember_issue_props_DefaultShape default {subscribed =
+        true, assigned = true, created = true, all_issues = true}
+        is_active: Boolean default true
+        getting_started_checklist: Types.PersistenceTypes.Json default {}
+        tips: Types.PersistenceTypes.Json default {}
+        explored_features: Types.PersistenceTypes.Json default {}
+    }
+    public resource WorkspaceMemberTable of WorkspaceMemberRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, member, deleted_at)
+        unique U2 (workspace, member) when row.deleted_at == null
+    }
+
+    public derived WorkspaceMemberInvite_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceMemberInvite_email_Value : Text requires length(value) <= 255
+    public intent WorkspaceMemberInvite_token_Value : Text requires length(value) <= 255
+    public intent WorkspaceMemberInvite_role_ValidatedInput : Integer requires value in {20, 15,
+        5}
+    public intent WorkspaceMemberInvite_role_Value : Integer requires value >= 0
+    public intent Native_WorkspaceMemberInvite_role : WorkspaceMemberInvite_role_Value requires
+        value >= 0 and value <= 32767
+    public record WorkspaceMemberInviteRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspacememberinvite_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse workspacememberinvite_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_member_invite deletion cascade
+        email: WorkspaceMemberInvite_email_Value
+        accepted: Boolean default false
+        token: WorkspaceMemberInvite_token_Value
+        message: optional<Text>
+        responded_at: optional<Types.PersistenceTypes.Timestamp>
+        role: Native_WorkspaceMemberInvite_role default 5
+    }
+    public resource WorkspaceMemberInviteTable of WorkspaceMemberInviteRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (email, workspace, deleted_at)
+        unique U2 (email, workspace) when row.deleted_at == null
+    }
+
+    public derived Team_FormExcludedFields : set<Text> = {"id"}
+    public intent Team_name_Value : Text requires length(value) <= 255
+    public record TeamRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse team_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse team_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        name: Team_name_Value
+        description: Text
+        workspace: identity<WorkspaceTable> inverse workspace_team deletion cascade
+        logo_props: Types.PersistenceTypes.Json default {}
+    }
+    public resource TeamTable of TeamRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name, workspace, deleted_at)
+        unique U2 (name, workspace) when row.deleted_at == null
+    }
+
+    public derived WorkspaceTheme_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceTheme_name_Value : Text requires length(value) <= 300
+    public record WorkspaceThemeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspacetheme_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse workspacetheme_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse themes deletion cascade
+        name: WorkspaceTheme_name_Value
+        actor: identity<UserTable> inverse themes deletion cascade
+        colors: Types.PersistenceTypes.Json default {}
+    }
+    public resource WorkspaceThemeTable of WorkspaceThemeRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, name, deleted_at)
+        unique U2 (workspace, name) when row.deleted_at == null
+    }
+
+    public derived WorkspaceUserProperties_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceUserProperties_navigation_control_preference_ValidatedInput : Text
+        requires value in { "ACCORDION" , "TABBED" }
+    public intent WorkspaceUserProperties_navigation_control_preference_Value : Text requires
+        length(value) <= 25
+    public intent Native_WorkspaceUserProperties_navigation_project_limit : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record WorkspaceUserPropertiesRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspaceuserproperties_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse workspaceuserproperties_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_user_properties deletion cascade
+        user: identity<UserTable> inverse workspace_user_properties deletion cascade
+        filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceUserProperties_filters_DefaultShape default {priority =
+        null, state = null, state_group = null, assignees = null, created_by = null, labels =
+        null, start_date = null, target_date = null, subscriber = null}
+        display_filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceUserProperties_display_filters_DefaultShape default
+        {display_filters = {group_by = null, order_by = "-created_at" , type = null, sub_issue =
+        true, show_empty_groups = true, layout = "list" , calendar_date_range = "" }}
+        display_properties: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.WorkspaceUserProperties_display_properties_DefaultShape default
+        {display_properties = {assignee = true, attachment_count = true, created_on = true,
+        due_date = true, estimate = true, key = true, labels = true, link = true, priority = true,
+        start_date = true, state = true, sub_issue_count = true, updated_on = true}}
+        rich_filters: Types.PersistenceTypes.Json default {}
+        navigation_project_limit: Native_WorkspaceUserProperties_navigation_project_limit default 10
+        navigation_control_preference: WorkspaceUserProperties_navigation_control_preference_Value
+        default "ACCORDION"
+    }
+    public resource WorkspaceUserPropertiesTable of WorkspaceUserPropertiesRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, user, deleted_at)
+        unique U2 (workspace, user) when row.deleted_at == null
+    }
+
+    public derived WorkspaceUserLink_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceUserLink_title_Value : Text requires length(value) <= 255
+    public record WorkspaceUserLinkRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspaceuserlink_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse workspaceuserlink_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_workspaceuserlink deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_workspaceuserlink deletion
+        cascade
+        title: optional<WorkspaceUserLink_title_Value>
+        url: Text
+        metadata: Types.PersistenceTypes.Json default {}
+        owner: identity<UserTable> inverse owner_workspace_user_link deletion cascade
+    }
+    public resource WorkspaceUserLinkTable of WorkspaceUserLinkRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived WorkspaceHomePreference_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceHomePreference_key_Value : Text requires length(value) <= 255
+    public record WorkspaceHomePreferenceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspacehomepreference_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse workspacehomepreference_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_user_home_preferences deletion
+        cascade
+        user: identity<UserTable> inverse workspace_user_home_preferences deletion cascade
+        key: WorkspaceHomePreference_key_Value
+        is_enabled: Boolean default true
+        config: Types.PersistenceTypes.Json default {}
+        sort_order: Float64 default 65535
+    }
+    public resource WorkspaceHomePreferenceTable of WorkspaceHomePreferenceRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, user, key, deleted_at)
+        unique U2 (workspace, user, key) when row.deleted_at == null
+    }
+
+    public derived WorkspaceUserPreference_FormExcludedFields : set<Text> = {"id"}
+    public intent WorkspaceUserPreference_key_Value : Text requires length(value) <= 255
+    public record WorkspaceUserPreferenceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspaceuserpreference_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse workspaceuserpreference_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_user_preferences deletion cascade
+        user: identity<UserTable> inverse workspace_user_preferences deletion cascade
+        key: WorkspaceUserPreference_key_Value
+        is_pinned: Boolean default false
+        sort_order: Float64 default 65535
+    }
+    public resource WorkspaceUserPreferenceTable of WorkspaceUserPreferenceRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, user, key, deleted_at)
+        unique U2 (workspace, user, key) when row.deleted_at == null
+    }
+
+    public derived Issue_FormExcludedFields : set<Text> = {"id"}
+    public intent Issue_point_ValidatedInput : Integer requires value <= 12
+    public intent Issue_point_Value : Integer requires value >= 0
+    public intent Issue_name_Value : Text requires length(value) <= 255
+    public intent Issue_priority_ValidatedInput : Text requires value in { "urgent" , "high" ,
+        "medium" , "low" , "none" }
+    public intent Issue_priority_Value : Text requires length(value) <= 30
+    public intent Issue_external_source_Value : Text requires length(value) <= 255
+    public intent Issue_external_id_Value : Text requires length(value) <= 255
+    public intent Native_Issue_point : Issue_point_Value requires
+        value >= -2147483648 and value <= 2147483647
+    public intent Native_Issue_sequence_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record IssueRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issue_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issue_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issue deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issue deletion cascade
+        parent: optional<identity<IssueTable>> inverse parent_issue deletion cascade
+        state: optional<identity<StateTable>> inverse state_issue deletion cascade
+        point: optional<Native_Issue_point>
+        estimate_point: optional<identity<EstimatePointTable>> inverse issue_estimates deletion
+        detach
+        name: Issue_name_Value
+        description_json: Types.PersistenceTypes.Json default {}
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        description_binary: optional<Bytes>
+        priority: Issue_priority_Value default "none"
+        start_date: optional<Types.PersistenceTypes.CalendarDate>
+        target_date: optional<Types.PersistenceTypes.CalendarDate>
+        sequence_id: Native_Issue_sequence_id default 1
+        sort_order: Float64 default 65535
+        completed_at: optional<Types.PersistenceTypes.Timestamp>
+        archived_at: optional<Types.PersistenceTypes.CalendarDate>
+        is_draft: Boolean default false
+        external_source: optional<Issue_external_source_Value>
+        external_id: optional<Issue_external_id_Value>
+        type: optional<identity<IssueTypeTable>> inverse issue_type deletion detach
+    }
+    public resource IssueTable of IssueRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueBlocker_FormExcludedFields : set<Text> = {"id"}
+    public record IssueBlockerRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueblocker_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issueblocker_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issueblocker deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issueblocker deletion cascade
+        block: identity<IssueTable> inverse blocker_issues deletion cascade
+        blocked_by: identity<IssueTable> inverse blocked_issues deletion cascade
+    }
+    public resource IssueBlockerTable of IssueBlockerRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueRelation_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueRelation_relation_type_Value : Text requires length(value) <= 20
+    public record IssueRelationRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuerelation_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuerelation_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuerelation deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuerelation deletion cascade
+        issue: identity<IssueTable> inverse issue_relation deletion cascade
+        related_issue: identity<IssueTable> inverse issue_related deletion cascade
+        relation_type: IssueRelation_relation_type_Value default "blocked_by"
+    }
+    public resource IssueRelationTable of IssueRelationRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, related_issue, deleted_at)
+        unique U2 (issue, related_issue) when row.deleted_at == null
+    }
+
+    public derived IssueMention_FormExcludedFields : set<Text> = {"id"}
+    public record IssueMentionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuemention_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuemention_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuemention deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuemention deletion cascade
+        issue: identity<IssueTable> inverse issue_mention deletion cascade
+        mention: identity<UserTable> inverse issue_mention deletion cascade
+    }
+    public resource IssueMentionTable of IssueMentionRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, mention, deleted_at)
+        unique U2 (issue, mention) when row.deleted_at == null
+    }
+
+    public derived IssueAssignee_FormExcludedFields : set<Text> = {"id"}
+    public record IssueAssigneeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueassignee_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issueassignee_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issueassignee deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issueassignee deletion cascade
+        issue: identity<IssueTable> inverse issue_assignee deletion cascade
+        assignee: identity<UserTable> inverse issue_assignee deletion cascade
+    }
+    public resource IssueAssigneeTable of IssueAssigneeRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, assignee, deleted_at)
+        unique U2 (issue, assignee) when row.deleted_at == null
+    }
+
+    public derived IssueLink_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueLink_title_Value : Text requires length(value) <= 255
+    public record IssueLinkRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuelink_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuelink_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuelink deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuelink deletion cascade
+        title: optional<IssueLink_title_Value>
+        url: Text
+        issue: identity<IssueTable> inverse issue_link deletion cascade
+        metadata: Types.PersistenceTypes.Json default {}
+    }
+    public resource IssueLinkTable of IssueLinkRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueAttachment_FormExcludedFields : set<Text> = {"id"}
+    requires pure function IssueAttachment_asset_InputAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent IssueAttachment_asset_PolicyValidatedInput : Text requires
+        IssueAttachment_asset_InputAccepted(validationPolicy, value)
+    public intent IssueAttachment_asset_Value : Text requires length(value) <= 100
+    public intent IssueAttachment_external_source_Value : Text requires length(value) <= 255
+    public intent IssueAttachment_external_id_Value : Text requires length(value) <= 255
+    public record IssueAttachmentRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueattachment_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse issueattachment_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issueattachment deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issueattachment deletion cascade
+        attributes: Types.PersistenceTypes.Json default {}
+        asset: IssueAttachment_asset_Value
+        issue: identity<IssueTable> inverse issue_attachment deletion cascade
+        external_source: optional<IssueAttachment_external_source_Value>
+        external_id: optional<IssueAttachment_external_id_Value>
+    }
+    public resource IssueAttachmentTable of IssueAttachmentRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueActivity_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueActivity_verb_Value : Text requires length(value) <= 255
+    public intent IssueActivity_field_Value : Text requires length(value) <= 255
+    public intent IssueActivity_attachments_ElementValue : Text requires length(value) <= 200
+    requires pure function IssueActivity_attachments_UrlAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent IssueActivity_attachments_ElementValidatedInput :
+        IssueActivity_attachments_ElementValue requires
+        IssueActivity_attachments_UrlAccepted(validationPolicy, value)
+    public intent IssueActivity_attachments_ValidatedInput :
+        list<IssueActivity_attachments_ElementValidatedInput>
+        requires length(value) <=
+        10
+    public record IssueActivityRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueactivity_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issueactivity_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issueactivity deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issueactivity deletion cascade
+        issue: optional<identity<IssueTable>> inverse issue_activity
+        verb: IssueActivity_verb_Value default "created"
+        field: optional<IssueActivity_field_Value>
+        old_value: optional<Text>
+        new_value: optional<Text>
+        comment: Text
+        attachments: list<optional<IssueActivity_attachments_ElementValue>> default []
+        issue_comment: optional<identity<IssueCommentTable>> inverse issue_comment
+        actor: optional<identity<UserTable>> inverse issue_activities deletion detach
+        old_identifier: optional<Types.PersistenceTypes.Uuid>
+        new_identifier: optional<Types.PersistenceTypes.Uuid>
+        epoch: optional<Float64>
+    }
+    public resource IssueActivityTable of IssueActivityRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueComment_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueComment_attachments_ElementValue : Text requires length(value) <= 200
+    requires pure function IssueComment_attachments_UrlAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent IssueComment_attachments_ElementValidatedInput :
+        IssueComment_attachments_ElementValue requires
+        IssueComment_attachments_UrlAccepted(validationPolicy, value)
+    public intent IssueComment_attachments_ValidatedInput :
+        list<IssueComment_attachments_ElementValidatedInput>
+        requires length(value) <=
+        10
+    public intent IssueComment_access_ValidatedInput : Text requires value in { "INTERNAL" ,
+        "EXTERNAL" }
+    public intent IssueComment_access_Value : Text requires length(value) <= 100
+    public intent IssueComment_external_source_Value : Text requires length(value) <= 255
+    public intent IssueComment_external_id_Value : Text requires length(value) <= 255
+    public record IssueCommentRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuecomment_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuecomment_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuecomment deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuecomment deletion cascade
+        comment_stripped: Text
+        comment_json: Types.PersistenceTypes.Json default {}
+        comment_html: Text default "<p></p>"
+        description: optional<identity<DescriptionTable>> inverse issue_comment_description
+        deletion cascade
+        attachments: list<optional<IssueComment_attachments_ElementValue>> default []
+        issue: identity<IssueTable> inverse issue_comments deletion cascade
+        actor: optional<identity<UserTable>> inverse comments deletion cascade
+        access: IssueComment_access_Value default "INTERNAL"
+        external_source: optional<IssueComment_external_source_Value>
+        external_id: optional<IssueComment_external_id_Value>
+        edited_at: optional<Types.PersistenceTypes.Timestamp>
+        parent: optional<identity<IssueCommentTable>> inverse parent_issue_comment deletion
+        cascade
+    }
+    public resource IssueCommentTable of IssueCommentRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (description)
+    }
+
+    public derived IssueLabel_FormExcludedFields : set<Text> = {"id"}
+    public record IssueLabelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuelabel_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuelabel_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuelabel deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuelabel deletion cascade
+        issue: identity<IssueTable> inverse label_issue deletion cascade
+        label: identity<LabelTable> inverse label_issue deletion cascade
+    }
+    public resource IssueLabelTable of IssueLabelRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueSequence_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueSequence_sequence_Value : Integer requires value >= 0
+    public intent Native_IssueSequence_sequence : IssueSequence_sequence_Value requires
+        value >= 0 and value <= 9223372036854775807
+    public record IssueSequenceRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuesequence_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuesequence_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuesequence deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuesequence deletion cascade
+        issue: optional<identity<IssueTable>> inverse issue_sequence deletion detach
+        sequence: Native_IssueSequence_sequence default 1
+        deleted: Boolean default false
+    }
+    public resource IssueSequenceTable of IssueSequenceRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueSubscriber_FormExcludedFields : set<Text> = {"id"}
+    public record IssueSubscriberRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuesubscriber_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse issuesubscriber_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuesubscriber deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuesubscriber deletion cascade
+        issue: identity<IssueTable> inverse issue_subscribers deletion cascade
+        subscriber: identity<UserTable> inverse issue_subscribers deletion cascade
+    }
+    public resource IssueSubscriberTable of IssueSubscriberRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, subscriber, deleted_at)
+        unique U2 (issue, subscriber) when row.deleted_at == null
+    }
+
+    public derived IssueReaction_FormExcludedFields : set<Text> = {"id"}
+    public record IssueReactionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuereaction_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuereaction_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuereaction deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuereaction deletion cascade
+        actor: identity<UserTable> inverse issue_reactions deletion cascade
+        issue: identity<IssueTable> inverse issue_reactions deletion cascade
+        reaction: Text
+    }
+    public resource IssueReactionTable of IssueReactionRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, actor, reaction, deleted_at)
+        unique U2 (issue, actor, reaction) when row.deleted_at == null
+    }
+
+    public derived CommentReaction_FormExcludedFields : set<Text> = {"id"}
+    public record CommentReactionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse commentreaction_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse commentreaction_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_commentreaction deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_commentreaction deletion cascade
+        actor: identity<UserTable> inverse comment_reactions deletion cascade
+        comment: identity<IssueCommentTable> inverse comment_reactions deletion cascade
+        reaction: Text
+    }
+    public resource CommentReactionTable of CommentReactionRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (comment, actor, reaction, deleted_at)
+        unique U2 (comment, actor, reaction) when row.deleted_at == null
+    }
+
+    public derived IssueVote_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueVote_vote_ValidatedInput : Integer requires value in {-1, 1}
+    public intent Native_IssueVote_vote : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public record IssueVoteRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuevote_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuevote_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuevote deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuevote deletion cascade
+        issue: identity<IssueTable> inverse votes deletion cascade
+        actor: identity<UserTable> inverse votes deletion cascade
+        vote: Native_IssueVote_vote default 1
+    }
+    public resource IssueVoteTable of IssueVoteRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue, actor, deleted_at)
+        unique U2 (issue, actor) when row.deleted_at == null
+    }
+
+    public derived IssueVersion_FormExcludedFields : set<Text> = {"id"}
+    public intent IssueVersion_name_Value : Text requires length(value) <= 255
+    public intent IssueVersion_priority_ValidatedInput : Text requires value in { "urgent" ,
+        "high" , "medium" , "low" , "none" }
+    public intent IssueVersion_priority_Value : Text requires length(value) <= 30
+    public intent IssueVersion_external_source_Value : Text requires length(value) <= 255
+    public intent IssueVersion_external_id_Value : Text requires length(value) <= 255
+    public intent Native_IssueVersion_sequence_id : Integer requires
+        value >= -2147483648 and value <= 2147483647
+    public value IssueVersion_assignees_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
+    public value IssueVersion_labels_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
+    public value IssueVersion_modules_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
+    public record IssueVersionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issueversion_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse issueversion_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issueversion deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issueversion deletion cascade
+        parent: optional<Types.PersistenceTypes.Uuid>
+        state: optional<Types.PersistenceTypes.Uuid>
+        estimate_point: optional<Types.PersistenceTypes.Uuid>
+        name: IssueVersion_name_Value
+        priority: IssueVersion_priority_Value default "none"
+        start_date: optional<Types.PersistenceTypes.CalendarDate>
+        target_date: optional<Types.PersistenceTypes.CalendarDate>
+        assignees: list<optional<Types.PersistenceTypes.Uuid>> default []
+        sequence_id: Native_IssueVersion_sequence_id default 1
+        labels: list<optional<Types.PersistenceTypes.Uuid>> default []
+        sort_order: Float64 default 65535
+        completed_at: optional<Types.PersistenceTypes.Timestamp>
+        archived_at: optional<Types.PersistenceTypes.CalendarDate>
+        is_draft: Boolean default false
+        external_source: optional<IssueVersion_external_source_Value>
+        external_id: optional<IssueVersion_external_id_Value>
+        type: optional<Types.PersistenceTypes.Uuid>
+        cycle: optional<Types.PersistenceTypes.Uuid>
+        modules: list<optional<Types.PersistenceTypes.Uuid>> default []
+        properties: Types.PersistenceTypes.Json default {}
+        meta: Types.PersistenceTypes.Json default {}
+        last_saved_at: Types.PersistenceTypes.Timestamp default lifecycle.timestamp()
+        issue: identity<IssueTable> inverse versions deletion cascade
+        activity: optional<identity<IssueActivityTable>> inverse versions deletion detach
+        owned_by: identity<UserTable> inverse issue_versions deletion cascade
+    }
+    public resource IssueVersionTable of IssueVersionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived IssueDescriptionVersion_FormExcludedFields : set<Text> = {"id"}
+    public record IssueDescriptionVersionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse issuedescriptionversion_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse issuedescriptionversion_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_issuedescriptionversion deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_issuedescriptionversion deletion
+        cascade
+        issue: identity<IssueTable> inverse description_versions deletion cascade
+        description_binary: optional<Bytes>
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        description_json: Types.PersistenceTypes.Json default {}
+        last_saved_at: Types.PersistenceTypes.Timestamp default lifecycle.timestamp()
+        owned_by: identity<UserTable> inverse issue_description_versions deletion cascade
+    }
+    public resource IssueDescriptionVersionTable of IssueDescriptionVersionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived AnalyticView_FormExcludedFields : set<Text> = {"id"}
+    public intent AnalyticView_name_Value : Text requires length(value) <= 255
+    public record AnalyticViewRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse analyticview_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse analyticview_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse analytics deletion cascade
+        name: AnalyticView_name_Value
+        description: Text
+        query: Types.PersistenceTypes.Json
+        query_dict: Types.PersistenceTypes.Json default {}
+    }
+    public resource AnalyticViewTable of AnalyticViewRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived SocialLoginConnection_FormExcludedFields : set<Text> = {"id"}
+    public intent SocialLoginConnection_medium_ValidatedInput : Text requires value in { "Google"
+        , "Github" , "GitLab" , "Jira" }
+    public intent SocialLoginConnection_medium_Value : Text requires length(value) <= 20
+    public record SocialLoginConnectionRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse socialloginconnection_created_by
+        deletion detach
+        updated_by: optional<identity<UserTable>> inverse socialloginconnection_updated_by
+        deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        medium: SocialLoginConnection_medium_Value default null
+        last_login_at: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
+        last_received_at: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
+        user: identity<UserTable> inverse user_login_connections deletion cascade
+        token_data: optional<Types.PersistenceTypes.Json>
+        extra_data: optional<Types.PersistenceTypes.Json>
+    }
+    public resource SocialLoginConnectionTable of SocialLoginConnectionRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived DeployBoard_FormExcludedFields : set<Text> = {"id"}
+    public intent DeployBoard_entity_name_Value : Text requires length(value) <= 30
+    public intent DeployBoard_anchor_Value : Text requires length(value) <= 255
+    public record DeployBoardRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse deployboard_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse deployboard_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_deployboard deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_deployboard deletion cascade
+        entity_identifier: optional<Types.PersistenceTypes.Uuid>
+        entity_name: optional<DeployBoard_entity_name_Value>
+        anchor: DeployBoard_anchor_Value default lifecycle.anchor()
+        is_comments_enabled: Boolean default false
+        is_reactions_enabled: Boolean default false
+        intake: optional<identity<IntakeTable>> inverse publish_intake deletion detach
+        is_votes_enabled: Boolean default false
+        view_props: Types.PersistenceTypes.Json default {}
+        is_activity_enabled: Boolean default true
+        is_disabled: Boolean default false
+    }
+    public resource DeployBoardTable of DeployBoardRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (anchor)
+        unique U2 (entity_name, entity_identifier, deleted_at)
+        unique U3 (entity_name, entity_identifier) when row.deleted_at == null
+    }
+
+    public derived DraftIssue_FormExcludedFields : set<Text> = {"id"}
+    public intent DraftIssue_name_Value : Text requires length(value) <= 255
+    public intent DraftIssue_priority_ValidatedInput : Text requires value in { "urgent" , "high"
+        , "medium" , "low" , "none" }
+    public intent DraftIssue_priority_Value : Text requires length(value) <= 30
+    public intent DraftIssue_external_source_Value : Text requires length(value) <= 255
+    public intent DraftIssue_external_id_Value : Text requires length(value) <= 255
+    public record DraftIssueRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse draftissue_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse draftissue_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_draftissue deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_draftissue deletion cascade
+        parent: optional<identity<IssueTable>> inverse draft_parent_issue deletion cascade
+        state: optional<identity<StateTable>> inverse state_draft_issue deletion cascade
+        estimate_point: optional<identity<EstimatePointTable>> inverse draft_issue_estimates
+        deletion detach
+        name: optional<DraftIssue_name_Value>
+        description_json: Types.PersistenceTypes.Json default {}
+        description_html: Text default "<p></p>"
+        description_stripped: optional<Text>
+        description_binary: optional<Bytes>
+        priority: DraftIssue_priority_Value default "none"
+        start_date: optional<Types.PersistenceTypes.CalendarDate>
+        target_date: optional<Types.PersistenceTypes.CalendarDate>
+        sort_order: Float64 default 65535
+        completed_at: optional<Types.PersistenceTypes.Timestamp>
+        external_source: optional<DraftIssue_external_source_Value>
+        external_id: optional<DraftIssue_external_id_Value>
+        type: optional<identity<IssueTypeTable>> inverse draft_issue_type deletion detach
+    }
+    public resource DraftIssueTable of DraftIssueRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived DraftIssueAssignee_FormExcludedFields : set<Text> = {"id"}
+    public record DraftIssueAssigneeRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse draftissueassignee_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse draftissueassignee_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_draftissueassignee deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_draftissueassignee deletion
+        cascade
+        draft_issue: identity<DraftIssueTable> inverse draft_issue_assignee deletion cascade
+        assignee: identity<UserTable> inverse draft_issue_assignee deletion cascade
+    }
+    public resource DraftIssueAssigneeTable of DraftIssueAssigneeRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (draft_issue, assignee, deleted_at)
+        unique U2 (draft_issue, assignee) when row.deleted_at == null
+    }
+
+    public derived DraftIssueLabel_FormExcludedFields : set<Text> = {"id"}
+    public record DraftIssueLabelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse draftissuelabel_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse draftissuelabel_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_draftissuelabel deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_draftissuelabel deletion cascade
+        draft_issue: identity<DraftIssueTable> inverse draft_label_issue deletion cascade
+        label: identity<LabelTable> inverse draft_label_issue deletion cascade
+    }
+    public resource DraftIssueLabelTable of DraftIssueLabelRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived DraftIssueModule_FormExcludedFields : set<Text> = {"id"}
+    public record DraftIssueModuleRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse draftissuemodule_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse draftissuemodule_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_draftissuemodule deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_draftissuemodule deletion
+        cascade
+        module: identity<ModuleTable> inverse draft_issue_module deletion cascade
+        draft_issue: identity<DraftIssueTable> inverse draft_issue_module deletion cascade
+    }
+    public resource DraftIssueModuleTable of DraftIssueModuleRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (draft_issue, module, deleted_at)
+        unique U2 (draft_issue, module) when row.deleted_at == null
+    }
+
+    public derived DraftIssueCycle_FormExcludedFields : set<Text> = {"id"}
+    public record DraftIssueCycleRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse draftissuecycle_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse draftissuecycle_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_draftissuecycle deletion cascade
+        project: optional<identity<ProjectTable>> inverse project_draftissuecycle deletion cascade
+        draft_issue: identity<DraftIssueTable> inverse draft_issue_cycle deletion cascade
+        cycle: identity<CycleTable> inverse draft_issue_cycle deletion cascade
+    }
+    public resource DraftIssueCycleTable of DraftIssueCycleRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (draft_issue, cycle, deleted_at)
+        unique U2 (draft_issue, cycle) when row.deleted_at == null
+    }
+
+    public derived BaseModel_FormExcludedFields : set<Text> = {"id"}
+    public record BaseModelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse basemodel_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse basemodel_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+    }
+
+    public derived Project_FormExcludedFields : set<Text> = {"id"}
+    requires pure function Project_timezone_InputAccepted(policy: Text, value: Text) returns
+        Boolean
+    public intent Project_timezone_PolicyValidatedInput : Text requires
+        Project_timezone_InputAccepted(validationPolicy, value)
+    public intent Project_name_Value : Text requires length(value) <= 255
+    public intent Project_network_ValidatedInput : Integer requires value in {0, 2}
+    public intent Project_network_Value : Integer requires value >= 0
+    public intent Project_identifier_Value : Text requires length(value) <= 12
+    public intent Project_emoji_Value : Text requires length(value) <= 255
+    public intent Project_archive_in_ValidatedInput : Integer requires value <= 12
+    public intent Project_archive_in_Value : Integer requires value >= 0
+    public intent Project_close_in_ValidatedInput : Integer requires value <= 12
+    public intent Project_close_in_Value : Integer requires value >= 0
+    public intent Project_timezone_Value : Text requires length(value) <= 255
+    public intent Project_external_source_Value : Text requires length(value) <= 255
+    public intent Project_external_id_Value : Text requires length(value) <= 255
+    public intent Native_Project_network : Project_network_Value requires
+        value >= 0 and value <= 32767
+    public intent Native_Project_archive_in : Project_archive_in_Value requires
+        value >= -2147483648 and value <= 2147483647
+    public intent Native_Project_close_in : Project_close_in_Value requires
+        value >= -2147483648 and value <= 2147483647
+    public record ProjectRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse project_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse project_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        name: Project_name_Value
+        description: Text
+        description_text: optional<Types.PersistenceTypes.Json>
+        description_html: optional<Types.PersistenceTypes.Json>
+        network: Native_Project_network default 2
+        workspace: identity<WorkspaceTable> inverse workspace_project deletion cascade
+        identifier: Project_identifier_Value
+        default_assignee: optional<identity<UserTable>> inverse default_assignee deletion cascade
+        project_lead: optional<identity<UserTable>> inverse project_lead deletion cascade
+        emoji: optional<Project_emoji_Value>
+        icon_prop: optional<Types.PersistenceTypes.Json>
+        module_view: Boolean default false
+        cycle_view: Boolean default false
+        issue_views_view: Boolean default false
+        page_view: Boolean default true
+        intake_view: Boolean default false
+        is_time_tracking_enabled: Boolean default false
+        is_issue_type_enabled: Boolean default false
+        guest_view_all_features: Boolean default false
+        cover_image: optional<Text>
+        cover_image_asset: optional<identity<FileAssetTable>> inverse project_cover_image deletion
+        detach
+        estimate: optional<identity<EstimateTable>> inverse projects deletion detach
+        archive_in: Native_Project_archive_in default 0
+        close_in: Native_Project_close_in default 0
+        logo_props: Types.PersistenceTypes.Json default {}
+        default_state: optional<identity<StateTable>> inverse default_state deletion detach
+        archived_at: optional<Types.PersistenceTypes.Timestamp>
+        timezone: Project_timezone_Value default "UTC"
+        external_source: optional<Project_external_source_Value>
+        external_id: optional<Project_external_id_Value>
+    }
+    public resource ProjectTable of ProjectRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (identifier, workspace, deleted_at)
+        unique U2 (name, workspace, deleted_at)
+        unique U3 (identifier, workspace) when row.deleted_at == null
+        unique U4 (name, workspace) when row.deleted_at == null
+    }
+
+    public derived ProjectBaseModel_FormExcludedFields : set<Text> = {"id"}
+    public record ProjectBaseModelRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectbasemodel_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectbasemodel_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectbasemodel deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectbasemodel deletion cascade
+    }
+
+    public derived ProjectMemberInvite_FormExcludedFields : set<Text> = {"id"}
+    public intent ProjectMemberInvite_email_Value : Text requires length(value) <= 255
+    public intent ProjectMemberInvite_token_Value : Text requires length(value) <= 255
+    public intent ProjectMemberInvite_role_ValidatedInput : Integer requires value in {20, 15, 5}
+    public intent ProjectMemberInvite_role_Value : Integer requires value >= 0
+    public intent Native_ProjectMemberInvite_role : ProjectMemberInvite_role_Value requires
+        value >= 0 and value <= 32767
+    public record ProjectMemberInviteRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectmemberinvite_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectmemberinvite_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectmemberinvite deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectmemberinvite deletion cascade
+        email: ProjectMemberInvite_email_Value
+        accepted: Boolean default false
+        token: ProjectMemberInvite_token_Value
+        message: optional<Text>
+        responded_at: optional<Types.PersistenceTypes.Timestamp>
+        role: Native_ProjectMemberInvite_role default 5
+    }
+    public resource ProjectMemberInviteTable of ProjectMemberInviteRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived ProjectMember_FormExcludedFields : set<Text> = {"id"}
+    public intent ProjectMember_role_ValidatedInput : Integer requires value in {20, 15, 5}
+    public intent ProjectMember_role_Value : Integer requires value >= 0
+    public intent Native_ProjectMember_role : ProjectMember_role_Value requires
+        value >= 0 and value <= 32767
+    public record ProjectMemberRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectmember_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse projectmember_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectmember deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectmember deletion cascade
+        member: optional<identity<UserTable>> inverse member_project deletion cascade
+        comment: optional<Text>
+        role: Native_ProjectMember_role default 5
+        view_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectMember_view_props_DefaultShape default {filters =
+        {priority = null, state = null, state_group = null, assignees = null, created_by = null,
+        labels = null, start_date = null, target_date = null, subscriber = null}, display_filters
+        = {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }}
+        default_props: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectMember_default_props_DefaultShape default {filters =
+        {priority = null, state = null, state_group = null, assignees = null, created_by = null,
+        labels = null, start_date = null, target_date = null, subscriber = null}, display_filters
+        = {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }}
+        preferences: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectMember_preferences_DefaultShape default {pages =
+        {block_display = true}, navigation = {default_tab = "work_items" , hide_in_more_menu =
+        []}}
+        sort_order: Float64 default 65535
+        is_active: Boolean default true
+    }
+    public resource ProjectMemberTable of ProjectMemberRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (project, member, deleted_at)
+        unique U2 (project, member) when row.deleted_at == null
+    }
+
+    public intent ProjectIdentifier_name_Value : Text requires length(value) <= 12
+    public intent Native_ProjectIdentifier_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record ProjectIdentifierRow {
+        id: Native_ProjectIdentifier_id key
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectidentifier_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectidentifier_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        workspace: optional<identity<WorkspaceTable>> inverse project_identifiers deletion cascade
+        project: identity<ProjectTable> inverse project_identifier deletion cascade
+        name: ProjectIdentifier_name_Value
+    }
+    public resource ProjectIdentifierTable of ProjectIdentifierRow {
+        identity (id) generated
+        unique U0 (project)
+        unique U1 (name, workspace, deleted_at)
+        unique U2 (name, workspace) when row.deleted_at == null
+    }
+
+    public derived ProjectDeployBoard_FormExcludedFields : set<Text> = {"id"}
+    public intent ProjectDeployBoard_anchor_Value : Text requires length(value) <= 255
+    public record ProjectDeployBoardRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectdeployboard_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectdeployboard_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectdeployboard deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectdeployboard deletion cascade
+        anchor: ProjectDeployBoard_anchor_Value default lifecycle.anchor()
+        comments: Boolean default false
+        reactions: Boolean default false
+        intake: optional<identity<IntakeTable>> inverse board_intake deletion detach
+        votes: Boolean default false
+        views: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectDeployBoard_views_DefaultShape default {list = true,
+        kanban = true, calendar = true, gantt = true, spreadsheet = true}
+    }
+    public resource ProjectDeployBoardTable of ProjectDeployBoardRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (anchor)
+        unique U2 (project, anchor)
+    }
+
+    public derived ProjectPublicMember_FormExcludedFields : set<Text> = {"id"}
+    public record ProjectPublicMemberRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectpublicmember_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectpublicmember_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectpublicmember deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectpublicmember deletion cascade
+        member: identity<UserTable> inverse public_project_members deletion cascade
+    }
+    public resource ProjectPublicMemberTable of ProjectPublicMemberRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (project, member, deleted_at)
+        unique U2 (project, member) when row.deleted_at == null
+    }
+
+    public derived ProjectUserProperty_FormExcludedFields : set<Text> = {"id"}
+    public record ProjectUserPropertyRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse projectuserproperty_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse projectuserproperty_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_projectuserproperty deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_projectuserproperty deletion cascade
+        user: identity<UserTable> inverse project_property_user deletion cascade
+        filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectUserProperty_filters_DefaultShape default {priority =
+        null, state = null, state_group = null, assignees = null, created_by = null, labels =
+        null, start_date = null, target_date = null, subscriber = null}
+        display_filters: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectUserProperty_display_filters_DefaultShape default
+        {group_by = null, order_by = "-created_at" , type = null, sub_issue = true,
+        show_empty_groups = true, layout = "list" , calendar_date_range = "" }
+        display_properties: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectUserProperty_display_properties_DefaultShape default
+        {assignee = true, attachment_count = true, created_on = true, due_date = true, estimate =
+        true, key = true, labels = true, link = true, priority = true, start_date = true, state =
+        true, sub_issue_count = true, updated_on = true}
+        rich_filters: Types.PersistenceTypes.Json default {}
+        preferences: Types.PersistenceTypes.Json |
+        Shapes.PersistenceShapes.ProjectUserProperty_preferences_DefaultShape default {pages =
+        {block_display = true}, navigation = {default_tab = "work_items" , hide_in_more_menu =
+        []}}
+        sort_order: Float64 default 65535
+    }
+    public resource ProjectUserPropertyTable of ProjectUserPropertyRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (user, project, deleted_at)
+        unique U2 (user, project) when row.deleted_at == null
+    }
+
+    public derived State_FormExcludedFields : set<Text> = {"id"}
+    public intent State_name_Value : Text requires length(value) <= 255
+    public intent State_color_Value : Text requires length(value) <= 255
+    public intent State_slug_Value : Text requires length(value) <= 100
+    public intent State_group_ValidatedInput : Text requires value in { "backlog" , "unstarted" ,
+        "started" , "completed" , "cancelled" , "triage" }
+    public intent State_group_Value : Text requires length(value) <= 20
+    public intent State_external_source_Value : Text requires length(value) <= 255
+    public intent State_external_id_Value : Text requires length(value) <= 255
+    public record StateRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse state_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse state_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_state deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_state deletion cascade
+        name: State_name_Value
+        description: Text
+        color: State_color_Value
+        slug: State_slug_Value
+        sequence: Float64 default 65535
+        group: State_group_Value default "backlog"
+        is_triage: Boolean default false
+        default: Boolean default false
+        external_source: optional<State_external_source_Value>
+        external_id: optional<State_external_id_Value>
+    }
+    public resource StateTable of StateRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (name, project, deleted_at)
+        unique U2 (name, project) when row.deleted_at == null
+    }
+
+    public derived GithubRepository_FormExcludedFields : set<Text> = {"id"}
+    public intent GithubRepository_name_Value : Text requires length(value) <= 500
+    public intent GithubRepository_url_Value : Text requires length(value) <= 200
+    public intent GithubRepository_owner_Value : Text requires length(value) <= 500
+    public intent Native_GithubRepository_repository_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record GithubRepositoryRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse githubrepository_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse githubrepository_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_githubrepository deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_githubrepository deletion cascade
+        name: GithubRepository_name_Value
+        url: optional<GithubRepository_url_Value>
+        config: Types.PersistenceTypes.Json default {}
+        repository_id: Native_GithubRepository_repository_id
+        owner: GithubRepository_owner_Value
+    }
+    public resource GithubRepositoryTable of GithubRepositoryRow {
+        identity (id) generated
+        unique U0 (id)
+    }
+
+    public derived GithubRepositorySync_FormExcludedFields : set<Text> = {"id"}
+    public record GithubRepositorySyncRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse githubrepositorysync_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse githubrepositorysync_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_githubrepositorysync deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_githubrepositorysync deletion
+        cascade
+        repository: identity<GithubRepositoryTable> inverse syncs deletion cascade
+        credentials: Types.PersistenceTypes.Json default {}
+        actor: identity<UserTable> inverse user_syncs deletion cascade
+        workspace_integration: identity<WorkspaceIntegrationTable> inverse github_syncs deletion
+        cascade
+        label: optional<identity<LabelTable>> inverse repo_syncs deletion detach
+    }
+    public resource GithubRepositorySyncTable of GithubRepositorySyncRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (repository)
+        unique U2 (project, repository)
+    }
+
+    public derived GithubIssueSync_FormExcludedFields : set<Text> = {"id"}
+    public intent GithubIssueSync_issue_url_Value : Text requires length(value) <= 200
+    public intent Native_GithubIssueSync_repo_issue_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public intent Native_GithubIssueSync_github_issue_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record GithubIssueSyncRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse githubissuesync_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse githubissuesync_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_githubissuesync deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_githubissuesync deletion cascade
+        repo_issue_id: Native_GithubIssueSync_repo_issue_id
+        github_issue_id: Native_GithubIssueSync_github_issue_id
+        issue_url: GithubIssueSync_issue_url_Value
+        issue: identity<IssueTable> inverse github_syncs deletion cascade
+        repository_sync: identity<GithubRepositorySyncTable> inverse issue_syncs deletion cascade
+    }
+    public resource GithubIssueSyncTable of GithubIssueSyncRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (repository_sync, issue)
+    }
+
+    public derived GithubCommentSync_FormExcludedFields : set<Text> = {"id"}
+    public intent Native_GithubCommentSync_repo_comment_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record GithubCommentSyncRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse githubcommentsync_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse githubcommentsync_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_githubcommentsync deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_githubcommentsync deletion cascade
+        repo_comment_id: Native_GithubCommentSync_repo_comment_id
+        comment: identity<IssueCommentTable> inverse comment_syncs deletion cascade
+        issue_sync: identity<GithubIssueSyncTable> inverse comment_syncs deletion cascade
+    }
+    public resource GithubCommentSyncTable of GithubCommentSyncRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (issue_sync, comment)
+    }
+
+    public derived Integration_FormExcludedFields : set<Text> = {"id"}
+    public intent Integration_title_Value : Text requires length(value) <= 400
+    public intent Integration_provider_Value : Text requires length(value) <= 400
+    public intent Integration_network_ValidatedInput : Integer requires value in {1, 2}
+    public intent Integration_network_Value : Integer requires value >= 0
+    public intent Integration_author_Value : Text requires length(value) <= 400
+    public intent Native_Integration_network : Integration_network_Value requires
+        value >= 0 and value <= 2147483647
+    public record IntegrationRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse integration_created_by deletion detach
+        updated_by: optional<identity<UserTable>> inverse integration_updated_by deletion detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        title: Integration_title_Value
+        provider: Integration_provider_Value
+        network: Native_Integration_network default 1
+        description: Types.PersistenceTypes.Json default {}
+        author: Integration_author_Value
+        webhook_url: Text
+        webhook_secret: Text
+        redirect_url: Text
+        metadata: Types.PersistenceTypes.Json default {}
+        verified: Boolean default false
+        avatar_url: optional<Text>
+    }
+    public resource IntegrationTable of IntegrationRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (provider)
+    }
+
+    public derived WorkspaceIntegration_FormExcludedFields : set<Text> = {"id"}
+    public record WorkspaceIntegrationRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse workspaceintegration_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse workspaceintegration_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        workspace: identity<WorkspaceTable> inverse workspace_integrations deletion cascade
+        actor: identity<UserTable> inverse integrations deletion cascade
+        integration: identity<IntegrationTable> inverse integrated_workspaces deletion cascade
+        api_token: identity<APITokenTable> inverse integrations deletion cascade
+        metadata: Types.PersistenceTypes.Json default {}
+        config: Types.PersistenceTypes.Json default {}
+    }
+    public resource WorkspaceIntegrationTable of WorkspaceIntegrationRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (workspace, integration)
+    }
+
+    public derived SlackProjectSync_FormExcludedFields : set<Text> = {"id"}
+    public intent SlackProjectSync_access_token_Value : Text requires length(value) <= 300
+    public intent SlackProjectSync_bot_user_id_Value : Text requires length(value) <= 50
+    public intent SlackProjectSync_webhook_url_Value : Text requires length(value) <= 1000
+    public intent SlackProjectSync_team_id_Value : Text requires length(value) <= 30
+    public intent SlackProjectSync_team_name_Value : Text requires length(value) <= 300
+    public record SlackProjectSyncRow {
+        created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
+        updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
+        update
+        created_by: optional<identity<UserTable>> inverse slackprojectsync_created_by deletion
+        detach
+        updated_by: optional<identity<UserTable>> inverse slackprojectsync_updated_by deletion
+        detach
+        deleted_at: optional<Types.PersistenceTypes.Timestamp>
+        id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
+        project: identity<ProjectTable> inverse project_slackprojectsync deletion cascade
+        workspace: identity<WorkspaceTable> inverse workspace_slackprojectsync deletion cascade
+        access_token: SlackProjectSync_access_token_Value
+        scopes: Text
+        bot_user_id: SlackProjectSync_bot_user_id_Value
+        webhook_url: SlackProjectSync_webhook_url_Value
+        data: Types.PersistenceTypes.Json default {}
+        team_id: SlackProjectSync_team_id_Value
+        team_name: SlackProjectSync_team_name_Value
+        workspace_integration: identity<WorkspaceIntegrationTable> inverse slack_syncs deletion
+        cascade
+    }
+    public resource SlackProjectSyncTable of SlackProjectSyncRow {
+        identity (id) generated
+        unique U0 (id)
+        unique U1 (team_id, project)
+    }
+
+    public intent Native_User_groups_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record User_groupsRow {
+        id: Native_User_groups_id key
+        user: identity<UserTable> deletion cascade
+        group: identity<Framework.CanonicalDjango.GroupTable> deletion cascade
+    }
+    public resource User_groupsTable of User_groupsRow {
+        identity (id) generated
+        unique U0 (user, group)
+    }
+
+    public intent Native_User_user_permissions_id : Integer requires
+        value >= -9223372036854775808 and value <= 9223372036854775807
+    public record User_user_permissionsRow {
+        id: Native_User_user_permissions_id key
+        user: identity<UserTable> deletion cascade
+        permission: identity<Framework.CanonicalDjango.PermissionTable> deletion cascade
+    }
+    public resource User_user_permissionsTable of User_user_permissionsRow {
+        identity (id) generated
+        unique U0 (user, permission)
+    }
+
+    public enum ROLE_2fc00a {
+        ADMIN, MEMBER, GUEST
+    }
+    public derived ROLE_2fc00a_ADMIN_Code = 20
+    public derived ROLE_2fc00a_ADMIN_Label = "ADMIN"
+    public derived ROLE_2fc00a_MEMBER_Code = 15
+    public derived ROLE_2fc00a_MEMBER_Label = "MEMBER"
+    public derived ROLE_2fc00a_GUEST_Code = 5
+    public derived ROLE_2fc00a_GUEST_Label = "GUEST"
+    public enum InstanceEdition_12c6b1 {
+        PLANE_COMMUNITY
+    }
+    public derived InstanceEdition_12c6b1_PLANE_COMMUNITY_Code = "PLANE_COMMUNITY"
+    public derived InstanceEdition_12c6b1_PLANE_COMMUNITY_Label = "PLANE_COMMUNITY"
+    public enum ROLE_c6b9d3 {
+        ADMIN, MEMBER, GUEST
+    }
+    public derived ROLE_c6b9d3_ADMIN_Code = 20
+    public derived ROLE_c6b9d3_ADMIN_Label = "ADMIN"
+    public derived ROLE_c6b9d3_MEMBER_Code = 15
+    public derived ROLE_c6b9d3_MEMBER_Label = "MEMBER"
+    public derived ROLE_c6b9d3_GUEST_Code = 5
+    public derived ROLE_c6b9d3_GUEST_Label = "GUEST"
+    public enum SourceType_94bdf1 {
+        IN_APP
+    }
+    public derived SourceType_94bdf1_IN_APP_Code = "IN_APP"
+    public derived SourceType_94bdf1_IN_APP_Label = "IN_APP"
+    public enum IntakeIssueStatus_afe028 {
+        PENDING, REJECTED, SNOOZED, ACCEPTED,
+        DUPLICATE
+    }
+    public derived IntakeIssueStatus_afe028_PENDING_Code = -2
+    public derived IntakeIssueStatus_afe028_PENDING_Label = "PENDING"
+    public derived IntakeIssueStatus_afe028_REJECTED_Code = -1
+    public derived IntakeIssueStatus_afe028_REJECTED_Label = "REJECTED"
+    public derived IntakeIssueStatus_afe028_SNOOZED_Code = 0
+    public derived IntakeIssueStatus_afe028_SNOOZED_Label = "SNOOZED"
+    public derived IntakeIssueStatus_afe028_ACCEPTED_Code = 1
+    public derived IntakeIssueStatus_afe028_ACCEPTED_Label = "ACCEPTED"
+    public derived IntakeIssueStatus_afe028_DUPLICATE_Code = 2
+    public derived IntakeIssueStatus_afe028_DUPLICATE_Label = "DUPLICATE"
+    public enum BotTypeEnum_78dc80 {
+        WORKSPACE_SEED
+    }
+    public derived BotTypeEnum_78dc80_WORKSPACE_SEED_Code = "WORKSPACE_SEED"
+    public derived BotTypeEnum_78dc80_WORKSPACE_SEED_Label = "Workspace Seed"
+    public enum EntityNameEnum_492f70 {
+        VIEW, PAGE, ISSUE, CYCLE,
+        MODULE, PROJECT
+    }
+    public derived EntityNameEnum_492f70_VIEW_Code = "VIEW"
+    public derived EntityNameEnum_492f70_VIEW_Label = "View"
+    public derived EntityNameEnum_492f70_PAGE_Code = "PAGE"
+    public derived EntityNameEnum_492f70_PAGE_Label = "Page"
+    public derived EntityNameEnum_492f70_ISSUE_Code = "ISSUE"
+    public derived EntityNameEnum_492f70_ISSUE_Label = "Issue"
+    public derived EntityNameEnum_492f70_CYCLE_Code = "CYCLE"
+    public derived EntityNameEnum_492f70_CYCLE_Label = "Cycle"
+    public derived EntityNameEnum_492f70_MODULE_Code = "MODULE"
+    public derived EntityNameEnum_492f70_MODULE_Label = "Module"
+    public derived EntityNameEnum_492f70_PROJECT_Code = "PROJECT"
+    public derived EntityNameEnum_492f70_PROJECT_Label = "Project"
+    public enum EstimateType_61c19d {
+        CATEGORIES, POINTS
+    }
+    public derived EstimateType_61c19d_CATEGORIES_Code = "categories"
+    public derived EstimateType_61c19d_CATEGORIES_Label = "Categories"
+    public derived EstimateType_61c19d_POINTS_Code = "points"
+    public derived EstimateType_61c19d_POINTS_Label = "Points"
+    public enum ModuleStatus_184c58 {
+        BACKLOG, PLANNED, IN_PROGRESS, PAUSED,
+        COMPLETED, CANCELLED
+    }
+    public derived ModuleStatus_184c58_BACKLOG_Code = "backlog"
+    public derived ModuleStatus_184c58_BACKLOG_Label = "BACKLOG"
+    public derived ModuleStatus_184c58_PLANNED_Code = "planned"
+    public derived ModuleStatus_184c58_PLANNED_Label = "PLANNED"
+    public derived ModuleStatus_184c58_IN_PROGRESS_Code = "in-progress"
+    public derived ModuleStatus_184c58_IN_PROGRESS_Label = "IN_PROGRESS"
+    public derived ModuleStatus_184c58_PAUSED_Code = "paused"
+    public derived ModuleStatus_184c58_PAUSED_Label = "PAUSED"
+    public derived ModuleStatus_184c58_COMPLETED_Code = "completed"
+    public derived ModuleStatus_184c58_COMPLETED_Label = "COMPLETED"
+    public derived ModuleStatus_184c58_CANCELLED_Code = "cancelled"
+    public derived ModuleStatus_184c58_CANCELLED_Label = "CANCELLED"
+    public enum IssueRelationChoices_eff867 {
+        DUPLICATE, RELATES_TO, BLOCKED_BY, START_BEFORE,
+        FINISH_BEFORE, IMPLEMENTED_BY
+    }
+    public derived IssueRelationChoices_eff867_DUPLICATE_Code = "duplicate"
+    public derived IssueRelationChoices_eff867_DUPLICATE_Label = "Duplicate"
+    public derived IssueRelationChoices_eff867_RELATES_TO_Code = "relates_to"
+    public derived IssueRelationChoices_eff867_RELATES_TO_Label = "Relates To"
+    public derived IssueRelationChoices_eff867_BLOCKED_BY_Code = "blocked_by"
+    public derived IssueRelationChoices_eff867_BLOCKED_BY_Label = "Blocked By"
+    public derived IssueRelationChoices_eff867_START_BEFORE_Code = "start_before"
+    public derived IssueRelationChoices_eff867_START_BEFORE_Label = "Start Before"
+    public derived IssueRelationChoices_eff867_FINISH_BEFORE_Code = "finish_before"
+    public derived IssueRelationChoices_eff867_FINISH_BEFORE_Label = "Finish Before"
+    public derived IssueRelationChoices_eff867_IMPLEMENTED_BY_Code = "implemented_by"
+    public derived IssueRelationChoices_eff867_IMPLEMENTED_BY_Label = "Implemented By"
+    public enum ROLE_481206 {
+        ADMIN, MEMBER, GUEST
+    }
+    public derived ROLE_481206_ADMIN_Code = 20
+    public derived ROLE_481206_ADMIN_Label = "ADMIN"
+    public derived ROLE_481206_MEMBER_Code = 15
+    public derived ROLE_481206_MEMBER_Label = "MEMBER"
+    public derived ROLE_481206_GUEST_Code = 5
+    public derived ROLE_481206_GUEST_Label = "GUEST"
+    public enum ProjectNetwork_5b18d4 {
+        SECRET, PUBLIC
+    }
+    public derived ProjectNetwork_5b18d4_SECRET_Code = 0
+    public derived ProjectNetwork_5b18d4_SECRET_Label = "SECRET"
+    public derived ProjectNetwork_5b18d4_PUBLIC_Code = 2
+    public derived ProjectNetwork_5b18d4_PUBLIC_Label = "PUBLIC"
+    public enum StateGroup_87f287 {
+        BACKLOG, UNSTARTED, STARTED, COMPLETED,
+        CANCELLED, TRIAGE
+    }
+    public derived StateGroup_87f287_BACKLOG_Code = "backlog"
+    public derived StateGroup_87f287_BACKLOG_Label = "Backlog"
+    public derived StateGroup_87f287_UNSTARTED_Code = "unstarted"
+    public derived StateGroup_87f287_UNSTARTED_Label = "Unstarted"
+    public derived StateGroup_87f287_STARTED_Code = "started"
+    public derived StateGroup_87f287_STARTED_Label = "Started"
+    public derived StateGroup_87f287_COMPLETED_Code = "completed"
+    public derived StateGroup_87f287_COMPLETED_Label = "Completed"
+    public derived StateGroup_87f287_CANCELLED_Code = "cancelled"
+    public derived StateGroup_87f287_CANCELLED_Label = "Cancelled"
+    public derived StateGroup_87f287_TRIAGE_Code = "triage"
+    public derived StateGroup_87f287_TRIAGE_Label = "Triage"
+    public enum Profile_NotificationViewMode_9f5c34 {
+        FULL, COMPACT
+    }
+    public derived Profile_NotificationViewMode_9f5c34_FULL_Code = "full"
+    public derived Profile_NotificationViewMode_9f5c34_FULL_Label = "Full"
+    public derived Profile_NotificationViewMode_9f5c34_COMPACT_Code = "compact"
+    public derived Profile_NotificationViewMode_9f5c34_COMPACT_Label = "Compact"
+    public enum FileAsset_EntityTypeContext_b1e09e {
+        ISSUE_ATTACHMENT, ISSUE_DESCRIPTION, COMMENT_DESCRIPTION, PAGE_DESCRIPTION,
+        USER_COVER, USER_AVATAR, WORKSPACE_LOGO, PROJECT_COVER,
+        DRAFT_ISSUE_ATTACHMENT, DRAFT_ISSUE_DESCRIPTION
+    }
+    public derived FileAsset_EntityTypeContext_b1e09e_ISSUE_ATTACHMENT_Code = "ISSUE_ATTACHMENT"
+    public derived FileAsset_EntityTypeContext_b1e09e_ISSUE_ATTACHMENT_Label = "ISSUE_ATTACHMENT"
+    public derived FileAsset_EntityTypeContext_b1e09e_ISSUE_DESCRIPTION_Code = "ISSUE_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_ISSUE_DESCRIPTION_Label =
+        "ISSUE_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_COMMENT_DESCRIPTION_Code =
+        "COMMENT_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_COMMENT_DESCRIPTION_Label =
+        "COMMENT_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_PAGE_DESCRIPTION_Code = "PAGE_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_PAGE_DESCRIPTION_Label = "PAGE_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_USER_COVER_Code = "USER_COVER"
+    public derived FileAsset_EntityTypeContext_b1e09e_USER_COVER_Label = "USER_COVER"
+    public derived FileAsset_EntityTypeContext_b1e09e_USER_AVATAR_Code = "USER_AVATAR"
+    public derived FileAsset_EntityTypeContext_b1e09e_USER_AVATAR_Label = "USER_AVATAR"
+    public derived FileAsset_EntityTypeContext_b1e09e_WORKSPACE_LOGO_Code = "WORKSPACE_LOGO"
+    public derived FileAsset_EntityTypeContext_b1e09e_WORKSPACE_LOGO_Label = "WORKSPACE_LOGO"
+    public derived FileAsset_EntityTypeContext_b1e09e_PROJECT_COVER_Code = "PROJECT_COVER"
+    public derived FileAsset_EntityTypeContext_b1e09e_PROJECT_COVER_Label = "PROJECT_COVER"
+    public derived FileAsset_EntityTypeContext_b1e09e_DRAFT_ISSUE_ATTACHMENT_Code =
+        "DRAFT_ISSUE_ATTACHMENT"
+    public derived FileAsset_EntityTypeContext_b1e09e_DRAFT_ISSUE_ATTACHMENT_Label =
+        "DRAFT_ISSUE_ATTACHMENT"
+    public derived FileAsset_EntityTypeContext_b1e09e_DRAFT_ISSUE_DESCRIPTION_Code =
+        "DRAFT_ISSUE_DESCRIPTION"
+    public derived FileAsset_EntityTypeContext_b1e09e_DRAFT_ISSUE_DESCRIPTION_Label =
+        "DRAFT_ISSUE_DESCRIPTION"
+    public enum Device_DeviceType_2c7ab9 {
+        ANDROID, IOS, WEB, DESKTOP
+    }
+    public derived Device_DeviceType_2c7ab9_ANDROID_Code = "ANDROID"
+    public derived Device_DeviceType_2c7ab9_ANDROID_Label = "Android"
+    public derived Device_DeviceType_2c7ab9_IOS_Code = "IOS"
+    public derived Device_DeviceType_2c7ab9_IOS_Label = "iOS"
+    public derived Device_DeviceType_2c7ab9_WEB_Code = "WEB"
+    public derived Device_DeviceType_2c7ab9_WEB_Label = "Web"
+    public derived Device_DeviceType_2c7ab9_DESKTOP_Code = "DESKTOP"
+    public derived Device_DeviceType_2c7ab9_DESKTOP_Label = "Desktop"
+    public enum WorkspaceUserProperties_NavigationControlPreference_6893d2 {
+        ACCORDION, TABBED
+    }
+    public derived WorkspaceUserProperties_NavigationControlPreference_6893d2_ACCORDION_Code =
+        "ACCORDION"
+    public derived WorkspaceUserProperties_NavigationControlPreference_6893d2_ACCORDION_Label =
+        "Accordion"
+    public derived WorkspaceUserProperties_NavigationControlPreference_6893d2_TABBED_Code =
+        "TABBED"
+    public derived WorkspaceUserProperties_NavigationControlPreference_6893d2_TABBED_Label =
+        "Tabbed"
+    public enum WorkspaceHomePreference_HomeWidgetKeys_687b6d {
+        QUICK_LINKS, RECENTS, MY_STICKIES, NEW_AT_PLANE,
+        QUICK_TUTORIAL
+    }
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_QUICK_LINKS_Code = "quick_links"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_QUICK_LINKS_Label = "Quick Links"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_RECENTS_Code = "recents"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_RECENTS_Label = "Recents"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_MY_STICKIES_Code = "my_stickies"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_MY_STICKIES_Label = "My Stickies"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_NEW_AT_PLANE_Code =
+        "new_at_plane"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_NEW_AT_PLANE_Label =
+        "New at Plane"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_QUICK_TUTORIAL_Code =
+        "quick_tutorial"
+    public derived WorkspaceHomePreference_HomeWidgetKeys_687b6d_QUICK_TUTORIAL_Label =
+        "Quick Tutorial"
+    public enum WorkspaceUserPreference_UserPreferenceKeys_e5baff {
+        VIEWS, ACTIVE_CYCLES, ANALYTICS, DRAFTS,
+        YOUR_WORK, ARCHIVES, STICKIES
+    }
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_VIEWS_Code = "views"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_VIEWS_Label = "Views"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ACTIVE_CYCLES_Code =
+        "active_cycles"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ACTIVE_CYCLES_Label =
+        "Active Cycles"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ANALYTICS_Code = "analytics"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ANALYTICS_Label = "Analytics"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_DRAFTS_Code = "drafts"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_DRAFTS_Label = "Drafts"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_YOUR_WORK_Code = "your_work"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_YOUR_WORK_Label = "Your Work"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ARCHIVES_Code = "archives"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_ARCHIVES_Label = "Archives"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_STICKIES_Code = "stickies"
+    public derived WorkspaceUserPreference_UserPreferenceKeys_e5baff_STICKIES_Label = "Stickies"
+    public query User_groups_Navigation(owner: identity<UserTable>) {
+        from User_groupsTable as edge
+        where edge.user == owner and edge.group != null
+        show member = edge.group
+    }
+    public query User_user_permissions_Navigation(owner: identity<UserTable>) {
+        from User_user_permissionsTable as edge
+        where edge.user == owner and edge.permission != null
+        show member = edge.permission
+    }
+    public query Page_labels_Navigation(owner: identity<PageTable>) {
+        from PageLabelTable as edge
+        where edge.page == owner and edge.label != null
+        show member = edge.label
+    }
+    public query Page_projects_Navigation(owner: identity<PageTable>) {
+        from ProjectPageTable as edge
+        where edge.page == owner and edge.project != null
+        show member = edge.project
+    }
+    public query Module_members_Navigation(owner: identity<ModuleTable>) {
+        from ModuleMemberTable as edge
+        where edge.module == owner and edge.member != null
+        show member = edge.member
+    }
+    public query Issue_assignees_Navigation(owner: identity<IssueTable>) {
+        from IssueAssigneeTable as edge
+        where edge.issue == owner and edge.assignee != null
+        show member = edge.assignee
+    }
+    public query Issue_labels_Navigation(owner: identity<IssueTable>) {
+        from IssueLabelTable as edge
+        where edge.issue == owner and edge.label != null
+        show member = edge.label
+    }
+    public query DraftIssue_assignees_Navigation(owner: identity<DraftIssueTable>) {
+        from DraftIssueAssigneeTable as edge
+        where edge.draft_issue == owner and edge.assignee != null
+        show member = edge.assignee
+    }
+    public query DraftIssue_labels_Navigation(owner: identity<DraftIssueTable>) {
+        from DraftIssueLabelTable as edge
+        where edge.draft_issue == owner and edge.label != null
+        show member = edge.label
+    }
+
+}
+instance CanonicalPlane = PlanePersistence
+export PlanePersistence, CanonicalPlane

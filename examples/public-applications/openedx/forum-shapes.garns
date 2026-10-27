@@ -1,0 +1,185 @@
+export module ForumBoundaries {
+public primitive Instant { epoch unix unit microsecond zone utc }
+public type JsonValue = null | Boolean | ExactNumber | Text | list<JsonValue> | object<Text,
+        JsonValue>
+public type WireId = Text | Integer
+public type WireTime = Instant | Text
+public record Votes { up: list<WireId>; down: list<WireId>; up_count: Integer; down_count: Integer;
+        count: Integer; point: Integer }
+public record LegacyVotes { up: optional<list<WireId>>; down: optional<list<WireId>> }
+public record Edit { original_body: Text; reason_code: optional<Text>; author_id: WireId;
+        created_at: WireTime }
+public record Endorsement { user_id: optional<WireId>; time: optional<WireTime> }
+public record CommentClientModel {
+id: optional<WireId>
+}
+public record CommentClientUser {
+username: optional<Text>
+follower_ids: optional<list<WireId>>
+upvoted_ids: optional<list<WireId>>
+downvoted_ids: optional<list<WireId>>
+id: optional<WireId>
+external_id: optional<WireId>
+subscribed_user_ids: optional<list<WireId>>
+children: optional<list<JsonValue>>
+course_id: optional<WireId>
+group_id: optional<WireId>
+subscribed_thread_ids: optional<list<WireId>>
+subscribed_commentable_ids: optional<list<WireId>>
+subscribed_course_ids: optional<list<WireId>>
+threads_count: optional<Integer>
+comments_count: optional<Integer>
+default_sort_key: optional<Text>
+}
+public record CommentClientThread {
+id: optional<WireId>
+title: optional<Text>
+body: optional<Text>
+anonymous: optional<Boolean>
+anonymous_to_peers: optional<Boolean>
+course_id: optional<WireId>
+closed: optional<Boolean>
+tags: optional<list<WireId>>
+votes: optional<Votes>
+commentable_id: optional<WireId>
+username: optional<Text>
+user_id: optional<WireId>
+created_at: optional<WireTime>
+updated_at: optional<WireTime>
+comments_count: optional<Integer>
+unread_comments_count: optional<Integer>
+at_position_list: optional<list<WireId>>
+children: optional<list<JsonValue>>
+column_type: optional<Text>
+highlighted_title: optional<Text>
+highlighted_body: optional<Text>
+endorsed: optional<Boolean>
+read: optional<Boolean>
+group_id: optional<WireId>
+group_name: optional<Text>
+pinned: optional<Boolean>
+abuse_flaggers: optional<list<WireId>>
+resp_skip: optional<Integer>
+resp_limit: optional<Integer>
+resp_total: optional<Integer>
+thread_type: optional<Text>
+endorsed_responses: optional<list<JsonValue>>
+non_endorsed_responses: optional<list<JsonValue>>
+non_endorsed_resp_total: optional<Integer>
+column_context: optional<Text>
+last_activity_at: optional<WireTime>
+closed_by: optional<Text>
+close_reason_code: optional<Text>
+edit_history: optional<list<Edit>>
+is_spam: optional<Boolean>
+}
+public record CommentClientComment {
+id: optional<WireId>
+body: optional<Text>
+anonymous: optional<Boolean>
+anonymous_to_peers: optional<Boolean>
+course_id: optional<WireId>
+endorsed: optional<Boolean>
+parent_id: optional<WireId>
+thread_id: optional<WireId>
+username: optional<Text>
+votes: optional<Votes>
+user_id: optional<WireId>
+closed: optional<Boolean>
+created_at: optional<WireTime>
+updated_at: optional<WireTime>
+depth: optional<Integer>
+at_position_list: optional<list<WireId>>
+column_type: optional<Text>
+commentable_id: optional<WireId>
+abuse_flaggers: optional<list<WireId>>
+endorsement: optional<Endorsement>
+child_count: optional<Integer>
+edit_history: optional<list<Edit>>
+is_spam: optional<Boolean>
+}
+public record CommentClientCommentable {
+id: optional<WireId>
+commentable_id: optional<WireId>
+}
+public record LegacyCourseStat {
+course_id: Text
+active_flags: optional<Integer>
+inactive_flags: optional<Integer>
+threads: optional<Integer>
+responses: optional<Integer>
+replies: optional<Integer>
+last_activity_at: optional<WireTime>
+}
+public record LegacyReadState {
+course_id: Text
+last_read_times: optional<object<Text, WireTime>>
+}
+public record LegacyForumUser {
+_id: WireId
+default_sort_key: optional<Text>
+course_stats: optional<list<LegacyCourseStat>>
+read_states: optional<list<LegacyReadState>>
+}
+public record LegacyForumThread {
+_id: WireId
+_type: Text
+author_id: WireId
+author_username: optional<Text>
+retired_username: optional<Text>
+course_id: Text
+body: Text
+anonymous: optional<Boolean>
+anonymous_to_peers: optional<Boolean>
+created_at: WireTime
+updated_at: WireTime
+edit_history: optional<list<Edit>>
+abuse_flaggers: optional<list<WireId>>
+historical_abuse_flaggers: optional<list<WireId>>
+votes: optional<LegacyVotes>
+title: optional<Text>
+thread_type: optional<Text>
+column_context: optional<Text>
+closed: optional<Boolean>
+pinned: optional<Boolean>
+last_activity_at: WireTime
+commentable_id: optional<Text>
+}
+public record LegacyForumComment {
+_id: WireId
+_type: Text
+author_id: WireId
+author_username: optional<Text>
+retired_username: optional<Text>
+course_id: Text
+body: Text
+anonymous: optional<Boolean>
+anonymous_to_peers: optional<Boolean>
+created_at: WireTime
+updated_at: WireTime
+edit_history: optional<list<Edit>>
+abuse_flaggers: optional<list<WireId>>
+historical_abuse_flaggers: optional<list<WireId>>
+votes: optional<LegacyVotes>
+comment_thread_id: WireId
+parent_id: optional<WireId>
+endorsed: optional<Boolean>
+child_count: optional<Integer>
+}
+public record LegacyForumSubscription {
+subscriber_id: WireId
+source_id: Text
+source_type: Text
+created_at: optional<WireTime>
+updated_at: optional<WireTime>
+}
+public record Failure { exception: Text; message: Text }
+public signature LegacyMigration {
+method migrate_user(value: LegacyForumUser) returns null throws Failure
+method migrate_thread(value: LegacyForumThread) returns null throws Failure
+method migrate_comment(value: LegacyForumComment) returns null throws Failure
+method migrate_subscription(value: LegacyForumSubscription) returns null throws Failure
+method cleanup_course(course_id: Text, dry_run: Boolean) returns null throws Failure
+}
+requires context migration: LegacyMigration
+}

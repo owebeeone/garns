@@ -1,0 +1,366 @@
+// Independently expressed public persistence facts; see inventory.json and mapping.json.
+export module OutreachLegacyMongo {
+    requires pure function validEmail(value: Text) returns Boolean
+    intent EmailAddress: Text requires validEmail(value)
+    requires pure function normalizeEmail(value: Text) returns EmailAddress
+
+    primitive Timestamp { }
+    signature ServerDefaultClock { method now() returns Timestamp }
+    requires context serverDefaultClock: ServerDefaultClock
+    signature PythonDefaultClock { method now() returns Timestamp }
+    requires context pythonDefaultClock: PythonDefaultClock
+    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    primitive ObjectId { }
+    requires pure function encodeObjectId(value: ObjectId) returns Text
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+
+    // backend/app/db/mongodb_models.py:19; users.
+    record UserRow {
+        id: ObjectId
+        auth0_id: Text
+        email: EmailAddress
+        name: optional Text default null
+        picture: optional Text default null
+        is_active: Boolean default true
+        is_superuser: Boolean default false
+        created_at: Timestamp default pythonDefaultClock.now()
+        updated_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource User of UserRow {
+        identity (id) generated
+        unique (auth0_id)
+        unique (email)
+        unique (auth0_id)
+        unique (email)
+    }
+
+    // backend/app/db/mongodb_models.py:38; subscriptions.
+    record SubscriptionRow {
+        id: ObjectId
+        user_id: Text
+        stripe_customer_id: optional Text default null
+        stripe_subscription_id: optional Text default null
+        plan_type: Text default "free"
+        status: Text default "active"
+        current_period_start: optional Timestamp default null
+        current_period_end: optional Timestamp default null
+        created_at: Timestamp default pythonDefaultClock.now()
+        updated_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource Subscription of SubscriptionRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:62; Contact.
+    record ContactRow {
+        id: ObjectId
+        type: Text
+        value: Text
+        confidence: Float64 default 1.0
+        source: Text default "website"
+        verified: Boolean default false
+        is_primary: Boolean default false
+        found_at: Timestamp default pythonDefaultClock.now()
+        metadata: object<Text, JsonDocument> default {}
+    }
+    resource Contact of ContactRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:74; SocialMedia.
+    record SocialMediaRow {
+        id: ObjectId
+        platform: Text
+        url: Text
+        source: Text default "website"
+        verified: Boolean default false
+    }
+    resource SocialMedia of SocialMediaRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:82; companies.
+    record CompanyRow {
+        id: ObjectId
+        user_id: Text
+        domain: Text
+        company_name: optional Text default null
+        description: optional Text default null
+        smykm_notes: list<Text> default []
+        contacts: list<object<Text, JsonDocument>> default []
+        social_media: list<object<Text, JsonDocument>> default []
+        contact_score: optional Text default null
+        search_mode: optional Text default null
+        enrichment_status: optional object<Text, JsonDocument> default null
+        email_verification: object<Text, JsonDocument> default {}
+        relevance_status: Text default "pending"
+        relevance_reason: optional Text default null
+        crawl_status: Text default "not_crawled"
+        crawl_progress: Integer default 0
+        crawled_pages: Integer default 0
+        crawled_at: optional Timestamp default null
+        extracted_at: optional Timestamp default null
+        enriched_at: optional Timestamp default null
+        embedded_at: optional Timestamp default null
+        created_at: Timestamp default pythonDefaultClock.now()
+        updated_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource Company of CompanyRow {
+        identity (id) generated
+        unique (domain)
+        unique (domain)
+    }
+
+    // backend/app/db/mongodb_models.py:130; products.
+    record ProductRow {
+        id: ObjectId
+        company_id: Text
+        domain: Text
+        product_external_id: optional Text default null
+        name: optional Text default null
+        brand: optional Text default null
+        category: optional Text default null
+        price: optional Text default null
+        url: optional Text default null
+        image_url: optional Text default null
+        description: optional Text default null
+        specs: object<Text, JsonDocument> default {}
+        reviews: list<Text> default []
+        created_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource Product of ProductRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:162; discovered_domains.
+    record DiscoveredDomainRow {
+        id: ObjectId
+        domain: Text
+        engine: Text
+        query: Text
+        user_id: optional Text default null
+        has_cart: Boolean default false
+        has_product_schema: Boolean default false
+        has_platform_fp: Boolean default false
+        discovered_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource DiscoveredDomain of DiscoveredDomainRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:185; query_cache.
+    record QueryCacheRow {
+        id: ObjectId
+        engine: Text
+        query: Text
+        domains: list<Text> default []
+        completed_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource QueryCache of QueryCacheRow {
+        identity (id) generated
+        unique (engine, query)
+    }
+
+    // backend/app/db/mongodb_models.py:199; vetting_results.
+    record VettingResultRow {
+        id: ObjectId
+        domain: Text
+        has_product_schema: Boolean default false
+        has_cart: Boolean default false
+        has_platform_fp: Boolean default false
+        decision: Text default "UNKNOWN"
+        vetted_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource VettingResult of VettingResultRow {
+        identity (id) generated
+        unique (domain)
+        unique (domain)
+    }
+
+    // backend/app/db/mongodb_models.py:219; crawled_pages.
+    record CrawledPageRow {
+        id: ObjectId
+        domain: Text
+        url: Text
+        title: optional Text default null
+        content: Text default ""
+        content_hash: Text
+        depth: Integer default 0
+        fetch_strategy: Text default "crawl4ai"
+        fallback_reason: optional Text default null
+        crawled_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource CrawledPage of CrawledPageRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:241; crawl_states.
+    record CrawlStateRow {
+        id: ObjectId
+        domain: Text
+        visited_urls: list<Text> default []
+        visited_hashes: list<Text> default []
+        is_complete: Boolean default false
+        pages_crawled: Integer default 0
+        started_at: Timestamp default pythonDefaultClock.now()
+        completed_at: optional Timestamp default null
+    }
+    resource CrawlState of CrawlStateRow {
+        identity (id) generated
+        unique (domain)
+        unique (domain)
+    }
+
+    // backend/app/db/mongodb_models.py:262; enrichment_results.
+    record EnrichmentResultRow {
+        id: ObjectId
+        domain: Text
+        company_id: optional Text default null
+        phones: list<object<Text, JsonDocument>> default []
+        whatsapp: list<object<Text, JsonDocument>> default []
+        linkedin_profiles: list<object<Text, JsonDocument>> default []
+        social_media: object<Text, object<Text, JsonDocument>> default {}
+        sources_checked: list<Text> default []
+        search_mode: Text default "lenient"
+        contact_score: Text default "low"
+        notes: Text default ""
+        enriched_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource EnrichmentResult of EnrichmentResultRow {
+        identity (id) generated
+        unique (domain)
+        unique (domain)
+    }
+
+    // backend/app/db/mongodb_models.py:291; campaigns.
+    record CampaignRow {
+        id: ObjectId
+        user_id: Text
+        name: Text
+        status: Text default "draft"
+        type: Text default "email_outreach"
+        stats: object<Text, Integer>
+            default {total_companies = 0, emails_generated = 0, emails_sent = 0,
+            emails_opened = 0, emails_clicked = 0}
+        created_at: Timestamp default pythonDefaultClock.now()
+        updated_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource Campaign of CampaignRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:319; email_drafts.
+    record EmailDraftRow {
+        id: ObjectId
+        company_id: Text
+        domain: Text
+        user_id: Text
+        campaign_id: optional Text default null
+        subject: optional Text default null
+        subject_line_options: list<Text> default []
+        body: optional Text default null
+        to_emails: list<Text> default []
+        status: Text default "draft"
+        last_error: optional Text default null
+        generation_method: Text default "gemini"
+        playbook_used: optional Text default null
+        sent: Boolean default false
+        sent_at: optional Timestamp default null
+        gmail_draft_id: optional Text default null
+        gmail_message_id: optional Text default null
+        gmail_draft_created_at: optional Timestamp default null
+        last_event_at: optional Timestamp default null
+        opened_at: optional Timestamp default null
+        clicked_at: optional Timestamp default null
+        replied_at: optional Timestamp default null
+        bounced_at: optional Timestamp default null
+        tracking_id: optional Text default null
+        created_at: Timestamp default pythonDefaultClock.now()
+        updated_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource EmailDraft of EmailDraftRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:368; email_events.
+    record EmailEventRow {
+        id: ObjectId
+        user_id: Text
+        campaign_id: optional Text default null
+        draft_id: optional Text default null
+        event_type: Text
+        occurred_at: Timestamp default pythonDefaultClock.now()
+        metadata: object<Text, JsonDocument> default {}
+    }
+    resource EmailEvent of EmailEventRow {
+        identity (id) generated
+    }
+
+    // backend/app/db/mongodb_models.py:387; email_verification_cache.
+    record EmailVerificationCacheRow {
+        id: ObjectId
+        email: Text
+        is_valid: Boolean default false
+        mx_valid: Boolean default false
+        smtp_valid: Boolean default false
+        error: optional Text default null
+        verified_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource EmailVerificationCache of EmailVerificationCacheRow {
+        identity (id) generated
+        unique (email)
+        unique (email)
+    }
+
+    // backend/app/db/mongodb_models.py:403; email_whitelist.
+    record EmailWhitelistRow {
+        id: ObjectId
+        domain: Text
+        reason: Text default "manual"
+        added_by: optional Text default null
+        added_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource EmailWhitelist of EmailWhitelistRow {
+        identity (id) generated
+        unique (domain)
+        unique (domain)
+    }
+
+    // backend/app/db/mongodb_models.py:421; rag_embeddings.
+    record RAGEmbeddingRow {
+        id: ObjectId
+        domain: Text
+        chunk_id: Text
+        collection_name: Text
+        content: Text
+        embedding: list<Float64>
+        embedding_model: Text
+        embedding_dimensions: Integer
+        content_hash: Text
+        tokens: Integer
+        url: optional Text default null
+        title: optional Text default null
+        metadata: object<Text, JsonDocument> default {}
+        embedded_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource RAGEmbedding of RAGEmbeddingRow {
+        identity (id) generated
+        unique (chunk_id)
+        unique (chunk_id)
+    }
+
+    // backend/app/db/mongodb_models.py:463; rag_queries.
+    record RAGQueryRow {
+        id: ObjectId
+        user_id: Text
+        query: Text
+        collections_searched: list<Text> default []
+        filters: object<Text, JsonDocument> default {}
+        results_count: Integer default 0
+        queried_at: Timestamp default pythonDefaultClock.now()
+    }
+    resource RAGQuery of RAGQueryRow {
+        identity (id) generated
+    }
+}

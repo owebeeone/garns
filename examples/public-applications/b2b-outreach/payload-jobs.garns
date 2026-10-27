@@ -1,0 +1,912 @@
+// Persisted payload and directly supporting builder projections; never extra tables.
+export module OutreachJobsPayloads {
+    value JsonDocument = null | Text | Boolean | ExactNumber
+        | list<JsonDocument> | object<Text, JsonDocument>
+    primitive Timestamp { }
+    primitive ObjectId { }
+
+    // backend/app/services/discovery/discover.py:165; persistence_update_contract.
+    record Payload165C21_DiscoverRow {
+        has_product_schema: Boolean
+        has_cart: Boolean
+        has_platform_fp: Boolean
+    }
+
+    // backend/app/services/discovery/discover.py:184; persistence_update_contract.
+    record Payload184C15_DiscoverRow {
+        has_product_schema: Boolean
+        has_cart: Boolean
+        has_platform_fp: Boolean
+    }
+
+    // backend/app/services/discovery/discovery_service.py:79;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload79C11_DiscoveryServiceRow {
+        http_only_approvals: Integer
+        search_evidence_approvals: Integer
+        patchright_rescues: Integer
+        blocked_to_review: Integer
+        fetch_time_p50_seconds: Float64
+        fetch_time_p95_seconds: Float64
+        domains_exceeding_time_budget: Integer
+        host_cache_hit_rate: Float64
+        vetting_throughput_domains_per_minute: Float64
+        vetting_wall_seconds: Float64
+    }
+
+    // backend/app/services/discovery/discovery_service.py:350;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload350C37_DiscoveryServiceRow {
+        started_at: Text
+        completed_at: Text
+        total_duration_seconds: Float64
+        total_queries: Integer
+        successful_queries: Integer
+        failed_queries: Integer
+        base_keywords_count: Integer
+        expanded_queries_count: Integer
+        prospect_site_block_rate: JsonDocument
+        companies_rescued_using_secondary_evidence: JsonDocument
+        existing_company_domains_skipped: Integer
+        auto_rejected_domains: JsonDocument
+        ai_adjudicated_domains: JsonDocument
+    }
+    format Payload350C37_DiscoveryServiceWire: Payload350C37_DiscoveryServiceRow {
+        preserve_unknown
+    }
+
+    // backend/app/services/discovery/discovery_service.py:328;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload328C21_DiscoveryServiceRow {
+        total_results: Integer
+        unique_domains: Integer
+        new_candidate_domains: Integer
+        existing_company_domains_skipped: Integer
+        vetted: JsonDocument
+        approved_domains: JsonDocument
+        rejected_domains: JsonDocument
+        review_domains: JsonDocument
+        auto_rejected_domains: JsonDocument
+        ai_adjudicated_domains: JsonDocument
+        saved_domains: JsonDocument
+        base_keywords: JsonDocument
+        expanded_queries: JsonDocument
+        keywords: JsonDocument
+        search_engines: JsonDocument
+        region: JsonDocument
+        domains: JsonDocument
+        candidate_domains: list<JsonDocument>
+        proxy_stats: JsonDocument
+        query_executions: JsonDocument
+        execution_summary: Payload350C37_DiscoveryServiceRow
+        vetting_details: JsonDocument
+    }
+
+    // backend/app/services/discovery/discovery_service.py:449;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload449C19_DiscoveryServiceRow {
+        total: Integer
+        vetted: Integer
+        approved: Integer
+        rejected: Integer
+        saved: Integer
+    }
+
+    // backend/app/services/discovery/discovery_service.py:615;
+    // model_payload:DiscoveryCandidate.evidence.
+    record Payload615C62_DiscoveryServiceRow {
+        matched_company_id: JsonDocument
+        matched_domain: JsonDocument
+        confidence: JsonDocument
+        reason: JsonDocument
+    }
+
+    // backend/app/services/discovery/discovery_service.py:757; stored_field:vetting_details.
+    record Payload757C65_DiscoveryServiceRow {
+        discovery_observation_id: JsonDocument
+        discovery_job_id: optional Text
+        predicted_outcome: JsonDocument
+        approval_state: JsonDocument
+        discovery_score: Float64
+        ranking_factors: JsonDocument
+        auto_approval_policy: object<Text, JsonDocument>
+    }
+    format Payload757C65_DiscoveryServiceWire: Payload757C65_DiscoveryServiceRow {
+        preserve_unknown
+    }
+
+    // backend/app/services/discovery/discovery_service.py:794;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload794C15_DiscoveryServiceRow {
+        total: Integer
+        vetted: Integer
+        approved: Integer
+        rejected: Integer
+        review: Integer
+        saved: Integer
+        approved_domain_names: list<JsonDocument>
+        vetting_details: list<JsonDocument>
+        secondary_evidence_rescues: Integer
+        auto_rejected: Integer
+        ai_adjudicated: Integer
+        brand_duplicates: Integer
+        prospect_site_block_rate: Float64
+        latency_summary: object<Text, JsonDocument>
+    }
+
+    // backend/app/services/discovery/proxy_manager.py:177;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload177C15_ProxyManagerRow {
+        total_proxies: Integer
+        healthy_proxies: Integer
+        unhealthy_proxies: Integer
+        proxies: JsonDocument
+    }
+
+    // backend/app/services/discovery/qualification_adjudicator.py:94;
+    // model_payload:DiscoveryCandidate.evidence.
+    record Payload94C32_QualificationAdjudicatorRow {
+        batch_size: Integer
+        ai_duration_seconds: JsonDocument
+    }
+    format Payload94C32_QualificationAdjudicatorWire: Payload94C32_QualificationAdjudicatorRow {
+        preserve_unknown
+    }
+
+    // backend/app/services/discovery/search_engines.py:135;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload135C43_SearchEnginesRow {
+        domain: Text
+        url: JsonDocument
+        title: JsonDocument
+        snippet: JsonDocument
+        source: Text
+    }
+
+    // backend/app/services/discovery/search_engines.py:255;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload255C43_SearchEnginesRow {
+        domain: Text
+        url: JsonDocument
+        title: JsonDocument
+        snippet: JsonDocument
+        source: Text
+    }
+
+    // backend/app/services/discovery/search_engines.py:347;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload347C43_SearchEnginesRow {
+        domain: Text
+        url: JsonDocument
+        title: JsonDocument
+        snippet: JsonDocument
+        source: Text
+    }
+
+    // backend/app/services/discovery/search_engines.py:443;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload443C39_SearchEnginesRow {
+        domain: Text
+        url: JsonDocument
+        title: JsonDocument
+        snippet: Text
+        source: Text
+    }
+
+    // backend/app/services/discovery/search_engines.py:515;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload515C47_SearchEnginesRow {
+        domain: Text
+        url: JsonDocument
+        title: JsonDocument
+        snippet: JsonDocument
+        source: Text
+    }
+
+    // backend/app/services/discovery/search_orchestrator.py:175;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload175C25_SearchOrchestratorRow {
+        requests: Integer
+        member_1: Integer
+        member_2: Integer
+        member_3: Integer
+        estimated_cost_usd: Float64
+        retry_count: Integer
+        transient_network_failures: Integer
+    }
+    requires pure function decodePayload175C25_SearchOrchestrator(value: JsonDocument)
+        returns Payload175C25_SearchOrchestratorRow
+
+    // backend/app/services/discovery/search_orchestrator.py:246;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload246C29_SearchOrchestratorRow {
+        engine: JsonDocument
+        query: JsonDocument
+        locale: Text
+        rank: JsonDocument
+        url: JsonDocument
+        title: JsonDocument
+        snippet: JsonDocument
+        cache_hit: JsonDocument
+        query_specificity: Float64
+    }
+
+    // backend/app/services/discovery/search_orchestrator.py:265;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload265C30_SearchOrchestratorRow {
+        query: JsonDocument
+        engine: JsonDocument
+        locale: Text
+        cache_hit: JsonDocument
+        results_count: Integer
+        new_unique_domains: Integer
+        domains: list<JsonDocument>
+        success: Boolean
+        error: JsonDocument
+        provider_stats: JsonDocument
+        started_at: Text
+        completed_at: Text
+    }
+
+    // backend/app/services/discovery/search_orchestrator.py:311;
+    // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
+    record Payload311C46_SearchOrchestratorRow {
+        stopped_reason: Text
+        per_engine_unique: object<Text, Integer>
+        per_engine_unique_quota: JsonDocument
+        cache_hits: Integer
+        queries_attempted: Integer
+        successful_queries: Integer
+        provider_network_retries: Integer
+        transient_provider_network_failures: Integer
+        status_403_by_provider: object<Text, JsonDocument>
+        status_422_by_provider: object<Text, JsonDocument>
+        status_429_by_provider: object<Text, JsonDocument>
+        zero_result_rate: Float64
+        estimated_search_cost_usd: Float64
+        cost_per_unique_domain_usd: JsonDocument
+        excluded_by_negative_filter: Integer
+        excluded_by_negative_term: object<Text, Integer>
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:391; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload391C29_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: JsonDocument
+        cache_hit: Boolean
+        working_protocol: JsonDocument
+        total_vetting_fetch_seconds: Float64
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:381; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload381C15_EnhancedVetRow {
+        html: null
+        status_code: JsonDocument
+        final_url: null
+        blocked: Boolean
+        fetch_strategy: Text
+        browser_escalation_reason: Text
+        deadline_exhausted: Boolean
+        host_capability_cached: Boolean
+        failure_class: JsonDocument
+        fetch_metrics: Payload391C29_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:455; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload455C49_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: null
+        cache_hit: Boolean
+        working_protocol: Text
+        total_vetting_fetch_seconds: Float64
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:451; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload451C35_EnhancedVetRow {
+        html: JsonDocument
+        status_code: Integer
+        final_url: optional Text
+        blocked: Boolean
+        fetch_strategy: Text
+        deadline_exhausted: Boolean
+        failure_class: null
+        fetch_metrics: Payload455C49_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:515; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload515C57_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: null
+        cache_hit: Boolean
+        working_protocol: Text
+        total_vetting_fetch_seconds: Float64
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:507; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload507C43_EnhancedVetRow {
+        html: JsonDocument
+        status_code: Integer
+        final_url: optional Text
+        blocked: Boolean
+        fetch_strategy: Text
+        deadline_exhausted: Boolean
+        failure_class: null
+        fetch_metrics: Payload515C57_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:541; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload541C25_EnhancedVetRow {
+        html: null
+        status_code: JsonDocument
+        final_url: optional Text
+        blocked: Boolean
+        fetch_strategy: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:560; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload560C29_EnhancedVetRow {
+        html: null
+        status_code: JsonDocument
+        final_url: optional Text
+        blocked: Boolean
+        fetch_strategy: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:567; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload567C42_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: null
+        cache_hit: Boolean
+        working_protocol: Text
+        total_vetting_fetch_seconds: Float64
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:603; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload603C25_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: JsonDocument
+        cache_hit: Boolean
+        working_protocol: Text
+        total_vetting_fetch_seconds: Float64
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:593; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload593C11_EnhancedVetRow {
+        html: null
+        status_code: JsonDocument
+        final_url: JsonDocument
+        blocked: Boolean
+        fetch_strategy: JsonDocument
+        browser_escalation_reason: JsonDocument
+        deadline_exhausted: Boolean
+        host_capability_cached: Boolean
+        failure_class: JsonDocument
+        fetch_metrics: Payload603C25_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:715; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload715C11_EnhancedVetRow {
+        decision: Text
+        strong_accept: Boolean
+        qualifying_sources: Integer
+        intent_sources: Integer
+        distinct_qualifying_queries: Integer
+        distinct_intent_queries: Integer
+        generic_catalog_or_aggregator: Boolean
+        generic_catalog_phrases: list<JsonDocument>
+        enumerated_names: list<JsonDocument>
+        identity_tokens: list<Text>
+        intent_tokens: list<Text>
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:892; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload892C33_EnhancedVetRow {
+        target: Text
+        site_suffix: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:902; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload902C11_EnhancedVetRow {
+        score: Float64
+        reason_codes: list<JsonDocument>
+        evidence: JsonDocument
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1193; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1193C24_EnhancedVetRow {
+        domain_name_score: Float64
+        serp_classification: object<Text, JsonDocument>
+        secondary_evidence: optional JsonDocument
+        evidence_source: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1202; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1202C31_EnhancedVetRow {
+        query_specific_serp: JsonDocument
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1208; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1208C29_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: null
+        cache_hit: Boolean
+        working_protocol: null
+        total_vetting_fetch_seconds: Float64
+        total_vetting_duration_seconds: Float64
+        final_evidence_source: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1187; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1187C15_EnhancedVetRow {
+        domain: Text
+        status: Text
+        outcome: Text
+        reason: Text
+        reason_codes: list<Text>
+        evidence: Payload1193C24_EnhancedVetRow
+        has_ecommerce: Boolean
+        ecommerce_keywords: list<JsonDocument>
+        relevance_score: Float64
+        keyword_matches: Payload1202C31_EnhancedVetRow
+        total_keyword_mentions: JsonDocument
+        fetch_status: null
+        secondary_evidence_rescue: Boolean
+        serp_prequalified: Boolean
+        admission_eligible: Boolean
+        fetch_metrics: Payload1208C29_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1241; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1241C23_EnhancedVetRow {
+        html: Text
+        status_code: Integer
+        blocked: Boolean
+        final_url: null
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1242; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1242C35_EnhancedVetRow {
+        html: null
+        status_code: null
+        blocked: Boolean
+        final_url: null
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1264; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1264C24_EnhancedVetRow {
+        domain_name_score: Float64
+        serp_classification: object<Text, JsonDocument>
+        fetch_status: JsonDocument
+        blocked: Boolean
+        fetch_strategy: JsonDocument
+        deadline_exhausted: Boolean
+        browser_escalation_reason: JsonDocument
+        host_capability_cached: Boolean
+        failure_class: JsonDocument
+        fetch_metrics: JsonDocument
+        secondary_evidence: JsonDocument
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1286; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1286C29_EnhancedVetRow {
+        total_vetting_duration_seconds: Float64
+        final_evidence_source: Text
+    }
+    format Payload1286C29_EnhancedVetWire: Payload1286C29_EnhancedVetRow { preserve_unknown }
+
+    // backend/app/services/vetting/enhanced_vet.py:1258; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1258C15_EnhancedVetRow {
+        domain: Text
+        status: Text
+        outcome: Text
+        reason: Text
+        reason_codes: list<Text>
+        evidence: Payload1264C24_EnhancedVetRow
+        has_ecommerce: Boolean
+        ecommerce_keywords: list<JsonDocument>
+        relevance_score: JsonDocument
+        keyword_matches: object<Text, JsonDocument>
+        total_keyword_mentions: Integer
+        fetch_status: JsonDocument
+        secondary_evidence_rescue: Boolean
+        serp_prequalified: Boolean
+        admission_eligible: Boolean
+        fetch_metrics: Payload1286C29_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1280; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1280C31_EnhancedVetRow {
+        domain_name: Integer
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1332; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1332C20_EnhancedVetRow {
+        serp_classification: object<Text, JsonDocument>
+        evidence_source: Text
+        fetch_strategy: JsonDocument
+        final_url: JsonDocument
+        fetch_metrics: JsonDocument
+    }
+    format Payload1332C20_EnhancedVetWire: Payload1332C20_EnhancedVetRow { preserve_unknown }
+
+    // backend/app/services/vetting/enhanced_vet.py:1347; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1347C25_EnhancedVetRow {
+        total_vetting_duration_seconds: Float64
+        final_evidence_source: Text
+    }
+    format Payload1347C25_EnhancedVetWire: Payload1347C25_EnhancedVetRow { preserve_unknown }
+
+    // backend/app/services/vetting/enhanced_vet.py:1326; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1326C11_EnhancedVetRow {
+        domain: Text
+        status: Text
+        outcome: Text
+        reason: Text
+        reason_codes: JsonDocument
+        evidence: Payload1332C20_EnhancedVetRow
+        has_ecommerce: JsonDocument
+        ecommerce_keywords: JsonDocument
+        relevance_score: Float64
+        keyword_matches: JsonDocument
+        total_keyword_mentions: Integer
+        fetch_status: JsonDocument
+        secondary_evidence_rescue: Boolean
+        serp_prequalified: Boolean
+        admission_eligible: Boolean
+        fetch_metrics: Payload1347C25_EnhancedVetRow
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1428; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1428C36_EnhancedVetRow {
+        evidence_source: Text
+        vetting_skipped: Boolean
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1434; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1434C41_EnhancedVetRow {
+        http_duration_seconds: Float64
+        http_attempts: Integer
+        canonical_redirects: Integer
+        browser_duration_seconds: Float64
+        failure_class: null
+        cache_hit: Boolean
+        total_vetting_duration_seconds: Float64
+        final_evidence_source: Text
+    }
+
+    // backend/app/services/vetting/enhanced_vet.py:1422; model_payload:DiscoveryCandidate.evidence,
+    // model_payload:DiscoveryCandid.
+    record Payload1422C35_EnhancedVetRow {
+        domain: JsonDocument
+        status: Text
+        outcome: Text
+        reason: Text
+        reason_codes: list<Text>
+        evidence: Payload1428C36_EnhancedVetRow
+        relevance_score: Float64
+        fetch_status: null
+        secondary_evidence_rescue: Boolean
+        serp_prequalified: Boolean
+        admission_eligible: Boolean
+        fetch_metrics: Payload1434C41_EnhancedVetRow
+    }
+
+    // backend/celery_app/tasks.py:613; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload613C15_TasksRow {
+        company_name: JsonDocument
+        description: JsonDocument
+        smykm_notes: JsonDocument
+        contacts: list<object<Text, JsonDocument>>
+        social_media: list<object<Text, JsonDocument>>
+    }
+
+    // backend/celery_app/tasks.py:617; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload617C21_TasksRow {
+        type: JsonDocument
+        value: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:618; raw_mongo:insert_one, raw_mongo:update_one,
+    // stored_field:smykm_notes.
+    record Payload618C25_TasksRow {
+        platform: JsonDocument
+        url: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:771; raw_mongo:update_one.
+    record Payload771C12_TasksRow {
+        profile: Integer
+        product: Integer
+    }
+
+    // backend/celery_app/tasks.py:800; raw_mongo:update_one.
+    record Payload800C29_TasksRow {
+        cache_key: JsonDocument
+        kind: Text
+        result: JsonDocument
+        updated_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:828; raw_mongo:update_one.
+    record Payload828C29_TasksRow {
+        cache_key: JsonDocument
+        kind: Text
+        result: JsonDocument
+        updated_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:858; raw_mongo:insert_one.
+    record Payload858C12_TasksRow {
+        user_id: Text
+        domain: JsonDocument
+        company_name: JsonDocument
+        contacts: list<JsonDocument>
+        social_media: list<JsonDocument>
+        smykm_notes: list<JsonDocument>
+        created_at: Timestamp
+        updated_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:879; raw_mongo:update_one.
+    record Payload879C8_TasksRow {
+        type: Text
+        value: JsonDocument
+        source: Text
+        verified: Boolean
+        confidence: Float64
+        found_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:884; raw_mongo:update_one.
+    record Payload884C12_TasksRow {
+        type: Text
+        value: JsonDocument
+        source: Text
+        verified: Boolean
+        confidence: Float64
+        found_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:894; raw_mongo:update_one.
+    record Payload894C8_TasksRow {
+        platform: JsonDocument
+        url: JsonDocument
+        source: Text
+        verified: Boolean
+    }
+
+    // backend/celery_app/tasks.py:919; raw_mongo:update_one.
+    record Payload919C32_TasksRow {
+        raw_pages_retained: Integer
+        canonical_product_pages: Integer
+        deterministic_products: Integer
+        profile_llm_calls: JsonDocument
+        product_llm_calls: JsonDocument
+        cache_hits: JsonDocument
+        crawl_run_id: JsonDocument
+        crawl_version: JsonDocument
+        crawl_complete: Boolean
+        crawl_metrics: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:901; raw_mongo:update_one.
+    record Payload901C17_TasksRow {
+        company_name: JsonDocument
+        description: JsonDocument
+        smykm_notes: JsonDocument
+        contacts: JsonDocument
+        social_media: list<object<Text, JsonDocument>>
+        relevance_status: Text
+        relevance_reason: optional Text
+        crawl_status: Text
+        crawl_progress: Integer
+        crawled_pages: Integer
+        crawled_at: Timestamp
+        extracted_at: Timestamp
+        updated_at: Timestamp
+        extraction_stats: Payload919C32_TasksRow
+    }
+
+    // backend/celery_app/tasks.py:938; raw_mongo:insert_many.
+    record Payload938C16_TasksRow {
+        company_id: Text
+        domain: JsonDocument
+        name: JsonDocument
+        brand: JsonDocument
+        category: JsonDocument
+        price: JsonDocument
+        url: JsonDocument
+        image_url: JsonDocument
+        description: JsonDocument
+        specs: JsonDocument
+        reviews: JsonDocument
+        created_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:1329; raw_mongo:insert_many.
+    record Payload1329C40_TasksRow {
+        depth: JsonDocument
+        chunk_index: JsonDocument
+        total_chunks: Integer
+    }
+
+    // backend/celery_app/tasks.py:1320; raw_mongo:insert_many.
+    record Payload1320C39_TasksRow {
+        chunk_id: Text
+        domain: JsonDocument
+        collection_name: Text
+        url: JsonDocument
+        title: JsonDocument
+        content: JsonDocument
+        content_hash: JsonDocument
+        tokens: JsonDocument
+        metadata: Payload1329C40_TasksRow
+    }
+
+    // backend/celery_app/tasks.py:1390; raw_mongo:insert_many.
+    record Payload1390C40_TasksRow {
+        product_id: Text
+        category: JsonDocument
+        brand: JsonDocument
+        chunk_index: JsonDocument
+        total_chunks: Integer
+    }
+
+    // backend/celery_app/tasks.py:1381; raw_mongo:insert_many.
+    record Payload1381C39_TasksRow {
+        chunk_id: Text
+        domain: JsonDocument
+        collection_name: Text
+        url: JsonDocument
+        title: JsonDocument
+        content: JsonDocument
+        content_hash: JsonDocument
+        tokens: JsonDocument
+        metadata: Payload1390C40_TasksRow
+    }
+
+    // backend/celery_app/tasks.py:1437; raw_mongo:insert_many.
+    record Payload1437C44_TasksRow {
+        company_id: Text
+        chunk_index: JsonDocument
+        total_chunks: Integer
+    }
+
+    // backend/celery_app/tasks.py:1428; raw_mongo:insert_many.
+    record Payload1428C43_TasksRow {
+        chunk_id: Text
+        domain: JsonDocument
+        collection_name: Text
+        url: Text
+        title: JsonDocument
+        content: JsonDocument
+        content_hash: JsonDocument
+        tokens: JsonDocument
+        metadata: Payload1437C44_TasksRow
+    }
+
+    // backend/celery_app/tasks.py:1513; raw_mongo:insert_many.
+    record Payload1513C36_TasksRow {
+        chunk_id: JsonDocument
+        domain: JsonDocument
+        collection_name: JsonDocument
+        content: JsonDocument
+        embedding: JsonDocument
+        embedding_model: JsonDocument
+        embedding_dimensions: Integer
+        content_hash: JsonDocument
+        tokens: JsonDocument
+        url: JsonDocument
+        title: JsonDocument
+        metadata: JsonDocument
+        embedded_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:1552; raw_mongo:update_one.
+    record Payload1552C25_TasksRow {
+        embedded_at: Timestamp
+    }
+
+    // backend/celery_app/tasks.py:1585; raw_mongo:update_one.
+    record Payload1585C32_TasksRow {
+        embedding_status: Text
+        embedding_error: Text
+    }
+
+    // backend/celery_app/tasks.py:1586; raw_mongo:update_one.
+    record Payload1586C34_TasksRow {
+        embedded_at: Text
+    }
+
+    // backend/celery_app/tasks.py:1749; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1749C35_TasksRow {
+        domain: JsonDocument
+        status: Text
+        reason: JsonDocument
+        relevance_score: JsonDocument
+        has_ecommerce: JsonDocument
+        ecommerce_keywords: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:1759; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1759C35_TasksRow {
+        domain: JsonDocument
+        status: Text
+        reason: JsonDocument
+        relevance_score: JsonDocument
+        has_ecommerce: JsonDocument
+        ecommerce_keywords: JsonDocument
+    }
+
+    // backend/celery_app/tasks.py:1768; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1768C17_TasksRow {
+        total_domains: Integer
+        approved_domains: Integer
+        rejected_domains: Integer
+        saved_domains: Integer
+        vetting_details: list<JsonDocument>
+    }
+
+    // backend/celery_app/tasks.py:1916; stored_field:result,
+    // writer_argument:update_job_status.result.
+    record Payload1916C17_TasksRow {
+        total_domains: Integer
+        crawled_domains: JsonDocument
+        skipped_domains: JsonDocument
+        total_pages: JsonDocument
+        updated_companies: Integer
+        results: JsonDocument
+    }
+}

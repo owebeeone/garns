@@ -1,0 +1,101 @@
+import "schema-edx-enterprise-1.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_enterprise_1 {
+    instance Profile_c22c32578a3d2f = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
+        C_56caec6136267f.Instant>
+    instance Profile_0d0ce9eb4cae20 = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
+        C_56caec6136267f.Instant>
+    instance Profile_049577fad678c7 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerTypeRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerTypeRows>>
+    instance Profile_824b651ba72d60 = F.DjangoFieldContract<optional<Text>, optional<Text>>
+    instance Profile_b1fa51ec1eb1b7 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>
+    instance Profile_472f061396554d = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerInviteKeyRows>>,
+        optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerInviteKeyRows>>>
+    instance Profile_2b259b78c62d12 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        PendingEnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.
+        PendingEnterpriseCustomerUserRows>>
+    instance Profile_f1bfafacc026f1 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseEnrollmentSourceRows>>,
+        optional<identity<R0.C_56caec6136267f.
+        EnterpriseEnrollmentSourceRows>>>
+    instance Profile_f77f1b4ddcdb0f = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>
+    instance Profile_40d4a089ad4e11 = F.DjangoFieldContract<optional<Text>, optional<Text>>
+    instance Profile_c9461225479d68 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerUserRows>>
+    instance Profile_cf65b4a7ca6ac0 = F.DjangoFieldContract<optional<R0.C_56caec6136267f.Instant>,
+        optional<R0.C_56caec6136267f.Instant>>
+    instance Profile_f881edd4730b6a = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCourseEntitlementRows>>,
+        optional<identity<R0.C_56caec6136267f.
+        EnterpriseCourseEntitlementRows>>>
+    instance Profile_105b9a2c2bcc8e = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>>,
+        optional<identity<R0.C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>>>
+    instance Profile_dc49d016cca2b1 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        DefaultEnterpriseEnrollmentIntentionRows>,
+        identity<R0.C_56caec6136267f.
+        DefaultEnterpriseEnrollmentIntentionRows>>
+    instance Profile_7fd2fa1909ee47 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>, identity<R0.C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>>
+    instance Profile_85b4d30d8ec993 = F.DjangoFieldContract<optional<object<Text, R0.
+        C_56caec6136267f.JsonValue>>, optional<Text>>
+    instance Profile_77c10cf2a379cd = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
+        C_56caec6136267f.Instant>
+    instance Profile_94cd9139f8bf45 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCatalogQueryRows>>, optional<identity<R0.C_56caec6136267f.
+        EnterpriseCatalogQueryRows>>>
+    instance Profile_eaf7b1219ca2f3 = F.DjangoFieldContract<list<Text>, Text>
+    instance Profile_829f5d9a3b3bc3 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerRows>>, optional<identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>>
+    instance Profile_5cd529047c700a = F.DjangoFieldContract<list<Text>, Text>
+    instance Profile_b0273f7e0b5aad = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
+    instance Profile_5488a703683cb4 = F.DjangoFieldContract<optional<Text>, F.OpenEdxFieldHooks.
+        Binary>
+    instance Profile_44e2e8f74b7291 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        SystemWideEnterpriseRoleRows>, identity<R0.C_56caec6136267f.SystemWideEnterpriseRoleRows>>
+    instance Profile_ae1e3d6f3b937e = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerRows>>, optional<identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>>
+    instance Profile_3c702f9aa51619 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseFeatureRoleRows>, identity<R0.C_56caec6136267f.EnterpriseFeatureRoleRows>>
+    instance Profile_cf71f1ababa4fa = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
+        C_56caec6136267f.Instant>
+    instance Profile_95bbcfecdcf92b = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        AdminNotificationRows>, identity<R0.C_56caec6136267f.AdminNotificationRows>>
+    instance Profile_09c8e7cd9d3979 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseGroupRows>, identity<R0.C_56caec6136267f.EnterpriseGroupRows>>
+    instance Profile_bc5a0550a25833 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerUserRows>>, optional<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerUserRows>>>
+    instance Profile_2a1ead6e01ffc5 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        PendingEnterpriseCustomerUserRows>>,
+        optional<identity<R0.C_56caec6136267f.
+        PendingEnterpriseCustomerUserRows>>>
+    instance Profile_2371dbf595fe8a = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerUserRows>>
+    instance Profile_2bd0bd24704bfb = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerReportingConfigurationRows>,
+        identity<R0.C_56caec6136267f.
+        EnterpriseCustomerReportingConfigurationRows>>
+    instance Profile_3ff69a151301c5 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerCatalogRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerCatalogRows>>
+    instance Profile_8bb5631acdb1c9 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        AdminNotificationRows>, identity<R0.C_56caec6136267f.AdminNotificationRows>>
+    instance Profile_98f66e93cd5dd2 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        AdminNotificationFilterRows>, identity<R0.C_56caec6136267f.AdminNotificationFilterRows>>
+    instance Profile_247de4bd62dc0a = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        EnterpriseCustomerAdminRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerAdminRows>>
+    instance Profile_e13ad700f33349 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        OnboardingFlowRows>, identity<R0.C_56caec6136267f.OnboardingFlowRows>>
+    instance Profile_c630bb489c2021 = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
+        C_56caec6136267f.Instant>
+    instance Profile_112f122417cb3f = F.DjangoFieldContract<optional<Text>, optional<Text>>
+    instance Profile_86ee9bbba49540 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
+}

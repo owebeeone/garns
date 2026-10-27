@@ -1,0 +1,113 @@
+// Public wire contracts are values, never additional SQL/Mongo collections.
+export module OMSWire {
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+    public intent Email: Text
+    // Pydantic datetime accepts naive/aware values; no UTC-only restriction is imposed.
+    public primitive Timestamp { unit microsecond }
+    public record SerializedComment {
+        mp_id: Integer
+        project_item_id: optional Integer default null
+        project_id: optional Integer default null
+    }
+    public record SerializedProject { mp_id: Integer; jira_id: Integer }
+    public record SerializedProjectItem { mp_id: Integer; jira_id: Integer; project_id: Integer }
+    public record Seed {
+        project_items: list<SerializedProjectItem>
+        projects: list<SerializedProject>
+        comments: list<SerializedComment>
+        timestamp: Timestamp
+    }
+    public enum Event_TypeEnum { create, update, delete }
+    public enum Event_ResourceEnum { project, project_item, message }
+    public enum ProjectItemStatusEnum {
+        created, rejected, waiting_for_response, registered, in_progress, ready, closed, approved
+    }
+    public enum RoleEnum { provider, mediator }
+    public enum ScopeEnum { public, internal, user_direct }
+    public enum ProjectAttributes_CustomerTypology {
+        single_user, research, private_company, project
+    }
+    public record Event {
+        type: Event_TypeEnum
+        resource: Event_ResourceEnum
+        project_id: optional Integer default null
+        project_item_id: optional Integer default null
+        message_id: optional Integer default null
+        changes: optional list<Event_Change> default null
+    }
+    public record Event_Change {
+        field: Text
+        before: Text
+        after: Text
+    }
+    public record EventResponse {
+        events: list<Event>
+    }
+    public record MessageAuthor {
+        email: Email
+        name: Text
+        role: RoleEnum
+    }
+    public record MPMessage {
+        project_id: Integer
+        project_item_id: Integer
+        author: optional MessageAuthor default null
+        content: Text
+        scope: ScopeEnum
+    }
+    public record MPMessageList {
+        messages: list<MPMessage>
+    }
+    public record ProjectOwner {
+        uid: Text
+        email: Text
+        first_name: Text
+        last_name: Text
+        name: Text
+    }
+    public record ProjectItemAttributes {
+        category: Text
+        service: Text
+        offer: Text
+        voucher_id: Integer
+        offer_properties: list<object<Text, JsonValue>>
+        platforms: list<Text>
+        request_voucher: Boolean
+        order_type: Text
+    }
+    public record MPProjectItem {
+        id: Integer
+        project_id: Integer
+        status: MPProjectItem_Status
+        attributes: ProjectItemAttributes
+        user_secrets: object<Text, JsonValue>
+    }
+    public record MPProjectItem_Status {
+        value: Text
+        type: Text
+    }
+    public record MPProjectItemList {
+        project_items: list<MPProjectItem>
+    }
+    public record ProjectAttributes {
+        name: Text
+        customer_typology: ProjectAttributes_CustomerTypology
+        organization: Text
+        department: Text
+        department_webpage: Text
+        scientific_domains: list<Text>
+        country: Text
+        collaboration_countries: list<Text>
+        user_group_name: Text
+    }
+    public record MPProject {
+        id: Integer
+        owner: ProjectOwner
+        project_items: list<Integer>
+        attributes: ProjectAttributes
+    }
+    public record MPProjectList {
+        projects: list<MPProject>
+    }
+}

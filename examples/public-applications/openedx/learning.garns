@@ -1,0 +1,144 @@
+// Original abstraction of public edx-platform source; see README.md and evidence.json.
+export module OpenEdxLearning {
+    primitive Decimal {}
+    primitive Timestamp {}
+    type UserId = Integer
+    type CourseKey = Text
+    type UsageKey = Text
+    type LearningContextKey = Text
+
+    // CourseOverview is a relational summary/cache, not the complete course content tree.
+    record CourseOverview {
+        id: CourseKey key
+        organization: Text
+        displayName: optional<Text>
+        start: optional<Timestamp>
+        end: optional<Timestamp>
+        enrollmentStart: optional<Timestamp>
+        enrollmentEnd: optional<Timestamp>
+        invitationOnly: Boolean
+        maxEnrollments: optional<Integer>
+        selfPaced: Boolean
+        visibleToStaffOnly: Boolean
+    }
+    resource CourseOverviews of CourseOverview { identity(id) supplied }
+
+    record CourseTab {
+        id: Integer key
+        course: CourseKey
+        tabId: Text
+        tabType: optional<Text>
+        name: optional<Text>
+        staffOnly: Boolean
+    }
+    resource CourseTabs of CourseTab { identity(id) generated }
+
+    record Enrollment {
+        id: Integer key
+        user: UserId
+        course: CourseKey
+        createdAt: optional<Timestamp>
+        active: Boolean
+        mode: Text
+    }
+    resource Enrollments of Enrollment {
+        identity(id) generated
+        unique(user, course)
+    }
+
+    record ManualEnrollmentAudit {
+        id: Integer key
+        enrollment: optional<Integer>
+        enrolledBy: optional<UserId>
+        enrolledEmail: Text
+        timestamp: optional<Timestamp>
+        transition: Text
+        reason: optional<Text>
+        role: optional<Text>
+    }
+    resource ManualEnrollmentAudits of ManualEnrollmentAudit { identity(id) generated }
+
+    enum Completion { na, f, i }
+    record StudentModule {
+        id: Integer key
+        student: UserId
+        moduleType: Text
+        usage: UsageKey
+        context: LearningContextKey
+        state: optional<Text>
+        grade: optional<Decimal>
+        maxGrade: optional<Decimal>
+        done: Completion
+        createdAt: Timestamp
+        modifiedAt: Timestamp
+    }
+    resource StudentModules of StudentModule {
+        identity(id) generated
+        unique(student, usage, context)
+    }
+
+    record GeneratedCertificate {
+        id: Integer key
+        user: UserId
+        course: CourseKey
+        verificationUuid: Text
+        grade: Text
+        status: Text
+        mode: Text
+        downloadUrl: Text
+        createdAt: Timestamp
+    }
+    resource GeneratedCertificates of GeneratedCertificate {
+        identity(id) generated
+        unique(user, course)
+    }
+
+    query activeEnrollmentsForLearner(learner: UserId) {
+        select {
+            from Enrollments as enrollment
+            where enrollment.user == learner and enrollment.active
+            show course=enrollment.course, mode=enrollment.mode
+        }
+    }
+    // Explicit join may omit enrollments whose unconstrained CourseOverview FK has no row.
+    query enrollmentOverview(learner: UserId) {
+        select {
+            from Enrollments as enrollment
+            join CourseOverviews as course on enrollment.course == course.id
+            where enrollment.user == learner and enrollment.active
+            show course=course.id, title=course.displayName, mode=enrollment.mode
+        }
+    }
+    query submittedProblems(context: LearningContextKey) {
+        select {
+            from StudentModules as state
+            where state.context == context and state.moduleType == "problem"
+                and state.grade != null
+            show student=state.student, usage=state.usage, grade=state.grade
+        }
+    }
+    query certificateForLearner(learner: UserId, course: CourseKey) {
+        select {
+            from GeneratedCertificates as certificate
+            where certificate.user == learner and certificate.course == course
+            show status=certificate.status, downloadUrl=certificate.downloadUrl
+        }
+    }
+
+    // The host retains authentication, enrollment filters, dates/capacity checks and events.
+    signature EnrollmentHost {
+        method enroll(user: UserId, course: CourseKey, mode: Text,
+            checkAccess: Boolean) returns Enrollment
+        method unenroll(user: UserId, course: CourseKey) returns null
+    }
+    requires context enrollmentHost: EnrollmentHost
+    operation enroll(user: UserId, course: CourseKey, mode: Text, checkAccess: Boolean) {
+        effects { enrollmentHost.enroll(user, course, mode, checkAccess) }
+    }
+    operation unenroll(user: UserId, course: CourseKey) {
+        effects { enrollmentHost.unenroll(user, course) }
+    }
+    // A binding requirement only: no new queue coordination/delivery guarantee is asserted.
+    requires task generateCertificate(student: UserId, courseKey: CourseKey,
+        enrollmentMode: Text)
+}

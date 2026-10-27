@@ -1,0 +1,608 @@
+import "documents.garns" as D
+import "schema-django-0.garns" as S0
+import "schema-edx-organizations-0.garns" as S14
+import "schema-openedx-core-0.garns" as S40
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Unit {
+        container: identity<S40.C_f5008b891d5970.
+        ContainerRows> key
+            deletion cascade inverse unit
+    }
+    public resource UnitRows of Unit {
+        identity(container) supplied
+        unique(container)
+    }
+
+    public record UnitVersion {
+        container_version:
+            identity<S40.C_f5008b891d5970.
+        ContainerVersionRows> key
+            deletion cascade inverse unitversion
+    }
+    public resource UnitVersionRows of UnitVersion {
+        identity(container_version) supplied
+        unique(container_version)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentBackcompatCollections {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Collection {
+        id: StoredMySQLAutoField key
+    }
+    public resource CollectionRows of Collection {
+        identity(id) generated
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentBackcompatComponents {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Component {
+        publishable_entity:
+            identity<C_50b40a4d99276a.
+        PublishableEntityRows> key
+            deletion cascade inverse component
+    }
+    public resource ComponentRows of Component {
+        identity(publishable_entity) supplied
+        unique(publishable_entity)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LearningPackage {
+        id: StoredMySQLAutoField key
+    }
+    public resource LearningPackageRows of LearningPackage {
+        identity(id) generated
+    }
+
+    public record PublishableEntity {
+        id: StoredMySQLAutoField key
+    }
+    public resource PublishableEntityRows of PublishableEntity {
+        identity(id) generated
+    }
+
+    public record DraftChangeLog {
+        id: StoredMySQLAutoField key
+    }
+    public resource DraftChangeLogRows of DraftChangeLog {
+        identity(id) generated
+    }
+
+    public record DraftChangeLogRecord {
+        id: StoredMySQLAutoField key
+    }
+    public resource DraftChangeLogRecordRows of DraftChangeLogRecord {
+        identity(id) generated
+    }
+
+    public record Container {
+        publishable_entity:
+            identity<C_50b40a4d99276a.
+        PublishableEntityRows> key
+            deletion cascade inverse container
+    }
+    public resource ContainerRows of Container {
+        identity(publishable_entity) supplied
+        unique(publishable_entity)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CompetencyTaxonomy {
+        taxonomy_ptr: identity<C_b19d9a7d9b2f30.TaxonomyRows> key
+        deletion
+            cascade inverse competencytaxonomy
+        taxonomy_overrides_org: Boolean default false
+    }
+    public resource CompetencyTaxonomyRows of CompetencyTaxonomy {
+        identity(taxonomy_ptr) supplied
+        unique(taxonomy_ptr)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CompetencyCriteriaGroup {
+        id: StoredMySQLAutoField key
+        uuid: Text default
+            sourceDefaults_CompetencyCriteriaGroup.default_CompetencyCriteriaGroup_uuid()
+        parent:
+            optional<identity<C_cda547dcb19a21.
+        CompetencyCriteriaGroupRows>> deletion cascade inverse child_groups
+        tag: identity<C_b19d9a7d9b2f30.TagRows> deletion cascade inverse competency_criteria_groups
+        course: optional<identity<S40.C_896941c1f80c31.
+        CourseRunRows>>
+            deletion cascade inverse competency_criteria_groups
+        column_name: Valid_CompetencyCriteriaGroup_column_name_Length default ""
+        ordering: StoredMySQLPositiveIntegerField default 0
+        logic_operator: optional<Valid_CompetencyCriteriaGroup_logic_operator_Length>
+        archived: Boolean default false
+    }
+    public resource CompetencyCriteriaGroupRows of CompetencyCriteriaGroup {
+        identity(id) generated
+        unique(uuid)
+        unique(tag, course, parent)
+    }
+    public intent Valid_CompetencyCriteriaGroup_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_CompetencyCriteriaGroup_logic_operator_Length: Text requires length(value)
+        <= 3
+    signature SourceDefaults_CompetencyCriteriaGroup {
+        method default_CompetencyCriteriaGroup_uuid() returns Text
+    }
+    requires context sourceDefaults_CompetencyCriteriaGroup: SourceDefaults_CompetencyCriteriaGroup
+
+    public record CompetencyRuleProfile {
+        id: StoredMySQLAutoField key
+        uuid: Text default sourceDefaults_CompetencyRuleProfile.default_CompetencyRuleProfile_uuid()
+        organization: optional<identity<S14.C_0a49f382a04bc1.
+        OrganizationRows>>
+            deletion restrict inverse competency_rule_profiles
+        course: optional<identity<S40.C_896941c1f80c31.
+        CourseRunRows>>
+            deletion cascade inverse competency_rule_profiles
+        competency_taxonomy:
+            optional<identity<C_20384cb4c827b8.
+        CompetencyTaxonomyRows>> deletion cascade inverse rule_profiles
+        scope_code: optional<Valid_CompetencyRuleProfile_scope_code_Length>
+        rule_type: Valid_CompetencyRuleProfile_rule_type_Length
+        rule_payload: D.OpenEdxDocuments.GradeRulePayload
+        archived: Boolean default false
+        rule { (((organization == null and course == null) or (organization == null and
+            competency_taxonomy == null)) or (course == null and competency_taxonomy == null)) }
+        rule { ((archived == true and scope_code == null) or (archived == false and scope_code !=
+            null)) }
+    }
+    public resource CompetencyRuleProfileRows of CompetencyRuleProfile {
+        identity(id) generated
+        unique(uuid)
+        unique(scope_code)
+    }
+    public intent Valid_CompetencyRuleProfile_scope_code_Length: Text requires length(value) <= 255
+    public intent Valid_CompetencyRuleProfile_rule_type_Length: Text requires length(value) <= 32
+    signature SourceDefaults_CompetencyRuleProfile {
+        method default_CompetencyRuleProfile_uuid() returns Text
+    }
+    requires context sourceDefaults_CompetencyRuleProfile: SourceDefaults_CompetencyRuleProfile
+
+    public record CompetencyCriterion {
+        id: StoredMySQLAutoField key
+        uuid: Text default sourceDefaults_CompetencyCriterion.default_CompetencyCriterion_uuid()
+        column_group:
+            identity<C_cda547dcb19a21.
+        CompetencyCriteriaGroupRows> deletion cascade inverse criteria
+        object_tag: identity<C_b19d9a7d9b2f30.ObjectTagRows> deletion
+        cascade inverse competency_criteria
+        rule_profile:
+            optional<identity<C_cda547dcb19a21.
+        CompetencyRuleProfileRows>> inverse criteria deletion restrict
+        rule_type_override: optional<Valid_CompetencyCriterion_rule_type_override_Length>
+        rule_payload_override: optional<D.OpenEdxDocuments.GradeRulePayload>
+        archived: Boolean default false
+        rule { ((rule_profile != null and rule_type_override == null and rule_payload_override ==
+            null) or (rule_profile == null and rule_type_override != null and rule_payload_override
+            != null)) }
+    }
+    public resource CompetencyCriterionRows of CompetencyCriterion {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_CompetencyCriterion_rule_type_override_Length: Text requires length(value)
+        <= 32
+    signature SourceDefaults_CompetencyCriterion {
+        method default_CompetencyCriterion_uuid() returns Text
+    }
+    requires context sourceDefaults_CompetencyCriterion: SourceDefaults_CompetencyCriterion
+
+    public record HistoricalCompetencyCriteriaGroup {
+        id: StoredMySQLIntegerField
+        uuid: Text default
+            sourceDefaults_HistoricalCompetencyCriteriaGroup.
+        default_HistoricalCompetencyCriteriaGroup_uuid()
+        parent: optional<Integer>
+        tag: optional<StoredMySQLBigAutoField>
+        course: optional<StoredMySQLBigAutoField>
+        column_name: Valid_HistoricalCompetencyCriteriaGroup_column_name_ConstructorLength default
+        ""
+        ordering: StoredMySQLPositiveIntegerField default 0
+        logic_operator: optional<ConstructorLength_9cb664ef51ebd9>
+        archived: Boolean default false
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_f8f9ccee0fd1ed>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCompetencyCriteriaGroupRows of HistoricalCompetencyCriteriaGroup {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCompetencyCriteriaGroup_column_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalCompetencyCriteriaGroup_logic_operator_Length: Text requires
+        length(value) <= 3
+    public intent Valid_HistoricalCompetencyCriteriaGroup_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCompetencyCriteriaGroup {
+        method default_HistoricalCompetencyCriteriaGroup_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalCompetencyCriteriaGroup:
+        SourceDefaults_HistoricalCompetencyCriteriaGroup
+
+    public record HistoricalCompetencyRuleProfile {
+        id: StoredMySQLIntegerField
+        uuid: Text default
+            sourceDefaults_HistoricalCompetencyRuleProfile.
+        default_HistoricalCompetencyRuleProfile_uuid()
+        organization: optional<StoredMySQLAutoField>
+        course: optional<StoredMySQLBigAutoField>
+        competency_taxonomy: optional<identity<C_b19d9a7d9b2f30.
+        TaxonomyRows>>
+        rule_type: Valid_HistoricalCompetencyRuleProfile_rule_type_ConstructorLength
+        rule_payload: D.OpenEdxDocuments.GradeRulePayload
+        archived: Boolean default false
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_7c3aaa1d597611>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCompetencyRuleProfileRows of HistoricalCompetencyRuleProfile {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCompetencyRuleProfile_rule_type_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalCompetencyRuleProfile_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCompetencyRuleProfile {
+        method default_HistoricalCompetencyRuleProfile_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalCompetencyRuleProfile:
+        SourceDefaults_HistoricalCompetencyRuleProfile
+
+    public record HistoricalCompetencyCriterion {
+        id: StoredMySQLIntegerField
+        uuid: Text default
+            sourceDefaults_HistoricalCompetencyCriterion.
+        default_HistoricalCompetencyCriterion_uuid()
+        column_group: optional<StoredMySQLAutoField>
+        object_tag: optional<StoredMySQLBigAutoField>
+        rule_profile: optional<StoredMySQLAutoField>
+        rule_type_override: optional<ConstructorLength_d237dc30d80617>
+        rule_payload_override: optional<D.OpenEdxDocuments.GradeRulePayload>
+        archived: Boolean default false
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_79bf0409fac962>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCompetencyCriterionRows of HistoricalCompetencyCriterion {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCompetencyCriterion_rule_type_override_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalCompetencyCriterion_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCompetencyCriterion {
+        method default_HistoricalCompetencyCriterion_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalCompetencyCriterion:
+        SourceDefaults_HistoricalCompetencyCriterion
+    public intent SourceValidated_CompetencyCriteriaGroup_logic_operator_choices: Text requires
+        value in {"AND", "OR"}
+
+    public intent SourceValidated_CompetencyRuleProfile_rule_type_choices: Text requires value in
+        {"Grade"}
+
+    public intent SourceValidated_CompetencyCriterion_rule_type_override_choices: Text requires
+        value in {"Grade"}
+
+    public intent Valid_CompetencyCriteriaGroup_uuid_ConstructorLength: Text requires length(value)
+        <= 32
+
+    public intent Valid_CompetencyRuleProfile_uuid_ConstructorLength: Text requires length(value) <=
+        32
+
+    public intent Valid_CompetencyCriterion_uuid_ConstructorLength: Text requires length(value) <=
+        32
+
+    public intent Valid_HistoricalCompetencyCriteriaGroup_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCompetencyCriteriaGroup_column_name_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_9cb664ef51ebd9: Text
+        requires length(value) <= 3
+
+    public intent ConstructorLength_f8f9ccee0fd1ed:
+        Text requires length(value) <= 100
+
+    public intent Valid_HistoricalCompetencyRuleProfile_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCompetencyRuleProfile_rule_type_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_7c3aaa1d597611:
+        Text requires length(value) <= 100
+
+    public intent Valid_HistoricalCompetencyCriterion_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_d237dc30d80617: Text
+        requires length(value) <= 32
+
+    public intent ConstructorLength_79bf0409fac962: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLSmallAutoField: Integer requires value >= -32768 and value <= 32767
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CompetencyMasteryStatus {
+        id: StoredMySQLSmallAutoField key
+        column_status: Valid_CompetencyMasteryStatus_column_status_Length
+    }
+    public resource CompetencyMasteryStatusRows of CompetencyMasteryStatus {
+        identity(id) generated
+        unique(column_status)
+    }
+    public intent Valid_CompetencyMasteryStatus_column_status_Length: Text requires length(value) <=
+        64
+
+    public record StudentCompetencyStatus {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        tag: identity<C_b19d9a7d9b2f30.TagRows> deletion restrict
+        column_status:
+            identity<C_0efd633caf48eb.
+        CompetencyMasteryStatusRows> deletion restrict
+        created: Instant
+        modified: Instant
+        rule { (column_status in {20, 30}) }
+    }
+    public resource StudentCompetencyStatusRows of StudentCompetencyStatus {
+        identity(id) generated
+        unique(user, tag)
+    }
+
+    public record StudentCompetencyCriterionStatus {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        criterion:
+            identity<C_cda547dcb19a21.
+        CompetencyCriterionRows>
+            deletion restrict
+        column_status:
+            identity<C_0efd633caf48eb.
+        CompetencyMasteryStatusRows> deletion restrict
+        created: Instant
+        modified: Instant
+    }
+    public resource StudentCompetencyCriterionStatusRows of StudentCompetencyCriterionStatus {
+        identity(id) generated
+        unique(user, criterion)
+    }
+
+    public record StudentCompetencyCriteriaGroupStatus {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        column_group:
+            identity<C_cda547dcb19a21.
+        CompetencyCriteriaGroupRows> deletion restrict
+        column_status:
+            identity<C_0efd633caf48eb.
+        CompetencyMasteryStatusRows> deletion restrict
+        created: Instant
+        modified: Instant
+    }
+    public resource StudentCompetencyCriteriaGroupStatusRows of StudentCompetencyCriteriaGroupStatus
+        {
+        identity(id) generated
+        unique(user, column_group)
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxTaggingBase {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Tag {
+        id: StoredMySQLBigAutoField key
+        taxonomy: optional<identity<C_b19d9a7d9b2f30.TaxonomyRows>>
+        default null
+            deletion cascade inverse tag_set
+        parent: optional<identity<C_b19d9a7d9b2f30.TagRows>> default
+        null
+            deletion cascade inverse children
+        column_value: Valid_Tag_column_value_Length
+        external_id: Valid_Tag_external_id_Length
+        depth: StoredMySQLIntegerField default 0
+        lineage: Valid_Tag_lineage_Length default ""
+        rule { ((parent == null) or (depth > 0)) }
+        rule { (sourceSqlEndsWith(lineage, (column_value ++ "\t"))) }
+        rule { (depth == ((length(lineage) - length(sourceSqlReplace(lineage, "\t", ""))) - 1)) }
+    }
+    public resource TagRows of Tag {
+        identity(id) generated
+        unique(taxonomy, external_id)
+        unique(taxonomy, column_value)
+    }
+    public intent Valid_Tag_column_value_Length: Text requires length(value) <= 500
+    public intent Valid_Tag_external_id_Length: Text requires length(value) <= 255
+    public intent Valid_Tag_lineage_Length: Text requires length(value) <= 3006
+
+    public record Taxonomy {
+        id: StoredMySQLBigAutoField key
+        column_name: Valid_Taxonomy_column_name_Length
+        description: Text
+        enabled: Boolean default true
+        allow_multiple: Boolean default true
+        allow_free_text: Boolean default false
+        visible_to_authors: Boolean default true
+        export_id: Valid_Taxonomy_export_id_Length
+        read_only: Boolean default false
+    }
+    public resource TaxonomyRows of Taxonomy {
+        identity(id) generated
+        unique(export_id)
+    }
+    public intent Valid_Taxonomy_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_Taxonomy_export_id_Length: Text requires length(value) <= 255
+
+    public record ObjectTag {
+        id: StoredMySQLBigAutoField key
+        object_id: Valid_ObjectTag_object_id_Length
+        taxonomy: optional<identity<C_b19d9a7d9b2f30.TaxonomyRows>>
+        default null
+            deletion detach inverse objecttag_set
+        tag: optional<identity<C_b19d9a7d9b2f30.TagRows>> default null
+        deletion
+            detach inverse objecttag_set
+        is_copied: Boolean default false
+        _export_id: Valid_ObjectTag__export_id_Length
+        _value: Valid_ObjectTag__value_Length
+    }
+    public resource ObjectTagRows of ObjectTag {
+        identity(id) generated
+        unique(object_id, taxonomy, _value)
+    }
+    public intent Valid_ObjectTag_object_id_Length: Text requires length(value) <= 255
+    public intent Valid_ObjectTag__export_id_Length: Text requires length(value) <= 255
+    public intent Valid_ObjectTag__value_Length: Text requires length(value) <= 500
+    requires pure function sourceSqlEndsWith(value: Text, part: Text) returns Boolean
+
+    requires pure function sourceSqlReplace(value: Text, old: Text, replacement: Text) returns Text
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TagImportTask {
+        id: StoredMySQLBigAutoField key
+        taxonomy: identity<C_b19d9a7d9b2f30.TaxonomyRows> deletion
+        cascade inverse tagimporttask_set
+        log: Text
+        column_status: Valid_TagImportTask_column_status_Length
+        creation_date: Instant assigned lifecycle_TagImportTask.next_creation_date() on create
+    }
+    public resource TagImportTaskRows of TagImportTask {
+        identity(id) generated
+    }
+    public intent Valid_TagImportTask_column_status_Length: Text requires length(value) <= 20
+    signature Lifecycle_TagImportTask {
+        method next_creation_date() returns Instant
+    }
+    requires context lifecycle_TagImportTask: Lifecycle_TagImportTask
+
+    public intent SourceValidated_TagImportTask_column_status_choices: Text requires value in
+        {"loading_data", "planning", "executing", "success", "error"}
+
+}
+
+instance C_980821fc08b9f2 =
+        OpenEdxOpenedxCoreOpenedxContentAppletsUnits
+export C_980821fc08b9f2
+
+instance C_5fd27baf73c362 =
+        OpenEdxOpenedxCoreOpenedxContentBackcompatCollections
+export C_5fd27baf73c362
+
+instance C_6bf9143630e6bb =
+        OpenEdxOpenedxCoreOpenedxContentBackcompatComponents
+export C_6bf9143630e6bb
+
+instance C_50b40a4d99276a =
+        OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing
+export C_50b40a4d99276a
+
+instance C_20384cb4c827b8 =
+        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy
+export C_20384cb4c827b8
+
+instance C_cda547dcb19a21 =
+        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria
+export C_cda547dcb19a21
+
+instance C_0efd633caf48eb =
+        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus
+export C_0efd633caf48eb
+
+instance C_b19d9a7d9b2f30 = OpenEdxOpenedxCoreOpenedxTaggingBase
+export C_b19d9a7d9b2f30
+
+instance C_a4853dc80f13c9 =
+        OpenEdxOpenedxCoreOpenedxTaggingImportExport
+export C_a4853dc80f13c9

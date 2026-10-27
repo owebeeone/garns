@@ -1,0 +1,400 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+
+export module OsfMetrics {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    // elasticsearch_metrics/imps/elastic8.py:179 abstract-model
+    public record BaseDjelmeRecord {
+    }
+    // elasticsearch_metrics/imps/elastic8.py:770 abstract-model
+    public record CountedUsageRecord {
+        timeseries_timeparts: Text
+        timestamp: T.Timestamp default now
+        platform_iri: Text default ""
+        database_iri: Text default ""
+        item_iri: Text default ""
+        sessionhour_id: Text default ""
+        within_iris: list<Text> default []
+    }
+    // elasticsearch_metrics/imps/elastic8.py:814 abstract-model
+    public record CyclicReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+    }
+    // elasticsearch_metrics/imps/elastic8.py:755 abstract-model
+    public record EventRecord {
+        timeseries_timeparts: Text
+        timestamp: T.Timestamp default now
+    }
+    // elasticsearch_metrics/imps/elastic8.py:366 abstract-model
+    public record SimpleRecord {
+    }
+    // elasticsearch_metrics/imps/elastic8.py:435 abstract-model
+    public record TimeseriesRecord {
+        timeseries_timeparts: Text
+    }
+    // osf/metrics/daily_reports.py:25 abstract-model
+    public record BaseDailyReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+    }
+    // osf/metrics/daily_reports.py:111 document
+    public record DailyDownloadCountReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        daily_file_downloads: Integer
+    }
+    public resource DailyDownloadCountReportRows of DailyDownloadCountReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:118 document
+    public record DailyInstitutionSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        institution_id: Text
+        institution_name: Text
+        users: RunningTotal
+        nodes: NodeRunningTotals
+        projects: NodeRunningTotals
+        registered_nodes: RegistrationRunningTotals
+        registered_projects: RegistrationRunningTotals
+    }
+    public resource DailyInstitutionSummaryReportRows of DailyInstitutionSummaryReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:133 document
+    public record DailyNewUserDomainReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        domain_name: Text
+        new_user_count: Integer
+    }
+    public resource DailyNewUserDomainReportRows of DailyNewUserDomainReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:143 document
+    public record DailyNodeSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        nodes: NodeRunningTotals
+        projects: NodeRunningTotals
+        registered_nodes: RegistrationRunningTotals
+        registered_projects: RegistrationRunningTotals
+    }
+    public resource DailyNodeSummaryReportRows of DailyNodeSummaryReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:153 document
+    public record DailyOsfstorageFileCountReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        files: FileRunningTotals
+    }
+    public resource DailyOsfstorageFileCountReportRows of DailyOsfstorageFileCountReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:160 document
+    public record DailyPreprintSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        provider_key: Text
+        preprint_count: Integer
+    }
+    public resource DailyPreprintSummaryReportRows of DailyPreprintSummaryReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:104 document
+    public record DailyStorageAddonUsageReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        usage_by_addon: list<UsageByStorageAddon>
+    }
+    public resource DailyStorageAddonUsageReportRows of DailyStorageAddonUsageReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:169 document
+    public record DailyUserSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        active: Integer
+        deactivated: Integer
+        merged: Integer
+        new_users_daily: Integer
+        new_users_with_institution_daily: Integer
+        unconfirmed: Integer
+    }
+    public resource DailyUserSummaryReportRows of DailyUserSummaryReport {
+        identity Text
+    }
+    // osf/metrics/daily_reports.py:57 document
+    public record FileRunningTotals {
+        total: Integer
+        public: Integer
+        private: Integer
+        total_daily: Integer
+        public_daily: Integer
+        private_daily: Integer
+    }
+    // osf/metrics/daily_reports.py:66 document
+    public record NodeRunningTotals {
+        total: Integer
+        total_excluding_spam: optional<Integer>
+        public: Integer
+        private: Integer
+        total_daily: Integer
+        total_daily_excluding_spam: optional<Integer>
+        public_daily: Integer
+        private_daily: Integer
+    }
+    // osf/metrics/daily_reports.py:77 document
+    public record RegistrationRunningTotals {
+        total: Integer
+        public: Integer
+        embargoed: Integer
+        embargoed_v2: Integer
+        withdrawn: optional<Integer>
+        total_daily: Integer
+        public_daily: Integer
+        embargoed_daily: Integer
+        embargoed_v2_daily: Integer
+        withdrawn_daily: optional<Integer>
+    }
+    // osf/metrics/daily_reports.py:52 document
+    public record RunningTotal {
+        total: Integer
+        total_daily: optional<Integer>
+    }
+    // osf/metrics/daily_reports.py:90 document
+    public record UsageByStorageAddon {
+        addon_shortname: Text
+        enabled_usersettings: RunningTotal
+        linked_usersettings: RunningTotal
+        deleted_usersettings: RunningTotal
+        usersetting_links: RunningTotal
+        connected_nodesettings: RunningTotal
+        disconnected_nodesettings: RunningTotal
+        deleted_nodesettings: RunningTotal
+    }
+    // osf/metrics/events.py:69 document
+    public record OsfCountedUsageEvent {
+        timeseries_timeparts: Text
+        timestamp: T.Timestamp default now
+        platform_iri: Text default ""
+        database_iri: Text default ""
+        item_iri: Text default ""
+        sessionhour_id: Text default ""
+        within_iris: list<Text> default []
+        item_osfid: Text
+        item_type: Text
+        item_public: Boolean
+        provider_id: optional<Text>
+        user_is_authenticated: Boolean
+        action_labels: list<Text>
+        pageview_info: optional<PageviewInfo>
+    }
+    public resource OsfCountedUsageEventRows of OsfCountedUsageEvent {
+        identity Text
+    }
+    // osf/metrics/events.py:44 document
+    public record PageviewInfo {
+        referer_url: optional<Text>
+        page_url: optional<Text>
+        page_title: optional<Text>
+        route_name: optional<Text>
+        page_path: optional<Text>
+        referer_domain: optional<Text>
+        hour_of_day: optional<Integer>
+    }
+    // osf/metrics/events.py:237 document
+    public record RegistriesModerationEvent {
+        timeseries_timeparts: Text
+        timestamp: T.Timestamp default now
+        registration_id: Text
+        provider_id: Text
+        trigger: Text
+        from_state: Text
+        to_state: Text
+        user_id: Text
+        comment: optional<Text>
+    }
+    public resource RegistriesModerationEventRows of RegistriesModerationEvent {
+        identity Text
+    }
+    // osf/metrics/events.py:255 document
+    public record SSRMetricsEvent {
+        timeseries_timeparts: Text
+        timestamp: T.Timestamp default now
+        url: Text
+        status: Integer
+        ttfb: Integer
+        isBot: Boolean
+        isComplete: Boolean
+        contentType: optional<Text>
+        userAgent: Text
+    }
+    public resource SSRMetricsEventRows of SSRMetricsEvent {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:28 abstract-model
+    public record BaseMonthlyReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+    }
+    // osf/metrics/monthly_reports.py:215 document
+    public record MonthlyAngularSSRMetricsReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        bot_render_count: Integer
+        bot_render_success_count: Integer
+        bot_render_success_rate: Float64
+        avg_ttfb_ms: Float64
+        complete_render_count: Integer
+        complete_render_rate: Float64
+        content_type_breakdown: list<SSRContentTypeCount>
+        user_agent_breakdown: list<SSRUserAgentCount>
+    }
+    public resource MonthlyAngularSSRMetricsReportRows of MonthlyAngularSSRMetricsReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:114 document
+    public record MonthlyInstitutionSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        institution_id: Text
+        user_count: Integer
+        public_project_count: Integer
+        private_project_count: Integer
+        public_registration_count: Integer
+        embargoed_registration_count: Integer
+        published_preprint_count: Integer
+        storage_byte_count: Integer
+        public_file_count: Integer
+        monthly_logged_in_user_count: Integer
+        monthly_active_user_count: Integer
+    }
+    public resource MonthlyInstitutionSummaryReportRows of MonthlyInstitutionSummaryReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:89 document
+    public record MonthlyInstitutionalUserReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        institution_id: Text
+        user_id: Text
+        user_name: Text
+        department_name: optional<Text>
+        month_last_login: T.YearMonth
+        month_last_active: T.YearMonth
+        account_creation_date: T.YearMonth
+        orcid_id: optional<Text>
+        public_project_count: Integer
+        private_project_count: Integer
+        public_registration_count: Integer
+        embargoed_registration_count: Integer
+        published_preprint_count: Integer
+        public_file_count: Integer
+        storage_byte_count: Integer
+    }
+    public resource MonthlyInstitutionalUserReportRows of MonthlyInstitutionalUserReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:227 document
+    public record MonthlyOsfstorageFileCountReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        total_file_count: Integer
+        total_file_bytes: Integer
+        public_file_count: Integer
+        public_file_bytes: Integer
+        new_public_file_count: Integer
+        new_public_file_bytes: Integer
+    }
+    public resource MonthlyOsfstorageFileCountReportRows of MonthlyOsfstorageFileCountReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:191 document
+    public record MonthlyPrivateSpamMetricsReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        node_oopspam_flagged: Integer
+        node_oopspam_hammed: Integer
+        node_akismet_flagged: Integer
+        node_akismet_hammed: Integer
+        preprint_oopspam_flagged: Integer
+        preprint_oopspam_hammed: Integer
+        preprint_akismet_flagged: Integer
+        preprint_akismet_hammed: Integer
+    }
+    public resource MonthlyPrivateSpamMetricsReportRows of MonthlyPrivateSpamMetricsReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:133 document
+    public record MonthlyPublicItemUsageReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        item_iri: Text
+        item_osfids: list<Text>
+        item_types: list<Text>
+        platform_iris: list<Text>
+        database_iris: list<Text>
+        provider_ids: list<Text>
+        view_count: optional<Integer>
+        view_session_count: optional<Integer>
+        cumulative_view_count: optional<Integer>
+        cumulative_view_session_count: optional<Integer>
+        download_count: optional<Integer>
+        download_session_count: optional<Integer>
+        cumulative_download_count: optional<Integer>
+        cumulative_download_session_count: optional<Integer>
+    }
+    public resource MonthlyPublicItemUsageReportRows of MonthlyPublicItemUsageReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:72 document
+    public record MonthlySpamSummaryReport {
+        timeseries_timeparts: Text
+        cycle_coverage: Text
+        created: T.Timestamp default now
+        node_confirmed_spam: Integer
+        node_confirmed_ham: Integer
+        node_flagged: Integer
+        registration_confirmed_spam: Integer
+        registration_confirmed_ham: Integer
+        registration_flagged: Integer
+        preprint_confirmed_spam: Integer
+        preprint_confirmed_ham: Integer
+        preprint_flagged: Integer
+        user_marked_as_spam: Integer
+        user_marked_as_ham: Integer
+    }
+    public resource MonthlySpamSummaryReportRows of MonthlySpamSummaryReport {
+        identity Text
+    }
+    // osf/metrics/monthly_reports.py:205 document
+    public record SSRContentTypeCount {
+        content_type: optional<Text>
+        count: Integer
+    }
+    // osf/metrics/monthly_reports.py:210 document
+    public record SSRUserAgentCount {
+        user_agent: optional<Text>
+        count: Integer
+    }
+}

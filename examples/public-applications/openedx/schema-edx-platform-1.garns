@@ -1,0 +1,664 @@
+import "documents.garns" as Calendar
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-10.garns" as S17
+import "schema-edx-platform-2.garns" as S26
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonCourseModes {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseMode {
+        id: StoredMySQLAutoField key
+        course: Text inverse modes
+        mode_slug: Valid_CourseMode_mode_slug_Length
+        mode_display_name: Valid_CourseMode_mode_display_name_Length
+        min_price: StoredMySQLIntegerField default 0
+        currency: Valid_CourseMode_currency_Length default "usd"
+        _expiration_datetime: optional<Instant> default null
+        expiration_datetime_is_explicit: Boolean default false
+        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        suggested_prices: Valid_CourseMode_suggested_prices_Length default ""
+        description: optional<Text>
+        sku: optional<Valid_CourseMode_sku_Length>
+        android_sku: optional<Valid_CourseMode_android_sku_Length>
+        ios_sku: optional<Valid_CourseMode_ios_sku_Length>
+        bulk_sku: optional<Valid_CourseMode_bulk_sku_Length> default null
+    }
+    public resource CourseModeRows of CourseMode {
+        identity(id) generated
+        unique(course, mode_slug, currency)
+    }
+    public intent Valid_CourseMode_mode_slug_Length: Text requires length(value) <= 100
+    public intent Valid_CourseMode_mode_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_currency_Length: Text requires length(value) <= 8
+    public intent Valid_CourseMode_suggested_prices_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_sku_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_android_sku_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_ios_sku_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_bulk_sku_Length: Text requires length(value) <= 255
+
+    public record CourseModesArchive {
+        id: StoredMySQLAutoField key
+        course_id: Valid_CourseModesArchive_course_id_ConstructorLength
+        mode_slug: Valid_CourseModesArchive_mode_slug_Length
+        mode_display_name: Valid_CourseModesArchive_mode_display_name_Length
+        min_price: StoredMySQLIntegerField default 0
+        suggested_prices: Valid_CourseModesArchive_suggested_prices_Length default ""
+        currency: Valid_CourseModesArchive_currency_Length default "usd"
+        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        expiration_datetime: optional<Instant> default null
+    }
+    public resource CourseModesArchiveRows of CourseModesArchive {
+        identity(id) generated
+    }
+    public intent Valid_CourseModesArchive_mode_slug_Length: Text requires length(value) <= 100
+    public intent Valid_CourseModesArchive_mode_display_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseModesArchive_suggested_prices_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseModesArchive_currency_Length: Text requires length(value) <= 8
+
+    public record CourseModeExpirationConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CourseModeExpirationConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse coursemodeexpirationconfig_set
+        enabled: Boolean default false
+        verification_window: Duration default
+            sourceDefaults_CourseModeExpirationConfig.
+        default_CourseModeExpirationConfig_verification_window()
+    }
+    public resource CourseModeExpirationConfigRows of CourseModeExpirationConfig {
+        identity(id) generated
+    }
+    signature SourceDefaults_CourseModeExpirationConfig {
+        method default_CourseModeExpirationConfig_verification_window() returns Duration
+    }
+    requires context sourceDefaults_CourseModeExpirationConfig:
+        SourceDefaults_CourseModeExpirationConfig
+
+    public record HistoricalCourseMode {
+        id: StoredMySQLIntegerField
+        course: optional<Text>
+        mode_slug: Valid_HistoricalCourseMode_mode_slug_ConstructorLength
+        mode_display_name: Valid_HistoricalCourseMode_mode_display_name_ConstructorLength
+        min_price: StoredMySQLIntegerField default 0
+        currency: Valid_HistoricalCourseMode_currency_ConstructorLength default "usd"
+        _expiration_datetime: optional<Instant> default null
+        expiration_datetime_is_explicit: Boolean default false
+        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        suggested_prices: Valid_HistoricalCourseMode_suggested_prices_ConstructorLength default ""
+        description: optional<Text>
+        sku: optional<Valid_HistoricalCourseMode_sku_ConstructorLength>
+        android_sku: optional<Valid_HistoricalCourseMode_android_sku_ConstructorLength>
+        ios_sku: optional<Valid_HistoricalCourseMode_ios_sku_ConstructorLength>
+        bulk_sku: optional<Valid_HistoricalCourseMode_bulk_sku_ConstructorLength> default null
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason:
+        optional<Valid_HistoricalCourseMode_history_change_reason_ConstructorLength>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseModeRows of HistoricalCourseMode {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseMode_mode_slug_Length: Text requires length(value) <= 100
+    public intent Valid_HistoricalCourseMode_mode_display_name_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalCourseMode_currency_Length: Text requires length(value) <= 8
+    public intent Valid_HistoricalCourseMode_suggested_prices_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalCourseMode_sku_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseMode_android_sku_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseMode_ios_sku_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseMode_bulk_sku_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseMode_history_type_Choice: Text requires value in {"+", "~",
+        "-"}
+    signature Lifecycle_CourseModeExpirationConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CourseModeExpirationConfig: Lifecycle_CourseModeExpirationConfig
+
+    signature Validation_CourseMode_validators_suggested_prices { method accepts(value: Text)
+        returns Boolean }
+
+    requires context validation_CourseMode_validators_suggested_prices:
+        Validation_CourseMode_validators_suggested_prices
+
+    public intent SourceValidated_CourseMode_validators_suggested_prices: Text requires
+        validation_CourseMode_validators_suggested_prices.accepts(value)
+
+    signature Validation_CourseModesArchive_validators_suggested_prices { method accepts(value:
+        Text) returns Boolean }
+
+    requires context validation_CourseModesArchive_validators_suggested_prices:
+        Validation_CourseModesArchive_validators_suggested_prices
+
+    public intent SourceValidated_CourseModesArchive_validators_suggested_prices: Text requires
+        validation_CourseModesArchive_validators_suggested_prices.accepts(value)
+
+    public intent Valid_CourseModesArchive_course_id_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalCourseMode_mode_slug_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_HistoricalCourseMode_mode_display_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseMode_currency_ConstructorLength: Text requires length(value)
+        <= 8
+
+    public intent Valid_HistoricalCourseMode_suggested_prices_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseMode_sku_ConstructorLength: Text requires length(value) <=
+        255
+
+    public intent Valid_HistoricalCourseMode_android_sku_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseMode_ios_sku_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalCourseMode_bulk_sku_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalCourseMode_history_change_reason_ConstructorLength: Text requires
+        length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonEntitlements {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseEntitlementPolicy {
+        id: StoredMySQLAutoField key
+        expiration_period: Duration default
+            sourceDefaults_CourseEntitlementPolicy.
+        default_CourseEntitlementPolicy_expiration_period()
+        refund_period: Duration default
+            sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_refund_period()
+        regain_period: Duration default
+            sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_regain_period()
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse courseentitlementpolicy_set
+        mode: optional<Valid_CourseEntitlementPolicy_mode_Length>
+    }
+    public resource CourseEntitlementPolicyRows of CourseEntitlementPolicy {
+        identity(id) generated
+    }
+    public intent Valid_CourseEntitlementPolicy_mode_Length: Text requires length(value) <= 32
+    signature SourceDefaults_CourseEntitlementPolicy {
+        method default_CourseEntitlementPolicy_expiration_period() returns Duration
+        method default_CourseEntitlementPolicy_refund_period() returns Duration
+        method default_CourseEntitlementPolicy_regain_period() returns Duration
+    }
+    requires context sourceDefaults_CourseEntitlementPolicy: SourceDefaults_CourseEntitlementPolicy
+
+    public record CourseEntitlement {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseEntitlement.default_CourseEntitlement_created() assigned
+            lifecycle_CourseEntitlement.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseEntitlement.default_CourseEntitlement_modified() assigned
+            lifecycle_CourseEntitlement.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse courseentitlement_set
+        uuid: Text default sourceDefaults_CourseEntitlement.default_CourseEntitlement_uuid()
+        course_uuid: Text
+        expired_at: optional<Instant>
+        mode: Valid_CourseEntitlement_mode_Length
+        enrollment_course_run:
+            optional<identity<S26.C_893d9a8c5c065b.
+        CourseEnrollmentRows>> deletion cascade inverse courseentitlement_set
+        order_number: optional<Valid_CourseEntitlement_order_number_Length> default null
+        refund_locked: Boolean default false
+        _policy:
+            optional<identity<C_723e14c76a98f4.
+        CourseEntitlementPolicyRows>>
+            deletion cascade inverse courseentitlement_set
+    }
+    public resource CourseEntitlementRows of CourseEntitlement {
+        identity(id) generated
+        unique(uuid)
+        unique(course_uuid, order_number)
+    }
+    public intent Valid_CourseEntitlement_mode_Length: Text requires length(value) <= 100
+    public intent Valid_CourseEntitlement_order_number_Length: Text requires length(value) <= 128
+    signature SourceDefaults_CourseEntitlement {
+        method default_CourseEntitlement_created() returns Instant
+        method default_CourseEntitlement_modified() returns Instant
+        method default_CourseEntitlement_uuid() returns Text
+    }
+    requires context sourceDefaults_CourseEntitlement: SourceDefaults_CourseEntitlement
+
+    public record CourseEntitlementSupportDetail {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseEntitlementSupportDetail.
+        default_CourseEntitlementSupportDetail_created() assigned
+        lifecycle_CourseEntitlementSupportDetail.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseEntitlementSupportDetail.
+        default_CourseEntitlementSupportDetail_modified() assigned
+        lifecycle_CourseEntitlementSupportDetail.next_modified() on create, change
+        entitlement: identity<C_723e14c76a98f4.CourseEntitlementRows>
+        deletion
+            cascade inverse courseentitlementsupportdetail_set
+        support_user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion
+        cascade inverse courseentitlementsupportdetail_set
+        reason: Valid_CourseEntitlementSupportDetail_reason_Length
+        action: Valid_CourseEntitlementSupportDetail_action_Length
+        comments: optional<Text>
+        unenrolled_run: optional<Text> inverse courseentitlementsupportdetail_set
+    }
+    public resource CourseEntitlementSupportDetailRows of CourseEntitlementSupportDetail {
+        identity(id) generated
+    }
+    public intent Valid_CourseEntitlementSupportDetail_reason_Length: Text requires length(value) <=
+        15
+    public intent Valid_CourseEntitlementSupportDetail_action_Length: Text requires length(value) <=
+        15
+    signature SourceDefaults_CourseEntitlementSupportDetail {
+        method default_CourseEntitlementSupportDetail_created() returns Instant
+        method default_CourseEntitlementSupportDetail_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseEntitlementSupportDetail:
+        SourceDefaults_CourseEntitlementSupportDetail
+
+    public record HistoricalCourseEntitlement {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCourseEntitlement.default_HistoricalCourseEntitlement_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCourseEntitlement.
+        default_HistoricalCourseEntitlement_modified()
+        user: optional<Integer>
+        uuid: Text default
+            sourceDefaults_HistoricalCourseEntitlement.default_HistoricalCourseEntitlement_uuid()
+        course_uuid: Text
+        expired_at: optional<Instant>
+        mode: Valid_HistoricalCourseEntitlement_mode_ConstructorLength
+        enrollment_course_run: optional<Integer>
+        order_number: optional<Valid_HistoricalCourseEntitlement_order_number_ConstructorLength>
+        default null
+        refund_locked: Boolean default false
+        _policy: optional<StoredMySQLAutoField>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_5990f2f926515b>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseEntitlementRows of HistoricalCourseEntitlement {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseEntitlement_mode_Length: Text requires length(value) <= 100
+    public intent Valid_HistoricalCourseEntitlement_order_number_Length: Text requires length(value)
+        <= 128
+    public intent Valid_HistoricalCourseEntitlement_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCourseEntitlement {
+        method default_HistoricalCourseEntitlement_created() returns Instant
+        method default_HistoricalCourseEntitlement_modified() returns Instant
+        method default_HistoricalCourseEntitlement_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalCourseEntitlement:
+        SourceDefaults_HistoricalCourseEntitlement
+
+    public record HistoricalCourseEntitlementSupportDetail {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCourseEntitlementSupportDetail.
+        default_HistoricalCourseEntitlementSupportDetail_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCourseEntitlementSupportDetail.
+        default_HistoricalCourseEntitlementSupportDetail_modified()
+        entitlement: optional<Integer>
+        support_user: optional<Integer>
+        reason: ConstructorLength_488f09c1aa0239
+        action: ConstructorLength_3ecbaec5825ef7
+        comments: optional<Text>
+        unenrolled_run: optional<Text>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_828c89a3c7d98e>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseEntitlementSupportDetailRows of
+        HistoricalCourseEntitlementSupportDetail {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseEntitlementSupportDetail_reason_Length: Text requires
+        length(value) <= 15
+    public intent Valid_HistoricalCourseEntitlementSupportDetail_action_Length: Text requires
+        length(value) <= 15
+    public intent Valid_HistoricalCourseEntitlementSupportDetail_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCourseEntitlementSupportDetail {
+        method default_HistoricalCourseEntitlementSupportDetail_created() returns Instant
+        method default_HistoricalCourseEntitlementSupportDetail_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCourseEntitlementSupportDetail:
+        SourceDefaults_HistoricalCourseEntitlementSupportDetail
+    signature Lifecycle_CourseEntitlement {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseEntitlement: Lifecycle_CourseEntitlement
+
+    signature Lifecycle_CourseEntitlementSupportDetail {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseEntitlementSupportDetail:
+        Lifecycle_CourseEntitlementSupportDetail
+
+    signature Lifecycle_HistoricalCourseEntitlement {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCourseEntitlement: Lifecycle_HistoricalCourseEntitlement
+
+    signature Lifecycle_HistoricalCourseEntitlementSupportDetail {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCourseEntitlementSupportDetail:
+        Lifecycle_HistoricalCourseEntitlementSupportDetail
+
+    signature Choices_CourseEntitlementPolicy_mode { method values() returns list<Text> }
+
+    requires context choices_CourseEntitlementPolicy_mode: Choices_CourseEntitlementPolicy_mode
+
+    public intent SourceValidated_CourseEntitlementPolicy_mode_choices: Text requires value in
+        choices_CourseEntitlementPolicy_mode.values()
+
+    public intent SourceValidated_CourseEntitlementSupportDetail_reason_choices: Text requires value
+        in {"LEAVE", "CHANGE", "LEARNER_NEW", "COURSE_TEAM_NEW", "OTHER"}
+
+    public intent SourceValidated_CourseEntitlementSupportDetail_action_choices: Text requires value
+        in {"REISSUE", "CREATE"}
+
+    public intent Valid_CourseEntitlement_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_CourseEntitlement_course_uuid_ConstructorLength: Text requires length(value)
+        <= 32
+
+    public intent Valid_HistoricalCourseEntitlement_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCourseEntitlement_course_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCourseEntitlement_mode_ConstructorLength: Text requires
+        length(value) <= 100
+
+    public intent Valid_HistoricalCourseEntitlement_order_number_ConstructorLength: Text requires
+        length(value) <= 128
+
+    public intent ConstructorLength_5990f2f926515b: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_488f09c1aa0239: Text
+        requires length(value) <= 15
+
+    public intent ConstructorLength_3ecbaec5825ef7: Text
+        requires length(value) <= 15
+
+    public intent
+        ConstructorLength_828c89a3c7d98e: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SplitModulestoreCourseIndex {
+        id: StoredMySQLAutoField key
+        objectid: Valid_SplitModulestoreCourseIndex_objectid_Length
+        course_id: Valid_SplitModulestoreCourseIndex_course_id_ConstructorLength
+        org: Valid_SplitModulestoreCourseIndex_org_Length
+        draft_version: Valid_SplitModulestoreCourseIndex_draft_version_Length
+        published_version: Valid_SplitModulestoreCourseIndex_published_version_Length
+        library_version: Valid_SplitModulestoreCourseIndex_library_version_Length
+        wiki_slug: Valid_SplitModulestoreCourseIndex_wiki_slug_Length
+        base_store: Valid_SplitModulestoreCourseIndex_base_store_Length
+        edited_by_id: optional<StoredMySQLIntegerField>
+        edited_on: Instant
+        last_update: Instant
+        derived comparisonKey_abd36f61a97a: Text =
+        sourceSqlLowerComparisonKey(course_id)
+    }
+    public resource SplitModulestoreCourseIndexRows of SplitModulestoreCourseIndex {
+        identity(id) generated
+        unique(objectid)
+        unique(course_id)
+        unique(comparisonKey_abd36f61a97a)
+    }
+    public intent Valid_SplitModulestoreCourseIndex_objectid_Length: Text requires length(value) <=
+        24
+    public intent Valid_SplitModulestoreCourseIndex_org_Length: Text requires length(value) <= 255
+    public intent Valid_SplitModulestoreCourseIndex_draft_version_Length: Text requires
+        length(value) <= 24
+    public intent Valid_SplitModulestoreCourseIndex_published_version_Length: Text requires
+        length(value) <= 24
+    public intent Valid_SplitModulestoreCourseIndex_library_version_Length: Text requires
+        length(value) <= 24
+    public intent Valid_SplitModulestoreCourseIndex_wiki_slug_Length: Text requires length(value) <=
+        255
+    public intent Valid_SplitModulestoreCourseIndex_base_store_Length: Text requires length(value)
+        <= 20
+
+    public record HistoricalSplitModulestoreCourseIndex {
+        id: StoredMySQLIntegerField
+        objectid: Valid_HistoricalSplitModulestoreCourseIndex_objectid_ConstructorLength
+        course_id: ConstructorLength_e962e8a6980876
+        org: Valid_HistoricalSplitModulestoreCourseIndex_org_ConstructorLength
+        draft_version: ConstructorLength_cf9995df6b923d
+        published_version: ConstructorLength_f520c94abaf44a
+        library_version: ConstructorLength_88d0ce1c0d1b6e
+        wiki_slug: ConstructorLength_da778cc2aaccf7
+        base_store: ConstructorLength_e11770c34343ab
+        edited_by_id: optional<StoredMySQLIntegerField>
+        edited_on: Instant
+        last_update: Instant
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_b6defd85186917>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalSplitModulestoreCourseIndexRows of
+        HistoricalSplitModulestoreCourseIndex {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_objectid_Length: Text requires
+        length(value) <= 24
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_org_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_draft_version_Length: Text requires
+        length(value) <= 24
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_published_version_Length: Text
+        requires length(value) <= 24
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_library_version_Length: Text requires
+        length(value) <= 24
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_wiki_slug_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_base_store_Length: Text requires
+        length(value) <= 20
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    public intent SourceValidated_SplitModulestoreCourseIndex_base_store_choices: Text requires
+        value in {"mongodb", "django"}
+
+    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+
+    public intent Valid_SplitModulestoreCourseIndex_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_objectid_ConstructorLength: Text
+        requires length(value) <= 24
+
+    public intent ConstructorLength_e962e8a6980876: Text
+        requires length(value) <= 255
+
+    public intent Valid_HistoricalSplitModulestoreCourseIndex_org_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_cf9995df6b923d: Text
+        requires length(value) <= 24
+
+    public intent ConstructorLength_f520c94abaf44a:
+        Text requires length(value) <= 24
+
+    public intent ConstructorLength_88d0ce1c0d1b6e:
+        Text requires length(value) <= 24
+
+    public intent ConstructorLength_da778cc2aaccf7: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_e11770c34343ab: Text
+        requires length(value) <= 20
+
+    public intent
+        ConstructorLength_b6defd85186917: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonStaticReplace {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AssetBaseUrlConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_AssetBaseUrlConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse assetbaseurlconfig_set
+        enabled: Boolean default false
+        base_url: Text
+    }
+    public resource AssetBaseUrlConfigRows of AssetBaseUrlConfig {
+        identity(id) generated
+    }
+
+    public record AssetExcludedExtensionsConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_AssetExcludedExtensionsConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse assetexcludedextensionsconfig_set
+        enabled: Boolean default false
+        excluded_extensions: Text default "html"
+    }
+    public resource AssetExcludedExtensionsConfigRows of AssetExcludedExtensionsConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_AssetBaseUrlConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_AssetBaseUrlConfig: Lifecycle_AssetBaseUrlConfig
+
+    signature Lifecycle_AssetExcludedExtensionsConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_AssetExcludedExtensionsConfig:
+        Lifecycle_AssetExcludedExtensionsConfig
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonStatus {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record GlobalStatusMessage {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_GlobalStatusMessage.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse globalstatusmessage_set
+        enabled: Boolean default false
+        message: optional<Text>
+    }
+    public resource GlobalStatusMessageRows of GlobalStatusMessage {
+        identity(id) generated
+    }
+
+    public record CourseMessage {
+        id: StoredMySQLAutoField key
+        global_message: identity<C_b1af554c768771.GlobalStatusMessageRows>
+        deletion
+            cascade inverse coursemessage_set
+        course_key: Valid_CourseMessage_course_key_ConstructorLength
+        message: optional<Text>
+    }
+    public resource CourseMessageRows of CourseMessage {
+        identity(id) generated
+    }
+    signature Lifecycle_GlobalStatusMessage {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_GlobalStatusMessage: Lifecycle_GlobalStatusMessage
+
+    public intent Valid_CourseMessage_course_key_ConstructorLength: Text requires length(value) <=
+        255
+
+}
+
+instance C_fde9d9786e5fdd = OpenEdxEdxPlatformCommonCourseModes
+export C_fde9d9786e5fdd
+
+instance C_723e14c76a98f4 = OpenEdxEdxPlatformCommonEntitlements
+export C_723e14c76a98f4
+
+instance C_0dd29a00512cc7 =
+        OpenEdxEdxPlatformCommonSplitModulestoreDjango
+export C_0dd29a00512cc7
+
+instance C_b30691730bb6cb = OpenEdxEdxPlatformCommonStaticReplace
+export C_b30691730bb6cb
+
+instance C_b1af554c768771 = OpenEdxEdxPlatformCommonStatus
+export C_b1af554c768771

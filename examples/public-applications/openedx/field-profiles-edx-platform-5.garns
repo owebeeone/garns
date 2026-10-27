@@ -1,0 +1,22 @@
+import "schema-edx-platform-1.garns" as R0
+import "schema-edx-platform-11.garns" as R1
+import "schema-edx-platform-5.garns" as R2
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_5 {
+    instance Profile_ccf52a6e07270d = F.DjangoFieldContract<R2.C_2a1b1b6f44c308.Instant, R2.
+        C_2a1b1b6f44c308.Instant>
+    instance Profile_52a9f3faf15a74 = F.DjangoFieldContract<identity<R2.C_2a1b1b6f44c308.
+        TargetRows>, identity<R2.C_2a1b1b6f44c308.TargetRows>>
+    instance Profile_d07599a78457a7 = F.DjangoFieldContract<identity<R1.C_d9268de76384cf.
+        CourseUserGroupRows>, identity<R1.C_d9268de76384cf.CourseUserGroupRows>>
+    instance Profile_bb3684194eb977 = F.DjangoFieldContract<identity<R0.C_fde9d9786e5fdd.
+        CourseModeRows>, identity<R0.C_fde9d9786e5fdd.CourseModeRows>>
+    instance Profile_edd8d90d81d928 = F.DjangoFieldContract<identity<R2.C_d3b02ff4325c06.
+        CustomCourseForEdXRows>, identity<R2.C_d3b02ff4325c06.CustomCourseForEdXRows>>
+    instance Profile_d67aa931791412 = F.DjangoFieldContract<identity<R2.C_2a1b1b6f44c308.
+        CourseEmailRows>, identity<R2.C_2a1b1b6f44c308.CourseEmailRows>>
+    instance Profile_76dfb131086047 = F.DjangoFieldContract<identity<R2.C_2a1b1b6f44c308.
+        TargetRows>, identity<R2.C_2a1b1b6f44c308.TargetRows>>
+}

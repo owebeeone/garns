@@ -1,0 +1,683 @@
+import "documents.garns" as D
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record BlockStructureModel {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_BlockStructureModel.default_BlockStructureModel_created() assigned
+            lifecycle_BlockStructureModel.next_created() on create
+        modified: Instant default
+            sourceDefaults_BlockStructureModel.default_BlockStructureModel_modified() assigned
+            lifecycle_BlockStructureModel.next_modified() on create, change
+        data_usage_key: Valid_BlockStructureModel_data_usage_key_Length
+        data_version: optional<Valid_BlockStructureModel_data_version_Length>
+        data_edit_timestamp: optional<Instant>
+        transformers_schema_version: Valid_BlockStructureModel_transformers_schema_version_Length
+        block_structure_schema_version:
+        Valid_BlockStructureModel_block_structure_schema_version_Length
+        data: Valid_BlockStructureModel_data_ConstructorLength
+    }
+    public resource BlockStructureModelRows of BlockStructureModel {
+        identity(id) generated
+        unique(data_usage_key)
+    }
+    public intent Valid_BlockStructureModel_data_usage_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_BlockStructureModel_data_version_Length: Text requires length(value) <= 255
+    public intent Valid_BlockStructureModel_transformers_schema_version_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlockStructureModel_block_structure_schema_version_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_BlockStructureModel {
+        method default_BlockStructureModel_created() returns Instant
+        method default_BlockStructureModel_modified() returns Instant
+    }
+    requires context sourceDefaults_BlockStructureModel: SourceDefaults_BlockStructureModel
+    signature Lifecycle_BlockStructureModel {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_BlockStructureModel: Lifecycle_BlockStructureModel
+
+    public intent Valid_BlockStructureModel_data_ConstructorLength: Text requires length(value) <=
+        100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseOverview {
+        created: Instant default sourceDefaults_CourseOverview.default_CourseOverview_created()
+            assigned lifecycle_CourseOverview.next_created() on create
+        modified: Instant default sourceDefaults_CourseOverview.default_CourseOverview_modified()
+            assigned lifecycle_CourseOverview.next_modified() on create, change
+        version: StoredMySQLIntegerField
+        id: Valid_CourseOverview_id_Length key
+        _location: Valid_CourseOverview__location_Length
+        org: Text default "outdated_entry"
+        display_name: optional<Text>
+        display_number_with_default: Text
+        display_org_with_default: Text
+        column_start: optional<Instant>
+        column_end: optional<Instant>
+        start_date: optional<Instant>
+        end_date: optional<Instant>
+        advertised_start: optional<Text>
+        announcement: optional<Instant>
+        banner_image_url: Text
+        course_image_url: Text
+        social_sharing_url: optional<Text>
+        end_of_course_survey_url: optional<Text>
+        certificates_display_behavior: optional<Text>
+        certificates_show_before_end: Boolean default false
+        cert_html_view_enabled: Boolean default false
+        has_any_active_web_certificate: Boolean default false
+        cert_name_short: Text
+        cert_name_long: Text
+        certificate_available_date: optional<Instant> default null
+        lowest_passing_grade: optional<ExactNumber>
+        days_early_for_beta: optional<Float64>
+        mobile_available: Boolean default false
+        visible_to_staff_only: Boolean default false
+        _pre_requisite_courses_json: Text
+        enrollment_start: optional<Instant>
+        enrollment_end: optional<Instant>
+        enrollment_domain: optional<Text>
+        invitation_only: Boolean default false
+        max_student_enrollments_allowed: optional<StoredMySQLIntegerField>
+        catalog_visibility: optional<Text>
+        short_description: optional<Text>
+        course_video_url: optional<Text>
+        effort: optional<Text>
+        self_paced: Boolean default false
+        marketing_url: optional<Text>
+        eligible_for_financial_aid: Boolean default true
+        has_highlights: optional<Boolean> default null
+        enable_proctored_exams: Boolean default false
+        proctoring_provider: optional<Text>
+        proctoring_escalation_email: optional<Text>
+        allow_proctoring_opt_out: Boolean default false
+        entrance_exam_enabled: Boolean default false
+        entrance_exam_id: Valid_CourseOverview_entrance_exam_id_Length
+        entrance_exam_minimum_score_pct: Float64 default 0.65
+        force_on_flexible_peer_openassessments: Boolean default false
+        external_id: optional<Valid_CourseOverview_external_id_Length>
+        language: optional<Text>
+    }
+    public resource CourseOverviewRows of CourseOverview {
+        identity(id) supplied
+    }
+    public intent Valid_CourseOverview_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseOverview__location_Length: Text requires length(value) <= 255
+    public intent Valid_CourseOverview_org_Length: Text requires length(value) <= 255
+    public intent Valid_CourseOverview_entrance_exam_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseOverview_external_id_Length: Text requires length(value) <= 128
+    signature SourceDefaults_CourseOverview {
+        method default_CourseOverview_created() returns Instant
+        method default_CourseOverview_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseOverview: SourceDefaults_CourseOverview
+
+    public record CourseOverviewTab {
+        id: StoredMySQLAutoField key
+        tab_id: Valid_CourseOverviewTab_tab_id_Length
+        course_overview:
+            identity<C_0a68f44fa071a8.
+        CourseOverviewRows>
+            deletion cascade inverse tab_set
+        column_type: optional<Valid_CourseOverviewTab_column_type_Length>
+        column_name: optional<Text>
+        course_staff_only: Boolean default false
+        url_slug: optional<Text>
+        link: optional<Text>
+        is_hidden: Boolean default false
+    }
+    public resource CourseOverviewTabRows of CourseOverviewTab {
+        identity(id) generated
+    }
+    public intent Valid_CourseOverviewTab_tab_id_Length: Text requires length(value) <= 50
+    public intent Valid_CourseOverviewTab_column_type_Length: Text requires length(value) <= 50
+
+    public record CourseOverviewImageSet {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseOverviewImageSet.default_CourseOverviewImageSet_created() assigned
+            lifecycle_CourseOverviewImageSet.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseOverviewImageSet.default_CourseOverviewImageSet_modified() assigned
+            lifecycle_CourseOverviewImageSet.next_modified() on create, change
+        course_overview:
+            identity<C_0a68f44fa071a8.
+        CourseOverviewRows>
+            deletion cascade inverse image_set
+        small_url: Text default ""
+        large_url: Text default ""
+    }
+    public resource CourseOverviewImageSetRows of CourseOverviewImageSet {
+        identity(id) generated
+        unique(course_overview)
+    }
+    signature SourceDefaults_CourseOverviewImageSet {
+        method default_CourseOverviewImageSet_created() returns Instant
+        method default_CourseOverviewImageSet_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseOverviewImageSet: SourceDefaults_CourseOverviewImageSet
+
+    public record CourseOverviewImageConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CourseOverviewImageConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse courseoverviewimageconfig_set
+        enabled: Boolean default false
+        small_width: StoredMySQLIntegerField default 375
+        small_height: StoredMySQLIntegerField default 200
+        large_width: StoredMySQLIntegerField default 750
+        large_height: StoredMySQLIntegerField default 400
+    }
+    public resource CourseOverviewImageConfigRows of CourseOverviewImageConfig {
+        identity(id) generated
+    }
+
+    public record SimulateCoursePublishConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_SimulateCoursePublishConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse simulatecoursepublishconfig_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource SimulateCoursePublishConfigRows of SimulateCoursePublishConfig {
+        identity(id) generated
+    }
+
+    public record HistoricalCourseOverview {
+        created: Instant default
+            sourceDefaults_HistoricalCourseOverview.default_HistoricalCourseOverview_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCourseOverview.default_HistoricalCourseOverview_modified()
+        version: StoredMySQLIntegerField
+        id: Valid_HistoricalCourseOverview_id_ConstructorLength
+        _location: Valid_HistoricalCourseOverview__location_ConstructorLength
+        org: Text default "outdated_entry"
+        display_name: optional<Text>
+        display_number_with_default: Text
+        display_org_with_default: Text
+        column_start: optional<Instant>
+        column_end: optional<Instant>
+        start_date: optional<Instant>
+        end_date: optional<Instant>
+        advertised_start: optional<Text>
+        announcement: optional<Instant>
+        banner_image_url: Text
+        course_image_url: Text
+        social_sharing_url: optional<Text>
+        end_of_course_survey_url: optional<Text>
+        certificates_display_behavior: optional<Text>
+        certificates_show_before_end: Boolean default false
+        cert_html_view_enabled: Boolean default false
+        has_any_active_web_certificate: Boolean default false
+        cert_name_short: Text
+        cert_name_long: Text
+        certificate_available_date: optional<Instant> default null
+        lowest_passing_grade: optional<ExactNumber>
+        days_early_for_beta: optional<Float64>
+        mobile_available: Boolean default false
+        visible_to_staff_only: Boolean default false
+        _pre_requisite_courses_json: Text
+        enrollment_start: optional<Instant>
+        enrollment_end: optional<Instant>
+        enrollment_domain: optional<Text>
+        invitation_only: Boolean default false
+        max_student_enrollments_allowed: optional<StoredMySQLIntegerField>
+        catalog_visibility: optional<Text>
+        short_description: optional<Text>
+        course_video_url: optional<Text>
+        effort: optional<Text>
+        self_paced: Boolean default false
+        marketing_url: optional<Text>
+        eligible_for_financial_aid: Boolean default true
+        has_highlights: optional<Boolean> default null
+        enable_proctored_exams: Boolean default false
+        proctoring_provider: optional<Text>
+        proctoring_escalation_email: optional<Text>
+        allow_proctoring_opt_out: Boolean default false
+        entrance_exam_enabled: Boolean default false
+        entrance_exam_id: Valid_HistoricalCourseOverview_entrance_exam_id_ConstructorLength
+        entrance_exam_minimum_score_pct: Float64 default 0.65
+        force_on_flexible_peer_openassessments: Boolean default false
+        external_id: optional<Valid_HistoricalCourseOverview_external_id_ConstructorLength>
+        language: optional<Text>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason:
+        optional<Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseOverviewRows of HistoricalCourseOverview {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseOverview_id_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseOverview__location_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalCourseOverview_org_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseOverview_entrance_exam_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalCourseOverview_external_id_Length: Text requires length(value) <=
+        128
+    public intent Valid_HistoricalCourseOverview_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalCourseOverview {
+        method default_HistoricalCourseOverview_created() returns Instant
+        method default_HistoricalCourseOverview_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCourseOverview:
+        SourceDefaults_HistoricalCourseOverview
+    signature Lifecycle_CourseOverview {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseOverview: Lifecycle_CourseOverview
+
+    signature Lifecycle_CourseOverviewImageSet {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseOverviewImageSet: Lifecycle_CourseOverviewImageSet
+
+    signature Lifecycle_CourseOverviewImageConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CourseOverviewImageConfig: Lifecycle_CourseOverviewImageConfig
+
+    signature Lifecycle_SimulateCoursePublishConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_SimulateCoursePublishConfig: Lifecycle_SimulateCoursePublishConfig
+
+    signature Lifecycle_HistoricalCourseOverview {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCourseOverview: Lifecycle_HistoricalCourseOverview
+
+    requires pure function sourceDecimalValid(value: D.OpenEdxDocuments.DecimalInput, digits:
+        Integer, places: Integer) returns Boolean
+
+    public intent SourceValidated_CourseOverview_lowest_passing_grade_max_digits: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+
+    public intent SourceValidated_CourseOverview_lowest_passing_grade_decimal_places: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+
+    public intent Valid_HistoricalCourseOverview_id_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalCourseOverview__location_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseOverview_org_ConstructorLength: Text requires length(value)
+        <= 255
+
+    public intent Valid_HistoricalCourseOverview_entrance_exam_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseOverview_external_id_ConstructorLength: Text requires
+        length(value) <= 128
+
+    public intent Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LearningContext {
+        created: Instant default sourceDefaults_LearningContext.default_LearningContext_created()
+            assigned lifecycle_LearningContext.next_created() on create
+        modified: Instant default sourceDefaults_LearningContext.default_LearningContext_modified()
+            assigned lifecycle_LearningContext.next_modified() on create, change
+        id: StoredMySQLBigAutoField key
+        context_key: Valid_LearningContext_context_key_Length
+        title: Valid_LearningContext_title_Length
+        published_at: Instant
+        published_version: Valid_LearningContext_published_version_Length
+    }
+    public resource LearningContextRows of LearningContext {
+        identity(id) generated
+        unique(context_key)
+    }
+    public intent Valid_LearningContext_context_key_Length: Text requires length(value) <= 255
+    public intent Valid_LearningContext_title_Length: Text requires length(value) <= 255
+    public intent Valid_LearningContext_published_version_Length: Text requires length(value) <= 255
+    signature SourceDefaults_LearningContext {
+        method default_LearningContext_created() returns Instant
+        method default_LearningContext_modified() returns Instant
+    }
+    requires context sourceDefaults_LearningContext: SourceDefaults_LearningContext
+
+    public record CourseContext {
+        created: Instant default sourceDefaults_CourseContext.default_CourseContext_created()
+            assigned lifecycle_CourseContext.next_created() on create
+        modified: Instant default sourceDefaults_CourseContext.default_CourseContext_modified()
+            assigned lifecycle_CourseContext.next_modified() on create, change
+        learning_context:
+            identity<C_c840f5ed298049.
+        LearningContextRows> key
+            deletion cascade inverse course_context
+        course_visibility: Valid_CourseContext_course_visibility_Length
+        days_early_for_beta: optional<StoredMySQLIntegerField>
+        self_paced: Boolean default false
+        entrance_exam_id: optional<Valid_CourseContext_entrance_exam_id_Length>
+    }
+    public resource CourseContextRows of CourseContext {
+        identity(learning_context) supplied
+        unique(learning_context)
+    }
+    public intent Valid_CourseContext_course_visibility_Length: Text requires length(value) <= 32
+    public intent Valid_CourseContext_entrance_exam_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CourseContext {
+        method default_CourseContext_created() returns Instant
+        method default_CourseContext_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseContext: SourceDefaults_CourseContext
+
+    public record LearningSequence {
+        created: Instant default sourceDefaults_LearningSequence.default_LearningSequence_created()
+            assigned lifecycle_LearningSequence.next_created() on create
+        modified: Instant default
+            sourceDefaults_LearningSequence.default_LearningSequence_modified() assigned
+            lifecycle_LearningSequence.next_modified() on create, change
+        id: StoredMySQLBigAutoField key
+        learning_context:
+            identity<C_c840f5ed298049.
+        LearningContextRows>
+            deletion cascade inverse sequences
+        usage_key: Valid_LearningSequence_usage_key_Length
+        title: Valid_LearningSequence_title_Length
+    }
+    public resource LearningSequenceRows of LearningSequence {
+        identity(id) generated
+        unique(learning_context, usage_key)
+    }
+    public intent Valid_LearningSequence_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_LearningSequence_title_Length: Text requires length(value) <= 1000
+    signature SourceDefaults_LearningSequence {
+        method default_LearningSequence_created() returns Instant
+        method default_LearningSequence_modified() returns Instant
+    }
+    requires context sourceDefaults_LearningSequence: SourceDefaults_LearningSequence
+
+    public record CourseContentVisibilityMixin {
+        hide_from_toc: Boolean default false
+        visible_to_staff_only: Boolean default false
+    }
+
+    public record UserPartitionGroup {
+        id: StoredMySQLBigAutoField key
+        partition_id: StoredMySQLBigIntegerField
+        group_id: StoredMySQLBigIntegerField
+    }
+    public resource UserPartitionGroupRows of UserPartitionGroup {
+        identity(id) generated
+        unique(partition_id, group_id)
+    }
+
+    public record CourseSection {
+        hide_from_toc: Boolean default false
+        visible_to_staff_only: Boolean default false
+        created: Instant default sourceDefaults_CourseSection.default_CourseSection_created()
+            assigned lifecycle_CourseSection.next_created() on create
+        modified: Instant default sourceDefaults_CourseSection.default_CourseSection_modified()
+            assigned lifecycle_CourseSection.next_modified() on create, change
+        id: StoredMySQLBigAutoField key
+        course_context:
+            identity<C_c840f5ed298049.
+        CourseContextRows>
+            deletion cascade inverse sections
+        usage_key: Valid_CourseSection_usage_key_Length
+        title: Valid_CourseSection_title_Length
+        ordering: StoredMySQLPositiveIntegerField
+    }
+    public resource CourseSectionRows of CourseSection {
+        identity(id) generated
+        unique(course_context, usage_key)
+    }
+    public intent Valid_CourseSection_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_CourseSection_title_Length: Text requires length(value) <= 1000
+    signature SourceDefaults_CourseSection {
+        method default_CourseSection_created() returns Instant
+        method default_CourseSection_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseSection: SourceDefaults_CourseSection
+
+    public record SectionPartitionGroup {
+        id: StoredMySQLAutoField key
+        user_partition_group:
+            identity<C_c840f5ed298049.
+        UserPartitionGroupRows>
+            deletion cascade inverse sectionpartitiongroup_set
+        course_section:
+            identity<C_c840f5ed298049.
+        CourseSectionRows>
+            deletion cascade inverse sectionpartitiongroup_set
+    }
+    public resource SectionPartitionGroupRows of SectionPartitionGroup {
+        identity(id) generated
+        unique(user_partition_group, course_section)
+    }
+
+    public record CourseSectionSequence {
+        hide_from_toc: Boolean default false
+        visible_to_staff_only: Boolean default false
+        created: Instant default
+            sourceDefaults_CourseSectionSequence.default_CourseSectionSequence_created() assigned
+            lifecycle_CourseSectionSequence.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseSectionSequence.default_CourseSectionSequence_modified() assigned
+            lifecycle_CourseSectionSequence.next_modified() on create, change
+        id: StoredMySQLBigAutoField key
+        course_context:
+            identity<C_c840f5ed298049.
+        CourseContextRows>
+            deletion cascade inverse section_sequences
+        section: identity<C_c840f5ed298049.
+        CourseSectionRows>
+            deletion cascade inverse coursesectionsequence_set
+        sequence:
+            identity<C_c840f5ed298049.
+        LearningSequenceRows>
+            deletion cascade inverse coursesectionsequence_set
+        inaccessible_after_due: Boolean default false
+        ordering: StoredMySQLPositiveIntegerField
+    }
+    public resource CourseSectionSequenceRows of CourseSectionSequence {
+        identity(id) generated
+        unique(course_context, ordering)
+    }
+    signature SourceDefaults_CourseSectionSequence {
+        method default_CourseSectionSequence_created() returns Instant
+        method default_CourseSectionSequence_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseSectionSequence: SourceDefaults_CourseSectionSequence
+
+    public record SectionSequencePartitionGroup {
+        id: StoredMySQLAutoField key
+        user_partition_group:
+            identity<C_c840f5ed298049.
+        UserPartitionGroupRows>
+            deletion cascade inverse sectionsequencepartitiongroup_set
+        course_section_sequence:
+            identity<C_c840f5ed298049.
+        CourseSectionSequenceRows> deletion cascade inverse sectionsequencepartitiongroup_set
+    }
+    public resource SectionSequencePartitionGroupRows of SectionSequencePartitionGroup {
+        identity(id) generated
+        unique(user_partition_group, course_section_sequence)
+    }
+
+    public record CourseSequenceExam {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseSequenceExam.default_CourseSequenceExam_created() assigned
+            lifecycle_CourseSequenceExam.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseSequenceExam.default_CourseSequenceExam_modified() assigned
+            lifecycle_CourseSequenceExam.next_modified() on create, change
+        course_section_sequence:
+            identity<C_c840f5ed298049.
+        CourseSectionSequenceRows> deletion cascade inverse exam
+        is_practice_exam: Boolean default false
+        is_proctored_enabled: Boolean default false
+        is_time_limited: Boolean default false
+    }
+    public resource CourseSequenceExamRows of CourseSequenceExam {
+        identity(id) generated
+        unique(course_section_sequence)
+    }
+    signature SourceDefaults_CourseSequenceExam {
+        method default_CourseSequenceExam_created() returns Instant
+        method default_CourseSequenceExam_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseSequenceExam: SourceDefaults_CourseSequenceExam
+
+    public record PublishReport {
+        id: StoredMySQLAutoField key
+        learning_context:
+            identity<C_c840f5ed298049.
+        LearningContextRows>
+            deletion cascade inverse publish_report
+        num_errors: StoredMySQLPositiveIntegerField
+        num_sections: StoredMySQLPositiveIntegerField
+        num_sequences: StoredMySQLPositiveIntegerField
+    }
+    public resource PublishReportRows of PublishReport {
+        identity(id) generated
+        unique(learning_context)
+    }
+
+    public record ContentError {
+        id: StoredMySQLBigAutoField key
+        publish_report:
+            identity<C_c840f5ed298049.
+        PublishReportRows>
+            deletion cascade inverse content_errors
+        usage_key: optional<Valid_ContentError_usage_key_Length>
+        message: Text
+    }
+    public resource ContentErrorRows of ContentError {
+        identity(id) generated
+    }
+    public intent Valid_ContentError_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_ContentError_message_Length: Text requires length(value) <= 10000
+    signature Lifecycle_LearningContext {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_LearningContext: Lifecycle_LearningContext
+
+    signature Lifecycle_CourseContext {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseContext: Lifecycle_CourseContext
+
+    signature Lifecycle_LearningSequence {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_LearningSequence: Lifecycle_LearningSequence
+
+    signature Lifecycle_CourseSection {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseSection: Lifecycle_CourseSection
+
+    signature Lifecycle_CourseSectionSequence {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseSectionSequence: Lifecycle_CourseSectionSequence
+
+    signature Lifecycle_CourseSequenceExam {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseSequenceExam: Lifecycle_CourseSequenceExam
+
+    signature Choices_CourseContext_course_visibility { method values() returns list<Text> }
+
+    requires context choices_CourseContext_course_visibility:
+        Choices_CourseContext_course_visibility
+
+    public intent SourceValidated_CourseContext_course_visibility_choices: Text requires value in
+        choices_CourseContext_course_visibility.values()
+
+    public query CourseSection_new_user_partition_groups_Navigation(owner:
+        identity<C_c840f5ed298049.CourseSectionRows>)
+        {
+        from C_c840f5ed298049.
+        SectionPartitionGroupRows as edge
+        where edge.course_section == owner
+        show member = edge.user_partition_group
+    }
+
+    public query CourseSectionSequence_new_user_partition_groups_Navigation(owner:
+        identity<C_c840f5ed298049.
+        CourseSectionSequenceRows>) {
+        from C_c840f5ed298049.
+        SectionSequencePartitionGroupRows as edge
+        where edge.course_section_sequence == owner
+        show member = edge.user_partition_group
+    }
+
+}
+
+instance C_9643121681dd7c =
+        OpenEdxEdxPlatformOpenedxCoreContentBlockStructure
+export C_9643121681dd7c
+
+instance C_0a68f44fa071a8 =
+        OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews
+export C_0a68f44fa071a8
+
+instance C_c840f5ed298049 =
+        OpenEdxEdxPlatformOpenedxCoreContentLearningSequences
+export C_c840f5ed298049

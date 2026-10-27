@@ -1,0 +1,101 @@
+import "domain.garns" as Domain
+
+// Dependencies are injected as one bundle to keep all modules on the same identity family.
+module PlaneActions<module D: PlaneBundle.Surface> {
+    requires context actor: D.Work.S.UserId
+    requires context grants: D.S.String
+    requires pure function canEdit(snapshot: D.S.String, user: D.Work.S.UserId,
+                                   project: identity<D.Work.Tenancy.Projects>) returns D.S.Flag
+    public signature Clock { method now() returns D.S.Instant }
+    requires context clock: Clock
+    requires pure function memberOf(snapshot: D.S.String, user: D.Work.S.UserId,
+                                    project: identity<D.Work.Tenancy.Projects>)
+        returns D.S.Flag
+    requires task notifyIssue(issue: D.S.IssueId, change: D.S.String)
+    requires task deliverWebhook(issue: D.S.IssueId, change: D.S.String)
+
+    operation MoveIssue(issue: identity<D.Work.Issues>, destination: identity<D.Work.States>) {
+        authority { canEdit(grants, actor, issue.project) }
+        require { issue.project == destination.project; issue.archivedAt == null }
+        effects {
+            set issue.state = destination
+            if destination.group == D.S.StateGroup.completed {
+                set issue.completedAt = clock.now()
+            } else {
+                set issue.completedAt = null
+            }
+        }
+        after_commit {
+            enqueue notifyIssue { issue = issue.id, change = "state" }
+            enqueue deliverWebhook { issue = issue.id, change = "state" }
+        }
+        returns { issue }
+    }
+    operation AssignIssue(issue: identity<D.Work.Issues>, assignee: D.Work.S.UserId) {
+        authority { canEdit(grants, actor, issue.project) }
+        require { memberOf(grants, assignee, issue.project) }
+        effects {
+            ensure D.Work.Assignments by (issue, assignee) {
+                issue = issue, assignee = assignee
+            }
+        }
+        after_commit {
+            enqueue notifyIssue { issue = issue.id, change = "assignment" }
+        }
+    }
+    operation ArchiveIssue(issue: identity<D.Work.Issues>) {
+        authority { canEdit(grants, actor, issue.project) }
+        effects { set issue.archivedAt = clock.now() }
+    }
+    operation AddComment(issue: identity<D.Work.Issues>, commentId: D.S.String, text: D.S.String) {
+        authority { canEdit(grants, actor, issue.project) }
+        effects {
+            new D.Work.Comments {
+                id = commentId, issue = issue, author = actor, body = text,
+                createdAt = clock.now()
+            }
+        }
+        after_commit { enqueue notifyIssue { issue = issue.id, change = "comment" } }
+    }
+    query Board(project: identity<D.Work.Tenancy.Projects>) {
+        authority { canEdit(grants, actor, project) }
+        depends { D.Work.Issues; D.Work.States; actor; grants }
+        from D.Work.Issues as issue
+        where issue.project == project and issue.archivedAt == null
+        show issue.id, issue.name, issue.state, issue.priority
+        order issue.position ascending
+        bounded 200
+    }
+    query AssignedToMe(project: identity<D.Work.Tenancy.Projects>) {
+        authority { canEdit(grants, actor, project) }
+        from D.Work.Assignments as assignment
+        join D.Work.Issues as issue on issue.id == assignment.issue.id
+        where issue.project.id == project.id and assignment.assignee == actor
+        show issueId = issue.id, title = issue.name
+        bounded 100
+    }
+}
+
+module PlaneBundle {
+    instance S = Domain.PlaneScalars
+    instance Tenancy = Domain.PlaneTenancy<S>
+    instance Work = Domain.PlaneWork<S, Tenancy>
+    instance Planning = Domain.PlanePlanning<S, Work>
+}
+assembly PlaneExample {
+    instance Dependencies = PlaneBundle
+    instance Actions = PlaneActions<Dependencies>
+}
+export world PlaneWorld {
+    assembly PlaneExample
+    durability durable
+    writers governed
+    publication strong
+}
+// These declarations describe proposed placement, not implemented backend support.
+deployment PlaneIllustration {
+    world PlaneWorld
+    store Main = postgres
+    authority Main for PlaneExample.Dependencies.Work.*
+    publication local_atomic
+}

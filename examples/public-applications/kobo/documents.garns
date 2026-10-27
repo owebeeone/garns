@@ -1,0 +1,71 @@
+import "values.garns" as V
+
+// Fixed source document shapes; physical key overlays and codecs are explicit gaps.
+export module KoboDocuments<module S: V.KoboValues.Surface> {
+    public record MongoAttachmentMetadata {
+        f_download_url: Text
+        f_mimetype: Text
+        f_filename: Text
+        f_media_file_basename: optional<Text>
+        f_instance: Integer
+        f_xform: Integer
+        f_id: Integer
+        f_uid: Text
+        f_is_deleted: Boolean
+        f_thumbnail_download_urls: object<Text, Text>
+    }
+    public record MongoSubmissionDocument {
+        f___version__: optional<Text>
+        f_meta_formVersions: optional<Text>
+        f_meta_instanceID: optional<Text>
+        f__xform_id_string: optional<Text>
+        f__uuid: Text
+        f_meta_rootUuid: Text
+        f__id: Integer
+        f__attachments: list<MongoAttachmentMetadata>
+        f__status: Text
+        f__geolocation: list<optional<Float64>>
+        f__submission_time: S.Timestamp
+        f__validation_status: S.JsonValue
+        f__submitted_by: optional<Text>
+        f__userform_id: Text
+        f_survey_question_paths: object<Text, S.JsonValue>
+        rule: length(f__geolocation) == 2
+    }
+    public resource MongoSubmissionDocumentRows of MongoSubmissionDocument {
+        identity (f__id) supplied
+    }
+    public record AssetDataSharing {
+        f_enabled: Boolean
+        f_fields: list<Text>
+    }
+    public record PairedDataLink {
+        f_fields: list<Text>
+        f_paired_data_uid: Text
+        f_filename: Text
+    }
+    public record LocalizedText {
+        f_default: Text
+        f_translations: object<Text, Text>
+    }
+    public record MetadataFieldConfiguration {
+        f_name: Text
+        f_required: Boolean
+        f_label: optional<LocalizedText>
+        f_scim_mapping: optional<Text>
+        f_scim_value_mapping: optional<object<Text, Text>>
+    }
+    public record AddOnUsageLimits {
+        f_llm_requests_limit: Integer
+        f_log_lookback_days_limit: Integer
+        f_submission_limit: Integer
+        f_asr_seconds_limit: Integer
+        f_mt_characters_limit: Integer
+    }
+    public record SubmissionValidationStatus {
+        f_timestamp: Integer
+        f_uid: Text
+        f_by_whom: Text
+        f_label: Text
+    }
+}

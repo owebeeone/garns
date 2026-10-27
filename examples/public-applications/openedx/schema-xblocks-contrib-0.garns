@@ -1,0 +1,393 @@
+import "documents.garns" as D
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblockPdfPdf {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PDFBlock {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "PDF"
+        url: optional<Text> default "https://tutorial.math.lamar.edu/pdf/Trig_Cheat_Sheet.pdf"
+        allow_download: Boolean default true
+        source_text: optional<Text> default ""
+        source_url: optional<Text> default ""
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AnnotatableBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Annotation"
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribDiscussionDiscussion {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DiscussionXBlock {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        discussion_id: optional<Text> default
+            sourceDefaults_DiscussionXBlock.default_DiscussionXBlock_discussion_id()
+        display_name: optional<Text> default "Discussion"
+        discussion_category: optional<Text> default "Week 1"
+        discussion_target: optional<Text> default "Topic-Level Student-Visible Label"
+        sort_key: optional<Text> default null
+    }
+    signature SourceDefaults_DiscussionXBlock {
+        method default_DiscussionXBlock_discussion_id() returns Text
+    }
+    requires context sourceDefaults_DiscussionXBlock: SourceDefaults_DiscussionXBlock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribHtmlHtml {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record HtmlBlockMixin {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Text"
+        data: optional<Text> default ""
+        upstream_data: optional<Text> default null
+        source_code: optional<Text> default null
+        use_latex_compiler: Boolean default false
+        editor: optional<Text> default "visual"
+    }
+
+    public record HtmlBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Text"
+        data: optional<Text> default ""
+        upstream_data: optional<Text> default null
+        source_code: optional<Text> default null
+        use_latex_compiler: Boolean default false
+        editor: optional<Text> default "visual"
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LegacyXmlMixin {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribLtiLti {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LTIFields {
+        data: optional<Text> default ""
+        display_name: optional<Text> default "LTI"
+        lti_id: optional<Text> default ""
+        launch_url: optional<Text> default "http://www.example.com"
+        custom_parameters: optional<list<JsonValue>> default []
+        open_in_a_new_page: Boolean default true
+        has_score: Boolean default false
+        weight: optional<Float64> default 1.0
+        module_score: optional<Float64> default null
+        score_comment: optional<Text> default ""
+        hide_launch: Boolean default false
+        ask_to_send_username: Boolean default false
+        ask_to_send_email: Boolean default false
+        description: optional<Text> default ""
+        button_text: optional<Text> default ""
+        accept_grades_past_due: Boolean default true
+    }
+
+    public record LTIBlock {
+        data: optional<Text> default ""
+        display_name: optional<Text> default "LTI"
+        lti_id: optional<Text> default ""
+        launch_url: optional<Text> default "http://www.example.com"
+        custom_parameters: optional<list<JsonValue>> default []
+        open_in_a_new_page: Boolean default true
+        has_score: Boolean default false
+        weight: optional<Float64> default 1.0
+        module_score: optional<Float64> default null
+        score_comment: optional<Text> default ""
+        hide_launch: Boolean default false
+        ask_to_send_username: Boolean default false
+        ask_to_send_email: Boolean default false
+        description: optional<Text> default ""
+        button_text: optional<Text> default ""
+        accept_grades_past_due: Boolean default true
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribPollPoll {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record PollBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "poll_question"
+        voted: Boolean default false
+        poll_answer: optional<Text> default ""
+        poll_answers: optional<object<Text, JsonValue>> default {}
+        answers: optional<list<JsonValue>> default []
+        question: optional<Text> default ""
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribProblemCapaBlock {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ProblemBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        display_name: optional<Text> default "Blank Problem"
+        attempts: optional<Integer> default 0
+        max_attempts: optional<Integer> default null
+        grading_method: optional<Text> default "last_score"
+        due: optional<Instant> default null
+        graceperiod: optional<Duration> default null
+        show_correctness: optional<Text> default "always"
+        showanswer: optional<Text> default "finished"
+        attempts_before_showanswer_button: optional<Integer> default 0
+        force_save_button: Boolean default false
+        show_reset_button: Boolean default false
+        correct_map: optional<object<Text, JsonValue>> default {}
+        correct_map_history: optional<list<JsonValue>> default []
+        input_state: optional<object<Text, JsonValue>> default {}
+        student_answers: optional<object<Text, JsonValue>> default {}
+        student_answers_history: optional<list<JsonValue>> default []
+        score: optional<D.OpenEdxDocuments.Score> default null
+        score_history: optional<list<D.OpenEdxDocuments.Score>> default []
+        has_saved_answers: Boolean default false
+        done: Boolean default false
+        seed: optional<Integer> default null
+        last_submission_time: optional<Instant> default null
+        submission_wait_seconds: optional<Integer> default 0
+        weight: optional<Float64> default null
+        markdown: optional<Text> default null
+        source_code: optional<Text> default null
+        use_latex_compiler: Boolean default false
+        matlab_api_key: optional<Text> default null
+        markdown_edited: Boolean default false
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribVideoMixin {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record LicenseMixin {
+        license: optional<Text> default null
+    }
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribVideoVideo {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record VideoBlock {
+        data: optional<Text> default ""
+        display_name: optional<Text> default "Video"
+        saved_video_position: Duration default
+            sourceDefaults_VideoBlock.default_VideoBlock_saved_video_position()
+        youtube_id_1_0: optional<Text> default "3_yD_cEKoCk"
+        youtube_id_0_75: optional<Text> default ""
+        youtube_id_1_25: optional<Text> default ""
+        youtube_id_1_5: optional<Text> default ""
+        start_time: Duration default sourceDefaults_VideoBlock.default_VideoBlock_start_time()
+        end_time: Duration default sourceDefaults_VideoBlock.default_VideoBlock_end_time()
+        download_video: Boolean default false
+        html5_sources: optional<list<JsonValue>> default []
+        track: optional<Text> default ""
+        download_track: Boolean default false
+        sub: optional<Text> default ""
+        show_captions: Boolean default true
+        transcripts: optional<object<Text, JsonValue>> default {}
+        transcript_language: optional<Text> default "en"
+        transcript_download_format: optional<Text> default "srt"
+        speed: optional<Float64> default null
+        global_speed: optional<Float64> default 1.0
+        auto_advance: Boolean default true
+        youtube_is_available: Boolean default true
+        handout: optional<Text> default null
+        only_on_web: Boolean default false
+        edx_video_id: optional<Text> default ""
+        bumper_last_view_date: optional<Instant> default null
+        bumper_do_not_show_again: Boolean default false
+        public_access: Boolean default false
+        thumbnail: optional<Text> default ""
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        license: optional<Text> default null
+    }
+    signature SourceDefaults_VideoBlock {
+        method default_VideoBlock_saved_video_position() returns Duration
+        method default_VideoBlock_start_time() returns Duration
+        method default_VideoBlock_end_time() returns Duration
+    }
+    requires context sourceDefaults_VideoBlock: SourceDefaults_VideoBlock
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribVideoVideoXfields {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record VideoFields {
+        data: optional<Text> default ""
+        display_name: optional<Text> default "Video"
+        saved_video_position: Duration default
+            sourceDefaults_VideoFields.default_VideoFields_saved_video_position()
+        youtube_id_1_0: optional<Text> default "3_yD_cEKoCk"
+        youtube_id_0_75: optional<Text> default ""
+        youtube_id_1_25: optional<Text> default ""
+        youtube_id_1_5: optional<Text> default ""
+        start_time: Duration default sourceDefaults_VideoFields.default_VideoFields_start_time()
+        end_time: Duration default sourceDefaults_VideoFields.default_VideoFields_end_time()
+        download_video: Boolean default false
+        html5_sources: optional<list<JsonValue>> default []
+        track: optional<Text> default ""
+        download_track: Boolean default false
+        sub: optional<Text> default ""
+        show_captions: Boolean default true
+        transcripts: optional<object<Text, JsonValue>> default {}
+        transcript_language: optional<Text> default "en"
+        transcript_download_format: optional<Text> default "srt"
+        speed: optional<Float64> default null
+        global_speed: optional<Float64> default 1.0
+        auto_advance: Boolean default true
+        youtube_is_available: Boolean default true
+        handout: optional<Text> default null
+        only_on_web: Boolean default false
+        edx_video_id: optional<Text> default ""
+        bumper_last_view_date: optional<Instant> default null
+        bumper_do_not_show_again: Boolean default false
+        public_access: Boolean default false
+        thumbnail: optional<Text> default ""
+    }
+    signature SourceDefaults_VideoFields {
+        method default_VideoFields_saved_video_position() returns Duration
+        method default_VideoFields_start_time() returns Duration
+        method default_VideoFields_end_time() returns Duration
+    }
+    requires context sourceDefaults_VideoFields: SourceDefaults_VideoFields
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblocksContribXblocksContribWordCloudWordCloud {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record WordCloudBlock {
+        xml_attributes: optional<object<Text, JsonValue>> default {}
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+        data: optional<Text> default ""
+        display_name: optional<Text> default "Word cloud"
+        instructions: optional<Text> default null
+        num_inputs: optional<Integer> default 5
+        num_top_words: optional<Integer> default 250
+        display_student_percents: Boolean default true
+        submitted: Boolean default false
+        student_words: optional<list<JsonValue>> default []
+        all_words: optional<object<Text, JsonValue>> default {}
+        top_words: optional<object<Text, JsonValue>> default {}
+    }
+}
+
+instance C_43674102eaa74d = OpenEdxXblocksContribXblockPdfPdf
+export C_43674102eaa74d
+
+instance C_20fd632193d686 =
+        OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable
+export C_20fd632193d686
+
+instance C_5eede0e29647cc =
+        OpenEdxXblocksContribXblocksContribDiscussionDiscussion
+export C_5eede0e29647cc
+
+instance C_363c01ec8925f0 =
+        OpenEdxXblocksContribXblocksContribHtmlHtml
+export C_363c01ec8925f0
+
+instance C_2732c7ad7dda62 =
+        OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils
+export C_2732c7ad7dda62
+
+instance C_653c4b87193dc5 =
+        OpenEdxXblocksContribXblocksContribLtiLti
+export C_653c4b87193dc5
+
+instance C_d04bdecf5df72f =
+        OpenEdxXblocksContribXblocksContribPollPoll
+export C_d04bdecf5df72f
+
+instance C_8a03614a0ec4b0 =
+        OpenEdxXblocksContribXblocksContribProblemCapaBlock
+export C_8a03614a0ec4b0
+
+instance C_d746b77c612126 =
+        OpenEdxXblocksContribXblocksContribVideoMixin
+export C_d746b77c612126
+
+instance C_281a956f4810df =
+        OpenEdxXblocksContribXblocksContribVideoVideo
+export C_281a956f4810df
+
+instance C_9ff6461813ec1b =
+        OpenEdxXblocksContribXblocksContribVideoVideoXfields
+export C_9ff6461813ec1b
+
+instance C_c9ac5138c5aafc =
+        OpenEdxXblocksContribXblocksContribWordCloudWordCloud
+export C_c9ac5138c5aafc

@@ -1,0 +1,899 @@
+import "documents.garns" as Calendar
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-8.garns" as S32
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCertificates {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CertificateAllowlist {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateAllowlist.default_CertificateAllowlist_created() assigned
+            lifecycle_CertificateAllowlist.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateAllowlist.default_CertificateAllowlist_modified() assigned
+            lifecycle_CertificateAllowlist.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        certificateallowlist_set
+        course_id: Valid_CertificateAllowlist_course_id_ConstructorLength
+        allowlist: Boolean default 0
+        notes: optional<Text> default null
+    }
+    public resource CertificateAllowlistRows of CertificateAllowlist {
+        identity(id) generated
+        unique(course_id, user)
+    }
+    signature SourceDefaults_CertificateAllowlist {
+        method default_CertificateAllowlist_created() returns Instant
+        method default_CertificateAllowlist_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateAllowlist: SourceDefaults_CertificateAllowlist
+
+    public record GeneratedCertificate {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        generatedcertificate_set
+        course_id: Valid_GeneratedCertificate_course_id_ConstructorLength
+        verify_uuid: Valid_GeneratedCertificate_verify_uuid_Length default ""
+        grade: Valid_GeneratedCertificate_grade_Length default ""
+        column_key: Valid_GeneratedCertificate_column_key_Length default ""
+        distinction: Boolean default false
+        column_status: Valid_GeneratedCertificate_column_status_Length default "unavailable"
+        mode: Valid_GeneratedCertificate_mode_Length default sourceDefaults_GeneratedCertificate.
+        default_GeneratedCertificate_mode()
+        column_name: Valid_GeneratedCertificate_column_name_Length
+        created_date: Instant assigned lifecycle_GeneratedCertificate.next_created_date() on create
+        modified_date: Instant assigned lifecycle_GeneratedCertificate.next_modified_date() on
+            create, change
+        download_uuid: Valid_GeneratedCertificate_download_uuid_Length default ""
+        download_url: Valid_GeneratedCertificate_download_url_Length default ""
+        error_reason: Valid_GeneratedCertificate_error_reason_Length default ""
+    }
+    public resource GeneratedCertificateRows of GeneratedCertificate {
+        identity(id) generated
+        unique(user, course_id)
+    }
+    public intent Valid_GeneratedCertificate_verify_uuid_Length: Text requires length(value) <= 32
+    public intent Valid_GeneratedCertificate_grade_Length: Text requires length(value) <= 5
+    public intent Valid_GeneratedCertificate_column_key_Length: Text requires length(value) <= 32
+    public intent Valid_GeneratedCertificate_column_status_Length: Text requires length(value) <= 32
+    public intent Valid_GeneratedCertificate_mode_Length: Text requires length(value) <= 32
+    public intent Valid_GeneratedCertificate_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_GeneratedCertificate_download_uuid_Length: Text requires length(value) <= 32
+    public intent Valid_GeneratedCertificate_download_url_Length: Text requires length(value) <= 128
+    public intent Valid_GeneratedCertificate_error_reason_Length: Text requires length(value) <= 512
+    signature SourceDefaults_GeneratedCertificate {
+        method default_GeneratedCertificate_mode() returns Text
+    }
+    requires context sourceDefaults_GeneratedCertificate: SourceDefaults_GeneratedCertificate
+
+    public record CertificateGenerationHistory {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateGenerationHistory.
+        default_CertificateGenerationHistory_created() assigned
+        lifecycle_CertificateGenerationHistory.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateGenerationHistory.
+        default_CertificateGenerationHistory_modified() assigned
+        lifecycle_CertificateGenerationHistory.next_modified() on create, change
+        course_id: Valid_CertificateGenerationHistory_course_id_ConstructorLength
+        generated_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion
+        cascade inverse certificategenerationhistory_set
+        instructor_task: identity<S32.C_7dc612fc3e2953.
+        InstructorTaskRows>
+            deletion cascade inverse certificategenerationhistory_set
+        is_regeneration: Boolean default false
+    }
+    public resource CertificateGenerationHistoryRows of CertificateGenerationHistory {
+        identity(id) generated
+    }
+    signature SourceDefaults_CertificateGenerationHistory {
+        method default_CertificateGenerationHistory_created() returns Instant
+        method default_CertificateGenerationHistory_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateGenerationHistory:
+        SourceDefaults_CertificateGenerationHistory
+
+    public record CertificateInvalidation {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateInvalidation.default_CertificateInvalidation_created()
+            assigned lifecycle_CertificateInvalidation.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateInvalidation.default_CertificateInvalidation_modified()
+            assigned lifecycle_CertificateInvalidation.next_modified() on create, change
+        generated_certificate: identity<C_521128ff55e350.
+        GeneratedCertificateRows>
+            deletion cascade inverse certificateinvalidation_set
+        invalidated_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion
+        cascade inverse certificateinvalidation_set
+        notes: optional<Text> default null
+        active: Boolean default true
+    }
+    public resource CertificateInvalidationRows of CertificateInvalidation {
+        identity(id) generated
+    }
+    signature SourceDefaults_CertificateInvalidation {
+        method default_CertificateInvalidation_created() returns Instant
+        method default_CertificateInvalidation_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateInvalidation: SourceDefaults_CertificateInvalidation
+
+    public record ExampleCertificateSet {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_ExampleCertificateSet.default_ExampleCertificateSet_created() assigned
+            lifecycle_ExampleCertificateSet.next_created() on create
+        modified: Instant default
+            sourceDefaults_ExampleCertificateSet.default_ExampleCertificateSet_modified() assigned
+            lifecycle_ExampleCertificateSet.next_modified() on create, change
+        course_key: Valid_ExampleCertificateSet_course_key_ConstructorLength
+    }
+    public resource ExampleCertificateSetRows of ExampleCertificateSet {
+        identity(id) generated
+    }
+    signature SourceDefaults_ExampleCertificateSet {
+        method default_ExampleCertificateSet_created() returns Instant
+        method default_ExampleCertificateSet_modified() returns Instant
+    }
+    requires context sourceDefaults_ExampleCertificateSet: SourceDefaults_ExampleCertificateSet
+
+    public record ExampleCertificate {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_ExampleCertificate.default_ExampleCertificate_created() assigned
+            lifecycle_ExampleCertificate.next_created() on create
+        modified: Instant default
+            sourceDefaults_ExampleCertificate.default_ExampleCertificate_modified() assigned
+            lifecycle_ExampleCertificate.next_modified() on create, change
+        example_cert_set: identity<C_521128ff55e350.
+        ExampleCertificateSetRows>
+            deletion cascade inverse examplecertificate_set
+        description: Valid_ExampleCertificate_description_Length
+        uuid: Valid_ExampleCertificate_uuid_Length default sourceDefaults_ExampleCertificate.
+        default_ExampleCertificate_uuid()
+        access_key: Valid_ExampleCertificate_access_key_Length default
+            sourceDefaults_ExampleCertificate.default_ExampleCertificate_access_key()
+        full_name: Valid_ExampleCertificate_full_name_Length default
+            sourceDefaults_ExampleCertificate.default_ExampleCertificate_full_name()
+        template: Valid_ExampleCertificate_template_Length
+        column_status: Valid_ExampleCertificate_column_status_Length default
+            sourceDefaults_ExampleCertificate.default_ExampleCertificate_column_status()
+        error_reason: optional<Text> default null
+        download_url: optional<Valid_ExampleCertificate_download_url_Length> default null
+    }
+    public resource ExampleCertificateRows of ExampleCertificate {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_ExampleCertificate_description_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_uuid_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_access_key_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_full_name_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_template_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_column_status_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_download_url_Length: Text requires length(value) <= 255
+    signature SourceDefaults_ExampleCertificate {
+        method default_ExampleCertificate_created() returns Instant
+        method default_ExampleCertificate_modified() returns Instant
+        method default_ExampleCertificate_uuid() returns Text
+        method default_ExampleCertificate_access_key() returns Text
+        method default_ExampleCertificate_full_name() returns Text
+        method default_ExampleCertificate_column_status() returns Text
+    }
+    requires context sourceDefaults_ExampleCertificate: SourceDefaults_ExampleCertificate
+
+    public record CertificateGenerationCourseSetting {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateGenerationCourseSetting.
+        default_CertificateGenerationCourseSetting_created() assigned
+        lifecycle_CertificateGenerationCourseSetting.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateGenerationCourseSetting.
+        default_CertificateGenerationCourseSetting_modified() assigned
+        lifecycle_CertificateGenerationCourseSetting.next_modified() on create, change
+        course_key: Valid_CertificateGenerationCourseSetting_course_key_ConstructorLength
+        self_generation_enabled: Boolean default false
+        language_specific_templates_enabled: Boolean default false
+        include_hours_of_effort: optional<Boolean> default null
+    }
+    public resource CertificateGenerationCourseSettingRows of CertificateGenerationCourseSetting {
+        identity(id) generated
+    }
+    signature SourceDefaults_CertificateGenerationCourseSetting {
+        method default_CertificateGenerationCourseSetting_created() returns Instant
+        method default_CertificateGenerationCourseSetting_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateGenerationCourseSetting:
+        SourceDefaults_CertificateGenerationCourseSetting
+
+    public record CertificateGenerationConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_CertificateGenerationConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse certificategenerationconfiguration_set
+        enabled: Boolean default false
+    }
+    public resource CertificateGenerationConfigurationRows of CertificateGenerationConfiguration {
+        identity(id) generated
+    }
+
+    public record CertificateHtmlViewConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CertificateHtmlViewConfiguration.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse certificatehtmlviewconfiguration_set
+        enabled: Boolean default false
+        configuration: Text
+    }
+    public resource CertificateHtmlViewConfigurationRows of CertificateHtmlViewConfiguration {
+        identity(id) generated
+    }
+
+    public record CertificateTemplate {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateTemplate.default_CertificateTemplate_created() assigned
+            lifecycle_CertificateTemplate.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateTemplate.default_CertificateTemplate_modified() assigned
+            lifecycle_CertificateTemplate.next_modified() on create, change
+        column_name: Valid_CertificateTemplate_column_name_Length
+        description: optional<Valid_CertificateTemplate_description_Length>
+        template: Text
+        organization_id: optional<StoredMySQLIntegerField>
+        course_key: optional<Valid_CertificateTemplate_course_key_Length>
+        mode: optional<Valid_CertificateTemplate_mode_Length> default
+            sourceDefaults_CertificateTemplate.default_CertificateTemplate_mode()
+        is_active: Boolean default false
+        language: optional<Valid_CertificateTemplate_language_Length>
+    }
+    public resource CertificateTemplateRows of CertificateTemplate {
+        identity(id) generated
+        unique(organization_id, course_key, mode, language)
+    }
+    public intent Valid_CertificateTemplate_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_CertificateTemplate_description_Length: Text requires length(value) <= 255
+    public intent Valid_CertificateTemplate_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_CertificateTemplate_mode_Length: Text requires length(value) <= 125
+    public intent Valid_CertificateTemplate_mode_Choice: Text requires value in {"verified",
+        "honor", "audit", "professional", "no-id-professional", "masters", "executive-education",
+        "paid-executive-education", "paid-bootcamp"}
+    public intent Valid_CertificateTemplate_language_Length: Text requires length(value) <= 2
+    signature SourceDefaults_CertificateTemplate {
+        method default_CertificateTemplate_created() returns Instant
+        method default_CertificateTemplate_modified() returns Instant
+        method default_CertificateTemplate_mode() returns optional<Text>
+    }
+    requires context sourceDefaults_CertificateTemplate: SourceDefaults_CertificateTemplate
+
+    public record CertificateTemplateAsset {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateTemplateAsset.default_CertificateTemplateAsset_created()
+            assigned lifecycle_CertificateTemplateAsset.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateTemplateAsset.default_CertificateTemplateAsset_modified()
+            assigned lifecycle_CertificateTemplateAsset.next_modified() on create, change
+        description: optional<Valid_CertificateTemplateAsset_description_Length>
+        asset: Valid_CertificateTemplateAsset_asset_Length
+        asset_slug: optional<Valid_CertificateTemplateAsset_asset_slug_Length>
+    }
+    public resource CertificateTemplateAssetRows of CertificateTemplateAsset {
+        identity(id) generated
+        unique(asset_slug)
+    }
+    public intent Valid_CertificateTemplateAsset_description_Length: Text requires length(value) <=
+        255
+    public intent Valid_CertificateTemplateAsset_asset_Length: Text requires length(value) <= 255
+    public intent Valid_CertificateTemplateAsset_asset_slug_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_CertificateTemplateAsset {
+        method default_CertificateTemplateAsset_created() returns Instant
+        method default_CertificateTemplateAsset_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateTemplateAsset:
+        SourceDefaults_CertificateTemplateAsset
+
+    public record ModifiedCertificateTemplateCommandConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_ModifiedCertificateTemplateCommandConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse modifiedcertificatetemplatecommandconfiguration_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource ModifiedCertificateTemplateCommandConfigurationRows of
+        ModifiedCertificateTemplateCommandConfiguration {
+        identity(id) generated
+    }
+
+    public record CertificateGenerationCommandConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_CertificateGenerationCommandConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse certificategenerationcommandconfiguration_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource CertificateGenerationCommandConfigurationRows of
+        CertificateGenerationCommandConfiguration {
+        identity(id) generated
+    }
+
+    public record PurgeReferencestoPDFCertificatesCommandConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_PurgeReferencestoPDFCertificatesCommandConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse purgereferencestopdfcertificatescommandconfiguration_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource PurgeReferencestoPDFCertificatesCommandConfigurationRows of
+        PurgeReferencestoPDFCertificatesCommandConfiguration {
+        identity(id) generated
+    }
+
+    public record CertificateDateOverride {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CertificateDateOverride.default_CertificateDateOverride_created()
+            assigned lifecycle_CertificateDateOverride.next_created() on create
+        modified: Instant default
+            sourceDefaults_CertificateDateOverride.default_CertificateDateOverride_modified()
+            assigned lifecycle_CertificateDateOverride.next_modified() on create, change
+        generated_certificate: identity<C_521128ff55e350.
+        GeneratedCertificateRows>
+            deletion cascade inverse date_override
+        date: Instant
+        reason: Text
+        overridden_by: identity<S0.C_defb84e7dd9f5f.UserRows> inverse certificatedateoverride_set
+    }
+    public resource CertificateDateOverrideRows of CertificateDateOverride {
+        identity(id) generated
+        unique(generated_certificate)
+    }
+    signature SourceDefaults_CertificateDateOverride {
+        method default_CertificateDateOverride_created() returns Instant
+        method default_CertificateDateOverride_modified() returns Instant
+    }
+    requires context sourceDefaults_CertificateDateOverride: SourceDefaults_CertificateDateOverride
+
+    public record HistoricalCertificateAllowlist {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCertificateAllowlist.
+        default_HistoricalCertificateAllowlist_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCertificateAllowlist.
+        default_HistoricalCertificateAllowlist_modified()
+        user: optional<Integer>
+        course_id: Valid_HistoricalCertificateAllowlist_course_id_ConstructorLength
+        allowlist: Boolean default 0
+        notes: optional<Text> default null
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_5bb7a545b93dc8>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCertificateAllowlistRows of HistoricalCertificateAllowlist {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCertificateAllowlist_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCertificateAllowlist {
+        method default_HistoricalCertificateAllowlist_created() returns Instant
+        method default_HistoricalCertificateAllowlist_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCertificateAllowlist:
+        SourceDefaults_HistoricalCertificateAllowlist
+
+    public record HistoricalGeneratedCertificate {
+        id: StoredMySQLIntegerField
+        user: optional<Integer>
+        course_id: Valid_HistoricalGeneratedCertificate_course_id_ConstructorLength
+        verify_uuid: Valid_HistoricalGeneratedCertificate_verify_uuid_ConstructorLength default ""
+        grade: Valid_HistoricalGeneratedCertificate_grade_ConstructorLength default ""
+        column_key: Valid_HistoricalGeneratedCertificate_column_key_ConstructorLength default ""
+        distinction: Boolean default false
+        column_status: Valid_HistoricalGeneratedCertificate_column_status_ConstructorLength default
+        "unavailable"
+        mode: Valid_HistoricalGeneratedCertificate_mode_ConstructorLength default
+            sourceDefaults_HistoricalGeneratedCertificate.
+        default_HistoricalGeneratedCertificate_mode()
+        column_name: Valid_HistoricalGeneratedCertificate_column_name_ConstructorLength
+        created_date: Instant
+        modified_date: Instant
+        download_uuid: Valid_HistoricalGeneratedCertificate_download_uuid_ConstructorLength default
+        ""
+        download_url: Valid_HistoricalGeneratedCertificate_download_url_ConstructorLength default ""
+        error_reason: Valid_HistoricalGeneratedCertificate_error_reason_ConstructorLength default ""
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_c334efe0d27a85>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalGeneratedCertificateRows of HistoricalGeneratedCertificate {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalGeneratedCertificate_verify_uuid_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_grade_Length: Text requires length(value) <=
+        5
+    public intent Valid_HistoricalGeneratedCertificate_column_key_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_column_status_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_mode_Length: Text requires length(value) <=
+        32
+    public intent Valid_HistoricalGeneratedCertificate_column_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalGeneratedCertificate_download_uuid_Length: Text requires
+        length(value) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_download_url_Length: Text requires
+        length(value) <= 128
+    public intent Valid_HistoricalGeneratedCertificate_error_reason_Length: Text requires
+        length(value) <= 512
+    public intent Valid_HistoricalGeneratedCertificate_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalGeneratedCertificate {
+        method default_HistoricalGeneratedCertificate_mode() returns Text
+    }
+    requires context sourceDefaults_HistoricalGeneratedCertificate:
+        SourceDefaults_HistoricalGeneratedCertificate
+
+    public record HistoricalCertificateInvalidation {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCertificateInvalidation.
+        default_HistoricalCertificateInvalidation_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCertificateInvalidation.
+        default_HistoricalCertificateInvalidation_modified()
+        generated_certificate: optional<StoredMySQLAutoField>
+        invalidated_by: optional<Integer>
+        notes: optional<Text> default null
+        active: Boolean default true
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_d7cf2719ffd36b>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCertificateInvalidationRows of HistoricalCertificateInvalidation {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCertificateInvalidation_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCertificateInvalidation {
+        method default_HistoricalCertificateInvalidation_created() returns Instant
+        method default_HistoricalCertificateInvalidation_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCertificateInvalidation:
+        SourceDefaults_HistoricalCertificateInvalidation
+
+    public record HistoricalCertificateDateOverride {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCertificateDateOverride.
+        default_HistoricalCertificateDateOverride_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCertificateDateOverride.
+        default_HistoricalCertificateDateOverride_modified()
+        generated_certificate: optional<StoredMySQLAutoField>
+        date: Instant
+        reason: Text
+        overridden_by: optional<Integer>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_441a7a5b07afb5>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCertificateDateOverrideRows of HistoricalCertificateDateOverride {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCertificateDateOverride_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCertificateDateOverride {
+        method default_HistoricalCertificateDateOverride_created() returns Instant
+        method default_HistoricalCertificateDateOverride_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCertificateDateOverride:
+        SourceDefaults_HistoricalCertificateDateOverride
+    signature Lifecycle_CertificateAllowlist {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateAllowlist: Lifecycle_CertificateAllowlist
+
+    signature Lifecycle_GeneratedCertificate {
+        method next_created_date() returns Instant
+        method next_modified_date() returns Instant
+    }
+    requires context lifecycle_GeneratedCertificate: Lifecycle_GeneratedCertificate
+
+    signature Lifecycle_CertificateGenerationHistory {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateGenerationHistory: Lifecycle_CertificateGenerationHistory
+
+    signature Lifecycle_CertificateInvalidation {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateInvalidation: Lifecycle_CertificateInvalidation
+
+    signature Lifecycle_ExampleCertificateSet {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ExampleCertificateSet: Lifecycle_ExampleCertificateSet
+
+    signature Lifecycle_ExampleCertificate {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ExampleCertificate: Lifecycle_ExampleCertificate
+
+    signature Lifecycle_CertificateGenerationCourseSetting {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateGenerationCourseSetting:
+        Lifecycle_CertificateGenerationCourseSetting
+
+    signature Lifecycle_CertificateGenerationConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CertificateGenerationConfiguration:
+        Lifecycle_CertificateGenerationConfiguration
+
+    signature Lifecycle_CertificateHtmlViewConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CertificateHtmlViewConfiguration:
+        Lifecycle_CertificateHtmlViewConfiguration
+
+    signature Lifecycle_CertificateTemplate {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateTemplate: Lifecycle_CertificateTemplate
+
+    signature Lifecycle_CertificateTemplateAsset {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateTemplateAsset: Lifecycle_CertificateTemplateAsset
+
+    signature Lifecycle_ModifiedCertificateTemplateCommandConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ModifiedCertificateTemplateCommandConfiguration:
+        Lifecycle_ModifiedCertificateTemplateCommandConfiguration
+
+    signature Lifecycle_CertificateGenerationCommandConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CertificateGenerationCommandConfiguration:
+        Lifecycle_CertificateGenerationCommandConfiguration
+
+    signature Lifecycle_PurgeReferencestoPDFCertificatesCommandConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_PurgeReferencestoPDFCertificatesCommandConfiguration:
+        Lifecycle_PurgeReferencestoPDFCertificatesCommandConfiguration
+
+    signature Lifecycle_CertificateDateOverride {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CertificateDateOverride: Lifecycle_CertificateDateOverride
+
+    signature Lifecycle_HistoricalCertificateAllowlist {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCertificateAllowlist:
+        Lifecycle_HistoricalCertificateAllowlist
+
+    signature Lifecycle_HistoricalGeneratedCertificate {
+        method next_created_date() returns Instant
+        method next_modified_date() returns Instant
+    }
+    requires context lifecycle_HistoricalGeneratedCertificate:
+        Lifecycle_HistoricalGeneratedCertificate
+
+    signature Lifecycle_HistoricalCertificateInvalidation {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCertificateInvalidation:
+        Lifecycle_HistoricalCertificateInvalidation
+
+    signature Lifecycle_HistoricalCertificateDateOverride {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCertificateDateOverride:
+        Lifecycle_HistoricalCertificateDateOverride
+
+    public intent SourceValidated_GeneratedCertificate_mode_choices: Text requires value in
+        {"verified", "honor", "audit", "professional", "no-id-professional", "masters",
+        "executive-education", "paid-executive-education", "paid-bootcamp"}
+
+    signature Choices_ExampleCertificate_column_status { method values() returns list<Text> }
+
+    requires context choices_ExampleCertificate_column_status:
+        Choices_ExampleCertificate_column_status
+
+    public intent SourceValidated_ExampleCertificate_column_status_choices: Text requires value in
+        choices_ExampleCertificate_column_status.values()
+
+    public intent Valid_CertificateAllowlist_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_GeneratedCertificate_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_CertificateGenerationHistory_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_ExampleCertificateSet_course_key_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_CertificateGenerationCourseSetting_course_key_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent Valid_HistoricalCertificateAllowlist_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_5bb7a545b93dc8: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalGeneratedCertificate_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalGeneratedCertificate_verify_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalGeneratedCertificate_grade_ConstructorLength: Text requires
+        length(value) <= 5
+
+    public intent Valid_HistoricalGeneratedCertificate_column_key_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalGeneratedCertificate_column_status_ConstructorLength: Text
+        requires length(value) <= 32
+
+    public intent Valid_HistoricalGeneratedCertificate_mode_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalGeneratedCertificate_column_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalGeneratedCertificate_download_uuid_ConstructorLength: Text
+        requires length(value) <= 32
+
+    public intent Valid_HistoricalGeneratedCertificate_download_url_ConstructorLength: Text requires
+        length(value) <= 128
+
+    public intent Valid_HistoricalGeneratedCertificate_error_reason_ConstructorLength: Text requires
+        length(value) <= 512
+
+    public intent ConstructorLength_c334efe0d27a85: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_d7cf2719ffd36b:
+        Text requires length(value) <= 100
+
+    public intent ConstructorLength_441a7a5b07afb5:
+        Text requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCommerce {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CommerceConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CommerceConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse commerceconfiguration_set
+        enabled: Boolean default false
+        checkout_on_ecommerce_service: Boolean default false
+        basket_checkout_page: Valid_CommerceConfiguration_basket_checkout_page_Length default
+        "/basket/add/"
+        cache_ttl: StoredMySQLPositiveIntegerField default 0
+        receipt_page: Valid_CommerceConfiguration_receipt_page_Length default
+            sourceDefaults_CommerceConfiguration.default_CommerceConfiguration_receipt_page()
+        enable_automatic_refund_approval: Boolean default true
+    }
+    public resource CommerceConfigurationRows of CommerceConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_CommerceConfiguration_basket_checkout_page_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CommerceConfiguration_receipt_page_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_CommerceConfiguration {
+        method default_CommerceConfiguration_receipt_page() returns Text
+    }
+    requires context sourceDefaults_CommerceConfiguration: SourceDefaults_CommerceConfiguration
+    signature Lifecycle_CommerceConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CommerceConfiguration: Lifecycle_CommerceConfiguration
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformLmsCourseGoals {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseGoal {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse coursegoal_set
+        course_key: Valid_CourseGoal_course_key_Length
+        days_per_week: StoredMySQLPositiveIntegerField default 0
+        subscribed_to_reminders: Boolean default false
+        unsubscribe_token: optional<Text> default
+            sourceDefaults_CourseGoal.default_CourseGoal_unsubscribe_token()
+        goal_key: Valid_CourseGoal_goal_key_Length default sourceDefaults_CourseGoal.
+        default_CourseGoal_goal_key()
+    }
+    public resource CourseGoalRows of CourseGoal {
+        identity(id) generated
+        unique(unsubscribe_token)
+        unique(user, course_key)
+    }
+    public intent Valid_CourseGoal_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_CourseGoal_goal_key_Length: Text requires length(value) <= 100
+    public intent Valid_CourseGoal_goal_key_Choice: Text requires value in {"certify", "complete",
+        "explore", "unsure"}
+    signature SourceDefaults_CourseGoal {
+        method default_CourseGoal_unsubscribe_token() returns optional<Text>
+        method default_CourseGoal_goal_key() returns Text
+    }
+    requires context sourceDefaults_CourseGoal: SourceDefaults_CourseGoal
+
+    public record CourseGoalReminderStatus {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseGoalReminderStatus.default_CourseGoalReminderStatus_created()
+            assigned lifecycle_CourseGoalReminderStatus.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseGoalReminderStatus.default_CourseGoalReminderStatus_modified()
+            assigned lifecycle_CourseGoalReminderStatus.next_modified() on create, change
+        goal: identity<C_f9d30a0a6c1ad4.CourseGoalRows> deletion cascade inverse reminder_status
+        email_reminder_sent: Boolean default false
+    }
+    public resource CourseGoalReminderStatusRows of CourseGoalReminderStatus {
+        identity(id) generated
+        unique(goal)
+    }
+    signature SourceDefaults_CourseGoalReminderStatus {
+        method default_CourseGoalReminderStatus_created() returns Instant
+        method default_CourseGoalReminderStatus_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseGoalReminderStatus:
+        SourceDefaults_CourseGoalReminderStatus
+
+    public record UserActivity {
+        id: StoredMySQLBigAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse useractivity_set
+        course_key: Valid_UserActivity_course_key_Length
+        date: Calendar.OpenEdxDocuments.CalendarDate
+    }
+    public resource UserActivityRows of UserActivity {
+        identity(id) generated
+        unique(user, course_key, date)
+    }
+    public intent Valid_UserActivity_course_key_Length: Text requires length(value) <= 255
+
+    public record HistoricalCourseGoal {
+        id: StoredMySQLIntegerField
+        user: optional<Integer>
+        course_key: Valid_HistoricalCourseGoal_course_key_ConstructorLength
+        days_per_week: StoredMySQLPositiveIntegerField default 0
+        subscribed_to_reminders: Boolean default false
+        unsubscribe_token: optional<Text> default
+            sourceDefaults_HistoricalCourseGoal.default_HistoricalCourseGoal_unsubscribe_token()
+        goal_key: Valid_HistoricalCourseGoal_goal_key_ConstructorLength default
+            sourceDefaults_HistoricalCourseGoal.default_HistoricalCourseGoal_goal_key()
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason:
+        optional<Valid_HistoricalCourseGoal_history_change_reason_ConstructorLength>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseGoalRows of HistoricalCourseGoal {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseGoal_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseGoal_goal_key_Length: Text requires length(value) <= 100
+    public intent Valid_HistoricalCourseGoal_goal_key_Choice: Text requires value in {"certify",
+        "complete", "explore", "unsure"}
+    public intent Valid_HistoricalCourseGoal_history_type_Choice: Text requires value in {"+", "~",
+        "-"}
+    signature SourceDefaults_HistoricalCourseGoal {
+        method default_HistoricalCourseGoal_unsubscribe_token() returns optional<Text>
+        method default_HistoricalCourseGoal_goal_key() returns Text
+    }
+    requires context sourceDefaults_HistoricalCourseGoal: SourceDefaults_HistoricalCourseGoal
+    signature Lifecycle_CourseGoalReminderStatus {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseGoalReminderStatus: Lifecycle_CourseGoalReminderStatus
+
+    public intent Valid_CourseGoal_unsubscribe_token_ConstructorLength: Text requires length(value)
+        <= 32
+
+    public intent Valid_HistoricalCourseGoal_course_key_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalCourseGoal_unsubscribe_token_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCourseGoal_goal_key_ConstructorLength: Text requires length(value)
+        <= 100
+
+    public intent Valid_HistoricalCourseGoal_history_change_reason_ConstructorLength: Text requires
+        length(value) <= 100
+
+}
+
+instance C_521128ff55e350 = OpenEdxEdxPlatformLmsCertificates
+export C_521128ff55e350
+
+instance C_2673103d5bf3c3 = OpenEdxEdxPlatformLmsCommerce
+export C_2673103d5bf3c3
+
+instance C_f9d30a0a6c1ad4 = OpenEdxEdxPlatformLmsCourseGoals
+export C_f9d30a0a6c1ad4

@@ -1,0 +1,14 @@
+import "schema-django-0.garns" as R0
+import "schema-django-waffle-0.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_django_waffle_0 {
+    instance Profile_0b07b8b49c5f37 = F.DjangoFieldContract<R1.C_11b7a816a886ee.
+        Instant, R1.C_11b7a816a886ee.Instant>
+    instance Profile_8c6354121cd77c = F.DjangoFieldContract<ExactNumber, ExactNumber>
+    instance Profile_c3df226c46ead3 = F.DjangoFieldContract<identity<R1.C_11b7a816a886ee.FlagRows>,
+        identity<R1.C_11b7a816a886ee.FlagRows>>
+    instance Profile_e57f9493af1064 = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.GroupRows>,
+        identity<R0.C_defb84e7dd9f5f.GroupRows>>
+}

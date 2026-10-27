@@ -1,0 +1,62 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxDjangoModelUtilsModelUtils {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TimeStampedModel {
+        created: Instant default sourceDefaults_TimeStampedModel.default_TimeStampedModel_created()
+            assigned lifecycle_TimeStampedModel.next_created() on create
+        modified: Instant default
+            sourceDefaults_TimeStampedModel.default_TimeStampedModel_modified() assigned
+            lifecycle_TimeStampedModel.next_modified() on create, change
+    }
+    signature SourceDefaults_TimeStampedModel {
+        method default_TimeStampedModel_created() returns Instant
+        method default_TimeStampedModel_modified() returns Instant
+    }
+    requires context sourceDefaults_TimeStampedModel: SourceDefaults_TimeStampedModel
+
+    public record TimeFramedModel {
+        column_start: optional<Instant>
+        column_end: optional<Instant>
+    }
+
+    public record StatusModel {
+        column_status: Valid_StatusModel_column_status_ConstructorLength
+        status_changed: Instant default monitor_StatusModel.get_default() assigned
+        monitor_StatusModel.pre_save(status_changed, column_status) on create, change
+    }
+
+    public record SoftDeletableModel {
+        is_removed: Boolean default false
+    }
+
+    public record UUIDModel {
+        id: Text key default uuidFactory.create()
+    }
+    signature Lifecycle_TimeStampedModel {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_TimeStampedModel: Lifecycle_TimeStampedModel
+
+    public intent Valid_StatusModel_column_status_ConstructorLength: Text requires length(value) <=
+        100
+
+    signature Monitor_StatusModel {
+        method get_default() returns Instant
+        method pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) returns Instant
+    }
+    requires context monitor_StatusModel: Monitor_StatusModel
+
+    public intent Valid_UUIDModel_id_ConstructorLength: Text requires length(value) <= 32
+
+    signature UUIDFactory { method create() returns Text }
+    requires context uuidFactory: UUIDFactory
+
+}
+
+instance C_a491867a24c6cd = OpenEdxDjangoModelUtilsModelUtils
+export C_a491867a24c6cd

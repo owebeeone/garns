@@ -1,0 +1,96 @@
+// Independent synthetic outreach example, public-source-informed domain example.
+module OutreachExample {
+    primitive Text { }
+    primitive Boolean { }
+    primitive Score { minimum 0 maximum 1 }
+    primitive Instant { }
+    enum Review { pending, accepted, rejected }
+    enum RunState { queued, running, complete, failed }
+    record Workspace { code: Text immutable }
+    resource Workspaces of Workspace { identity (code) supplied }
+    record Prospect {
+        code: Text immutable
+        identity workspace: identity<Workspaces>
+        domain: Text
+        review: Review
+    }
+    resource Prospects of Prospect {
+        identity (code) supplied
+        unique (workspace, domain)
+    }
+    record Capture {
+        code: Text immutable
+        identity prospect: identity<Prospects>
+        uri: Text
+        captured: Instant
+        digest: Text
+        confidence: Score
+    }
+    resource Captures of Capture { identity (code) supplied }
+    record Crawl {
+        code: Text immutable
+        identity prospect: identity<Prospects>
+        state: RunState
+        error: Text optional
+    }
+    resource Crawls of Crawl { identity (code) supplied }
+    record Person {
+        code: Text immutable
+        identity prospect: identity<Prospects>
+        email: Text
+    }
+    resource People of Person {
+        identity (code) supplied
+        unique (prospect, email)
+    }
+    record Letter {
+        code: Text immutable
+        identity recipient: identity<People>
+        subject: Text
+        body: Text
+        approved: Boolean
+    }
+    resource Letters of Letter { identity (code) supplied }
+    requires context workspace: identity<Workspaces>
+    requires task crawl(prospect: identity<Prospects>, run: identity<Crawls>)
+    requires task draft(prospect: identity<Prospects>)
+    requires task deliver(letter: identity<Letters>)
+    query ReviewQueue() {
+        authority { workspace != null }
+        from Prospects as p
+        where p.workspace == workspace and p.review == Review.pending
+        show code = p.code, domain = p.domain
+        bounded 50
+    }
+    query Evidence(prospect: identity<Prospects>) {
+        authority { prospect.workspace == workspace }
+        from Captures as c
+        where c.prospect == prospect
+        show uri = c.uri, confidence = c.confidence, digest = c.digest
+        order c.captured descending
+        bounded 100
+    }
+    operation Accept(prospect: identity<Prospects>) {
+        authority { prospect.workspace == workspace }
+        require { prospect.review == Review.pending }
+        effects { set prospect { review = Review.accepted } }
+        after_commit { enqueue draft { prospect = prospect } }
+    }
+    operation RequestCrawl(prospect: identity<Prospects>, code: Text) {
+        authority { prospect.workspace == workspace }
+        effects {
+            let run = new Crawls { code = code, prospect = prospect, state = RunState.queued }
+        }
+        after_commit { enqueue crawl { prospect = prospect, run = run } }
+    }
+    operation ApproveLetter(letter: identity<Letters>) {
+        authority { letter.recipient.prospect.workspace == workspace }
+        require { letter.recipient.prospect.review == Review.accepted }
+        effects { set letter { approved = true } }
+    }
+    operation SendLetter(letter: identity<Letters>) {
+        authority { letter.recipient.prospect.workspace == workspace }
+        require { letter.approved }
+        after_commit { enqueue deliver { letter = letter } }
+    }
+}

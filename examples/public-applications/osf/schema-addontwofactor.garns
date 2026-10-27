@@ -1,0 +1,28 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonTwofactor<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/twofactor/models.py:15 model
+    public record TwofactorUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse
+            addons_twofactor_user_settings deletion cascade }
+        totp_secret: optional<Text>
+        totp_drift: T.Signed32 default 1
+        is_confirmed: Boolean default false
+        id: T.Signed32
+    }
+    public resource TwofactorUserSettingsRows of TwofactorUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}

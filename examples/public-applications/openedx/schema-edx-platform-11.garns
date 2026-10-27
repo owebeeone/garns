@@ -1,0 +1,778 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-organizations-0.garns" as S14
+import "schema-edx-platform-10.garns" as S17
+import "schema-lti-consumer-xblock-0.garns" as S38
+import "schema-openedx-core-1.garns" as S41
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentSearch {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+        <= 9223372036854775807
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SearchAccess {
+        id: StoredMySQLBigAutoField key
+        context_key: Valid_SearchAccess_context_key_Length
+    }
+    public resource SearchAccessRows of SearchAccess {
+        identity(id) generated
+        unique(context_key)
+    }
+    public intent Valid_SearchAccess_context_key_Length: Text requires length(value) <= 255
+
+    public record IncrementalIndexCompleted {
+        id: StoredMySQLAutoField key
+        context_key: Valid_IncrementalIndexCompleted_context_key_Length
+    }
+    public resource IncrementalIndexCompletedRows of IncrementalIndexCompleted {
+        identity(id) generated
+        unique(context_key)
+    }
+    public intent Valid_IncrementalIndexCompleted_context_key_Length: Text requires length(value) <=
+        255
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ContentLibrary {
+        id: StoredMySQLAutoField key
+        org: identity<S14.C_0a49f382a04bc1.OrganizationRows> deletion
+        restrict inverse contentlibrary_set
+        slug: Text
+        license: Valid_ContentLibrary_license_Length default ""
+        learning_package: optional<Integer> default null inverse contentlibrary deletion restrict
+        allow_public_learning: Boolean default false
+        allow_public_read: Boolean default false
+    }
+    public resource ContentLibraryRows of ContentLibrary {
+        identity(id) generated
+        unique(learning_package)
+        unique(org, slug)
+    }
+    public intent Valid_ContentLibrary_license_Length: Text requires length(value) <= 25
+
+    public record ContentLibraryPermission {
+        id: StoredMySQLAutoField key
+        library: identity<C_f6284787ee2813.
+        ContentLibraryRows> deletion
+            cascade inverse permission_grants
+        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        cascade inverse contentlibrarypermission_set
+        column_group: optional<identity<S0.C_defb84e7dd9f5f.GroupRows>>
+        deletion
+            cascade inverse contentlibrarypermission_set
+        access_level: Valid_ContentLibraryPermission_access_level_Length
+    }
+    public resource ContentLibraryPermissionRows of ContentLibraryPermission {
+        identity(id) generated
+        unique(library, user)
+        unique(library, column_group)
+    }
+    public intent Valid_ContentLibraryPermission_access_level_Length: Text requires length(value) <=
+        30
+    signature Choices_ContentLibrary_license { method values() returns list<Text> }
+
+    requires context choices_ContentLibrary_license: Choices_ContentLibrary_license
+
+    public intent SourceValidated_ContentLibrary_license_choices: Text requires value in
+        choices_ContentLibrary_license.values()
+
+    public intent SourceValidated_ContentLibraryPermission_access_level_choices: Text requires value
+        in {"admin", "author", "read"}
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record StagedContent {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse stagedcontent_set
+        created: Instant assigned lifecycle_StagedContent.next_created() on create
+        purpose: Valid_StagedContent_purpose_Length
+        column_status: Valid_StagedContent_column_status_Length
+        block_type: Valid_StagedContent_block_type_Length
+        olx: Text
+        display_name: Valid_StagedContent_display_name_Length
+        suggested_url_name: Valid_StagedContent_suggested_url_name_Length
+        version_num: StoredMySQLPositiveIntegerField default 0
+        tags: optional<JsonValue>
+    }
+    public resource StagedContentRows of StagedContent {
+        identity(id) generated
+    }
+    public intent Valid_StagedContent_purpose_Length: Text requires length(value) <= 64
+    public intent Valid_StagedContent_column_status_Length: Text requires length(value) <= 20
+    public intent Valid_StagedContent_block_type_Length: Text requires length(value) <= 100
+    public intent Valid_StagedContent_display_name_Length: Text requires length(value) <= 768
+    public intent Valid_StagedContent_suggested_url_name_Length: Text requires length(value) <= 1024
+
+    public record StagedContentFile {
+        id: StoredMySQLAutoField key
+        for_content: identity<C_ff4524c4df7215.
+        StagedContentRows>
+            deletion cascade inverse files
+        filename: Valid_StagedContentFile_filename_Length
+        data_file: Valid_StagedContentFile_data_file_ConstructorLength
+        source_key_str: Valid_StagedContentFile_source_key_str_Length
+        md5_hash: Valid_StagedContentFile_md5_hash_Length
+    }
+    public resource StagedContentFileRows of StagedContentFile {
+        identity(id) generated
+    }
+    public intent Valid_StagedContentFile_filename_Length: Text requires length(value) <= 255
+    public intent Valid_StagedContentFile_source_key_str_Length: Text requires length(value) <= 255
+    public intent Valid_StagedContentFile_md5_hash_Length: Text requires length(value) <= 32
+
+    public record UserClipboard {
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> key deletion cascade inverse userclipboard
+        content: identity<C_ff4524c4df7215.StagedContentRows>
+        deletion
+            cascade inverse userclipboard_set
+        _source_usage_key: Valid_UserClipboard__source_usage_key_Length
+    }
+    public resource UserClipboardRows of UserClipboard {
+        identity(user) supplied
+        unique(user)
+    }
+    public intent Valid_UserClipboard__source_usage_key_Length: Text requires length(value) <= 255
+    signature Lifecycle_StagedContent {
+        method next_created() returns Instant
+    }
+    requires context lifecycle_StagedContent: Lifecycle_StagedContent
+
+    public intent SourceValidated_StagedContent_column_status_choices: Text requires value in
+        {"loading", "ready", "expired", "error"}
+
+    public intent Valid_StagedContentFile_data_file_ConstructorLength: Text requires length(value)
+        <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record TaxonomyOrg {
+        id: StoredMySQLAutoField key
+        taxonomy: identity<S41.C_b19d9a7d9b2f30.TaxonomyRows> deletion
+        cascade inverse taxonomyorg_set
+        org: optional<identity<S14.C_0a49f382a04bc1.OrganizationRows>>
+        default
+            null deletion cascade inverse taxonomyorg_set
+        rel_type: Valid_TaxonomyOrg_rel_type_Length default sourceDefaults_TaxonomyOrg.
+        default_TaxonomyOrg_rel_type()
+    }
+    public resource TaxonomyOrgRows of TaxonomyOrg {
+        identity(id) generated
+    }
+    public intent Valid_TaxonomyOrg_rel_type_Length: Text requires length(value) <= 3
+    signature SourceDefaults_TaxonomyOrg {
+        method default_TaxonomyOrg_rel_type() returns Text
+    }
+    requires context sourceDefaults_TaxonomyOrg: SourceDefaults_TaxonomyOrg
+    signature Choices_TaxonomyOrg_rel_type { method values() returns list<Text> }
+
+    requires context choices_TaxonomyOrg_rel_type: Choices_TaxonomyOrg_rel_type
+
+    public intent SourceValidated_TaxonomyOrg_rel_type_choices: Text requires value in
+        choices_TaxonomyOrg_rel_type.values()
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreContentserver {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseAssetCacheTtlConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CourseAssetCacheTtlConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse courseassetcachettlconfig_set
+        enabled: Boolean default false
+        cache_ttl: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource CourseAssetCacheTtlConfigRows of CourseAssetCacheTtlConfig {
+        identity(id) generated
+    }
+
+    public record CdnUserAgentsConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CdnUserAgentsConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse cdnuseragentsconfig_set
+        enabled: Boolean default false
+        cdn_user_agents: Text default "Amazon CloudFront"
+    }
+    public resource CdnUserAgentsConfigRows of CdnUserAgentsConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_CourseAssetCacheTtlConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CourseAssetCacheTtlConfig: Lifecycle_CourseAssetCacheTtlConfig
+
+    signature Lifecycle_CdnUserAgentsConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CdnUserAgentsConfig: Lifecycle_CdnUserAgentsConfig
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCorsCsrf {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record XDomainProxyConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_XDomainProxyConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse xdomainproxyconfiguration_set
+        enabled: Boolean default false
+        whitelist: Text
+    }
+    public resource XDomainProxyConfigurationRows of XDomainProxyConfiguration {
+        identity(id) generated
+    }
+    signature Lifecycle_XDomainProxyConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_XDomainProxyConfiguration: Lifecycle_XDomainProxyConfiguration
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseAppStatus {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_CourseAppStatus.default_CourseAppStatus_created()
+            assigned lifecycle_CourseAppStatus.next_created() on create
+        modified: Instant default sourceDefaults_CourseAppStatus.default_CourseAppStatus_modified()
+            assigned lifecycle_CourseAppStatus.next_modified() on create, change
+        app_id: Valid_CourseAppStatus_app_id_Length
+        enabled: Boolean default false
+        course_key: Valid_CourseAppStatus_course_key_Length
+    }
+    public resource CourseAppStatusRows of CourseAppStatus {
+        identity(id) generated
+        unique(app_id, course_key)
+    }
+    public intent Valid_CourseAppStatus_app_id_Length: Text requires length(value) <= 32
+    public intent Valid_CourseAppStatus_course_key_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CourseAppStatus {
+        method default_CourseAppStatus_created() returns Instant
+        method default_CourseAppStatus_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseAppStatus: SourceDefaults_CourseAppStatus
+
+    public record HistoricalCourseAppStatus {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCourseAppStatus.default_HistoricalCourseAppStatus_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCourseAppStatus.default_HistoricalCourseAppStatus_modified()
+        app_id: Valid_HistoricalCourseAppStatus_app_id_ConstructorLength
+        enabled: Boolean default false
+        course_key: Valid_HistoricalCourseAppStatus_course_key_ConstructorLength
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_61232d3ea4be36>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseAppStatusRows of HistoricalCourseAppStatus {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseAppStatus_app_id_Length: Text requires length(value) <= 32
+    public intent Valid_HistoricalCourseAppStatus_course_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalCourseAppStatus_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalCourseAppStatus {
+        method default_HistoricalCourseAppStatus_created() returns Instant
+        method default_HistoricalCourseAppStatus_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCourseAppStatus:
+        SourceDefaults_HistoricalCourseAppStatus
+    signature Lifecycle_CourseAppStatus {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseAppStatus: Lifecycle_CourseAppStatus
+
+    signature Lifecycle_HistoricalCourseAppStatus {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCourseAppStatus: Lifecycle_HistoricalCourseAppStatus
+
+    public intent Valid_HistoricalCourseAppStatus_app_id_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalCourseAppStatus_course_key_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_61232d3ea4be36: Text
+        requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCourseDateSignals {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record SelfPacedRelativeDatesConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_SelfPacedRelativeDatesConfig.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse selfpacedrelativedatesconfig_set
+        enabled: optional<Boolean> default null
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse selfpacedrelativedatesconfig_set
+        org: optional<Valid_SelfPacedRelativeDatesConfig_org_Length>
+        org_course: optional<Valid_SelfPacedRelativeDatesConfig_org_course_Length>
+        course:
+            optional<identity<S17.C_0a68f44fa071a8.
+        CourseOverviewRows>> inverse selfpacedrelativedatesconfig_set
+    }
+    public resource SelfPacedRelativeDatesConfigRows of SelfPacedRelativeDatesConfig {
+        identity(id) generated
+    }
+    public intent Valid_SelfPacedRelativeDatesConfig_org_Length: Text requires length(value) <= 255
+    public intent Valid_SelfPacedRelativeDatesConfig_org_course_Length: Text requires length(value)
+        <= 255
+    signature Lifecycle_SelfPacedRelativeDatesConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_SelfPacedRelativeDatesConfig: Lifecycle_SelfPacedRelativeDatesConfig
+
+    signature Validation_SelfPacedRelativeDatesConfig_validators_org_course { method accepts(value:
+        Text) returns Boolean }
+
+    requires context validation_SelfPacedRelativeDatesConfig_validators_org_course:
+        Validation_SelfPacedRelativeDatesConfig_validators_org_course
+
+    public intent SourceValidated_SelfPacedRelativeDatesConfig_validators_org_course: Text requires
+        validation_SelfPacedRelativeDatesConfig_validators_org_course.accepts(value)
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseUserGroup {
+        id: StoredMySQLAutoField key
+        column_name: Valid_CourseUserGroup_column_name_Length
+        course_id: Valid_CourseUserGroup_course_id_Length
+        group_type: Valid_CourseUserGroup_group_type_Length
+    }
+    public resource CourseUserGroupRows of CourseUserGroup {
+        identity(id) generated
+        unique(column_name, course_id)
+    }
+    public intent Valid_CourseUserGroup_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_CourseUserGroup_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseUserGroup_group_type_Length: Text requires length(value) <= 20
+
+    public record CohortMembership {
+        id: StoredMySQLAutoField key
+        course_user_group: identity<C_d9268de76384cf.
+        CourseUserGroupRows>
+            deletion cascade inverse cohortmembership_set
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse cohortmembership_set
+        course_id: Valid_CohortMembership_course_id_Length
+    }
+    public resource CohortMembershipRows of CohortMembership {
+        identity(id) generated
+        unique(user, course_id)
+    }
+    public intent Valid_CohortMembership_course_id_Length: Text requires length(value) <= 255
+
+    public record CourseUserGroupPartitionGroup {
+        id: StoredMySQLAutoField key
+        course_user_group: identity<C_d9268de76384cf.
+        CourseUserGroupRows>
+            deletion cascade inverse courseusergrouppartitiongroup
+        partition_id: StoredMySQLIntegerField
+        group_id: StoredMySQLIntegerField
+        created_at: Instant assigned lifecycle_CourseUserGroupPartitionGroup.next_created_at() on
+            create
+        updated_at: Instant assigned lifecycle_CourseUserGroupPartitionGroup.next_updated_at() on
+            create, change
+    }
+    public resource CourseUserGroupPartitionGroupRows of CourseUserGroupPartitionGroup {
+        identity(id) generated
+        unique(course_user_group)
+    }
+
+    public record CourseCohortsSettings {
+        id: StoredMySQLAutoField key
+        is_cohorted: Boolean default false
+        course_id: Valid_CourseCohortsSettings_course_id_Length
+        _cohorted_discussions: optional<Text>
+        always_cohort_inline_discussions: Boolean default false
+    }
+    public resource CourseCohortsSettingsRows of CourseCohortsSettings {
+        identity(id) generated
+        unique(course_id)
+    }
+    public intent Valid_CourseCohortsSettings_course_id_Length: Text requires length(value) <= 255
+
+    public record CourseCohort {
+        id: StoredMySQLAutoField key
+        course_user_group: identity<C_d9268de76384cf.
+        CourseUserGroupRows>
+            deletion cascade inverse cohort
+        assignment_type: Valid_CourseCohort_assignment_type_Length default
+            sourceDefaults_CourseCohort.default_CourseCohort_assignment_type()
+    }
+    public resource CourseCohortRows of CourseCohort {
+        identity(id) generated
+        unique(course_user_group)
+    }
+    public intent Valid_CourseCohort_assignment_type_Length: Text requires length(value) <= 20
+    signature SourceDefaults_CourseCohort {
+        method default_CourseCohort_assignment_type() returns Text
+    }
+    requires context sourceDefaults_CourseCohort: SourceDefaults_CourseCohort
+
+    public record UnregisteredLearnerCohortAssignments {
+        id: StoredMySQLAutoField key
+        course_user_group: identity<C_d9268de76384cf.
+        CourseUserGroupRows>
+            deletion cascade inverse unregisteredlearnercohortassignments_set
+        email: Valid_UnregisteredLearnerCohortAssignments_email_Length
+        course_id: Valid_UnregisteredLearnerCohortAssignments_course_id_Length
+    }
+    public resource UnregisteredLearnerCohortAssignmentsRows of UnregisteredLearnerCohortAssignments
+        {
+        identity(id) generated
+        unique(course_id, email)
+    }
+    public intent Valid_UnregisteredLearnerCohortAssignments_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_UnregisteredLearnerCohortAssignments_course_id_Length: Text requires
+        length(value) <= 255
+
+    public record CourseUserGroup_users {
+        id: StoredMySQLAutoField key
+        courseusergroup: identity<C_d9268de76384cf.
+        CourseUserGroupRows>
+            deletion cascade
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+    }
+    public resource CourseUserGroup_usersRows of CourseUserGroup_users {
+        identity(id) generated
+        unique(courseusergroup, user)
+    }
+    signature Lifecycle_CourseUserGroupPartitionGroup {
+        method next_created_at() returns Instant
+        method next_updated_at() returns Instant
+    }
+    requires context lifecycle_CourseUserGroupPartitionGroup:
+        Lifecycle_CourseUserGroupPartitionGroup
+
+    public intent SourceValidated_CourseUserGroup_group_type_choices: Text requires value in
+        {"cohort"}
+
+    public intent SourceValidated_CourseCohort_assignment_type_choices: Text requires value in
+        {"random", "manual"}
+
+    public query CourseUserGroup_users_Navigation(owner:
+        identity<C_d9268de76384cf.CourseUserGroupRows>) {
+        from C_d9268de76384cf.CourseUserGroup_usersRows as edge
+        where edge.courseusergroup == owner
+        show member = edge.user
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CourseLiveConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseLiveConfiguration.default_CourseLiveConfiguration_created()
+            assigned lifecycle_CourseLiveConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseLiveConfiguration.default_CourseLiveConfiguration_modified()
+            assigned lifecycle_CourseLiveConfiguration.next_modified() on create, change
+        course_key: Valid_CourseLiveConfiguration_course_key_Length
+        enabled: Boolean default true
+        lti_configuration:
+            optional<identity<S38.C_209e2aa5d26d6c.
+        LtiConfigurationRows>>
+            deletion detach inverse courseliveconfiguration_set
+        provider_type: Valid_CourseLiveConfiguration_provider_type_Length
+        free_tier: Boolean default false
+    }
+    public resource CourseLiveConfigurationRows of CourseLiveConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_CourseLiveConfiguration_course_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseLiveConfiguration_provider_type_Length: Text requires length(value) <=
+        50
+    signature SourceDefaults_CourseLiveConfiguration {
+        method default_CourseLiveConfiguration_created() returns Instant
+        method default_CourseLiveConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseLiveConfiguration: SourceDefaults_CourseLiveConfiguration
+
+    public record HistoricalCourseLiveConfiguration {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalCourseLiveConfiguration.
+        default_HistoricalCourseLiveConfiguration_created()
+        modified: Instant default
+            sourceDefaults_HistoricalCourseLiveConfiguration.
+        default_HistoricalCourseLiveConfiguration_modified()
+        course_key: Valid_HistoricalCourseLiveConfiguration_course_key_ConstructorLength
+        enabled: Boolean default true
+        lti_configuration: optional<StoredMySQLAutoField>
+        provider_type: ConstructorLength_0694a641138146
+        free_tier: Boolean default false
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_74e4e6d42fadea>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalCourseLiveConfigurationRows of HistoricalCourseLiveConfiguration {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalCourseLiveConfiguration_course_key_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalCourseLiveConfiguration_provider_type_Length: Text requires
+        length(value) <= 50
+    public intent Valid_HistoricalCourseLiveConfiguration_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalCourseLiveConfiguration {
+        method default_HistoricalCourseLiveConfiguration_created() returns Instant
+        method default_HistoricalCourseLiveConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalCourseLiveConfiguration:
+        SourceDefaults_HistoricalCourseLiveConfiguration
+    signature Lifecycle_CourseLiveConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseLiveConfiguration: Lifecycle_CourseLiveConfiguration
+
+    signature Lifecycle_HistoricalCourseLiveConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalCourseLiveConfiguration:
+        Lifecycle_HistoricalCourseLiveConfiguration
+
+    public intent Valid_HistoricalCourseLiveConfiguration_course_key_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_0694a641138146: Text
+        requires length(value) <= 50
+
+    public intent ConstructorLength_74e4e6d42fadea:
+        Text requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCrawlers {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CrawlersConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CrawlersConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse crawlersconfig_set
+        enabled: Boolean default false
+        known_user_agents: Text default "edX-downloader"
+    }
+    public resource CrawlersConfigRows of CrawlersConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_CrawlersConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CrawlersConfig: Lifecycle_CrawlersConfig
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCredentials {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CredentialsApiConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CredentialsApiConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse credentialsapiconfig_set
+        enabled: Boolean default false
+        internal_service_url: Valid_CredentialsApiConfig_internal_service_url_ConstructorLength
+        public_service_url: Valid_CredentialsApiConfig_public_service_url_ConstructorLength
+        enable_learner_issuance: Boolean default false
+        enable_studio_authoring: Boolean default false
+        cache_ttl: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource CredentialsApiConfigRows of CredentialsApiConfig {
+        identity(id) generated
+    }
+
+    public record NotifyCredentialsConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_NotifyCredentialsConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse notifycredentialsconfig_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource NotifyCredentialsConfigRows of NotifyCredentialsConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_CredentialsApiConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CredentialsApiConfig: Lifecycle_CredentialsApiConfig
+
+    signature Lifecycle_NotifyCredentialsConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_NotifyCredentialsConfig: Lifecycle_NotifyCredentialsConfig
+
+    public intent Valid_CredentialsApiConfig_internal_service_url_ConstructorLength: Text requires
+        length(value) <= 200
+
+    public intent Valid_CredentialsApiConfig_public_service_url_ConstructorLength: Text requires
+        length(value) <= 200
+
+}
+
+instance C_4dabf30b776357 =
+        OpenEdxEdxPlatformOpenedxCoreContentSearch
+export C_4dabf30b776357
+
+instance C_f6284787ee2813 =
+        OpenEdxEdxPlatformOpenedxCoreContentLibraries
+export C_f6284787ee2813
+
+instance C_ff4524c4df7215 =
+        OpenEdxEdxPlatformOpenedxCoreContentStaging
+export C_ff4524c4df7215
+
+instance C_44b83c9ece49cc =
+        OpenEdxEdxPlatformOpenedxCoreContentTaggingBase
+export C_44b83c9ece49cc
+
+instance C_dd5947c39775c6 =
+        OpenEdxEdxPlatformOpenedxCoreContentserver
+export C_dd5947c39775c6
+
+instance C_7194cb66f44caa = OpenEdxEdxPlatformOpenedxCoreCorsCsrf
+export C_7194cb66f44caa
+
+instance C_d68f3a63ada73c = OpenEdxEdxPlatformOpenedxCoreCourseApps
+export C_d68f3a63ada73c
+
+instance C_c8e9067c1e218d =
+        OpenEdxEdxPlatformOpenedxCoreCourseDateSignals
+export C_c8e9067c1e218d
+
+instance C_d9268de76384cf =
+        OpenEdxEdxPlatformOpenedxCoreCourseGroups
+export C_d9268de76384cf
+
+instance C_626319e7dc61af = OpenEdxEdxPlatformOpenedxCoreCourseLive
+export C_626319e7dc61af
+
+instance C_2a9eb2db782605 = OpenEdxEdxPlatformOpenedxCoreCrawlers
+export C_2a9eb2db782605
+
+instance C_9ecae9839247f8 =
+        OpenEdxEdxPlatformOpenedxCoreCredentials
+export C_9ecae9839247f8

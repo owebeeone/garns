@@ -1,0 +1,746 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-platform-10.garns" as S17
+import "schema-edx-platform-11.garns" as S18
+import "schema-lti-consumer-xblock-0.garns" as S38
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreCredit {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CreditProvider {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_CreditProvider.default_CreditProvider_created()
+            assigned lifecycle_CreditProvider.next_created() on create
+        modified: Instant default sourceDefaults_CreditProvider.default_CreditProvider_modified()
+            assigned lifecycle_CreditProvider.next_modified() on create, change
+        provider_id: Valid_CreditProvider_provider_id_Length
+        active: Boolean default true
+        display_name: Valid_CreditProvider_display_name_Length
+        enable_integration: Boolean default false
+        provider_url: Valid_CreditProvider_provider_url_ConstructorLength default ""
+        provider_status_url: Valid_CreditProvider_provider_status_url_ConstructorLength default ""
+        provider_description: Text default ""
+        fulfillment_instructions: optional<Text>
+        eligibility_email_message: Text default ""
+        receipt_email_message: Text default ""
+        thumbnail_url: Valid_CreditProvider_thumbnail_url_Length default ""
+    }
+    public resource CreditProviderRows of CreditProvider {
+        identity(id) generated
+        unique(provider_id)
+    }
+    public intent Valid_CreditProvider_provider_id_Length: Text requires length(value) <= 255
+    public intent Valid_CreditProvider_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_CreditProvider_thumbnail_url_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CreditProvider {
+        method default_CreditProvider_created() returns Instant
+        method default_CreditProvider_modified() returns Instant
+    }
+    requires context sourceDefaults_CreditProvider: SourceDefaults_CreditProvider
+
+    public record CreditCourse {
+        id: StoredMySQLAutoField key
+        course_key: Valid_CreditCourse_course_key_Length
+        enabled: Boolean default false
+    }
+    public resource CreditCourseRows of CreditCourse {
+        identity(id) generated
+        unique(course_key)
+    }
+    public intent Valid_CreditCourse_course_key_Length: Text requires length(value) <= 255
+
+    public record CreditRequirement {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CreditRequirement.default_CreditRequirement_created() assigned
+            lifecycle_CreditRequirement.next_created() on create
+        modified: Instant default
+            sourceDefaults_CreditRequirement.default_CreditRequirement_modified() assigned
+            lifecycle_CreditRequirement.next_modified() on create, change
+        course: identity<C_593db1f4b164b5.CreditCourseRows> deletion
+        cascade inverse credit_requirements
+        namespace: Valid_CreditRequirement_namespace_Length
+        column_name: Valid_CreditRequirement_column_name_Length
+        display_name: Valid_CreditRequirement_display_name_Length default ""
+        criteria: object<Text, JsonValue>
+        active: Boolean default true
+        sort_value: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource CreditRequirementRows of CreditRequirement {
+        identity(id) generated
+        unique(namespace, column_name, course)
+    }
+    public intent Valid_CreditRequirement_namespace_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequirement_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequirement_display_name_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CreditRequirement {
+        method default_CreditRequirement_created() returns Instant
+        method default_CreditRequirement_modified() returns Instant
+    }
+    requires context sourceDefaults_CreditRequirement: SourceDefaults_CreditRequirement
+
+    public record CreditRequirementStatus {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CreditRequirementStatus.default_CreditRequirementStatus_created()
+            assigned lifecycle_CreditRequirementStatus.next_created() on create
+        modified: Instant default
+            sourceDefaults_CreditRequirementStatus.default_CreditRequirementStatus_modified()
+            assigned lifecycle_CreditRequirementStatus.next_modified() on create, change
+        username: Valid_CreditRequirementStatus_username_Length
+        requirement: identity<C_593db1f4b164b5.CreditRequirementRows>
+        deletion
+            cascade inverse statuses
+        column_status: Valid_CreditRequirementStatus_column_status_Length
+        reason: object<Text, JsonValue> default {}
+    }
+    public resource CreditRequirementStatusRows of CreditRequirementStatus {
+        identity(id) generated
+        unique(username, requirement)
+    }
+    public intent Valid_CreditRequirementStatus_username_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequirementStatus_column_status_Length: Text requires length(value) <=
+        32
+    signature SourceDefaults_CreditRequirementStatus {
+        method default_CreditRequirementStatus_created() returns Instant
+        method default_CreditRequirementStatus_modified() returns Instant
+    }
+    requires context sourceDefaults_CreditRequirementStatus: SourceDefaults_CreditRequirementStatus
+
+    public record CreditEligibility {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CreditEligibility.default_CreditEligibility_created() assigned
+            lifecycle_CreditEligibility.next_created() on create
+        modified: Instant default
+            sourceDefaults_CreditEligibility.default_CreditEligibility_modified() assigned
+            lifecycle_CreditEligibility.next_modified() on create, change
+        username: Valid_CreditEligibility_username_Length
+        course: identity<C_593db1f4b164b5.CreditCourseRows> deletion
+        cascade inverse eligibilities
+        deadline: Instant default
+            sourceDefaults_CreditEligibility.default_CreditEligibility_deadline()
+    }
+    public resource CreditEligibilityRows of CreditEligibility {
+        identity(id) generated
+        unique(username, course)
+    }
+    public intent Valid_CreditEligibility_username_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CreditEligibility {
+        method default_CreditEligibility_created() returns Instant
+        method default_CreditEligibility_modified() returns Instant
+        method default_CreditEligibility_deadline() returns Instant
+    }
+    requires context sourceDefaults_CreditEligibility: SourceDefaults_CreditEligibility
+
+    public record CreditRequest {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_CreditRequest.default_CreditRequest_created()
+            assigned lifecycle_CreditRequest.next_created() on create
+        modified: Instant default sourceDefaults_CreditRequest.default_CreditRequest_modified()
+            assigned lifecycle_CreditRequest.next_modified() on create, change
+        uuid: Valid_CreditRequest_uuid_Length
+        username: Valid_CreditRequest_username_Length
+        course: identity<C_593db1f4b164b5.CreditCourseRows> deletion
+        cascade inverse credit_requests
+        provider: identity<C_593db1f4b164b5.CreditProviderRows>
+        deletion cascade inverse credit_requests
+        parameters: object<Text, JsonValue>
+        column_status: Valid_CreditRequest_column_status_Length default
+            sourceDefaults_CreditRequest.default_CreditRequest_column_status()
+    }
+    public resource CreditRequestRows of CreditRequest {
+        identity(id) generated
+        unique(uuid)
+        unique(username, course, provider)
+    }
+    public intent Valid_CreditRequest_uuid_Length: Text requires length(value) <= 32
+    public intent Valid_CreditRequest_username_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequest_column_status_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CreditRequest {
+        method default_CreditRequest_created() returns Instant
+        method default_CreditRequest_modified() returns Instant
+        method default_CreditRequest_column_status() returns Text
+    }
+    requires context sourceDefaults_CreditRequest: SourceDefaults_CreditRequest
+
+    public record CreditConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CreditConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse creditconfig_set
+        enabled: Boolean default false
+        cache_ttl: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource CreditConfigRows of CreditConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_CreditProvider {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CreditProvider: Lifecycle_CreditProvider
+
+    signature Lifecycle_CreditRequirement {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CreditRequirement: Lifecycle_CreditRequirement
+
+    signature Lifecycle_CreditRequirementStatus {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CreditRequirementStatus: Lifecycle_CreditRequirementStatus
+
+    signature Lifecycle_CreditEligibility {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CreditEligibility: Lifecycle_CreditEligibility
+
+    signature Lifecycle_CreditRequest {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CreditRequest: Lifecycle_CreditRequest
+
+    signature Lifecycle_CreditConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CreditConfig: Lifecycle_CreditConfig
+
+    signature Validation_CreditProvider_validators_provider_id { method accepts(value: Text) returns
+        Boolean }
+
+    requires context validation_CreditProvider_validators_provider_id:
+        Validation_CreditProvider_validators_provider_id
+
+    public intent SourceValidated_CreditProvider_validators_provider_id: Text requires
+        validation_CreditProvider_validators_provider_id.accepts(value)
+
+    public intent SourceValidated_CreditRequirementStatus_column_status_choices: Text requires value
+        in {"satisfied", "failed", "declined"}
+
+    public intent SourceValidated_CreditRequest_column_status_choices: Text requires value in
+        {"pending", "approved", "rejected"}
+
+    public intent Valid_CreditProvider_provider_url_ConstructorLength: Text requires length(value)
+        <= 200
+
+    public intent Valid_CreditProvider_provider_status_url_ConstructorLength: Text requires
+        length(value) <= 200
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreDarkLang {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record DarkLangConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DarkLangConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse darklangconfig_set
+        enabled: Boolean default false
+        released_languages: Text
+        enable_beta_languages: Boolean default false
+        beta_languages: Text
+    }
+    public resource DarkLangConfigRows of DarkLangConfig {
+        identity(id) generated
+    }
+    signature Lifecycle_DarkLangConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DarkLangConfig: Lifecycle_DarkLangConfig
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record ProviderFilter {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_ProviderFilter.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse providerfilter_set
+        enabled: optional<Boolean> default null
+        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        cascade inverse providerfilter_set
+        org: optional<Valid_ProviderFilter_org_Length>
+        org_course: optional<Valid_ProviderFilter_org_course_Length>
+        course:
+            optional<identity<S17.C_0a68f44fa071a8.
+        CourseOverviewRows>> inverse providerfilter_set
+        allow: SourceValidated_ProviderFilter_allow_max_length
+        deny: SourceValidated_ProviderFilter_deny_max_length
+    }
+    public resource ProviderFilterRows of ProviderFilter {
+        identity(id) generated
+    }
+    public intent Valid_ProviderFilter_org_Length: Text requires length(value) <= 255
+    public intent Valid_ProviderFilter_org_course_Length: Text requires length(value) <= 255
+
+    public record DiscussionsConfiguration {
+        created: Instant default
+            sourceDefaults_DiscussionsConfiguration.default_DiscussionsConfiguration_created()
+            assigned lifecycle_DiscussionsConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_DiscussionsConfiguration.default_DiscussionsConfiguration_modified()
+            assigned lifecycle_DiscussionsConfiguration.next_modified() on create, change
+        context_key: Valid_DiscussionsConfiguration_context_key_Length key
+        enabled: Boolean default true
+        posting_restrictions: Valid_DiscussionsConfiguration_posting_restrictions_Length default
+        "disabled"
+        lti_configuration:
+            optional<identity<S38.C_209e2aa5d26d6c.
+        LtiConfigurationRows>>
+            deletion detach inverse discussionsconfiguration_set
+        enable_in_context: Boolean default true
+        enable_graded_units: Boolean default false
+        unit_level_visibility: Boolean default true
+        plugin_configuration: object<Text, JsonValue> default {}
+        provider_type: Valid_DiscussionsConfiguration_provider_type_Length default
+            sourceDefaults_DiscussionsConfiguration.default_DiscussionsConfiguration_provider_type()
+    }
+    public resource DiscussionsConfigurationRows of DiscussionsConfiguration {
+        identity(context_key) supplied
+        unique(context_key)
+    }
+    public intent Valid_DiscussionsConfiguration_context_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_DiscussionsConfiguration_posting_restrictions_Length: Text requires
+        length(value) <= 15
+    public intent Valid_DiscussionsConfiguration_provider_type_Length: Text requires length(value)
+        <= 100
+    signature SourceDefaults_DiscussionsConfiguration {
+        method default_DiscussionsConfiguration_created() returns Instant
+        method default_DiscussionsConfiguration_modified() returns Instant
+        method default_DiscussionsConfiguration_provider_type() returns Text
+    }
+    requires context sourceDefaults_DiscussionsConfiguration:
+        SourceDefaults_DiscussionsConfiguration
+
+    public record DiscussionTopicLink {
+        id: StoredMySQLAutoField key
+        context_key: Valid_DiscussionTopicLink_context_key_Length
+        usage_key: optional<Valid_DiscussionTopicLink_usage_key_Length>
+        title: Valid_DiscussionTopicLink_title_Length
+        column_group:
+            optional<identity<S18.C_d9268de76384cf.
+        CourseUserGroupRows>>
+            deletion detach inverse discussiontopiclink_set
+        provider_id: Valid_DiscussionTopicLink_provider_id_Length
+        external_id: Valid_DiscussionTopicLink_external_id_Length
+        enabled_in_context: Boolean default true
+        ordering: optional<StoredMySQLPositiveIntegerField>
+        column_context: object<Text, JsonValue> default {}
+    }
+    public resource DiscussionTopicLinkRows of DiscussionTopicLink {
+        identity(id) generated
+    }
+    public intent Valid_DiscussionTopicLink_context_key_Length: Text requires length(value) <= 255
+    public intent Valid_DiscussionTopicLink_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_DiscussionTopicLink_title_Length: Text requires length(value) <= 255
+    public intent Valid_DiscussionTopicLink_provider_id_Length: Text requires length(value) <= 32
+    public intent Valid_DiscussionTopicLink_external_id_Length: Text requires length(value) <= 255
+
+    public record HistoricalDiscussionsConfiguration {
+        created: Instant default
+            sourceDefaults_HistoricalDiscussionsConfiguration.
+        default_HistoricalDiscussionsConfiguration_created()
+        modified: Instant default
+            sourceDefaults_HistoricalDiscussionsConfiguration.
+        default_HistoricalDiscussionsConfiguration_modified()
+        context_key: Valid_HistoricalDiscussionsConfiguration_context_key_ConstructorLength
+        enabled: Boolean default true
+        posting_restrictions: ConstructorLength_1d36524017b63b default "disabled"
+        lti_configuration: optional<StoredMySQLAutoField>
+        enable_in_context: Boolean default true
+        enable_graded_units: Boolean default false
+        unit_level_visibility: Boolean default true
+        plugin_configuration: object<Text, JsonValue> default {}
+        provider_type: ConstructorLength_2ddf47d7d2078c default
+            sourceDefaults_HistoricalDiscussionsConfiguration.
+        default_HistoricalDiscussionsConfiguration_provider_type()
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_26079011f4944f>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalDiscussionsConfigurationRows of HistoricalDiscussionsConfiguration {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalDiscussionsConfiguration_context_key_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalDiscussionsConfiguration_posting_restrictions_Length: Text
+        requires length(value) <= 15
+    public intent Valid_HistoricalDiscussionsConfiguration_provider_type_Length: Text requires
+        length(value) <= 100
+    public intent Valid_HistoricalDiscussionsConfiguration_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalDiscussionsConfiguration {
+        method default_HistoricalDiscussionsConfiguration_created() returns Instant
+        method default_HistoricalDiscussionsConfiguration_modified() returns Instant
+        method default_HistoricalDiscussionsConfiguration_provider_type() returns Text
+    }
+    requires context sourceDefaults_HistoricalDiscussionsConfiguration:
+        SourceDefaults_HistoricalDiscussionsConfiguration
+    signature Lifecycle_ProviderFilter {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ProviderFilter: Lifecycle_ProviderFilter
+
+    signature Lifecycle_DiscussionsConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DiscussionsConfiguration: Lifecycle_DiscussionsConfiguration
+
+    signature Lifecycle_HistoricalDiscussionsConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalDiscussionsConfiguration:
+        Lifecycle_HistoricalDiscussionsConfiguration
+
+    signature Validation_ProviderFilter_validators_org_course { method accepts(value: Text) returns
+        Boolean }
+
+    requires context validation_ProviderFilter_validators_org_course:
+        Validation_ProviderFilter_validators_org_course
+
+    public intent SourceValidated_ProviderFilter_validators_org_course: Text requires
+        validation_ProviderFilter_validators_org_course.accepts(value)
+
+    requires pure function sourceCsvEncode(value: list<Text>) returns Text
+
+    public intent SourceValidated_ProviderFilter_allow_max_length: list<Text> requires
+        length(sourceCsvEncode(value)) <= 63
+
+    public intent SourceValidated_ProviderFilter_deny_max_length: list<Text> requires
+        length(sourceCsvEncode(value)) <= 63
+
+    public intent SourceValidated_DiscussionsConfiguration_posting_restrictions_choices: Text
+        requires value in {"enabled", "disabled", "scheduled"}
+
+    public intent Valid_HistoricalDiscussionsConfiguration_context_key_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_1d36524017b63b:
+        Text requires length(value) <= 15
+
+    public intent ConstructorLength_2ddf47d7d2078c: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_26079011f4944f:
+        Text requires length(value) <= 100
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record Role {
+        id: StoredMySQLAutoField key
+        column_name: Valid_Role_column_name_Length
+        course_id: Valid_Role_course_id_Length
+    }
+    public resource RoleRows of Role {
+        identity(id) generated
+    }
+    public intent Valid_Role_column_name_Length: Text requires length(value) <= 30
+    public intent Valid_Role_course_id_Length: Text requires length(value) <= 255
+
+    public record Permission {
+        column_name: PermissionName_3b4a82dc72 key
+    }
+    public resource PermissionRows of Permission {
+        identity(column_name) supplied
+    }
+    public intent PermissionName_3b4a82dc72: Text requires length(value) <= 30
+
+    public record ForumsConfig {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_ForumsConfig.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse forumsconfig_set
+        enabled: Boolean default false
+        connection_timeout: Float64 default 5.0
+    }
+    public resource ForumsConfigRows of ForumsConfig {
+        identity(id) generated
+    }
+
+    public record CourseDiscussionSettings {
+        id: StoredMySQLAutoField key
+        course_id: Valid_CourseDiscussionSettings_course_id_Length
+        discussions_id_map: optional<object<Text, Text>>
+        always_divide_inline_discussions: Boolean default false
+        reported_content_email_notifications: Boolean default false
+        _divided_discussions: optional<Text>
+        division_scheme: Valid_CourseDiscussionSettings_division_scheme_Length default
+            sourceDefaults_CourseDiscussionSettings.
+        default_CourseDiscussionSettings_division_scheme()
+    }
+    public resource CourseDiscussionSettingsRows of CourseDiscussionSettings {
+        identity(id) generated
+        unique(course_id)
+    }
+    public intent Valid_CourseDiscussionSettings_course_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_CourseDiscussionSettings_division_scheme_Length: Text requires length(value)
+        <= 20
+    signature SourceDefaults_CourseDiscussionSettings {
+        method default_CourseDiscussionSettings_division_scheme() returns Text
+    }
+    requires context sourceDefaults_CourseDiscussionSettings:
+        SourceDefaults_CourseDiscussionSettings
+
+    public record DiscussionsIdMapping {
+        course_id: Valid_DiscussionsIdMapping_course_id_Length key
+        mapping: JsonValue
+    }
+    public resource DiscussionsIdMappingRows of DiscussionsIdMapping {
+        identity(course_id) supplied
+    }
+    public intent Valid_DiscussionsIdMapping_course_id_Length: Text requires length(value) <= 255
+
+    public record Role_users {
+        id: StoredMySQLAutoField key
+        role: identity<C_77ec41de3d8d6c.RoleRows> deletion
+        cascade
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+    }
+    public resource Role_usersRows of Role_users {
+        identity(id) generated
+        unique(role, user)
+    }
+
+    public record Permission_roles {
+        id: StoredMySQLAutoField key
+        permission: identity<C_77ec41de3d8d6c.
+        PermissionRows>
+            deletion cascade
+        role: identity<C_77ec41de3d8d6c.RoleRows> deletion
+        cascade
+    }
+    public resource Permission_rolesRows of Permission_roles {
+        identity(id) generated
+        unique(permission, role)
+    }
+    signature Lifecycle_ForumsConfig {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_ForumsConfig: Lifecycle_ForumsConfig
+
+    public intent SourceValidated_CourseDiscussionSettings_division_scheme_choices: Text requires
+        value in {"none", "cohort", "enrollment_track"}
+
+    public query Role_users_Navigation(owner:
+        identity<C_77ec41de3d8d6c.RoleRows>) {
+        from C_77ec41de3d8d6c.Role_usersRows as edge
+        where edge.role == owner
+        show member = edge.user
+    }
+
+    public query Permission_roles_Navigation(owner:
+        identity<C_77ec41de3d8d6c.PermissionRows>) {
+        from C_77ec41de3d8d6c.Permission_rolesRows as edge
+        where edge.permission == owner
+        show member = edge.role
+    }
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record EmbargoedCourse {
+        id: StoredMySQLAutoField key
+        course_id: Valid_EmbargoedCourse_course_id_Length
+        embargoed: Boolean default false
+    }
+    public resource EmbargoedCourseRows of EmbargoedCourse {
+        identity(id) generated
+        unique(course_id)
+    }
+    public intent Valid_EmbargoedCourse_course_id_Length: Text requires length(value) <= 255
+
+    public record EmbargoedState {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_EmbargoedState.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse embargoedstate_set
+        enabled: Boolean default false
+        embargoed_countries: Text
+    }
+    public resource EmbargoedStateRows of EmbargoedState {
+        identity(id) generated
+    }
+
+    public record RestrictedCourse {
+        id: StoredMySQLAutoField key
+        course_key: Valid_RestrictedCourse_course_key_Length
+        enroll_msg_key: Valid_RestrictedCourse_enroll_msg_key_Length default "default"
+        access_msg_key: Valid_RestrictedCourse_access_msg_key_Length default "default"
+        disable_access_check: Boolean default false
+    }
+    public resource RestrictedCourseRows of RestrictedCourse {
+        identity(id) generated
+        unique(course_key)
+    }
+    public intent Valid_RestrictedCourse_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_RestrictedCourse_enroll_msg_key_Length: Text requires length(value) <= 255
+    public intent Valid_RestrictedCourse_access_msg_key_Length: Text requires length(value) <= 255
+
+    public record Country {
+        id: StoredMySQLAutoField key
+        country: Text
+    }
+    public resource CountryRows of Country {
+        identity(id) generated
+        unique(country)
+    }
+
+    public record CountryAccessRule {
+        id: StoredMySQLAutoField key
+        rule_type: Valid_CountryAccessRule_rule_type_Length default
+            sourceDefaults_CountryAccessRule.default_CountryAccessRule_rule_type()
+        restricted_course: identity<C_5400bef8b33715.
+        RestrictedCourseRows>
+            deletion cascade inverse countryaccessrule_set
+        country: identity<C_5400bef8b33715.CountryRows> deletion
+        cascade inverse countryaccessrule_set
+    }
+    public resource CountryAccessRuleRows of CountryAccessRule {
+        identity(id) generated
+        unique(restricted_course, country)
+    }
+    public intent Valid_CountryAccessRule_rule_type_Length: Text requires length(value) <= 255
+    signature SourceDefaults_CountryAccessRule {
+        method default_CountryAccessRule_rule_type() returns Text
+    }
+    requires context sourceDefaults_CountryAccessRule: SourceDefaults_CountryAccessRule
+
+    public record CourseAccessRuleHistory {
+        id: StoredMySQLAutoField key
+        timestamp: Instant assigned lifecycle_CourseAccessRuleHistory.next_timestamp() on create
+        course_key: Valid_CourseAccessRuleHistory_course_key_Length
+        snapshot: optional<Text>
+    }
+    public resource CourseAccessRuleHistoryRows of CourseAccessRuleHistory {
+        identity(id) generated
+    }
+    public intent Valid_CourseAccessRuleHistory_course_key_Length: Text requires length(value) <=
+        255
+
+    public record GlobalRestrictedCountry {
+        id: StoredMySQLAutoField key
+        country: identity<C_5400bef8b33715.CountryRows> deletion
+        cascade inverse globalrestrictedcountry_set
+    }
+    public resource GlobalRestrictedCountryRows of GlobalRestrictedCountry {
+        identity(id) generated
+        unique(country)
+    }
+
+    public record IPFilter {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_IPFilter.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse ipfilter_set
+        enabled: Boolean default false
+        whitelist: Text
+        blacklist: Text
+    }
+    public resource IPFilterRows of IPFilter {
+        identity(id) generated
+    }
+    signature Lifecycle_EmbargoedState {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_EmbargoedState: Lifecycle_EmbargoedState
+
+    signature Lifecycle_CourseAccessRuleHistory {
+        method next_timestamp() returns Instant
+    }
+    requires context lifecycle_CourseAccessRuleHistory: Lifecycle_CourseAccessRuleHistory
+
+    signature Lifecycle_IPFilter {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_IPFilter: Lifecycle_IPFilter
+
+    signature Choices_RestrictedCourse_enroll_msg_key { method values() returns list<Text> }
+
+    requires context choices_RestrictedCourse_enroll_msg_key:
+        Choices_RestrictedCourse_enroll_msg_key
+
+    public intent SourceValidated_RestrictedCourse_enroll_msg_key_choices: Text requires value in
+        choices_RestrictedCourse_enroll_msg_key.values()
+
+    signature Choices_RestrictedCourse_access_msg_key { method values() returns list<Text> }
+
+    requires context choices_RestrictedCourse_access_msg_key:
+        Choices_RestrictedCourse_access_msg_key
+
+    public intent SourceValidated_RestrictedCourse_access_msg_key_choices: Text requires value in
+        choices_RestrictedCourse_access_msg_key.values()
+
+    public intent SourceValidated_CountryAccessRule_rule_type_choices: Text requires value in
+        {"whitelist", "blacklist"}
+
+}
+
+instance C_593db1f4b164b5 = OpenEdxEdxPlatformOpenedxCoreCredit
+export C_593db1f4b164b5
+
+instance C_15cb67148c10c0 = OpenEdxEdxPlatformOpenedxCoreDarkLang
+export C_15cb67148c10c0
+
+instance C_b1f4429ca068eb =
+        OpenEdxEdxPlatformOpenedxCoreDiscussions
+export C_b1f4429ca068eb
+
+instance C_77ec41de3d8d6c =
+        OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon
+export C_77ec41de3d8d6c
+
+instance C_5400bef8b33715 = OpenEdxEdxPlatformOpenedxCoreEmbargo
+export C_5400bef8b33715

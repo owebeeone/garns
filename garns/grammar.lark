@@ -11,7 +11,7 @@ start: top_item*
     | deployment_decl
     | representation_catalogue
     | specialization_decl
-exported_decl: KW_EXPORT (module_decl | world_decl | build_decl | deployment_decl)
+exported_decl: KW_EXPORT (module_decl | instance_decl | world_decl | build_decl | deployment_decl)
 import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
 selection: [KW_EXPORT] name [KW_AS name]
 export_decl: KW_EXPORT export_item ("," export_item)*

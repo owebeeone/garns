@@ -1,0 +1,22 @@
+import "mappings.garns" as M
+import "wire.garns" as W
+import "documents.garns" as D
+import "providers.garns" as P
+
+assembly OmsAdapterProgram {
+    instance Mappings = M.OMSJiraMappings
+    instance Wire = W.OMSWire
+    instance Documents = D.OMSDocuments
+    instance Providers = P.OMSProviders
+}
+export world OmsAdapterWorld {
+    assembly OmsAdapterProgram
+    durability durable
+    writers governed
+    publication strong
+}
+deployment OmsAdapterStorage {
+    world OmsAdapterWorld
+    store Sql = postgres
+    authority Sql for OmsAdapterProgram.Mappings.*, OmsAdapterProgram.Providers.AlembicVersions
+}

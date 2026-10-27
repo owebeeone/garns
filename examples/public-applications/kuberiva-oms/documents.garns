@@ -1,0 +1,523 @@
+import "carriers.garns" as Values
+export module OmsDocuments {
+    public record StackFrame {
+        filename: Text
+        lineno: Integer
+        function: Text
+        context_line: Text
+    }
+    public record NodePerformance {
+        node_id: Text
+        node_name: optional<Text>
+        avg_outcome_score: Float64
+        avg_delivery_hours: Float64
+        avg_cost: Float64
+        selection_count: Integer
+    }
+    public record EnvironmentCachePayload {
+        id: Uuid
+        organization_id: Uuid
+        name: Text
+        slug: Text
+        env_type: Text
+        status: Text
+        db_name: Text
+        mongo_events_db: Text
+        mongo_ai_db: Text
+        es_index_prefix: Text
+        pg_host: optional<Text>
+        pg_port: optional<Text>
+        is_default: Boolean
+        tenant_mode: Text
+    }
+    public record SearchLine {
+        sku: Text
+        name: Text
+        quantity: Integer
+        unit_price: Float64
+    }
+    public type Uuid = Values.OmsValues.Uuid
+    public type ObjectId = Values.OmsValues.ObjectId
+    public type Timestamp = Values.OmsValues.Timestamp
+    public type CalendarDate = Values.OmsValues.CalendarDate
+    public type JsonValue = Values.OmsValues.JsonValue
+    public type BsonValue = Values.OmsValues.BsonValue
+    requires pure function originList(base: Text, environment: Text, front: Text, api: Text)
+        returns list<Text>
+    requires pure function redisDatabase(url: Text, database: Integer) returns Text
+    requires pure function encodeEnvironmentCache(value: EnvironmentCachePayload) returns Text
+    requires pure function decodeEnvironmentCache(value: Text) returns EnvironmentCachePayload
+    public signature ObjectIdFactory { method freshObjectId() returns ObjectId }
+    requires context mongoIds: ObjectIdFactory
+    public record Literal_AppMain_497 {
+        method: BsonValue
+        path: BsonValue
+        status_code: Integer
+        correlation_id: BsonValue
+    }
+    public record Literal_AppRoutersConnectors_321 {
+        task: Text
+        event_type: BsonValue
+    }
+    public record Literal_AppRoutersConnectors_322 {
+        connector_id: BsonValue
+        stage: Text
+    }
+    public record Literal_AppRoutersConnectors_436 {
+        order_number: BsonValue
+        channel: BsonValue
+        total_amount: Float64
+        source: Text
+        connector_id: BsonValue
+        external_order_id: BsonValue
+    }
+    public record Literal_AppRoutersConnectors_483 {
+        task: Text
+        event_type: BsonValue
+    }
+    public record Literal_AppRoutersConnectors_484 {
+        connector_id: BsonValue
+        external_order_id: BsonValue
+        stage: Text
+    }
+    public record Literal_AppRoutersConnectors_526 {
+        task: Text
+        event_type: BsonValue
+    }
+    public record Literal_AppRoutersConnectors_527 {
+        connector_id: BsonValue
+        stage: Text
+    }
+    public record Literal_AppRoutersCustomers_258 {
+        old_credit_used: BsonValue
+        new_credit_used: BsonValue
+        amount: Float64
+        reason: Text
+    }
+    public record Literal_AppRoutersCustomers_222 {
+        old_credit_limit: BsonValue
+        new_credit_limit: BsonValue
+        changed_fields: BsonValue
+    }
+    public record Literal_AppRoutersMonitoring_382 {
+        injected: Boolean
+    }
+    public record Literal_AppRoutersReturns_256 {
+        return_id: Text
+        return_number: BsonValue
+        reason: Text
+        item_count: Integer
+    }
+    public record Literal_AppRoutersReturns_368 {
+        return_id: Text
+        return_number: BsonValue
+        new_status: BsonValue
+    }
+    public record Literal_AppRoutersReturns_441 {
+        refund_id: Text
+        refund_number: BsonValue
+        return_id: Text
+        amount: Float64
+        currency: BsonValue
+        method: BsonValue
+    }
+    public record Literal_AppRoutersReturns_537 {
+        refund_id: Text
+        refund_number: BsonValue
+        return_id: null
+        amount: Float64
+        currency: BsonValue
+        method: BsonValue
+        courtesy: Boolean
+    }
+    public record Literal_AppWorkersCarrier_349 {
+        tracking_number: BsonValue
+        carrier: BsonValue
+        node_id: Text
+        items: BsonValue
+    }
+    public record Literal_AppWorkersCarrier_343 {
+        new_status: Text
+        old_status: Text
+        shipment_count: Integer
+        trackings: BsonValue
+        shipments: list<Literal_AppWorkersCarrier_349>
+    }
+    public record Literal_AppWorkersCarrier_517 {
+        new_status: BsonValue
+        old_status: BsonValue
+        carrier: BsonValue
+        tracking_number: BsonValue
+        delivered_at: BsonValue
+    }
+    public record Literal_AppWorkersCarrier_400 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersCarrier_401 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersConnectors_149 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersConnectors_150 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersConnectors_255 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersConnectors_256 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersConnectors_467 {
+        task: Text
+        queue: Text
+    }
+    public record Literal_AppWorkersConnectors_296 {
+        task: Text
+        connector_id: BsonValue
+    }
+    public record Literal_AppWorkersFulfillment_138 {
+        new_status: Text
+        old_status: Text
+        allocations_count: Integer
+        allocation_ids: BsonValue
+        validation: Text
+    }
+    public record Literal_AppWorkersFulfillment_218 {
+        new_status: Text
+        old_status: Text
+        allocations_packed: Integer
+    }
+    public record Literal_AppWorkersFulfillment_237 {
+        new_status: BsonValue
+        old_status: Text
+        lifecycle: BsonValue
+    }
+    public record Literal_AppWorkersFulfillment_161 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersFulfillment_162 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersFulfillment_281 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersFulfillment_282 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersInventorySync_113 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersInventorySync_118 {
+        inventory_item_id: BsonValue
+        quantity: BsonValue
+    }
+    public record Literal_AppWorkersSla_188 {
+        status: Text
+        sla_hours: BsonValue
+        breach_hours: Float64
+        lifecycle_id: BsonValue
+    }
+    public record Literal_AppWorkersSourcing_235 {
+        task: Text
+        queue: Text
+    }
+    public record Literal_AppWorkersSourcing_236 {
+        order_id: Text
+    }
+    public record Literal_AppWorkersWebhooks_127 {
+        task: Text
+        queue: Text
+        retry: Integer
+    }
+    public record Literal_AppWorkersWebhooks_128 {
+        order_id: Text
+    }
+    public record Literal_AppRoutersInvoices_485 {
+        invoice_id: Text
+        invoice_number: BsonValue
+        amount_paid: BsonValue
+        credit_used_before: BsonValue
+        credit_used_after: Float64
+        account_id: Text
+    }
+    public record Literal_AppRoutersInvoices_586 {
+        invoice_id: Text
+        invoice_number: BsonValue
+        amount_paid: BsonValue
+        credit_used_before: BsonValue
+        credit_used_after: Float64
+        account_id: Text
+        via: Text
+    }
+    public record Literal_AppWorkersSourcing_124 {
+        strategy: Text
+        rule_applied: BsonValue
+        total_nodes: BsonValue
+        sourcing_score: BsonValue
+        processing_time_ms: BsonValue
+        allocations: BsonValue
+        rule_details: BsonValue
+        candidates_evaluated: BsonValue
+    }
+    public record Literal_AppWorkersSourcing_98 {
+        reason: Text
+        strategy: Text
+        rule_applied: BsonValue
+        candidates_evaluated: BsonValue
+    }
+    public record Literal_AppWorkersSourcing_249 {
+        error: Text
+    }
+    public type RequestContextPayload = Literal_AppMain_497 | object<Text, BsonValue>
+    public type TaskContextPayload = Literal_AppRoutersConnectors_321
+            | Literal_AppRoutersConnectors_483 | Literal_AppRoutersConnectors_526
+            | Literal_AppWorkersCarrier_400 | Literal_AppWorkersConnectors_149
+            | Literal_AppWorkersConnectors_255 | Literal_AppWorkersConnectors_296
+            | Literal_AppWorkersConnectors_467 | Literal_AppWorkersFulfillment_161
+            | Literal_AppWorkersFulfillment_281 | Literal_AppWorkersInventorySync_113
+            | Literal_AppWorkersSourcing_235 | Literal_AppWorkersWebhooks_127 | object<Text,
+            BsonValue>
+    public type ExtraPayload = Literal_AppRoutersConnectors_322
+            | Literal_AppRoutersConnectors_484 | Literal_AppRoutersConnectors_527
+            | Literal_AppRoutersMonitoring_382 | Literal_AppWorkersInventorySync_118
+            | object<Text, BsonValue>
+    public type OrderEventPayload = Literal_AppRoutersConnectors_436
+            | Literal_AppRoutersInvoices_485 | Literal_AppRoutersInvoices_586
+            | Literal_AppRoutersReturns_256 | Literal_AppRoutersReturns_368
+            | Literal_AppRoutersReturns_441 | Literal_AppRoutersReturns_537
+            | Literal_AppWorkersCarrier_343 | Literal_AppWorkersCarrier_517
+            | Literal_AppWorkersFulfillment_138 | Literal_AppWorkersFulfillment_218
+            | Literal_AppWorkersFulfillment_237 | Literal_AppWorkersSla_188
+            | Literal_AppWorkersSourcing_124 | Literal_AppWorkersSourcing_249
+            | Literal_AppWorkersSourcing_98 | object<Text, BsonValue>
+    public type AccountEventPayload = Literal_AppRoutersCustomers_222
+            | Literal_AppRoutersCustomers_258 | object<Text, BsonValue>
+    public type OrderContextPayload = Literal_AppWorkersCarrier_401
+            | Literal_AppWorkersConnectors_150 | Literal_AppWorkersConnectors_256
+            | Literal_AppWorkersFulfillment_162 | Literal_AppWorkersFulfillment_282
+            | Literal_AppWorkersSourcing_236 | Literal_AppWorkersWebhooks_128 | object<Text,
+            BsonValue>
+    public record Settings {
+        TENANT_SLUG: Text default "default"
+        PLAN_TIER: Text default "STARTER"
+        DATABASE_URL: Text
+        SYNC_DATABASE_URL: Text default ""
+        CONTROL_DATABASE_URL: Text default ""
+        MONGODB_URL: Text
+        MONGODB_DB: Text default "oms_events"
+        MONGODB_AI_DB: Text default "oms_ai_learning"
+        REDIS_URL: Text
+        CELERY_BROKER_URL: Text default ""
+        CELERY_RESULT_BACKEND: Text default ""
+        ELASTICSEARCH_URL: Text default "http://elasticsearch:9200"
+        SECRET_KEY: Text default "dev-super-secret-key-change-in-production-please"
+        API_KEY: Text default "dev-api-key"
+        ENVIRONMENT: Text default "development"
+        FRONTEND_URL: Text default ""
+        API_URL: Text default ""
+        WEBHOOK_SECRET: Text default "dev-webhook-signing-secret"
+        WEBHOOK_TIMEOUT_SECONDS: Integer default 10
+        WEBHOOK_MAX_RETRIES: Integer default 3
+        DEFAULT_SOURCING_STRATEGY: Text default "DISTANCE_OPTIMAL"
+        MAX_SPLIT_NODES: Integer default 3
+        PUBLIC_BASE_URL: Text default "http://localhost:8000"
+        BACKORDER_RETRY_INTERVAL_MINUTES: Integer default 30
+        BACKORDER_MAX_AGE_HOURS: Integer default 72
+        ACCESS_TOKEN_EXPIRE_MINUTES: Integer default 30
+        BOOTSTRAP_ADMIN_EMAIL: Text default "admin@oms.local"
+        BOOTSTRAP_ADMIN_PASSWORD: Text default ""
+        ALLOWED_ORIGINS: Text default "http://localhost:3001,http://localhost:3000"
+        TEST_API_KEY: Text default "dev-test-key"
+        SPACES_BUCKET: Text default ""
+        SPACES_REGION: Text default "nyc3"
+        SPACES_KEY: Text default ""
+        SPACES_SECRET: Text default ""
+        SPACES_ENDPOINT: Text default ""
+        derived DEBUG = ENVIRONMENT == "development"
+        derived LOG_LEVEL = ENVIRONMENT == "development" ? "DEBUG" : "INFO"
+        derived get_allowed_origins = originList(ALLOWED_ORIGINS, ENVIRONMENT, FRONTEND_URL,
+            API_URL)
+        derived celery_broker = CELERY_BROKER_URL != "" ? CELERY_BROKER_URL :
+            redisDatabase(REDIS_URL, 1)
+        derived celery_backend = CELERY_RESULT_BACKEND != "" ? CELERY_RESULT_BACKEND :
+            redisDatabase(REDIS_URL, 2)
+        rule: ENVIRONMENT != "production" or SECRET_KEY !=
+            "dev-super-secret-key-change-in-production-please"
+        rule: ENVIRONMENT != "production" or WEBHOOK_SECRET != "dev-webhook-signing-secret"
+        rule: ENVIRONMENT != "production" or API_KEY != "dev-api-key"
+        rule: ENVIRONMENT != "production" or PLAN_TIER in {"STARTER", "GROWTH", "PRO", "ENTERPRISE"}
+    }
+    public record OrderEventsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        order_id: optional<Text>
+        timestamp: optional<Timestamp>
+        event_type: optional<Text>
+        data: optional<OrderEventPayload>
+    }
+    public resource OrderEventsDocumentRows of OrderEventsDocument {
+        identity (_id) generated
+    }
+    public record ProductCatalogDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        sku: optional<BsonValue>
+        category: optional<BsonValue>
+        name: optional<BsonValue>
+        description: optional<BsonValue>
+    }
+    public resource ProductCatalogDocumentRows of ProductCatalogDocument {
+        identity (_id) generated
+    }
+    public record WebhookDeliveriesDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        webhook_id: optional<BsonValue>
+        created_at: optional<BsonValue>
+        status: optional<BsonValue>
+    }
+    public resource WebhookDeliveriesDocumentRows of WebhookDeliveriesDocument {
+        identity (_id) generated
+    }
+    public record ErrorEventsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        timestamp: optional<Timestamp>
+        fingerprint: optional<Text>
+        source_service: optional<Text>
+        level: optional<Text>
+        error_type: optional<Text>
+        event_id: optional<Text>
+        error_message: optional<Text>
+        stack_trace: optional<Text>
+        stack_frames: optional<list<StackFrame>>
+        request_context: optional<RequestContextPayload>
+        task_context: optional<TaskContextPayload>
+        order_context: optional<OrderContextPayload>
+        environment: optional<Text>
+        tags: optional<list<Text>>
+        extra: optional<ExtraPayload>
+    }
+    public resource ErrorEventsDocumentRows of ErrorEventsDocument {
+        identity (_id) generated
+    }
+    public record ErrorIssuesDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        fingerprint: optional<Text>
+        status: optional<Text>
+        last_seen_at: optional<Timestamp>
+        source_service: optional<Text>
+        level: optional<Text>
+        occurrence_count: optional<Integer>
+        resolved_at: optional<Timestamp>
+        resolution_note: optional<Text>
+        error_type: optional<Text>
+        error_message: optional<Text>
+        last_event_id: optional<Text>
+        tags: optional<list<Text>>
+        first_seen_at: optional<Timestamp>
+        assigned_to: optional<Text>
+        muted_until: optional<Timestamp>
+    }
+    public resource ErrorIssuesDocumentRows of ErrorIssuesDocument {
+        identity (_id) generated
+        unique (fingerprint) absence equal
+    }
+    public record SourcingOutcomesDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        node_id: optional<Text>
+        sourced_at: optional<Text>
+        experiment_id: optional<Text>
+        strategy_used: optional<Text>
+        order_id: optional<Text>
+        allocation_id: optional<Text>
+        cluster_key: optional<Text>
+        outcome_score: optional<Float64>
+        labeled_at: optional<Timestamp>
+        actual_delivery_hours: optional<Float64>
+        node_name: optional<Text>
+        sku: optional<Text>
+        rule_applied: optional<Text>
+        sourcing_score: optional<Float64>
+        predicted_cost: optional<Float64>
+        predicted_distance_miles: optional<Float64>
+        brand_id: optional<Text>
+        brand_slug: optional<Text>
+        channel: optional<Text>
+        region: optional<Text>
+        amount_bucket: optional<Text>
+        fulfillment_type: optional<Text>
+        actual_cost: optional<Float64>
+        cost_variance_pct: optional<Float64>
+        was_backordered: optional<Boolean>
+        was_returned: optional<Boolean>
+    }
+    public resource SourcingOutcomesDocumentRows of SourcingOutcomesDocument {
+        identity (_id) generated
+    }
+    public record SourcingPatternsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        cluster_key: optional<Text>
+        computed_at: optional<Timestamp>
+        channel: optional<Text>
+        region: optional<Text>
+        sample_count: optional<Integer>
+        amount_bucket: optional<Text>
+        fulfillment_type: optional<Text>
+        node_performance: optional<list<NodePerformance>>
+        best_node_id: optional<Text>
+    }
+    public resource SourcingPatternsDocumentRows of SourcingPatternsDocument {
+        identity (_id) generated
+        unique (cluster_key) absence equal
+    }
+    public record NodePerformanceMetricsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        node_id: optional<Text>
+        period_days: optional<Integer>
+        avg_outcome_score: optional<Float64>
+        computed_at: optional<Timestamp>
+        node_name: optional<Text>
+        orders_fulfilled: optional<Integer>
+        avg_delivery_hours: optional<Float64>
+        avg_cost_actual: optional<Float64>
+        backorder_rate_pct: optional<Float64>
+        return_rate_pct: optional<Float64>
+    }
+    public resource NodePerformanceMetricsDocumentRows of NodePerformanceMetricsDocument {
+        identity (_id) generated
+        unique (node_id, period_days) absence equal
+    }
+    public record AccountEventsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        account_id: optional<Text>
+        event_type: optional<Text>
+        timestamp: optional<Timestamp>
+        user_id: optional<Text>
+        data: optional<AccountEventPayload>
+    }
+    public resource AccountEventsDocumentRows of AccountEventsDocument {
+        identity (_id) generated
+    }
+    public record NotificationsDocument {
+        _id: ObjectId default mongoIds.freshObjectId()
+        order_id: optional<Text>
+        type: optional<Text>
+        recipient: optional<Text>
+        message: optional<Text>
+        sent_at: optional<Timestamp>
+        status: optional<Text>
+    }
+    public resource NotificationsDocumentRows of NotificationsDocument {
+        identity (_id) generated
+    }
+}

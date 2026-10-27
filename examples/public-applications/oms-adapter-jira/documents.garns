@@ -1,0 +1,79 @@
+import "wire.garns" as W
+// Logical names preserve configured Jira field identities in mapping.json.
+export module OMSDocuments {
+    public type JsonValue = W.OMSWire.JsonValue
+    public record IssueType { id: optional Text }
+    public record IssueProject { key: optional Text }
+    public record SelectValue { id: optional Text }
+    public record OfferTypeChoices {
+        orderable: Text
+        open_access: Text
+        external: Text
+    }
+    public record OfferTypeValue { id: OfferTypeChoices }
+    public record ServiceOrder {
+        category: Text
+        service: Text
+        offer: Text
+        attributes: object<Text, JsonValue>
+    }
+    public record ProjectItemIssueFields {
+        summary: Text
+        project: IssueProject
+        issuetype: IssueType
+        orderReference: null
+        epicLink: Text
+        platforms: Text
+        needVoucher: SelectValue
+        voucherId: Integer
+        serviceOrder: ServiceOrder
+        target: Text
+        offerType: OfferTypeValue
+    }
+    public record ProjectIssueFields {
+        summary: Text
+        project: optional Text
+        issuetype: IssueType
+        epicName: Text
+        firstName: Text
+        surname: Text
+        email: optional Text
+        institution: optional Text
+        department: optional Text
+        departmentWebpage: optional Text
+        displayName: Text
+        scientificDiscipline: Text
+        uniqueId: Text
+        customerTypology: optional Text
+        customerCountry: Text
+        collaborationCountry: Text
+        userGroupName: Text
+        projectName: Text
+    }
+    // Consumed webhook members, with arbitrary upstream members explicitly preserved.
+    public record WebhookAuthor { name: optional Text; extra: object<Text, JsonValue> }
+    public record WebhookComment {
+        id: optional JsonValue
+        body: optional Text
+        author: optional WebhookAuthor
+        extra: object<Text, JsonValue>
+    }
+    public record Change {
+        field: optional Text
+        to: optional Text
+        extra: object<Text, JsonValue>
+    }
+    public record Changelog { items: list<Change>; extra: object<Text, JsonValue> }
+    public record JiraWebhook {
+        webhookEvent: optional Text
+        comment: optional WebhookComment
+        changelog: optional Changelog
+        extra: object<Text, JsonValue>
+    }
+    public record MappingResponse { mp_id: optional Integer; jira_id: optional Integer }
+    public record UpdateMessage { content: Text }
+    public record UpdateProjectItem {
+        status: W.OMSWire.MPProjectItem_Status
+        user_secrets: object<Text, JsonValue>
+    }
+}

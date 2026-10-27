@@ -1,0 +1,68 @@
+import "persistence.garns" as Canonical
+import "documents.garns" as Documents
+
+export module CapeAnalysis inherits Canonical.CapePersistence {
+    public type ObjectId = Documents.CapeDocuments.BsonId
+    public type ReportValue = Documents.CapeDocuments.DocumentValue
+    // Provider adapters retain all BSON wire keys, including absent versus present-null.
+    record AnalysisDocument { _id: ObjectId payload: object<Text, ReportValue> }
+    source analysis of AnalysisDocument { key(_id) }
+    requires pure function decodeAnalysis(raw: object<Text, ReportValue>)
+        returns AnalysisDocument
+    requires pure function encodeAnalysis(report: AnalysisDocument)
+        returns object<Text, ReportValue>
+    requires pure function reportTaskId(payload: object<Text, ReportValue>) returns optional Integer
+    // Auxiliary typed view; its slot.present reports wire-key existence, never nullness.
+    query known_reports() {
+        select {
+            from analysis as report
+            show id=report._id, root=Documents.CapeDocuments.projectAnalysisRoot(report.payload)
+        }
+    }
+    record CallsDocument { _id: ObjectId pid: Integer task_id: Integer calls: ReportValue }
+    source calls of CallsDocument { key(_id) }
+
+    query pending_tasks() {
+        select {
+            from Task as task
+            where task.status == "pending"
+            show id=task.id, category=task.category, options=task.options
+            order task.priority descending, task.added_on ascending
+        }
+    }
+    query sample_tasks(sample: identity<Sample>) {
+        select { from Task as task where task.sample_id == sample }
+    }
+    query task_report(task_id: Integer) {
+        select { from analysis as report where reportTaskId(report.payload) == task_id }
+    }
+    query sample_children(sample: identity<Sample>) {
+        select {
+            from SampleAssociation as edge
+            where edge.parent_id == sample
+            show sample=edge.child_id, task=edge.task_id
+        }
+    }
+
+    // Logical host roles for Scheduler/AnalysisManager and reporting plugins.
+    // These names are adapters, not evidence of Celery functions or job tables.
+    requires task run_analysis(task_id: Integer)
+    requires task process_report(task_id: Integer)
+    operation request_analysis(task: identity<Task>) {
+        after_commit { enqueue run_analysis { task_id=task.id } }
+    }
+    // Mirrors set_task_status timestamp branches; now is a caller-supplied timestamp.
+    operation set_task_status(task: identity<Task>, status: Text, now: Timestamp) {
+        effects {
+            set task { status=status }
+            if status == "running" or status == "distributed" {
+                set task { started_on=now }
+            }
+            if status == "completed" { set task { completed_on=now } }
+            if status == "reported" { set task { reporting_finished_on=now } }
+        }
+    }
+    operation add_error(task: identity<Task>, message: Text) {
+        effects { new Error { task_id=task, message=message } }
+    }
+}

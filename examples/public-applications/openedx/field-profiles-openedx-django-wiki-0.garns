@@ -1,0 +1,70 @@
+import "schema-django-0.garns" as R0
+import "schema-openedx-django-wiki-0.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_openedx_django_wiki_0 {
+    instance Profile_fd5cc7a3c1769f = F.DjangoFieldContract<optional<identity<R0.C_d787ade0fa89ab.
+        ContentTypeRows>>, optional<identity<R0.C_d787ade0fa89ab.ContentTypeRows>>>
+    instance Profile_9f61e39a9b2fca = F.DjangoFieldContract<identity<R1.C_633bf93762c8fd.
+        SettingsRows>, identity<R1.C_633bf93762c8fd.SettingsRows>>
+    instance Profile_b5ba4c083ddcc6 = F.DjangoFieldContract<identity<R1.C_633bf93762c8fd.
+        NotificationTypeRows>, identity<R1.C_633bf93762c8fd.NotificationTypeRows>>
+    instance Profile_7c0d7be68c7c56 = F.DjangoFieldContract<optional<identity<R1.C_633bf93762c8fd.
+        SubscriptionRows>>, optional<identity<R1.C_633bf93762c8fd.SubscriptionRows>>>
+    instance Profile_34203c999aa909 = F.DjangoFieldContract<R1.C_633bf93762c8fd.Instant, R1.
+        C_633bf93762c8fd.Instant>
+    instance Profile_8cd0cf27bb58b7 = F.DjangoFieldContract<optional<identity<R1.C_45e380525c1f95.
+        ArticleRevisionRows>>, optional<identity<R1.C_45e380525c1f95.ArticleRevisionRows>>>
+    instance Profile_359c589bda4b64 = F.DjangoFieldContract<R1.C_45e380525c1f95.Instant, R1.
+        C_45e380525c1f95.Instant>
+    instance Profile_ddd666e7b76db7 = F.DjangoFieldContract<identity<R1.C_45e380525c1f95.
+        ArticleRows>, identity<R1.C_45e380525c1f95.ArticleRows>>
+    instance Profile_384811824d65d8 = F.DjangoFieldContract<identity<R0.C_d787ade0fa89ab.
+        ContentTypeRows>, identity<R0.C_d787ade0fa89ab.ContentTypeRows>>
+    instance Profile_ea3f3d0765f692 = F.DjangoFieldContract<optional<Text>, optional<Text>>
+    instance Profile_1c2093023b1cdb = F.DjangoFieldContract<optional<identity<R1.C_45e380525c1f95.
+        ArticleRevisionRows>>, optional<identity<R1.C_45e380525c1f95.ArticleRevisionRows>>>
+    instance Profile_3d280a0b9e62ad = F.DjangoFieldContract<R1.C_04e5308a92c51d.Instant, R1.
+        C_04e5308a92c51d.Instant>
+    instance Profile_d751c9fc6728ce = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        ArticlePluginRows>, identity<R1.C_04e5308a92c51d.ArticlePluginRows>>
+    instance Profile_641ac5f7c9b8ed = F.DjangoFieldContract<identity<R1.C_45e380525c1f95.
+        ArticleRevisionRows>, identity<R1.C_45e380525c1f95.ArticleRevisionRows>>
+    instance Profile_ae466d3a3e4a87 = F.DjangoFieldContract<optional<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>,
+        optional<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>>
+    instance Profile_87968896b0683f = F.DjangoFieldContract<optional<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>,
+        optional<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRevisionRows>>>
+    instance Profile_5498aa16735174 = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRows>, identity<R1.C_04e5308a92c51d.RevisionPluginRows>>
+    instance Profile_8c32cb9b3fb2ed = F.DjangoFieldContract<optional<identity<R1.C_b71ec841e4cd53.
+        URLPathRows>>, optional<identity<R1.C_b71ec841e4cd53.URLPathRows>>>
+    instance Profile_27044a25597386 = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        ReusablePluginRows>, identity<R1.C_04e5308a92c51d.ReusablePluginRows>>
+    instance Profile_a3a5a4bb7e0934 = F.DjangoFieldContract<optional<identity<R1.C_e24962d35a2a78.
+        AttachmentRevisionRows>>,
+        optional<identity<R1.C_e24962d35a2a78.
+        AttachmentRevisionRows>>>
+    instance Profile_92af2d4293ef23 = F.DjangoFieldContract<R1.C_e24962d35a2a78.Instant, R1.
+        C_e24962d35a2a78.Instant>
+    instance Profile_1bf3c59c297304 = F.DjangoFieldContract<optional<identity<R1.C_e24962d35a2a78.
+        AttachmentRevisionRows>>,
+        optional<identity<R1.C_e24962d35a2a78.
+        AttachmentRevisionRows>>>
+    instance Profile_40e63f90135664 = F.DjangoFieldContract<identity<R1.C_e24962d35a2a78.
+        AttachmentRows>, identity<R1.C_e24962d35a2a78.AttachmentRows>>
+    instance Profile_b0a4d9b1fb52b6 = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRows>, identity<R1.C_04e5308a92c51d.RevisionPluginRows>>
+    instance Profile_631c12648d39f0 = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        RevisionPluginRevisionRows>, identity<R1.C_04e5308a92c51d.RevisionPluginRevisionRows>>
+    instance Profile_9c222559c45d43 = F.DjangoFieldContract<identity<R1.C_633bf93762c8fd.
+        SubscriptionRows>, identity<R1.C_633bf93762c8fd.SubscriptionRows>>
+    instance Profile_a6139802996bbd = F.DjangoFieldContract<identity<R1.C_04e5308a92c51d.
+        ReusablePluginRows>, identity<R1.C_04e5308a92c51d.ReusablePluginRows>>
+    instance Profile_cbbe69f049549b = F.DjangoFieldContract<identity<R1.C_45e380525c1f95.
+        ArticleRows>, identity<R1.C_45e380525c1f95.ArticleRows>>
+}

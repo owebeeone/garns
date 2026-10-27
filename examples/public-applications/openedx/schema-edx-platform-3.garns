@@ -1,0 +1,552 @@
+import "documents.garns" as Calendar
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxPlatformCommonStudentUser {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record AnonymousUserId {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse anonymoususerid_set
+        anonymous_user_id: Valid_AnonymousUserId_anonymous_user_id_Length
+        course_id: Valid_AnonymousUserId_course_id_ConstructorLength
+    }
+    public resource AnonymousUserIdRows of AnonymousUserId {
+        identity(id) generated
+        unique(anonymous_user_id)
+    }
+    public intent Valid_AnonymousUserId_anonymous_user_id_Length: Text requires length(value) <= 32
+
+    public record UserStanding {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse standing
+        account_status: Valid_UserStanding_account_status_Length
+        changed_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userstanding_set
+        standing_last_changed_at: Instant assigned
+            lifecycle_UserStanding.next_standing_last_changed_at() on create, change
+    }
+    public resource UserStandingRows of UserStanding {
+        identity(id) generated
+        unique(user)
+    }
+    public intent Valid_UserStanding_account_status_Length: Text requires length(value) <= 31
+
+    public record UserProfile {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse profile
+        column_name: Valid_UserProfile_column_name_Length
+        meta: Text
+        courseware: Valid_UserProfile_courseware_Length default "course.xml"
+        language: Valid_UserProfile_language_Length
+        location: Valid_UserProfile_location_Length
+        year_of_birth: optional<StoredMySQLIntegerField>
+        gender: optional<Valid_UserProfile_gender_Length>
+        level_of_education: optional<Valid_UserProfile_level_of_education_Length>
+        mailing_address: optional<Text>
+        city: optional<Text>
+        country: optional<Text>
+        column_state: optional<Valid_UserProfile_column_state_Length>
+        goals: optional<Text>
+        bio: optional<Valid_UserProfile_bio_Length>
+        profile_image_uploaded_at: optional<Instant>
+        phone_number: optional<Valid_UserProfile_phone_number_Length>
+    }
+    public resource UserProfileRows of UserProfile {
+        identity(id) generated
+        unique(user)
+    }
+    public intent Valid_UserProfile_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserProfile_courseware_Length: Text requires length(value) <= 255
+    public intent Valid_UserProfile_language_Length: Text requires length(value) <= 255
+    public intent Valid_UserProfile_location_Length: Text requires length(value) <= 255
+    public intent Valid_UserProfile_gender_Length: Text requires length(value) <= 6
+    public intent Valid_UserProfile_level_of_education_Length: Text requires length(value) <= 6
+    public intent Valid_UserProfile_column_state_Length: Text requires length(value) <= 2
+    public intent Valid_UserProfile_bio_Length: Text requires length(value) <= 3000
+    public intent Valid_UserProfile_phone_number_Length: Text requires length(value) <= 50
+
+    public record UserSignupSource {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse usersignupsource_set
+        site: Valid_UserSignupSource_site_Length
+    }
+    public resource UserSignupSourceRows of UserSignupSource {
+        identity(id) generated
+    }
+    public intent Valid_UserSignupSource_site_Length: Text requires length(value) <= 255
+
+    public record UserTestGroup {
+        id: StoredMySQLAutoField key
+        column_name: Valid_UserTestGroup_column_name_Length
+        description: Text
+    }
+    public resource UserTestGroupRows of UserTestGroup {
+        identity(id) generated
+    }
+    public intent Valid_UserTestGroup_column_name_Length: Text requires length(value) <= 32
+
+    public record Registration {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse registration
+        activation_key: Valid_Registration_activation_key_Length
+        activation_timestamp: optional<Instant> default null
+    }
+    public resource RegistrationRows of Registration {
+        identity(id) generated
+        unique(user)
+        unique(activation_key)
+    }
+    public intent Valid_Registration_activation_key_Length: Text requires length(value) <= 32
+
+    public record PendingNameChange {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse pendingnamechange
+        new_name: Valid_PendingNameChange_new_name_Length
+        rationale: Valid_PendingNameChange_rationale_Length
+    }
+    public resource PendingNameChangeRows of PendingNameChange {
+        identity(id) generated
+        unique(user)
+    }
+    public intent Valid_PendingNameChange_new_name_Length: Text requires length(value) <= 255
+    public intent Valid_PendingNameChange_rationale_Length: Text requires length(value) <= 1024
+
+    public record PendingEmailChange {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse pendingemailchange
+        new_email: Valid_PendingEmailChange_new_email_Length
+        activation_key: Valid_PendingEmailChange_activation_key_Length
+    }
+    public resource PendingEmailChangeRows of PendingEmailChange {
+        identity(id) generated
+        unique(user)
+        unique(activation_key)
+    }
+    public intent Valid_PendingEmailChange_new_email_Length: Text requires length(value) <= 255
+    public intent Valid_PendingEmailChange_activation_key_Length: Text requires length(value) <= 32
+
+    public record PendingSecondaryEmailChange {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        pendingsecondaryemailchange
+        new_secondary_email: Valid_PendingSecondaryEmailChange_new_secondary_email_Length
+        activation_key: Valid_PendingSecondaryEmailChange_activation_key_Length
+    }
+    public resource PendingSecondaryEmailChangeRows of PendingSecondaryEmailChange {
+        identity(id) generated
+        unique(user)
+        unique(activation_key)
+    }
+    public intent Valid_PendingSecondaryEmailChange_new_secondary_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_PendingSecondaryEmailChange_activation_key_Length: Text requires
+        length(value) <= 32
+
+    public record LoginFailures {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse loginfailures_set
+        failure_count: StoredMySQLIntegerField default 0
+        lockout_until: optional<Instant>
+    }
+    public resource LoginFailuresRows of LoginFailures {
+        identity(id) generated
+    }
+
+    public record CourseAccessRole {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse courseaccessrole_set
+        org: Valid_CourseAccessRole_org_Length
+        course_id: Valid_CourseAccessRole_course_id_ConstructorLength
+        role: Valid_CourseAccessRole_role_Length
+    }
+    public resource CourseAccessRoleRows of CourseAccessRole {
+        identity(id) generated
+        unique(user, org, course_id, role)
+    }
+    public intent Valid_CourseAccessRole_org_Length: Text requires length(value) <= 64
+    public intent Valid_CourseAccessRole_role_Length: Text requires length(value) <= 64
+
+    public record CourseAccessRoleHistory {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CourseAccessRoleHistory.default_CourseAccessRoleHistory_created()
+            assigned lifecycle_CourseAccessRoleHistory.next_created() on create
+        modified: Instant default
+            sourceDefaults_CourseAccessRoleHistory.default_CourseAccessRoleHistory_modified()
+            assigned lifecycle_CourseAccessRoleHistory.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        courseaccessrolehistory_set
+        org: Valid_CourseAccessRoleHistory_org_Length
+        course_id: Valid_CourseAccessRoleHistory_course_id_ConstructorLength
+        role: Valid_CourseAccessRoleHistory_role_Length
+        action_type: Valid_CourseAccessRoleHistory_action_type_Length
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach inverse courseaccessrole_history_changer
+        old_values: optional<JsonValue>
+    }
+    public resource CourseAccessRoleHistoryRows of CourseAccessRoleHistory {
+        identity(id) generated
+    }
+    public intent Valid_CourseAccessRoleHistory_org_Length: Text requires length(value) <= 64
+    public intent Valid_CourseAccessRoleHistory_role_Length: Text requires length(value) <= 64
+    public intent Valid_CourseAccessRoleHistory_action_type_Length: Text requires length(value) <=
+        10
+    signature SourceDefaults_CourseAccessRoleHistory {
+        method default_CourseAccessRoleHistory_created() returns Instant
+        method default_CourseAccessRoleHistory_modified() returns Instant
+    }
+    requires context sourceDefaults_CourseAccessRoleHistory: SourceDefaults_CourseAccessRoleHistory
+
+    public record DashboardConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_DashboardConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse dashboardconfiguration_set
+        enabled: Boolean default false
+        recent_enrollment_time_delta: StoredMySQLPositiveIntegerField default 0
+    }
+    public resource DashboardConfigurationRows of DashboardConfiguration {
+        identity(id) generated
+    }
+
+    public record LinkedInAddToProfileConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_LinkedInAddToProfileConfiguration.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse linkedinaddtoprofileconfiguration_set
+        enabled: Boolean default false
+        company_identifier: Text
+    }
+    public resource LinkedInAddToProfileConfigurationRows of LinkedInAddToProfileConfiguration {
+        identity(id) generated
+    }
+
+    public record EntranceExamConfiguration {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        entranceexamconfiguration_set
+        course_id: Valid_EntranceExamConfiguration_course_id_ConstructorLength
+        created: optional<Instant> assigned lifecycle_EntranceExamConfiguration.next_created() on
+            create
+        updated: Instant assigned lifecycle_EntranceExamConfiguration.next_updated() on create,
+            change
+        skip_entrance_exam: Boolean default true
+    }
+    public resource EntranceExamConfigurationRows of EntranceExamConfiguration {
+        identity(id) generated
+        unique(user, course_id)
+    }
+
+    public record LanguageProficiency {
+        id: StoredMySQLAutoField key
+        user_profile: identity<C_afcc7d1064d464.UserProfileRows>
+        deletion cascade inverse language_proficiencies
+        code: Valid_LanguageProficiency_code_Length
+    }
+    public resource LanguageProficiencyRows of LanguageProficiency {
+        identity(id) generated
+        unique(code, user_profile)
+    }
+    public intent Valid_LanguageProficiency_code_Length: Text requires length(value) <= 16
+
+    public record SocialLink {
+        id: StoredMySQLAutoField key
+        user_profile: identity<C_afcc7d1064d464.UserProfileRows>
+        deletion cascade inverse social_links
+        platform: Valid_SocialLink_platform_Length
+        social_link: Valid_SocialLink_social_link_Length
+    }
+    public resource SocialLinkRows of SocialLink {
+        identity(id) generated
+    }
+    public intent Valid_SocialLink_platform_Length: Text requires length(value) <= 30
+    public intent Valid_SocialLink_social_link_Length: Text requires length(value) <= 100
+
+    public record RegistrationCookieConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_RegistrationCookieConfiguration.next_change_date()
+            on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse registrationcookieconfiguration_set
+        enabled: Boolean default false
+        utm_cookie_name: Valid_RegistrationCookieConfiguration_utm_cookie_name_Length
+        affiliate_cookie_name: Valid_RegistrationCookieConfiguration_affiliate_cookie_name_Length
+    }
+    public resource RegistrationCookieConfigurationRows of RegistrationCookieConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_RegistrationCookieConfiguration_utm_cookie_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_RegistrationCookieConfiguration_affiliate_cookie_name_Length: Text requires
+        length(value) <= 255
+
+    public record UserAttribute {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_UserAttribute.default_UserAttribute_created()
+            assigned lifecycle_UserAttribute.next_created() on create
+        modified: Instant default sourceDefaults_UserAttribute.default_UserAttribute_modified()
+            assigned lifecycle_UserAttribute.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse attributes
+        column_name: Valid_UserAttribute_column_name_Length
+        column_value: Valid_UserAttribute_column_value_Length
+    }
+    public resource UserAttributeRows of UserAttribute {
+        identity(id) generated
+        unique(user, column_name)
+    }
+    public intent Valid_UserAttribute_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserAttribute_column_value_Length: Text requires length(value) <= 255
+    signature SourceDefaults_UserAttribute {
+        method default_UserAttribute_created() returns Instant
+        method default_UserAttribute_modified() returns Instant
+    }
+    requires context sourceDefaults_UserAttribute: SourceDefaults_UserAttribute
+
+    public record AccountRecovery {
+        id: StoredMySQLAutoField key
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse account_recovery
+        secondary_email: Valid_AccountRecovery_secondary_email_ConstructorLength
+        is_active: Boolean default false
+    }
+    public resource AccountRecoveryRows of AccountRecovery {
+        identity(id) generated
+        unique(user)
+        unique(secondary_email)
+    }
+
+    public record AllowedAuthUser {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_AllowedAuthUser.default_AllowedAuthUser_created()
+            assigned lifecycle_AllowedAuthUser.next_created() on create
+        modified: Instant default sourceDefaults_AllowedAuthUser.default_AllowedAuthUser_modified()
+            assigned lifecycle_AllowedAuthUser.next_modified() on create, change
+        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse allowed_auth_users
+        email: Valid_AllowedAuthUser_email_ConstructorLength
+    }
+    public resource AllowedAuthUserRows of AllowedAuthUser {
+        identity(id) generated
+        unique(email)
+    }
+    signature SourceDefaults_AllowedAuthUser {
+        method default_AllowedAuthUser_created() returns Instant
+        method default_AllowedAuthUser_modified() returns Instant
+    }
+    requires context sourceDefaults_AllowedAuthUser: SourceDefaults_AllowedAuthUser
+
+    public record AccountRecoveryConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_AccountRecoveryConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse accountrecoveryconfiguration_set
+        enabled: Boolean default false
+        csv_file: Valid_AccountRecoveryConfiguration_csv_file_ConstructorLength
+    }
+    public resource AccountRecoveryConfigurationRows of AccountRecoveryConfiguration {
+        identity(id) generated
+    }
+
+    public record UserCelebration {
+        id: StoredMySQLAutoField key
+        created: Instant default sourceDefaults_UserCelebration.default_UserCelebration_created()
+            assigned lifecycle_UserCelebration.next_created() on create
+        modified: Instant default sourceDefaults_UserCelebration.default_UserCelebration_modified()
+            assigned lifecycle_UserCelebration.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> inverse celebration deletion cascade
+        last_day_of_streak: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        streak_length: StoredMySQLIntegerField default 0
+        longest_ever_streak: StoredMySQLIntegerField default 0
+    }
+    public resource UserCelebrationRows of UserCelebration {
+        identity(id) generated
+        unique(user)
+    }
+    signature SourceDefaults_UserCelebration {
+        method default_UserCelebration_created() returns Instant
+        method default_UserCelebration_modified() returns Instant
+    }
+    requires context sourceDefaults_UserCelebration: SourceDefaults_UserCelebration
+
+    public record UserPasswordToggleHistory {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_UserPasswordToggleHistory.default_UserPasswordToggleHistory_created()
+            assigned lifecycle_UserPasswordToggleHistory.next_created() on create
+        modified: Instant default
+            sourceDefaults_UserPasswordToggleHistory.default_UserPasswordToggleHistory_modified()
+            assigned lifecycle_UserPasswordToggleHistory.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        password_toggle_history
+        comment: optional<Valid_UserPasswordToggleHistory_comment_Length>
+        disabled: Boolean default true
+        created_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        userpasswordtogglehistory_set
+    }
+    public resource UserPasswordToggleHistoryRows of UserPasswordToggleHistory {
+        identity(id) generated
+    }
+    public intent Valid_UserPasswordToggleHistory_comment_Length: Text requires length(value) <= 255
+    signature SourceDefaults_UserPasswordToggleHistory {
+        method default_UserPasswordToggleHistory_created() returns Instant
+        method default_UserPasswordToggleHistory_modified() returns Instant
+    }
+    requires context sourceDefaults_UserPasswordToggleHistory:
+        SourceDefaults_UserPasswordToggleHistory
+
+    public record UserTestGroup_users {
+        id: StoredMySQLAutoField key
+        usertestgroup: identity<C_afcc7d1064d464.UserTestGroupRows>
+        deletion
+            cascade
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+    }
+    public resource UserTestGroup_usersRows of UserTestGroup_users {
+        identity(id) generated
+        unique(usertestgroup, user)
+    }
+    signature Lifecycle_UserStanding {
+        method next_standing_last_changed_at() returns Instant
+    }
+    requires context lifecycle_UserStanding: Lifecycle_UserStanding
+
+    signature Lifecycle_CourseAccessRoleHistory {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CourseAccessRoleHistory: Lifecycle_CourseAccessRoleHistory
+
+    signature Lifecycle_DashboardConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_DashboardConfiguration: Lifecycle_DashboardConfiguration
+
+    signature Lifecycle_LinkedInAddToProfileConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_LinkedInAddToProfileConfiguration:
+        Lifecycle_LinkedInAddToProfileConfiguration
+
+    signature Lifecycle_EntranceExamConfiguration {
+        method next_created() returns optional<Instant>
+        method next_updated() returns Instant
+    }
+    requires context lifecycle_EntranceExamConfiguration: Lifecycle_EntranceExamConfiguration
+
+    signature Lifecycle_RegistrationCookieConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_RegistrationCookieConfiguration:
+        Lifecycle_RegistrationCookieConfiguration
+
+    signature Lifecycle_UserAttribute {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserAttribute: Lifecycle_UserAttribute
+
+    signature Lifecycle_AllowedAuthUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AllowedAuthUser: Lifecycle_AllowedAuthUser
+
+    signature Lifecycle_AccountRecoveryConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_AccountRecoveryConfiguration: Lifecycle_AccountRecoveryConfiguration
+
+    signature Lifecycle_UserCelebration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserCelebration: Lifecycle_UserCelebration
+
+    signature Lifecycle_UserPasswordToggleHistory {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_UserPasswordToggleHistory: Lifecycle_UserPasswordToggleHistory
+
+    public intent SourceValidated_UserStanding_account_status_choices: Text requires value in
+        {"disabled", "enabled"}
+
+    public intent SourceValidated_UserProfile_gender_choices: Text requires value in {"m", "f", "o"}
+
+    public intent SourceValidated_UserProfile_level_of_education_choices: Text requires value in
+        {"p", "m", "b", "a", "hs", "jhs", "el", "none", "other"}
+
+    public intent SourceValidated_UserProfile_column_state_choices: Text requires value in {"AL",
+        "AK", "AZ", "AR", "AA", "AE", "AP", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID",
+        "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE",
+        "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN",
+        "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"}
+
+    signature Validation_UserProfile_validators_phone_number { method accepts(value: Text) returns
+        Boolean }
+
+    requires context validation_UserProfile_validators_phone_number:
+        Validation_UserProfile_validators_phone_number
+
+    public intent SourceValidated_UserProfile_validators_phone_number: Text requires
+        validation_UserProfile_validators_phone_number.accepts(value)
+
+    public intent SourceValidated_CourseAccessRoleHistory_action_type_choices: Text requires value
+        in {"created", "updated", "deleted"}
+
+    signature Choices_LanguageProficiency_code { method values() returns list<Text> }
+
+    requires context choices_LanguageProficiency_code: Choices_LanguageProficiency_code
+
+    public intent SourceValidated_LanguageProficiency_code_choices: Text requires value in
+        choices_LanguageProficiency_code.values()
+
+    signature Validation_AccountRecoveryConfiguration_validators_csv_file { method accepts(value:
+        Text) returns Boolean }
+
+    requires context validation_AccountRecoveryConfiguration_validators_csv_file:
+        Validation_AccountRecoveryConfiguration_validators_csv_file
+
+    public intent SourceValidated_AccountRecoveryConfiguration_validators_csv_file: Text requires
+        validation_AccountRecoveryConfiguration_validators_csv_file.accepts(value)
+
+    public query UserTestGroup_users_Navigation(owner:
+        identity<C_afcc7d1064d464.UserTestGroupRows>) {
+        from C_afcc7d1064d464.UserTestGroup_usersRows as edge
+        where edge.usertestgroup == owner
+        show member = edge.user
+    }
+
+    public intent Valid_AnonymousUserId_course_id_ConstructorLength: Text requires length(value) <=
+        255
+
+    public intent Valid_CourseAccessRole_course_id_ConstructorLength: Text requires length(value) <=
+        255
+
+    public intent Valid_CourseAccessRoleHistory_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_EntranceExamConfiguration_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_AccountRecovery_secondary_email_ConstructorLength: Text requires
+        length(value) <= 254
+
+    public intent Valid_AllowedAuthUser_email_ConstructorLength: Text requires length(value) <= 254
+
+    public intent Valid_AccountRecoveryConfiguration_csv_file_ConstructorLength: Text requires
+        length(value) <= 100
+
+}
+
+instance C_afcc7d1064d464 = OpenEdxEdxPlatformCommonStudentUser
+export C_afcc7d1064d464

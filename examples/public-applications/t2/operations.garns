@@ -1,0 +1,89 @@
+import "domain.garns" as Domain
+
+// Checkout crosses real database boundaries; host steps expose the ordering explicitly.
+module Checkout<module D: StoreBundle.Surface> {
+    public record AcceptedPaymentReceipt { reference: D.S.String }
+    public record CommittedStockReceipt { session: D.S.SessionId }
+    public record PaymentFailure { reason: D.S.String }
+    public record StockFailure { reason: D.S.String }
+    public record OrderReceipt { order: D.S.OrderId; status: D.S.OrderStatus }
+    public record CheckoutSnapshot {
+        session: D.S.SessionId immutable
+        total: D.S.Number immutable
+        requestKey: D.S.String immutable
+    }
+    public signature CheckoutHost {
+        method createOrder(session: D.S.SessionId, requestKey: D.S.String) returns OrderReceipt
+        method pay(requestKey: D.S.String, token: D.S.String, total: D.S.Number)
+            returns AcceptedPaymentReceipt throws PaymentFailure
+        method commitReservations(session: D.S.SessionId, requestKey: D.S.String)
+            returns CommittedStockReceipt throws StockFailure
+        method clearCart(session: D.S.SessionId, requestKey: D.S.String) returns D.S.Flag
+    }
+    requires context host: CheckoutHost
+    requires pure function digest(snapshot: CheckoutSnapshot) returns D.S.String
+    requires task expireCarts(cutoff: D.S.Instant)
+    requires task expireReservations(cutoff: D.S.Instant)
+
+    // Proposed orchestration contract, not a claim that upstream implements stable effect keys.
+    workflow ConfirmOrder(snapshot: CheckoutSnapshot, paymentToken: D.S.String) {
+        unique_active (snapshot.session)
+        request_digest digest(snapshot)
+        step order: OrderReceipt = host.createOrder(snapshot.session, snapshot.requestKey)
+        // Host failures must abort before the next step, never return a rejected receipt.
+        step payment: AcceptedPaymentReceipt = host.pay(
+            snapshot.requestKey, paymentToken, snapshot.total)
+        step stock: CommittedStockReceipt = host.commitReservations(
+            snapshot.session, snapshot.requestKey)
+        step cleared: D.S.Flag = host.clearCart(snapshot.session, snapshot.requestKey)
+        complete {
+            require cleared
+            publish order atomically
+            release active key
+        }
+        recover {
+            reconcile each stable effect_key before retry
+            retain partial success and unknown outcomes
+            never start duplicate provider effects
+        }
+    }
+    operation SweepCarts(cutoff: D.S.Instant) {
+        after_commit { enqueue expireCarts { cutoff = cutoff } }
+    }
+    operation SweepReservations(cutoff: D.S.Instant) {
+        after_commit { enqueue expireReservations { cutoff = cutoff } }
+    }
+}
+
+module StoreBundle {
+    instance S = Domain.StoreTypes
+    instance Stock = Domain.Inventory<S>
+    instance Cart = Domain.Carts<S, Stock>
+    instance Order = Domain.Orders<S, Cart, Stock>
+    instance Expiration = Domain.Expiring<S.SessionId, S.Instant>
+}
+assembly StoreExample {
+    instance Dependencies = StoreBundle
+    instance CheckoutActions = Checkout<Dependencies>
+    // Explicit declaration-family clock example; it does not rebind operational session IDs.
+    instance DeclarationFamilyClocks = Domain.Expiring<
+        Domain.StoreTypes.SessionId, Domain.StoreTypes.Instant>
+    // Reservation row ids are numeric; this actually selects the partial instant family.
+    instance ReservationDeclarationClocks = Domain.Expiring<
+        Domain.StoreTypes.Number, Domain.StoreTypes.Instant>
+}
+export world StoreWorld {
+    assembly StoreExample
+    durability durable
+    writers governed
+    publication strong
+}
+// Upstream uses two stores; this declaration is illustrative placement syntax only.
+deployment StoreIllustration {
+    world StoreWorld
+    store Relational = postgres
+    store Documents = mongo
+    authority Relational for StoreExample.Dependencies.Stock.*
+    authority Documents for StoreExample.Dependencies.Cart.*, StoreExample.Dependencies.Order.*
+    // Mixed-store publication is unresolved; no cross-store atomicity is declared here.
+}

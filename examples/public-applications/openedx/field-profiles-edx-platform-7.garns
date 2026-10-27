@@ -1,0 +1,52 @@
+import "schema-edx-platform-10.garns" as R0
+import "schema-edx-platform-7.garns" as R1
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_7 {
+    instance Profile_0515f5b9b56284 = F.DjangoFieldContract<R1.C_6f08aa098f4da8.Instant, R1.
+        C_6f08aa098f4da8.Instant>
+    instance Profile_a21ec7b90b469c = F.DjangoFieldContract<optional<identity<R0.C_0a68f44fa071a8.
+        CourseOverviewRows>>,
+        optional<identity<R0.C_0a68f44fa071a8.
+        CourseOverviewRows>>>
+    instance Profile_ee03ecf2a6e22a = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_5a554d603252ba = F.DjangoFieldContract<R1.C_11df34e24e2716.Instant, R1.
+        C_11df34e24e2716.Instant>
+    instance Profile_d521d613d5f449 = F.DjangoFieldContract<Text, Text>
+    instance Profile_b891844a476fc2 = F.DjangoFieldContract<optional<R1.C_11df34e24e2716.Instant>,
+        optional<R1.C_11df34e24e2716.Instant>>
+    instance Profile_24001bcbfd8769 = F.DjangoFieldContract<R1.C_11df34e24e2716.Instant, R1.
+        C_11df34e24e2716.Instant>
+    instance Profile_d28dfaf448a0e2 = F.DjangoFieldContract<R1.C_11df34e24e2716.Instant, R1.
+        C_11df34e24e2716.Instant>
+    instance Profile_24250b71b5a12b = F.DjangoFieldContract<Integer, Integer>
+    instance Profile_101274e4fbfb2a = F.DjangoFieldContract<R1.C_86c366128df3e6.Instant, R1.
+        C_86c366128df3e6.Instant>
+    instance Profile_bf3a9011bb5608 = F.DjangoFieldContract<R1.C_0ed8df7bb61ad2.Instant, R1.
+        C_0ed8df7bb61ad2.Instant>
+    instance Profile_cb5edcc3d7ee9a = F.DjangoFieldContract<R1.C_0ed8df7bb61ad2.Instant, R1.
+        C_0ed8df7bb61ad2.Instant>
+    instance Profile_0e5077783d462a = F.DjangoFieldContract<R1.C_73fdd5d6a491c4.Instant, R1.
+        C_73fdd5d6a491c4.Instant>
+    instance Profile_ac21a4057760a4 = F.DjangoFieldContract<R1.C_ef9431f4b6e939.Instant, R1.
+        C_ef9431f4b6e939.
+        Instant>
+    instance Profile_17a43cb3032d9e = F.DjangoFieldContract<R1.C_ef9431f4b6e939.Instant, R1.
+        C_ef9431f4b6e939.
+        Instant>
+    instance Profile_3cc0655cb0c577 = F.DjangoFieldContract<optional<R1.C_ef9431f4b6e939.Instant>,
+        optional<R1.C_ef9431f4b6e939.Instant>>
+    instance Profile_4565df0f9627ec = F.DjangoFieldContract<identity<R1.C_ef9431f4b6e939.
+        VisibleBlocksRows>, identity<R1.C_ef9431f4b6e939.VisibleBlocksRows>>
+    instance Profile_eaab6d70cb83bc = F.DjangoFieldContract<identity<R1.C_ef9431f4b6e939.
+        PersistentSubsectionGradeRows>, identity<R1.C_ef9431f4b6e939.PersistentSubsectionGradeRows>>
+    instance Profile_7918e39e9ff138 = F.DjangoFieldContract<R1.C_ef9431f4b6e939.Instant, R1.
+        C_ef9431f4b6e939.
+        Instant>
+    instance Profile_5c83a5fc549808 = F.DjangoFieldContract<R1.C_0ed8df7bb61ad2.Instant, R1.
+        C_0ed8df7bb61ad2.Instant>
+    instance Profile_7411a5d993bef1 = F.DjangoFieldContract<R1.C_ef9431f4b6e939.Instant, R1.
+        C_ef9431f4b6e939.
+        Instant>
+}

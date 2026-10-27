@@ -1,0 +1,16 @@
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxXblockXblockCore {
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record XBlock {
+        column_name: optional<Text> default null
+        tags: optional<list<JsonValue>> default []
+        parent: optional<Text> default null
+    }
+}
+
+instance C_3b936f39160dd7 = OpenEdxXblockXblockCore
+export C_3b936f39160dd7

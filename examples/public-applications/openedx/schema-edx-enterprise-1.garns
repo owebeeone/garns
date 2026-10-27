@@ -1,0 +1,2924 @@
+import "documents.garns" as Calendar
+import "documents.garns" as D
+import "schema-django-0.garns" as S0
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseEnterprise {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+        4294967295
+    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record EnterpriseCustomerType {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerType.default_EnterpriseCustomerType_created() assigned
+            lifecycle_EnterpriseCustomerType.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerType.default_EnterpriseCustomerType_modified() assigned
+            lifecycle_EnterpriseCustomerType.next_modified() on create, change
+        column_name: Valid_EnterpriseCustomerType_column_name_Length
+    }
+    public resource EnterpriseCustomerTypeRows of EnterpriseCustomerType {
+        identity(id) generated
+    }
+    public intent Valid_EnterpriseCustomerType_column_name_Length: Text requires length(value) <= 25
+    signature SourceDefaults_EnterpriseCustomerType {
+        method default_EnterpriseCustomerType_created() returns Instant
+        method default_EnterpriseCustomerType_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerType: SourceDefaults_EnterpriseCustomerType
+
+    public record EnterpriseCustomer {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_created() assigned
+            lifecycle_EnterpriseCustomer.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_modified() assigned
+            lifecycle_EnterpriseCustomer.next_modified() on create, change
+        uuid: Text key default sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_uuid()
+        column_name: Valid_EnterpriseCustomer_column_name_Length
+        slug: Valid_EnterpriseCustomer_slug_Length default "default"
+        auth_org_id: optional<Valid_EnterpriseCustomer_auth_org_id_Length>
+        active: Boolean default true
+        country: optional<Text>
+        hide_course_original_price: Boolean default false
+        site: identity<S0.C_31c01178f4181f.SiteRows> default
+            sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_site() inverse
+        enterprise_customers deletion cascade
+        enable_data_sharing_consent: Boolean default true
+        enforce_data_sharing_consent: Valid_EnterpriseCustomer_enforce_data_sharing_consent_Length
+        default
+            sourceDefaults_EnterpriseCustomer.
+        default_EnterpriseCustomer_enforce_data_sharing_consent()
+        enable_audit_enrollment: Boolean default false
+        enable_audit_data_reporting: Boolean default false
+        replace_sensitive_sso_username: Boolean default false
+        enable_autocohorting: Boolean default false
+        customer_type: identity<C_56caec6136267f.EnterpriseCustomerTypeRows>
+        default
+            sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_customer_type() deletion
+            cascade inverse enterprisecustomer_set
+        disable_expiry_messaging_for_learner_credit: Boolean default false
+        enable_portal_code_management_screen: Boolean default false
+        enable_portal_reporting_config_screen: Boolean default false
+        enable_portal_subscription_management_screen: Boolean default false
+        enable_portal_saml_configuration_screen: Boolean default false
+        enable_universal_link: Boolean default false
+        enable_browse_and_request: Boolean default false
+        enable_learner_portal: Boolean default true
+        enable_learner_portal_offers: Boolean default false
+        enable_portal_learner_credit_management_screen: Boolean default false
+        enable_learner_credit_message_box: Boolean default true
+        hide_labor_market_data: Boolean default false
+        enable_integrated_customer_learner_portal_search: Boolean default true
+        enable_learner_portal_sidebar_message: Boolean default false
+        enable_pathways: Boolean default true
+        enable_credit_and_industry_pathways: Boolean default true
+        enable_programs: Boolean default true
+        enable_academies: Boolean default true
+        enable_one_academy: Boolean default false
+        show_videos_in_learner_portal_search_results: Boolean default false
+        enable_analytics_screen: Boolean default true
+        enable_people_management: Boolean default true
+        enable_portal_lms_configurations_screen: Boolean default false
+        enable_slug_login: Boolean default false
+        enable_executive_education_2U_fulfillment: Boolean default false
+        enable_demo_data_for_analytics_and_lpr: Boolean default false
+        contact_email: optional<Valid_EnterpriseCustomer_contact_email_ConstructorLength>
+        default_contract_discount: optional<ExactNumber>
+        default_language: optional<Valid_EnterpriseCustomer_default_language_Length> default null
+        sender_alias: optional<Valid_EnterpriseCustomer_sender_alias_Length>
+        reply_to: optional<Valid_EnterpriseCustomer_reply_to_ConstructorLength>
+        enable_generation_of_api_credentials: Boolean default false
+        learner_portal_sidebar_content: Text
+    }
+    public resource EnterpriseCustomerRows of EnterpriseCustomer {
+        identity(uuid) supplied
+        unique(slug)
+    }
+    public intent Valid_EnterpriseCustomer_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseCustomer_slug_Length: Text requires length(value) <= 30
+    public intent Valid_EnterpriseCustomer_auth_org_id_Length: Text requires length(value) <= 80
+    public intent Valid_EnterpriseCustomer_enforce_data_sharing_consent_Length: Text requires
+        length(value) <= 25
+    public intent Valid_EnterpriseCustomer_default_language_Length: Text requires length(value) <=
+        25
+    public intent Valid_EnterpriseCustomer_default_language_Choice: Text requires value in {"en",
+        "es-419", "ar", "zh-cn", "fr-ca", "da", "de-de", "el", "he", "hi", "id", "it-it", "pt-br",
+        "pt-pt", "ru", "es-es", "sw", "te", "th", "tr-tr", "uk"}
+    public intent Valid_EnterpriseCustomer_sender_alias_Length: Text requires length(value) <= 255
+    signature SourceDefaults_EnterpriseCustomer {
+        method default_EnterpriseCustomer_created() returns Instant
+        method default_EnterpriseCustomer_modified() returns Instant
+        method default_EnterpriseCustomer_uuid() returns Text
+        method default_EnterpriseCustomer_site() returns
+            identity<S0.C_31c01178f4181f.SiteRows>
+        method default_EnterpriseCustomer_enforce_data_sharing_consent() returns Text
+        method default_EnterpriseCustomer_customer_type() returns
+            identity<C_56caec6136267f.EnterpriseCustomerTypeRows>
+    }
+    requires context sourceDefaults_EnterpriseCustomer: SourceDefaults_EnterpriseCustomer
+
+    public record EnterpriseCustomerUser {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerUser.default_EnterpriseCustomerUser_created() assigned
+            lifecycle_EnterpriseCustomerUser.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerUser.default_EnterpriseCustomerUser_modified() assigned
+            lifecycle_EnterpriseCustomerUser.next_modified() on create, change
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse enterprise_customer_users deletion cascade
+        user_id: StoredMySQLPositiveIntegerField
+        user_fk: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> inverse enterprise_customer_users
+        deletion cascade
+        active: Boolean default true
+        linked: Boolean default true
+        is_relinkable: Boolean default true
+        invite_key:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCustomerInviteKeyRows>>
+            deletion detach inverse linked_enterprise_customer_users
+        should_inactivate_other_customers: Boolean default true
+    }
+    public resource EnterpriseCustomerUserRows of EnterpriseCustomerUser {
+        identity(id) generated
+        unique(enterprise_customer, user_id)
+    }
+    signature SourceDefaults_EnterpriseCustomerUser {
+        method default_EnterpriseCustomerUser_created() returns Instant
+        method default_EnterpriseCustomerUser_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerUser: SourceDefaults_EnterpriseCustomerUser
+
+    public record PendingEnterpriseCustomerUser {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_PendingEnterpriseCustomerUser.
+        default_PendingEnterpriseCustomerUser_created() assigned
+        lifecycle_PendingEnterpriseCustomerUser.next_created() on create
+        modified: Instant default
+            sourceDefaults_PendingEnterpriseCustomerUser.
+        default_PendingEnterpriseCustomerUser_modified() assigned
+        lifecycle_PendingEnterpriseCustomerUser.next_modified() on create, change
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse pendingenterprisecustomeruser_set
+        user_email: Valid_PendingEnterpriseCustomerUser_user_email_ConstructorLength
+    }
+    public resource PendingEnterpriseCustomerUserRows of PendingEnterpriseCustomerUser {
+        identity(id) generated
+        unique(user_email, enterprise_customer)
+    }
+    signature SourceDefaults_PendingEnterpriseCustomerUser {
+        method default_PendingEnterpriseCustomerUser_created() returns Instant
+        method default_PendingEnterpriseCustomerUser_modified() returns Instant
+    }
+    requires context sourceDefaults_PendingEnterpriseCustomerUser:
+        SourceDefaults_PendingEnterpriseCustomerUser
+
+    public record EnterpriseEnrollmentSource {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseEnrollmentSource.default_EnterpriseEnrollmentSource_created()
+            assigned lifecycle_EnterpriseEnrollmentSource.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseEnrollmentSource.default_EnterpriseEnrollmentSource_modified()
+            assigned lifecycle_EnterpriseEnrollmentSource.next_modified() on create, change
+        column_name: Valid_EnterpriseEnrollmentSource_column_name_Length
+        slug: Valid_EnterpriseEnrollmentSource_slug_Length
+    }
+    public resource EnterpriseEnrollmentSourceRows of EnterpriseEnrollmentSource {
+        identity(id) generated
+        unique(slug)
+    }
+    public intent Valid_EnterpriseEnrollmentSource_column_name_Length: Text requires length(value)
+        <= 64
+    public intent Valid_EnterpriseEnrollmentSource_slug_Length: Text requires length(value) <= 30
+    signature SourceDefaults_EnterpriseEnrollmentSource {
+        method default_EnterpriseEnrollmentSource_created() returns Instant
+        method default_EnterpriseEnrollmentSource_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseEnrollmentSource:
+        SourceDefaults_EnterpriseEnrollmentSource
+
+    public record PendingEnrollment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_PendingEnrollment.default_PendingEnrollment_created() assigned
+            lifecycle_PendingEnrollment.next_created() on create
+        modified: Instant default
+            sourceDefaults_PendingEnrollment.default_PendingEnrollment_modified() assigned
+            lifecycle_PendingEnrollment.next_modified() on create, change
+        user: identity<C_56caec6136267f.PendingEnterpriseCustomerUserRows> inverse
+        pendingenrollment_set deletion cascade
+        course_id: Valid_PendingEnrollment_course_id_Length
+        course_mode: Valid_PendingEnrollment_course_mode_Length
+        cohort_name: optional<Valid_PendingEnrollment_cohort_name_Length>
+        discount_percentage: ExactNumber default 0.0
+        sales_force_id: optional<Valid_PendingEnrollment_sales_force_id_Length>
+        column_source:
+            optional<identity<C_56caec6136267f.
+        EnterpriseEnrollmentSourceRows>>
+            deletion detach inverse pendingenrollment_set
+        license_uuid: optional<Text>
+    }
+    public resource PendingEnrollmentRows of PendingEnrollment {
+        identity(id) generated
+        unique(user, course_id)
+    }
+    public intent Valid_PendingEnrollment_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_PendingEnrollment_course_mode_Length: Text requires length(value) <= 25
+    public intent Valid_PendingEnrollment_cohort_name_Length: Text requires length(value) <= 255
+    public intent Valid_PendingEnrollment_sales_force_id_Length: Text requires length(value) <= 255
+    signature SourceDefaults_PendingEnrollment {
+        method default_PendingEnrollment_created() returns Instant
+        method default_PendingEnrollment_modified() returns Instant
+    }
+    requires context sourceDefaults_PendingEnrollment: SourceDefaults_PendingEnrollment
+
+    public record EnterpriseCustomerBrandingConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerBrandingConfiguration.
+        default_EnterpriseCustomerBrandingConfiguration_created() assigned
+        lifecycle_EnterpriseCustomerBrandingConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerBrandingConfiguration.
+        default_EnterpriseCustomerBrandingConfiguration_modified() assigned
+        lifecycle_EnterpriseCustomerBrandingConfiguration.next_modified() on create, change
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse branding_configuration deletion cascade
+        logo: optional<Valid_EnterpriseCustomerBrandingConfiguration_logo_Length>
+        primary_color: optional<Valid_EnterpriseCustomerBrandingConfiguration_primary_color_Length>
+        secondary_color:
+        optional<Valid_EnterpriseCustomerBrandingConfiguration_secondary_color_Length>
+        tertiary_color:
+        optional<Valid_EnterpriseCustomerBrandingConfiguration_tertiary_color_Length>
+    }
+    public resource EnterpriseCustomerBrandingConfigurationRows of
+        EnterpriseCustomerBrandingConfiguration {
+        identity(id) generated
+        unique(enterprise_customer)
+    }
+    public intent Valid_EnterpriseCustomerBrandingConfiguration_logo_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerBrandingConfiguration_primary_color_Length: Text requires
+        length(value) <= 7
+    public intent Valid_EnterpriseCustomerBrandingConfiguration_secondary_color_Length: Text
+        requires length(value) <= 7
+    public intent Valid_EnterpriseCustomerBrandingConfiguration_tertiary_color_Length: Text requires
+        length(value) <= 7
+    signature SourceDefaults_EnterpriseCustomerBrandingConfiguration {
+        method default_EnterpriseCustomerBrandingConfiguration_created() returns Instant
+        method default_EnterpriseCustomerBrandingConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerBrandingConfiguration:
+        SourceDefaults_EnterpriseCustomerBrandingConfiguration
+
+    public record EnterpriseCustomerIdentityProvider {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerIdentityProvider.
+        default_EnterpriseCustomerIdentityProvider_created() assigned
+        lifecycle_EnterpriseCustomerIdentityProvider.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerIdentityProvider.
+        default_EnterpriseCustomerIdentityProvider_modified() assigned
+        lifecycle_EnterpriseCustomerIdentityProvider.next_modified() on create, change
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse enterprise_customer_identity_providers
+        provider_id: Text
+        default_provider: Boolean default false
+    }
+    public resource EnterpriseCustomerIdentityProviderRows of EnterpriseCustomerIdentityProvider {
+        identity(id) generated
+        unique(provider_id)
+    }
+    signature SourceDefaults_EnterpriseCustomerIdentityProvider {
+        method default_EnterpriseCustomerIdentityProvider_created() returns Instant
+        method default_EnterpriseCustomerIdentityProvider_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerIdentityProvider:
+        SourceDefaults_EnterpriseCustomerIdentityProvider
+
+    public record EnterpriseCourseEntitlement {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCourseEntitlement.default_EnterpriseCourseEntitlement_created()
+            assigned lifecycle_EnterpriseCourseEntitlement.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCourseEntitlement.
+        default_EnterpriseCourseEntitlement_modified() assigned
+        lifecycle_EnterpriseCourseEntitlement.next_modified() on create, change
+        uuid: Text default
+            sourceDefaults_EnterpriseCourseEntitlement.default_EnterpriseCourseEntitlement_uuid()
+        course_uuid: Valid_EnterpriseCourseEntitlement_course_uuid_Length
+        enterprise_customer_user:
+            identity<C_56caec6136267f.EnterpriseCustomerUserRows> inverse enterprise_entitlements
+        deletion cascade
+    }
+    public resource EnterpriseCourseEntitlementRows of EnterpriseCourseEntitlement {
+        identity(id) generated
+        unique(uuid)
+        unique(enterprise_customer_user, course_uuid)
+    }
+    public intent Valid_EnterpriseCourseEntitlement_course_uuid_Length: Text requires length(value)
+        <= 255
+    signature SourceDefaults_EnterpriseCourseEntitlement {
+        method default_EnterpriseCourseEntitlement_created() returns Instant
+        method default_EnterpriseCourseEntitlement_modified() returns Instant
+        method default_EnterpriseCourseEntitlement_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseCourseEntitlement:
+        SourceDefaults_EnterpriseCourseEntitlement
+
+    public record EnterpriseCourseEnrollment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCourseEnrollment.default_EnterpriseCourseEnrollment_created()
+            assigned lifecycle_EnterpriseCourseEnrollment.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCourseEnrollment.default_EnterpriseCourseEnrollment_modified()
+            assigned lifecycle_EnterpriseCourseEnrollment.next_modified() on create, change
+        enterprise_customer_user:
+            identity<C_56caec6136267f.EnterpriseCustomerUserRows> inverse enterprise_enrollments
+        deletion cascade
+        course_id: Valid_EnterpriseCourseEnrollment_course_id_Length
+        saved_for_later: Boolean default false
+        column_source:
+            optional<identity<C_56caec6136267f.
+        EnterpriseEnrollmentSourceRows>>
+            deletion detach inverse enterprisecourseenrollment_set
+        unenrolled: optional<Boolean> default null
+        unenrolled_at: optional<Instant> default null
+    }
+    public resource EnterpriseCourseEnrollmentRows of EnterpriseCourseEnrollment {
+        identity(id) generated
+        unique(enterprise_customer_user, course_id)
+    }
+    public intent Valid_EnterpriseCourseEnrollment_course_id_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_EnterpriseCourseEnrollment {
+        method default_EnterpriseCourseEnrollment_created() returns Instant
+        method default_EnterpriseCourseEnrollment_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCourseEnrollment:
+        SourceDefaults_EnterpriseCourseEnrollment
+
+    public record EnterpriseFulfillmentSource {
+        created: Instant default
+            sourceDefaults_EnterpriseFulfillmentSource.default_EnterpriseFulfillmentSource_created()
+            assigned lifecycle_EnterpriseFulfillmentSource.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseFulfillmentSource.
+        default_EnterpriseFulfillmentSource_modified() assigned
+        lifecycle_EnterpriseFulfillmentSource.next_modified() on create, change
+        uuid: Text default
+            sourceDefaults_EnterpriseFulfillmentSource.default_EnterpriseFulfillmentSource_uuid()
+        fulfillment_type: Valid_EnterpriseFulfillmentSource_fulfillment_type_Length default
+        "license"
+        enterprise_course_entitlement:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEntitlementRows>> inverse
+        enterprisefulfillmentsource_entitlement_fulfillment deletion cascade
+        enterprise_course_enrollment:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>> inverse enterprisefulfillmentsource_enrollment_fulfillment
+        deletion cascade
+        is_revoked: Boolean default false
+    }
+    public intent Valid_EnterpriseFulfillmentSource_fulfillment_type_Length: Text requires
+        length(value) <= 128
+    signature SourceDefaults_EnterpriseFulfillmentSource {
+        method default_EnterpriseFulfillmentSource_created() returns Instant
+        method default_EnterpriseFulfillmentSource_modified() returns Instant
+        method default_EnterpriseFulfillmentSource_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseFulfillmentSource:
+        SourceDefaults_EnterpriseFulfillmentSource
+
+    public record LearnerCreditEnterpriseCourseEnrollment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_LearnerCreditEnterpriseCourseEnrollment.
+        default_LearnerCreditEnterpriseCourseEnrollment_created() assigned
+        lifecycle_LearnerCreditEnterpriseCourseEnrollment.next_created() on create
+        modified: Instant default
+            sourceDefaults_LearnerCreditEnterpriseCourseEnrollment.
+        default_LearnerCreditEnterpriseCourseEnrollment_modified() assigned
+        lifecycle_LearnerCreditEnterpriseCourseEnrollment.next_modified() on create, change
+        uuid: Text default
+            sourceDefaults_LearnerCreditEnterpriseCourseEnrollment.
+        default_LearnerCreditEnterpriseCourseEnrollment_uuid()
+        fulfillment_type: Valid_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_Length
+        default "license"
+        enterprise_course_entitlement:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEntitlementRows>> inverse
+        learnercreditenterprisecourseenrollment_entitlement_fulfillment deletion cascade
+        enterprise_course_enrollment:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>> inverse
+        learnercreditenterprisecourseenrollment_enrollment_fulfillment deletion cascade
+        is_revoked: Boolean default false
+        transaction_id: Text
+    }
+    public resource LearnerCreditEnterpriseCourseEnrollmentRows of
+        LearnerCreditEnterpriseCourseEnrollment {
+        identity(id) generated
+        unique(uuid)
+        unique(enterprise_course_entitlement)
+        unique(enterprise_course_enrollment)
+    }
+    public intent Valid_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_Length: Text
+        requires length(value) <= 128
+    signature SourceDefaults_LearnerCreditEnterpriseCourseEnrollment {
+        method default_LearnerCreditEnterpriseCourseEnrollment_created() returns Instant
+        method default_LearnerCreditEnterpriseCourseEnrollment_modified() returns Instant
+        method default_LearnerCreditEnterpriseCourseEnrollment_uuid() returns Text
+    }
+    requires context sourceDefaults_LearnerCreditEnterpriseCourseEnrollment:
+        SourceDefaults_LearnerCreditEnterpriseCourseEnrollment
+
+    public record LicensedEnterpriseCourseEnrollment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_LicensedEnterpriseCourseEnrollment.
+        default_LicensedEnterpriseCourseEnrollment_created() assigned
+        lifecycle_LicensedEnterpriseCourseEnrollment.next_created() on create
+        modified: Instant default
+            sourceDefaults_LicensedEnterpriseCourseEnrollment.
+        default_LicensedEnterpriseCourseEnrollment_modified() assigned
+        lifecycle_LicensedEnterpriseCourseEnrollment.next_modified() on create, change
+        uuid: Text default
+            sourceDefaults_LicensedEnterpriseCourseEnrollment.
+        default_LicensedEnterpriseCourseEnrollment_uuid()
+        fulfillment_type: Valid_LicensedEnterpriseCourseEnrollment_fulfillment_type_Length default
+        "license"
+        enterprise_course_entitlement:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEntitlementRows>> inverse
+        licensedenterprisecourseenrollment_entitlement_fulfillment deletion cascade
+        enterprise_course_enrollment:
+            optional<identity<C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>> inverse
+        licensedenterprisecourseenrollment_enrollment_fulfillment deletion cascade
+        is_revoked: Boolean default false
+        license_uuid: Text
+    }
+    public resource LicensedEnterpriseCourseEnrollmentRows of LicensedEnterpriseCourseEnrollment {
+        identity(id) generated
+        unique(uuid)
+        unique(enterprise_course_entitlement)
+        unique(enterprise_course_enrollment)
+    }
+    public intent Valid_LicensedEnterpriseCourseEnrollment_fulfillment_type_Length: Text requires
+        length(value) <= 128
+    signature SourceDefaults_LicensedEnterpriseCourseEnrollment {
+        method default_LicensedEnterpriseCourseEnrollment_created() returns Instant
+        method default_LicensedEnterpriseCourseEnrollment_modified() returns Instant
+        method default_LicensedEnterpriseCourseEnrollment_uuid() returns Text
+    }
+    requires context sourceDefaults_LicensedEnterpriseCourseEnrollment:
+        SourceDefaults_LicensedEnterpriseCourseEnrollment
+
+    public record DefaultEnterpriseEnrollmentIntention {
+        created: Instant default
+            sourceDefaults_DefaultEnterpriseEnrollmentIntention.
+        default_DefaultEnterpriseEnrollmentIntention_created() assigned
+        lifecycle_DefaultEnterpriseEnrollmentIntention.next_created() on create
+        modified: Instant default
+            sourceDefaults_DefaultEnterpriseEnrollmentIntention.
+        default_DefaultEnterpriseEnrollmentIntention_modified() assigned
+        lifecycle_DefaultEnterpriseEnrollmentIntention.next_modified() on create, change
+        is_removed: Boolean default false
+        uuid: Text key default
+            sourceDefaults_DefaultEnterpriseEnrollmentIntention.
+        default_DefaultEnterpriseEnrollmentIntention_uuid()
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse default_enrollment_intentions deletion cascade
+        content_type: optional<Valid_DefaultEnterpriseEnrollmentIntention_content_type_Length>
+        content_key: Valid_DefaultEnterpriseEnrollmentIntention_content_key_Length
+    }
+    public resource DefaultEnterpriseEnrollmentIntentionRows of DefaultEnterpriseEnrollmentIntention
+        {
+        identity(uuid) supplied
+        unique(enterprise_customer, content_key)
+    }
+    public intent Valid_DefaultEnterpriseEnrollmentIntention_content_type_Length: Text requires
+        length(value) <= 127
+    public intent Valid_DefaultEnterpriseEnrollmentIntention_content_key_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_DefaultEnterpriseEnrollmentIntention {
+        method default_DefaultEnterpriseEnrollmentIntention_created() returns Instant
+        method default_DefaultEnterpriseEnrollmentIntention_modified() returns Instant
+        method default_DefaultEnterpriseEnrollmentIntention_uuid() returns Text
+    }
+    requires context sourceDefaults_DefaultEnterpriseEnrollmentIntention:
+        SourceDefaults_DefaultEnterpriseEnrollmentIntention
+
+    public record DefaultEnterpriseEnrollmentRealization {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_DefaultEnterpriseEnrollmentRealization.
+        default_DefaultEnterpriseEnrollmentRealization_created() assigned
+        lifecycle_DefaultEnterpriseEnrollmentRealization.next_created() on create
+        modified: Instant default
+            sourceDefaults_DefaultEnterpriseEnrollmentRealization.
+        default_DefaultEnterpriseEnrollmentRealization_modified() assigned
+        lifecycle_DefaultEnterpriseEnrollmentRealization.next_modified() on create, change
+        intended_enrollment:
+            identity<C_56caec6136267f.
+        DefaultEnterpriseEnrollmentIntentionRows>
+            deletion cascade inverse defaultenterpriseenrollmentrealization_set
+        realized_enrollment: identity<C_56caec6136267f.
+        EnterpriseCourseEnrollmentRows>
+            deletion cascade inverse defaultenterpriseenrollmentrealization
+    }
+    public resource DefaultEnterpriseEnrollmentRealizationRows of
+        DefaultEnterpriseEnrollmentRealization {
+        identity(id) generated
+        unique(realized_enrollment)
+    }
+    signature SourceDefaults_DefaultEnterpriseEnrollmentRealization {
+        method default_DefaultEnterpriseEnrollmentRealization_created() returns Instant
+        method default_DefaultEnterpriseEnrollmentRealization_modified() returns Instant
+    }
+    requires context sourceDefaults_DefaultEnterpriseEnrollmentRealization:
+        SourceDefaults_DefaultEnterpriseEnrollmentRealization
+
+    public record EnterpriseCatalogQuery {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCatalogQuery.default_EnterpriseCatalogQuery_created() assigned
+            lifecycle_EnterpriseCatalogQuery.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCatalogQuery.default_EnterpriseCatalogQuery_modified() assigned
+            lifecycle_EnterpriseCatalogQuery.next_modified() on create, change
+        title: optional<Valid_EnterpriseCatalogQuery_title_Length>
+        content_filter: optional<object<Text, JsonValue>> default {}
+        uuid: Text default
+            sourceDefaults_EnterpriseCatalogQuery.default_EnterpriseCatalogQuery_uuid()
+        include_exec_ed_2u_courses: Boolean default false
+    }
+    public resource EnterpriseCatalogQueryRows of EnterpriseCatalogQuery {
+        identity(id) generated
+        unique(title)
+        unique(uuid)
+    }
+    public intent Valid_EnterpriseCatalogQuery_title_Length: Text requires length(value) <= 255
+    signature SourceDefaults_EnterpriseCatalogQuery {
+        method default_EnterpriseCatalogQuery_created() returns Instant
+        method default_EnterpriseCatalogQuery_modified() returns Instant
+        method default_EnterpriseCatalogQuery_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseCatalogQuery: SourceDefaults_EnterpriseCatalogQuery
+
+    public record BulkCatalogQueryUpdateCommandConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned
+            lifecycle_BulkCatalogQueryUpdateCommandConfiguration.next_change_date() on create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse bulkcatalogqueryupdatecommandconfiguration_set
+        enabled: Boolean default false
+        arguments: Text default ""
+    }
+    public resource BulkCatalogQueryUpdateCommandConfigurationRows of
+        BulkCatalogQueryUpdateCommandConfiguration {
+        identity(id) generated
+    }
+
+    public record EnterpriseCustomerCatalog {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerCatalog.default_EnterpriseCustomerCatalog_created()
+            assigned lifecycle_EnterpriseCustomerCatalog.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerCatalog.default_EnterpriseCustomerCatalog_modified()
+            assigned lifecycle_EnterpriseCustomerCatalog.next_modified() on create, change
+        uuid: Text key default
+            sourceDefaults_EnterpriseCustomerCatalog.default_EnterpriseCustomerCatalog_uuid()
+        title: Valid_EnterpriseCustomerCatalog_title_Length default "All Content"
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse enterprise_customer_catalogs deletion cascade
+        enterprise_catalog_query:
+            optional<identity<C_56caec6136267f.EnterpriseCatalogQueryRows>> inverse
+        enterprise_customer_catalogs deletion detach
+        content_filter: optional<object<Text, JsonValue>> default {}
+        enabled_course_modes: list<Text> default
+            sourceDefaults_EnterpriseCustomerCatalog.
+        default_EnterpriseCustomerCatalog_enabled_course_modes()
+        publish_audit_enrollment_urls: Boolean default false
+    }
+    public resource EnterpriseCustomerCatalogRows of EnterpriseCustomerCatalog {
+        identity(uuid) supplied
+    }
+    public intent Valid_EnterpriseCustomerCatalog_title_Length: Text requires length(value) <= 255
+    signature SourceDefaults_EnterpriseCustomerCatalog {
+        method default_EnterpriseCustomerCatalog_created() returns Instant
+        method default_EnterpriseCustomerCatalog_modified() returns Instant
+        method default_EnterpriseCustomerCatalog_uuid() returns Text
+        method default_EnterpriseCustomerCatalog_enabled_course_modes() returns JsonValue
+    }
+    requires context sourceDefaults_EnterpriseCustomerCatalog:
+        SourceDefaults_EnterpriseCustomerCatalog
+
+    public record EnrollmentNotificationEmailTemplate {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnrollmentNotificationEmailTemplate.
+        default_EnrollmentNotificationEmailTemplate_created() assigned
+        lifecycle_EnrollmentNotificationEmailTemplate.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnrollmentNotificationEmailTemplate.
+        default_EnrollmentNotificationEmailTemplate_modified() assigned
+        lifecycle_EnrollmentNotificationEmailTemplate.next_modified() on create, change
+        plaintext_template: Text
+        html_template: Text
+        subject_line: Valid_EnrollmentNotificationEmailTemplate_subject_line_Length
+        enterprise_customer:
+            optional<identity<C_56caec6136267f.EnterpriseCustomerRows>> inverse
+        enterprise_enrollment_template deletion cascade
+        template_type: Valid_EnrollmentNotificationEmailTemplate_template_type_Length default
+        "SELF_ENROLL"
+    }
+    public resource EnrollmentNotificationEmailTemplateRows of EnrollmentNotificationEmailTemplate {
+        identity(id) generated
+        unique(enterprise_customer)
+    }
+    public intent Valid_EnrollmentNotificationEmailTemplate_subject_line_Length: Text requires
+        length(value) <= 100
+    public intent Valid_EnrollmentNotificationEmailTemplate_template_type_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_EnrollmentNotificationEmailTemplate {
+        method default_EnrollmentNotificationEmailTemplate_created() returns Instant
+        method default_EnrollmentNotificationEmailTemplate_modified() returns Instant
+    }
+    requires context sourceDefaults_EnrollmentNotificationEmailTemplate:
+        SourceDefaults_EnrollmentNotificationEmailTemplate
+
+    public record EnterpriseCustomerReportingConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_created() assigned
+        lifecycle_EnterpriseCustomerReportingConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_modified() assigned
+        lifecycle_EnterpriseCustomerReportingConfiguration.next_modified() on create, change
+        uuid: Text default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_uuid()
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse reporting_configurations deletion cascade
+        active: Boolean
+        include_date: Boolean default true
+        delivery_method: Valid_EnterpriseCustomerReportingConfiguration_delivery_method_Length
+        default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_delivery_method()
+        enable_compression: Boolean default true
+        pgp_encryption_key: optional<Text>
+        data_type: Valid_EnterpriseCustomerReportingConfiguration_data_type_Length default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_data_type()
+        report_type: Valid_EnterpriseCustomerReportingConfiguration_report_type_Length default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_report_type()
+        email: list<Text> default []
+        frequency: Valid_EnterpriseCustomerReportingConfiguration_frequency_Length default
+            sourceDefaults_EnterpriseCustomerReportingConfiguration.
+        default_EnterpriseCustomerReportingConfiguration_frequency()
+        day_of_month: optional<StoredMySQLSmallIntegerField>
+        day_of_week: optional<StoredMySQLSmallIntegerField>
+        hour_of_day: StoredMySQLSmallIntegerField
+        decrypted_password: optional<Text>
+        sftp_hostname: optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_hostname_Length>
+        sftp_port: optional<StoredMySQLPositiveIntegerField> default 22
+        sftp_username: optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_username_Length>
+        decrypted_sftp_password: optional<Text>
+        sftp_file_path:
+        optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_file_path_Length>
+    }
+    public resource EnterpriseCustomerReportingConfigurationRows of
+        EnterpriseCustomerReportingConfiguration {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_EnterpriseCustomerReportingConfiguration_delivery_method_Length: Text
+        requires length(value) <= 20
+    public intent Valid_EnterpriseCustomerReportingConfiguration_data_type_Length: Text requires
+        length(value) <= 20
+    public intent Valid_EnterpriseCustomerReportingConfiguration_report_type_Length: Text requires
+        length(value) <= 20
+    public intent Valid_EnterpriseCustomerReportingConfiguration_frequency_Length: Text requires
+        length(value) <= 20
+    public intent VarcharBound_246a30be47b011: Text
+        requires length(value) <= 256
+    public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_hostname_Length: Text requires
+        length(value) <= 256
+    public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_username_Length: Text requires
+        length(value) <= 256
+    public intent VarcharBound_02f5acb84d4826:
+        Text requires length(value) <= 256
+    public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_file_path_Length: Text
+        requires length(value) <= 256
+    signature SourceDefaults_EnterpriseCustomerReportingConfiguration {
+        method default_EnterpriseCustomerReportingConfiguration_created() returns Instant
+        method default_EnterpriseCustomerReportingConfiguration_modified() returns Instant
+        method default_EnterpriseCustomerReportingConfiguration_uuid() returns Text
+        method default_EnterpriseCustomerReportingConfiguration_delivery_method() returns Text
+        method default_EnterpriseCustomerReportingConfiguration_data_type() returns Text
+        method default_EnterpriseCustomerReportingConfiguration_report_type() returns Text
+        method default_EnterpriseCustomerReportingConfiguration_frequency() returns Text
+    }
+    requires context sourceDefaults_EnterpriseCustomerReportingConfiguration:
+        SourceDefaults_EnterpriseCustomerReportingConfiguration
+
+    public record SystemWideEnterpriseRole {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_SystemWideEnterpriseRole.default_SystemWideEnterpriseRole_created()
+            assigned lifecycle_SystemWideEnterpriseRole.next_created() on create
+        modified: Instant default
+            sourceDefaults_SystemWideEnterpriseRole.default_SystemWideEnterpriseRole_modified()
+            assigned lifecycle_SystemWideEnterpriseRole.next_modified() on create, change
+        column_name: Valid_SystemWideEnterpriseRole_column_name_Length
+        description: optional<Text>
+    }
+    public resource SystemWideEnterpriseRoleRows of SystemWideEnterpriseRole {
+        identity(id) generated
+        unique(column_name)
+    }
+    public intent Valid_SystemWideEnterpriseRole_column_name_Length: Text requires length(value) <=
+        255
+    signature SourceDefaults_SystemWideEnterpriseRole {
+        method default_SystemWideEnterpriseRole_created() returns Instant
+        method default_SystemWideEnterpriseRole_modified() returns Instant
+    }
+    requires context sourceDefaults_SystemWideEnterpriseRole:
+        SourceDefaults_SystemWideEnterpriseRole
+
+    public record SystemWideEnterpriseUserRoleAssignment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_SystemWideEnterpriseUserRoleAssignment.
+        default_SystemWideEnterpriseUserRoleAssignment_created() assigned
+        lifecycle_SystemWideEnterpriseUserRoleAssignment.next_created() on create
+        modified: Instant default
+            sourceDefaults_SystemWideEnterpriseUserRoleAssignment.
+        default_SystemWideEnterpriseUserRoleAssignment_modified() assigned
+        lifecycle_SystemWideEnterpriseUserRoleAssignment.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        systemwideenterpriseuserroleassignment_set
+        applies_to_all_contexts: Boolean default false
+        role: identity<C_56caec6136267f.SystemWideEnterpriseRoleRows>
+        deletion cascade inverse system_wide_role_assignments
+        enterprise_customer:
+            optional<identity<C_56caec6136267f.EnterpriseCustomerRows>>
+        deletion
+            cascade inverse system_wide_role_assignments
+    }
+    public resource SystemWideEnterpriseUserRoleAssignmentRows of
+        SystemWideEnterpriseUserRoleAssignment {
+        identity(id) generated
+        unique(enterprise_customer, role, user)
+    }
+    signature SourceDefaults_SystemWideEnterpriseUserRoleAssignment {
+        method default_SystemWideEnterpriseUserRoleAssignment_created() returns Instant
+        method default_SystemWideEnterpriseUserRoleAssignment_modified() returns Instant
+    }
+    requires context sourceDefaults_SystemWideEnterpriseUserRoleAssignment:
+        SourceDefaults_SystemWideEnterpriseUserRoleAssignment
+
+    public record EnterpriseFeatureRole {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseFeatureRole.default_EnterpriseFeatureRole_created() assigned
+            lifecycle_EnterpriseFeatureRole.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseFeatureRole.default_EnterpriseFeatureRole_modified() assigned
+            lifecycle_EnterpriseFeatureRole.next_modified() on create, change
+        column_name: Valid_EnterpriseFeatureRole_column_name_Length
+        description: optional<Text>
+    }
+    public resource EnterpriseFeatureRoleRows of EnterpriseFeatureRole {
+        identity(id) generated
+        unique(column_name)
+    }
+    public intent Valid_EnterpriseFeatureRole_column_name_Length: Text requires length(value) <= 255
+    signature SourceDefaults_EnterpriseFeatureRole {
+        method default_EnterpriseFeatureRole_created() returns Instant
+        method default_EnterpriseFeatureRole_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseFeatureRole: SourceDefaults_EnterpriseFeatureRole
+
+    public record EnterpriseFeatureUserRoleAssignment {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_EnterpriseFeatureUserRoleAssignment.
+        default_EnterpriseFeatureUserRoleAssignment_created() assigned
+        lifecycle_EnterpriseFeatureUserRoleAssignment.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseFeatureUserRoleAssignment.
+        default_EnterpriseFeatureUserRoleAssignment_modified() assigned
+        lifecycle_EnterpriseFeatureUserRoleAssignment.next_modified() on create, change
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        enterprisefeatureuserroleassignment_set
+        applies_to_all_contexts: Boolean default false
+        role: identity<C_56caec6136267f.EnterpriseFeatureRoleRows> deletion
+        cascade inverse enterprisefeatureuserroleassignment_set
+    }
+    public resource EnterpriseFeatureUserRoleAssignmentRows of EnterpriseFeatureUserRoleAssignment {
+        identity(id) generated
+    }
+    signature SourceDefaults_EnterpriseFeatureUserRoleAssignment {
+        method default_EnterpriseFeatureUserRoleAssignment_created() returns Instant
+        method default_EnterpriseFeatureUserRoleAssignment_modified() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseFeatureUserRoleAssignment:
+        SourceDefaults_EnterpriseFeatureUserRoleAssignment
+
+    public record PendingEnterpriseCustomerAdminUser {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_PendingEnterpriseCustomerAdminUser.
+        default_PendingEnterpriseCustomerAdminUser_created() assigned
+        lifecycle_PendingEnterpriseCustomerAdminUser.next_created() on create
+        modified: Instant default
+            sourceDefaults_PendingEnterpriseCustomerAdminUser.
+        default_PendingEnterpriseCustomerAdminUser_modified() assigned
+        lifecycle_PendingEnterpriseCustomerAdminUser.next_modified() on create, change
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse pendingenterprisecustomeradminuser_set
+        user_email: Valid_PendingEnterpriseCustomerAdminUser_user_email_ConstructorLength
+        reminder_sent_at: optional<Instant> default null
+    }
+    public resource PendingEnterpriseCustomerAdminUserRows of PendingEnterpriseCustomerAdminUser {
+        identity(id) generated
+        unique(user_email, enterprise_customer)
+    }
+    signature SourceDefaults_PendingEnterpriseCustomerAdminUser {
+        method default_PendingEnterpriseCustomerAdminUser_created() returns Instant
+        method default_PendingEnterpriseCustomerAdminUser_modified() returns Instant
+    }
+    requires context sourceDefaults_PendingEnterpriseCustomerAdminUser:
+        SourceDefaults_PendingEnterpriseCustomerAdminUser
+
+    public record AdminNotificationFilter {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_AdminNotificationFilter.default_AdminNotificationFilter_created()
+            assigned lifecycle_AdminNotificationFilter.next_created() on create
+        modified: Instant default
+            sourceDefaults_AdminNotificationFilter.default_AdminNotificationFilter_modified()
+            assigned lifecycle_AdminNotificationFilter.next_modified() on create, change
+        filter: Valid_AdminNotificationFilter_filter_Length
+    }
+    public resource AdminNotificationFilterRows of AdminNotificationFilter {
+        identity(id) generated
+        unique(filter)
+    }
+    public intent Valid_AdminNotificationFilter_filter_Length: Text requires length(value) <= 50
+    signature SourceDefaults_AdminNotificationFilter {
+        method default_AdminNotificationFilter_created() returns Instant
+        method default_AdminNotificationFilter_modified() returns Instant
+    }
+    requires context sourceDefaults_AdminNotificationFilter: SourceDefaults_AdminNotificationFilter
+
+    public record AdminNotification {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_AdminNotification.default_AdminNotification_created() assigned
+            lifecycle_AdminNotification.next_created() on create
+        modified: Instant default
+            sourceDefaults_AdminNotification.default_AdminNotification_modified() assigned
+            lifecycle_AdminNotification.next_modified() on create, change
+        title: Valid_AdminNotification_title_Length
+        text: Valid_AdminNotification_text_Length
+        is_active: Boolean default true
+        start_date: Calendar.OpenEdxDocuments.CalendarDate default
+            sourceDefaults_AdminNotification.default_AdminNotification_start_date()
+        expiration_date: Calendar.OpenEdxDocuments.CalendarDate default
+            sourceDefaults_AdminNotification.default_AdminNotification_expiration_date()
+    }
+    public resource AdminNotificationRows of AdminNotification {
+        identity(id) generated
+    }
+    public intent Valid_AdminNotification_title_Length: Text requires length(value) <= 255
+    public intent Valid_AdminNotification_text_Length: Text requires length(value) <= 512
+    signature SourceDefaults_AdminNotification {
+        method default_AdminNotification_created() returns Instant
+        method default_AdminNotification_modified() returns Instant
+        method default_AdminNotification_start_date() returns Calendar.OpenEdxDocuments.CalendarDate
+        method default_AdminNotification_expiration_date() returns Calendar.OpenEdxDocuments.
+        CalendarDate
+    }
+    requires context sourceDefaults_AdminNotification: SourceDefaults_AdminNotification
+
+    public record AdminNotificationRead {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_AdminNotificationRead.default_AdminNotificationRead_created() assigned
+            lifecycle_AdminNotificationRead.next_created() on create
+        modified: Instant default
+            sourceDefaults_AdminNotificationRead.default_AdminNotificationRead_modified() assigned
+            lifecycle_AdminNotificationRead.next_modified() on create, change
+        enterprise_customer_user:
+            identity<C_56caec6136267f.EnterpriseCustomerUserRows> deletion
+        cascade inverse adminnotificationread_set
+        is_read: Boolean default false
+        admin_notification: identity<C_56caec6136267f.AdminNotificationRows>
+        deletion
+            cascade inverse adminnotificationread_set
+    }
+    public resource AdminNotificationReadRows of AdminNotificationRead {
+        identity(id) generated
+        unique(enterprise_customer_user, admin_notification)
+    }
+    signature SourceDefaults_AdminNotificationRead {
+        method default_AdminNotificationRead_created() returns Instant
+        method default_AdminNotificationRead_modified() returns Instant
+    }
+    requires context sourceDefaults_AdminNotificationRead: SourceDefaults_AdminNotificationRead
+
+    public record EnterpriseCustomerInviteKey {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerInviteKey.default_EnterpriseCustomerInviteKey_created()
+            assigned lifecycle_EnterpriseCustomerInviteKey.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerInviteKey.
+        default_EnterpriseCustomerInviteKey_modified() assigned
+        lifecycle_EnterpriseCustomerInviteKey.next_modified() on create, change
+        is_removed: Boolean default false
+        uuid: Text key default
+            sourceDefaults_EnterpriseCustomerInviteKey.default_EnterpriseCustomerInviteKey_uuid()
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse invite_keys
+        usage_limit: StoredMySQLPositiveIntegerField default 10000
+        expiration_date: Instant default
+            sourceDefaults_EnterpriseCustomerInviteKey.
+        default_EnterpriseCustomerInviteKey_expiration_date()
+        is_active: Boolean default true
+    }
+    public resource EnterpriseCustomerInviteKeyRows of EnterpriseCustomerInviteKey {
+        identity(uuid) supplied
+    }
+    signature SourceDefaults_EnterpriseCustomerInviteKey {
+        method default_EnterpriseCustomerInviteKey_created() returns Instant
+        method default_EnterpriseCustomerInviteKey_modified() returns Instant
+        method default_EnterpriseCustomerInviteKey_uuid() returns Text
+        method default_EnterpriseCustomerInviteKey_expiration_date() returns Instant
+    }
+    requires context sourceDefaults_EnterpriseCustomerInviteKey:
+        SourceDefaults_EnterpriseCustomerInviteKey
+
+    public record ChatGPTResponse {
+        created: Instant default sourceDefaults_ChatGPTResponse.default_ChatGPTResponse_created()
+            assigned lifecycle_ChatGPTResponse.next_created() on create
+        modified: Instant default sourceDefaults_ChatGPTResponse.default_ChatGPTResponse_modified()
+            assigned lifecycle_ChatGPTResponse.next_modified() on create, change
+        uuid: Text key default sourceDefaults_ChatGPTResponse.default_ChatGPTResponse_uuid()
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse chat_gpt_prompts
+        prompt: Text
+        prompt_hash: Valid_ChatGPTResponse_prompt_hash_Length
+        response: Text
+        prompt_type: optional<Valid_ChatGPTResponse_prompt_type_Length>
+    }
+    public resource ChatGPTResponseRows of ChatGPTResponse {
+        identity(uuid) supplied
+    }
+    public intent Valid_ChatGPTResponse_prompt_hash_Length: Text requires length(value) <= 32
+    public intent Valid_ChatGPTResponse_prompt_type_Length: Text requires length(value) <= 32
+    signature SourceDefaults_ChatGPTResponse {
+        method default_ChatGPTResponse_created() returns Instant
+        method default_ChatGPTResponse_modified() returns Instant
+        method default_ChatGPTResponse_uuid() returns Text
+    }
+    requires context sourceDefaults_ChatGPTResponse: SourceDefaults_ChatGPTResponse
+
+    public record EnterpriseCustomerSsoConfiguration {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerSsoConfiguration.
+        default_EnterpriseCustomerSsoConfiguration_created() assigned
+        lifecycle_EnterpriseCustomerSsoConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerSsoConfiguration.
+        default_EnterpriseCustomerSsoConfiguration_modified() assigned
+        lifecycle_EnterpriseCustomerSsoConfiguration.next_modified() on create, change
+        is_removed: Boolean default false
+        display_name: optional<Valid_EnterpriseCustomerSsoConfiguration_display_name_Length>
+        uuid: Text key default
+            sourceDefaults_EnterpriseCustomerSsoConfiguration.
+        default_EnterpriseCustomerSsoConfiguration_uuid()
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows>
+            deletion cascade inverse sso_orchestration_records
+        active: Boolean default false
+        identity_provider: Valid_EnterpriseCustomerSsoConfiguration_identity_provider_Length
+        metadata_url: optional<Valid_EnterpriseCustomerSsoConfiguration_metadata_url_Length>
+        metadata_xml: optional<Text>
+        entity_id: optional<Valid_EnterpriseCustomerSsoConfiguration_entity_id_Length>
+        update_from_metadata: Boolean default true
+        user_id_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_user_id_attribute_Length>
+        full_name_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_full_name_attribute_Length>
+        first_name_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_first_name_attribute_Length>
+        last_name_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_last_name_attribute_Length>
+        email_attribute: optional<Valid_EnterpriseCustomerSsoConfiguration_email_attribute_Length>
+        username_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_username_attribute_Length>
+        country_attribute:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_country_attribute_Length>
+        submitted_at: optional<Instant>
+        configured_at: optional<Instant>
+        validated_at: optional<Instant>
+        errored_at: optional<Instant>
+        marked_authorized: Boolean default false
+        odata_api_timeout_interval: optional<StoredMySQLPositiveIntegerField> default 29
+        odata_api_root_url:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_odata_api_root_url_Length>
+        odata_company_id: optional<Valid_EnterpriseCustomerSsoConfiguration_odata_company_id_Length>
+        sapsf_oauth_root_url:
+        optional<Valid_EnterpriseCustomerSsoConfiguration_sapsf_oauth_root_url_Length>
+        odata_api_request_timeout: optional<StoredMySQLPositiveIntegerField> default 29
+        sapsf_private_key: optional<Text>
+        odata_client_id: optional<Valid_EnterpriseCustomerSsoConfiguration_odata_client_id_Length>
+        oauth_user_id: optional<Valid_EnterpriseCustomerSsoConfiguration_oauth_user_id_Length>
+    }
+    public resource EnterpriseCustomerSsoConfigurationRows of EnterpriseCustomerSsoConfiguration {
+        identity(uuid) supplied
+    }
+    public intent Valid_EnterpriseCustomerSsoConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_identity_provider_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_metadata_url_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_entity_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_user_id_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_full_name_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_first_name_attribute_Length: Text
+        requires length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_last_name_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_email_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_username_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_country_attribute_Length: Text requires
+        length(value) <= 128
+    public intent Valid_EnterpriseCustomerSsoConfiguration_odata_api_root_url_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_odata_company_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_sapsf_oauth_root_url_Length: Text
+        requires length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_odata_client_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_EnterpriseCustomerSsoConfiguration_oauth_user_id_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_EnterpriseCustomerSsoConfiguration {
+        method default_EnterpriseCustomerSsoConfiguration_created() returns Instant
+        method default_EnterpriseCustomerSsoConfiguration_modified() returns Instant
+        method default_EnterpriseCustomerSsoConfiguration_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseCustomerSsoConfiguration:
+        SourceDefaults_EnterpriseCustomerSsoConfiguration
+
+    public record EnterpriseGroup {
+        created: Instant default sourceDefaults_EnterpriseGroup.default_EnterpriseGroup_created()
+            assigned lifecycle_EnterpriseGroup.next_created() on create
+        modified: Instant default sourceDefaults_EnterpriseGroup.default_EnterpriseGroup_modified()
+            assigned lifecycle_EnterpriseGroup.next_modified() on create, change
+        is_removed: Boolean default false
+        uuid: Text key default sourceDefaults_EnterpriseGroup.default_EnterpriseGroup_uuid()
+        column_name: Valid_EnterpriseGroup_column_name_Length
+        enterprise_customer: identity<C_56caec6136267f.
+        EnterpriseCustomerRows> inverse groups deletion cascade
+        group_type: Valid_EnterpriseGroup_group_type_Length default "flex"
+    }
+    public resource EnterpriseGroupRows of EnterpriseGroup {
+        identity(uuid) supplied
+        unique(column_name, enterprise_customer)
+    }
+    public intent Valid_EnterpriseGroup_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseGroup_group_type_Length: Text requires length(value) <= 20
+    signature SourceDefaults_EnterpriseGroup {
+        method default_EnterpriseGroup_created() returns Instant
+        method default_EnterpriseGroup_modified() returns Instant
+        method default_EnterpriseGroup_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseGroup: SourceDefaults_EnterpriseGroup
+
+    public record EnterpriseGroupMembership {
+        created: Instant default
+            sourceDefaults_EnterpriseGroupMembership.default_EnterpriseGroupMembership_created()
+            assigned lifecycle_EnterpriseGroupMembership.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseGroupMembership.default_EnterpriseGroupMembership_modified()
+            assigned lifecycle_EnterpriseGroupMembership.next_modified() on create, change
+        is_removed: Boolean default false
+        uuid: Text key default
+            sourceDefaults_EnterpriseGroupMembership.default_EnterpriseGroupMembership_uuid()
+        column_group: identity<C_56caec6136267f.EnterpriseGroupRows> inverse members deletion
+        cascade
+        enterprise_customer_user:
+            optional<identity<C_56caec6136267f.EnterpriseCustomerUserRows>> inverse memberships
+        deletion detach
+        pending_enterprise_customer_user:
+            optional<identity<C_56caec6136267f.
+        PendingEnterpriseCustomerUserRows>> inverse memberships deletion detach
+        activated_at: optional<Instant> default null
+        column_status: optional<Valid_EnterpriseGroupMembership_column_status_Length> default
+        "pending"
+        removed_at: optional<Instant> default null
+        errored_at: optional<Instant> default null
+    }
+    public resource EnterpriseGroupMembershipRows of EnterpriseGroupMembership {
+        identity(uuid) supplied
+        unique(column_group, enterprise_customer_user)
+        unique(column_group, pending_enterprise_customer_user)
+    }
+    public intent Valid_EnterpriseGroupMembership_column_status_Length: Text requires length(value)
+        <= 20
+    signature SourceDefaults_EnterpriseGroupMembership {
+        method default_EnterpriseGroupMembership_created() returns Instant
+        method default_EnterpriseGroupMembership_modified() returns Instant
+        method default_EnterpriseGroupMembership_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseGroupMembership:
+        SourceDefaults_EnterpriseGroupMembership
+
+    public record OnboardingFlow {
+        created: Instant default sourceDefaults_OnboardingFlow.default_OnboardingFlow_created()
+            assigned lifecycle_OnboardingFlow.next_created() on create
+        modified: Instant default sourceDefaults_OnboardingFlow.default_OnboardingFlow_modified()
+            assigned lifecycle_OnboardingFlow.next_modified() on create, change
+        uuid: Text key default sourceDefaults_OnboardingFlow.default_OnboardingFlow_uuid()
+        title: Valid_OnboardingFlow_title_Length
+        active: Boolean default false
+    }
+    public resource OnboardingFlowRows of OnboardingFlow {
+        identity(uuid) supplied
+    }
+    public intent Valid_OnboardingFlow_title_Length: Text requires length(value) <= 255
+    signature SourceDefaults_OnboardingFlow {
+        method default_OnboardingFlow_created() returns Instant
+        method default_OnboardingFlow_modified() returns Instant
+        method default_OnboardingFlow_uuid() returns Text
+    }
+    requires context sourceDefaults_OnboardingFlow: SourceDefaults_OnboardingFlow
+
+    public record EnterpriseCustomerAdmin {
+        created: Instant default
+            sourceDefaults_EnterpriseCustomerAdmin.default_EnterpriseCustomerAdmin_created()
+            assigned lifecycle_EnterpriseCustomerAdmin.next_created() on create
+        modified: Instant default
+            sourceDefaults_EnterpriseCustomerAdmin.default_EnterpriseCustomerAdmin_modified()
+            assigned lifecycle_EnterpriseCustomerAdmin.next_modified() on create, change
+        uuid: Text key default
+            sourceDefaults_EnterpriseCustomerAdmin.default_EnterpriseCustomerAdmin_uuid()
+        enterprise_customer_user:
+            identity<C_56caec6136267f.EnterpriseCustomerUserRows> inverse admin_record deletion
+        cascade
+        last_login: optional<Instant>
+        onboarding_tour_dismissed: Boolean default false
+        onboarding_tour_completed: Boolean default false
+    }
+    public resource EnterpriseCustomerAdminRows of EnterpriseCustomerAdmin {
+        identity(uuid) supplied
+        unique(enterprise_customer_user)
+    }
+    signature SourceDefaults_EnterpriseCustomerAdmin {
+        method default_EnterpriseCustomerAdmin_created() returns Instant
+        method default_EnterpriseCustomerAdmin_modified() returns Instant
+        method default_EnterpriseCustomerAdmin_uuid() returns Text
+    }
+    requires context sourceDefaults_EnterpriseCustomerAdmin: SourceDefaults_EnterpriseCustomerAdmin
+
+    public record EnterpriseCustomerSupportUsersView {
+        enterprise_customer_id: Text
+        user_email: Valid_EnterpriseCustomerSupportUsersView_user_email_ConstructorLength key
+        is_pending: Boolean default false
+        user_id: StoredMySQLPositiveIntegerField
+        username: Valid_EnterpriseCustomerSupportUsersView_username_Length
+        first_name: Valid_EnterpriseCustomerSupportUsersView_first_name_Length
+        last_name: Valid_EnterpriseCustomerSupportUsersView_last_name_Length
+        is_staff: Boolean default false
+        is_active: Boolean default false
+        date_joined: optional<Instant>
+        is_admin: Boolean default false
+    }
+    public resource EnterpriseCustomerSupportUsersViewRows of EnterpriseCustomerSupportUsersView {
+        identity(user_email) supplied
+    }
+    public intent Valid_EnterpriseCustomerSupportUsersView_username_Length: Text requires
+        length(value) <= 150
+    public intent Valid_EnterpriseCustomerSupportUsersView_first_name_Length: Text requires
+        length(value) <= 150
+    public intent Valid_EnterpriseCustomerSupportUsersView_last_name_Length: Text requires
+        length(value) <= 150
+
+    public record EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs {
+        id: StoredMySQLAutoField key
+        enterprisecustomerreportingconfiguration:
+            identity<C_56caec6136267f.
+        EnterpriseCustomerReportingConfigurationRows>
+            deletion cascade
+        enterprisecustomercatalog:
+            identity<C_56caec6136267f.EnterpriseCustomerCatalogRows>
+        deletion cascade
+    }
+    public resource EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogsRows of
+        EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs {
+        identity(id) generated
+        unique(enterprisecustomerreportingconfiguration, enterprisecustomercatalog)
+    }
+
+    public record AdminNotification_admin_notification_filter {
+        id: StoredMySQLAutoField key
+        adminnotification: identity<C_56caec6136267f.AdminNotificationRows>
+        deletion
+            cascade
+        adminnotificationfilter:
+            identity<C_56caec6136267f.AdminNotificationFilterRows> deletion
+        cascade
+    }
+    public resource AdminNotification_admin_notification_filterRows of
+        AdminNotification_admin_notification_filter {
+        identity(id) generated
+        unique(adminnotification, adminnotificationfilter)
+    }
+
+    public record EnterpriseCustomerAdmin_completed_tour_flows {
+        id: StoredMySQLAutoField key
+        enterprisecustomeradmin:
+            identity<C_56caec6136267f.EnterpriseCustomerAdminRows> deletion
+        cascade
+        onboardingflow: identity<C_56caec6136267f.OnboardingFlowRows>
+        deletion cascade
+    }
+    public resource EnterpriseCustomerAdmin_completed_tour_flowsRows of
+        EnterpriseCustomerAdmin_completed_tour_flows {
+        identity(id) generated
+        unique(enterprisecustomeradmin, onboardingflow)
+    }
+
+    public record HistoricalEnterpriseCustomer {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomer.
+        default_HistoricalEnterpriseCustomer_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomer.
+        default_HistoricalEnterpriseCustomer_modified()
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseCustomer.default_HistoricalEnterpriseCustomer_uuid()
+        column_name: Valid_HistoricalEnterpriseCustomer_column_name_ConstructorLength
+        slug: Valid_HistoricalEnterpriseCustomer_slug_ConstructorLength default "default"
+        auth_org_id: optional<Valid_HistoricalEnterpriseCustomer_auth_org_id_ConstructorLength>
+        active: Boolean default true
+        country: optional<Text>
+        hide_course_original_price: Boolean default false
+        site: optional<StoredMySQLAutoField> default
+            sourceDefaults_HistoricalEnterpriseCustomer.default_HistoricalEnterpriseCustomer_site()
+        enable_data_sharing_consent: Boolean default true
+        enforce_data_sharing_consent: ConstructorLength_86426f5b8f0b0c default
+            sourceDefaults_HistoricalEnterpriseCustomer.
+        default_HistoricalEnterpriseCustomer_enforce_data_sharing_consent()
+        enable_audit_enrollment: Boolean default false
+        enable_audit_data_reporting: Boolean default false
+        replace_sensitive_sso_username: Boolean default false
+        enable_autocohorting: Boolean default false
+        customer_type: optional<StoredMySQLAutoField> default
+            sourceDefaults_HistoricalEnterpriseCustomer.
+        default_HistoricalEnterpriseCustomer_customer_type()
+        disable_expiry_messaging_for_learner_credit: Boolean default false
+        enable_portal_code_management_screen: Boolean default false
+        enable_portal_reporting_config_screen: Boolean default false
+        enable_portal_subscription_management_screen: Boolean default false
+        enable_portal_saml_configuration_screen: Boolean default false
+        enable_universal_link: Boolean default false
+        enable_browse_and_request: Boolean default false
+        enable_learner_portal: Boolean default true
+        enable_learner_portal_offers: Boolean default false
+        enable_portal_learner_credit_management_screen: Boolean default false
+        enable_learner_credit_message_box: Boolean default true
+        hide_labor_market_data: Boolean default false
+        enable_integrated_customer_learner_portal_search: Boolean default true
+        enable_learner_portal_sidebar_message: Boolean default false
+        enable_pathways: Boolean default true
+        enable_credit_and_industry_pathways: Boolean default true
+        enable_programs: Boolean default true
+        enable_academies: Boolean default true
+        enable_one_academy: Boolean default false
+        show_videos_in_learner_portal_search_results: Boolean default false
+        enable_analytics_screen: Boolean default true
+        enable_people_management: Boolean default true
+        enable_portal_lms_configurations_screen: Boolean default false
+        enable_slug_login: Boolean default false
+        enable_executive_education_2U_fulfillment: Boolean default false
+        enable_demo_data_for_analytics_and_lpr: Boolean default false
+        contact_email: optional<Valid_HistoricalEnterpriseCustomer_contact_email_ConstructorLength>
+        default_contract_discount: optional<ExactNumber>
+        default_language:
+        optional<Valid_HistoricalEnterpriseCustomer_default_language_ConstructorLength> default null
+        sender_alias: optional<Valid_HistoricalEnterpriseCustomer_sender_alias_ConstructorLength>
+        reply_to: optional<Valid_HistoricalEnterpriseCustomer_reply_to_ConstructorLength>
+        enable_generation_of_api_credentials: Boolean default false
+        learner_portal_sidebar_content: Text
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_7cbd8283c7d3e3>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCustomerRows of HistoricalEnterpriseCustomer {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCustomer_column_name_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalEnterpriseCustomer_slug_Length: Text requires length(value) <= 30
+    public intent Valid_HistoricalEnterpriseCustomer_auth_org_id_Length: Text requires length(value)
+        <= 80
+    public intent Valid_HistoricalEnterpriseCustomer_enforce_data_sharing_consent_Length: Text
+        requires length(value) <= 25
+    public intent Valid_HistoricalEnterpriseCustomer_default_language_Length: Text requires
+        length(value) <= 25
+    public intent Valid_HistoricalEnterpriseCustomer_default_language_Choice: Text requires value in
+        {"en", "es-419", "ar", "zh-cn", "fr-ca", "da", "de-de", "el", "he", "hi", "id", "it-it",
+        "pt-br", "pt-pt", "ru", "es-es", "sw", "te", "th", "tr-tr", "uk"}
+    public intent Valid_HistoricalEnterpriseCustomer_sender_alias_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCustomer_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCustomer {
+        method default_HistoricalEnterpriseCustomer_created() returns Instant
+        method default_HistoricalEnterpriseCustomer_modified() returns Instant
+        method default_HistoricalEnterpriseCustomer_uuid() returns Text
+        method default_HistoricalEnterpriseCustomer_site() returns optional<Integer>
+        method default_HistoricalEnterpriseCustomer_enforce_data_sharing_consent() returns Text
+        method default_HistoricalEnterpriseCustomer_customer_type() returns optional<Integer>
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCustomer:
+        SourceDefaults_HistoricalEnterpriseCustomer
+
+    public record HistoricalEnterpriseCustomerUser {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerUser.
+        default_HistoricalEnterpriseCustomerUser_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerUser.
+        default_HistoricalEnterpriseCustomerUser_modified()
+        enterprise_customer: optional<Text>
+        user_id: StoredMySQLPositiveIntegerField
+        user_fk: optional<Integer>
+        active: Boolean default true
+        linked: Boolean default true
+        is_relinkable: Boolean default true
+        invite_key: optional<Text>
+        should_inactivate_other_customers: Boolean default true
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_4839c7991bf336>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCustomerUserRows of HistoricalEnterpriseCustomerUser {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCustomerUser_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCustomerUser {
+        method default_HistoricalEnterpriseCustomerUser_created() returns Instant
+        method default_HistoricalEnterpriseCustomerUser_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCustomerUser:
+        SourceDefaults_HistoricalEnterpriseCustomerUser
+
+    public record HistoricalPendingEnterpriseCustomerUser {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalPendingEnterpriseCustomerUser.
+        default_HistoricalPendingEnterpriseCustomerUser_created()
+        modified: Instant default
+            sourceDefaults_HistoricalPendingEnterpriseCustomerUser.
+        default_HistoricalPendingEnterpriseCustomerUser_modified()
+        enterprise_customer: optional<Text>
+        user_email: ConstructorLength_9184d45c0ec7cb
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_8a493845e76382>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalPendingEnterpriseCustomerUserRows of
+        HistoricalPendingEnterpriseCustomerUser {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalPendingEnterpriseCustomerUser_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalPendingEnterpriseCustomerUser {
+        method default_HistoricalPendingEnterpriseCustomerUser_created() returns Instant
+        method default_HistoricalPendingEnterpriseCustomerUser_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalPendingEnterpriseCustomerUser:
+        SourceDefaults_HistoricalPendingEnterpriseCustomerUser
+
+    public record HistoricalPendingEnrollment {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalPendingEnrollment.default_HistoricalPendingEnrollment_created()
+        modified: Instant default
+            sourceDefaults_HistoricalPendingEnrollment.
+        default_HistoricalPendingEnrollment_modified()
+        user: optional<StoredMySQLAutoField>
+        course_id: Valid_HistoricalPendingEnrollment_course_id_ConstructorLength
+        course_mode: Valid_HistoricalPendingEnrollment_course_mode_ConstructorLength
+        cohort_name: optional<Valid_HistoricalPendingEnrollment_cohort_name_ConstructorLength>
+        discount_percentage: ExactNumber default 0.0
+        sales_force_id: optional<Valid_HistoricalPendingEnrollment_sales_force_id_ConstructorLength>
+        column_source: optional<StoredMySQLAutoField>
+        license_uuid: optional<Text>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_83126cb60a5ab7>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalPendingEnrollmentRows of HistoricalPendingEnrollment {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalPendingEnrollment_course_id_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalPendingEnrollment_course_mode_Length: Text requires length(value)
+        <= 25
+    public intent Valid_HistoricalPendingEnrollment_cohort_name_Length: Text requires length(value)
+        <= 255
+    public intent Valid_HistoricalPendingEnrollment_sales_force_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalPendingEnrollment_history_type_Choice: Text requires value in
+        {"+", "~", "-"}
+    signature SourceDefaults_HistoricalPendingEnrollment {
+        method default_HistoricalPendingEnrollment_created() returns Instant
+        method default_HistoricalPendingEnrollment_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalPendingEnrollment:
+        SourceDefaults_HistoricalPendingEnrollment
+
+    public record HistoricalEnterpriseCourseEntitlement {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCourseEntitlement.
+        default_HistoricalEnterpriseCourseEntitlement_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCourseEntitlement.
+        default_HistoricalEnterpriseCourseEntitlement_modified()
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseCourseEntitlement.
+        default_HistoricalEnterpriseCourseEntitlement_uuid()
+        course_uuid: ConstructorLength_f0e8381db2d5cb
+        enterprise_customer_user: optional<StoredMySQLAutoField>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_7d0309536ddbac>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCourseEntitlementRows of
+        HistoricalEnterpriseCourseEntitlement {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCourseEntitlement_course_uuid_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCourseEntitlement_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCourseEntitlement {
+        method default_HistoricalEnterpriseCourseEntitlement_created() returns Instant
+        method default_HistoricalEnterpriseCourseEntitlement_modified() returns Instant
+        method default_HistoricalEnterpriseCourseEntitlement_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCourseEntitlement:
+        SourceDefaults_HistoricalEnterpriseCourseEntitlement
+
+    public record HistoricalEnterpriseCourseEnrollment {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCourseEnrollment.
+        default_HistoricalEnterpriseCourseEnrollment_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCourseEnrollment.
+        default_HistoricalEnterpriseCourseEnrollment_modified()
+        enterprise_customer_user: optional<StoredMySQLAutoField>
+        course_id: Valid_HistoricalEnterpriseCourseEnrollment_course_id_ConstructorLength
+        saved_for_later: Boolean default false
+        column_source: optional<StoredMySQLAutoField>
+        unenrolled: optional<Boolean> default null
+        unenrolled_at: optional<Instant> default null
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_32599a385e0835>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCourseEnrollmentRows of HistoricalEnterpriseCourseEnrollment
+        {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCourseEnrollment_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCourseEnrollment_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCourseEnrollment {
+        method default_HistoricalEnterpriseCourseEnrollment_created() returns Instant
+        method default_HistoricalEnterpriseCourseEnrollment_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCourseEnrollment:
+        SourceDefaults_HistoricalEnterpriseCourseEnrollment
+    public intent Valid_HistoricalEnterpriseFulfillmentSource_fulfillment_type_Length: Text requires
+        length(value) <= 128
+    public intent Valid_HistoricalEnterpriseFulfillmentSource_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseFulfillmentSource {
+        method default_HistoricalEnterpriseFulfillmentSource_created() returns Instant
+        method default_HistoricalEnterpriseFulfillmentSource_modified() returns Instant
+        method default_HistoricalEnterpriseFulfillmentSource_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalEnterpriseFulfillmentSource:
+        SourceDefaults_HistoricalEnterpriseFulfillmentSource
+
+    public record HistoricalDefaultEnterpriseEnrollmentIntention {
+        created: Instant default
+            sourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention.
+        default_HistoricalDefaultEnterpriseEnrollmentIntention_created()
+        modified: Instant default
+            sourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention.
+        default_HistoricalDefaultEnterpriseEnrollmentIntention_modified()
+        is_removed: Boolean default false
+        uuid: Text default
+            sourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention.
+        default_HistoricalDefaultEnterpriseEnrollmentIntention_uuid()
+        enterprise_customer: optional<Text>
+        content_type: optional<ConstructorLength_97c1782046563b>
+        content_key: ConstructorLength_a5dc46078d6593
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_f818a21db5273f>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalDefaultEnterpriseEnrollmentIntentionRows of
+        HistoricalDefaultEnterpriseEnrollmentIntention {
+        identity(history_id) generated
+    }
+    public intent VarcharBound_38f8cc2cea4313: Text
+        requires length(value) <= 127
+    public intent VarcharBound_9e645c1a1ff5f5: Text
+        requires length(value) <= 255
+    public intent VarcharBound_aeae3f8b55ce03: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention {
+        method default_HistoricalDefaultEnterpriseEnrollmentIntention_created() returns Instant
+        method default_HistoricalDefaultEnterpriseEnrollmentIntention_modified() returns Instant
+        method default_HistoricalDefaultEnterpriseEnrollmentIntention_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention:
+        SourceDefaults_HistoricalDefaultEnterpriseEnrollmentIntention
+
+    public record HistoricalDefaultEnterpriseEnrollmentRealization {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalDefaultEnterpriseEnrollmentRealization.
+        default_HistoricalDefaultEnterpriseEnrollmentRealization_created()
+        modified: Instant default
+            sourceDefaults_HistoricalDefaultEnterpriseEnrollmentRealization.
+        default_HistoricalDefaultEnterpriseEnrollmentRealization_modified()
+        intended_enrollment: optional<Text>
+        realized_enrollment: optional<StoredMySQLAutoField>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_d5815d6a09f839>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalDefaultEnterpriseEnrollmentRealizationRows of
+        HistoricalDefaultEnterpriseEnrollmentRealization {
+        identity(history_id) generated
+    }
+    public intent VarcharBound_969cf65a102d61: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalDefaultEnterpriseEnrollmentRealization {
+        method default_HistoricalDefaultEnterpriseEnrollmentRealization_created() returns Instant
+        method default_HistoricalDefaultEnterpriseEnrollmentRealization_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalDefaultEnterpriseEnrollmentRealization:
+        SourceDefaults_HistoricalDefaultEnterpriseEnrollmentRealization
+
+    public record HistoricalEnterpriseCustomerCatalog {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerCatalog.
+        default_HistoricalEnterpriseCustomerCatalog_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerCatalog.
+        default_HistoricalEnterpriseCustomerCatalog_modified()
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseCustomerCatalog.
+        default_HistoricalEnterpriseCustomerCatalog_uuid()
+        title: Valid_HistoricalEnterpriseCustomerCatalog_title_ConstructorLength default
+        "All Content"
+        enterprise_customer: optional<Text>
+        enterprise_catalog_query: optional<StoredMySQLAutoField>
+        content_filter: optional<object<Text, JsonValue>> default {}
+        enabled_course_modes: list<Text> default
+            sourceDefaults_HistoricalEnterpriseCustomerCatalog.
+        default_HistoricalEnterpriseCustomerCatalog_enabled_course_modes()
+        publish_audit_enrollment_urls: Boolean default false
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_1d727b4c89fb72>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCustomerCatalogRows of HistoricalEnterpriseCustomerCatalog {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCustomerCatalog_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCustomerCatalog_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCustomerCatalog {
+        method default_HistoricalEnterpriseCustomerCatalog_created() returns Instant
+        method default_HistoricalEnterpriseCustomerCatalog_modified() returns Instant
+        method default_HistoricalEnterpriseCustomerCatalog_uuid() returns Text
+        method default_HistoricalEnterpriseCustomerCatalog_enabled_course_modes() returns JsonValue
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCustomerCatalog:
+        SourceDefaults_HistoricalEnterpriseCustomerCatalog
+
+    public record HistoricalEnrollmentNotificationEmailTemplate {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalEnrollmentNotificationEmailTemplate.
+        default_HistoricalEnrollmentNotificationEmailTemplate_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnrollmentNotificationEmailTemplate.
+        default_HistoricalEnrollmentNotificationEmailTemplate_modified()
+        plaintext_template: Text
+        html_template: Text
+        subject_line: ConstructorLength_c84beeaa4e88e6
+        enterprise_customer: optional<Text>
+        template_type: ConstructorLength_437d4150c27091 default "SELF_ENROLL"
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_7dd736bdbe11ac>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnrollmentNotificationEmailTemplateRows of
+        HistoricalEnrollmentNotificationEmailTemplate {
+        identity(history_id) generated
+    }
+    public intent VarcharBound_f4b08e02228b6e: Text
+        requires length(value) <= 100
+    public intent VarcharBound_23f9eab2e79766: Text
+        requires length(value) <= 255
+    public intent VarcharBound_4a65e9c98005fe: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnrollmentNotificationEmailTemplate {
+        method default_HistoricalEnrollmentNotificationEmailTemplate_created() returns Instant
+        method default_HistoricalEnrollmentNotificationEmailTemplate_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalEnrollmentNotificationEmailTemplate:
+        SourceDefaults_HistoricalEnrollmentNotificationEmailTemplate
+
+    public record HistoricalSystemWideEnterpriseUserRoleAssignment {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalSystemWideEnterpriseUserRoleAssignment.
+        default_HistoricalSystemWideEnterpriseUserRoleAssignment_created()
+        modified: Instant default
+            sourceDefaults_HistoricalSystemWideEnterpriseUserRoleAssignment.
+        default_HistoricalSystemWideEnterpriseUserRoleAssignment_modified()
+        user: optional<Integer>
+        applies_to_all_contexts: Boolean default false
+        role: optional<StoredMySQLAutoField>
+        enterprise_customer: optional<Text>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_f1b8106b722f30>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalSystemWideEnterpriseUserRoleAssignmentRows of
+        HistoricalSystemWideEnterpriseUserRoleAssignment {
+        identity(history_id) generated
+    }
+    public intent VarcharBound_4e64786f0334d5: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalSystemWideEnterpriseUserRoleAssignment {
+        method default_HistoricalSystemWideEnterpriseUserRoleAssignment_created() returns Instant
+        method default_HistoricalSystemWideEnterpriseUserRoleAssignment_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalSystemWideEnterpriseUserRoleAssignment:
+        SourceDefaults_HistoricalSystemWideEnterpriseUserRoleAssignment
+
+    public record HistoricalPendingEnterpriseCustomerAdminUser {
+        id: StoredMySQLIntegerField
+        created: Instant default
+            sourceDefaults_HistoricalPendingEnterpriseCustomerAdminUser.
+        default_HistoricalPendingEnterpriseCustomerAdminUser_created()
+        modified: Instant default
+            sourceDefaults_HistoricalPendingEnterpriseCustomerAdminUser.
+        default_HistoricalPendingEnterpriseCustomerAdminUser_modified()
+        enterprise_customer: optional<Text>
+        user_email: ConstructorLength_e7477c254c6f9b
+        reminder_sent_at: optional<Instant> default null
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_c9c4e28853086b>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalPendingEnterpriseCustomerAdminUserRows of
+        HistoricalPendingEnterpriseCustomerAdminUser {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalPendingEnterpriseCustomerAdminUser_history_type_Choice: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalPendingEnterpriseCustomerAdminUser {
+        method default_HistoricalPendingEnterpriseCustomerAdminUser_created() returns Instant
+        method default_HistoricalPendingEnterpriseCustomerAdminUser_modified() returns Instant
+    }
+    requires context sourceDefaults_HistoricalPendingEnterpriseCustomerAdminUser:
+        SourceDefaults_HistoricalPendingEnterpriseCustomerAdminUser
+
+    public record HistoricalEnterpriseCustomerInviteKey {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerInviteKey.
+        default_HistoricalEnterpriseCustomerInviteKey_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerInviteKey.
+        default_HistoricalEnterpriseCustomerInviteKey_modified()
+        is_removed: Boolean default false
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseCustomerInviteKey.
+        default_HistoricalEnterpriseCustomerInviteKey_uuid()
+        enterprise_customer: optional<Text>
+        usage_limit: StoredMySQLPositiveIntegerField default 10000
+        expiration_date: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerInviteKey.
+        default_HistoricalEnterpriseCustomerInviteKey_expiration_date()
+        is_active: Boolean default true
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_5c1235847ed15a>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCustomerInviteKeyRows of
+        HistoricalEnterpriseCustomerInviteKey {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCustomerInviteKey_history_type_Choice: Text requires
+        value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCustomerInviteKey {
+        method default_HistoricalEnterpriseCustomerInviteKey_created() returns Instant
+        method default_HistoricalEnterpriseCustomerInviteKey_modified() returns Instant
+        method default_HistoricalEnterpriseCustomerInviteKey_uuid() returns Text
+        method default_HistoricalEnterpriseCustomerInviteKey_expiration_date() returns Instant
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCustomerInviteKey:
+        SourceDefaults_HistoricalEnterpriseCustomerInviteKey
+
+    public record HistoricalEnterpriseCustomerSsoConfiguration {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration.
+        default_HistoricalEnterpriseCustomerSsoConfiguration_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration.
+        default_HistoricalEnterpriseCustomerSsoConfiguration_modified()
+        is_removed: Boolean default false
+        display_name: optional<ConstructorLength_40ec8d3058a94f>
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration.
+        default_HistoricalEnterpriseCustomerSsoConfiguration_uuid()
+        enterprise_customer: optional<Text>
+        active: Boolean default false
+        identity_provider: ConstructorLength_d7408f9cbcbede
+        metadata_url: optional<ConstructorLength_9f7a49158153c6>
+        metadata_xml: optional<Text>
+        entity_id: optional<ConstructorLength_7f19023296a6ed>
+        update_from_metadata: Boolean default true
+        user_id_attribute: optional<ConstructorLength_b8138d92cc363a>
+        full_name_attribute: optional<ConstructorLength_a8fac29b20f3f4>
+        first_name_attribute: optional<ConstructorLength_657a4d4029c459>
+        last_name_attribute: optional<ConstructorLength_81ad18485adf42>
+        email_attribute: optional<ConstructorLength_b7e71307b99201>
+        username_attribute: optional<ConstructorLength_90fd6ab6e66f0b>
+        country_attribute: optional<ConstructorLength_bc7dea512ff771>
+        submitted_at: optional<Instant>
+        configured_at: optional<Instant>
+        validated_at: optional<Instant>
+        errored_at: optional<Instant>
+        marked_authorized: Boolean default false
+        odata_api_timeout_interval: optional<StoredMySQLPositiveIntegerField> default 29
+        odata_api_root_url: optional<ConstructorLength_3a1f85cc98a31c>
+        odata_company_id: optional<ConstructorLength_59d342923403ef>
+        sapsf_oauth_root_url: optional<ConstructorLength_d3e6ab9ec7413a>
+        odata_api_request_timeout: optional<StoredMySQLPositiveIntegerField> default 29
+        sapsf_private_key: optional<Text>
+        odata_client_id: optional<ConstructorLength_196f3de71fdb55>
+        oauth_user_id: optional<ConstructorLength_fd2ebf77fb2f66>
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_58eeeca4aecf0a>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseCustomerSsoConfigurationRows of
+        HistoricalEnterpriseCustomerSsoConfiguration {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_display_name_Length: Text
+        requires length(value) <= 255
+    public intent VarcharBound_e7f2718e52d084: Text
+        requires length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_metadata_url_Length: Text
+        requires length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_entity_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_b65f6f17786bb8: Text
+        requires length(value) <= 128
+    public intent VarcharBound_301bb83a48e871:
+        Text requires length(value) <= 128
+    public intent VarcharBound_f078b78d831a66:
+        Text requires length(value) <= 128
+    public intent VarcharBound_e1ffd9d32133e5:
+        Text requires length(value) <= 128
+    public intent VarcharBound_4046ea34b295d9: Text
+        requires length(value) <= 128
+    public intent VarcharBound_3da1589bf62305: Text
+        requires length(value) <= 128
+    public intent VarcharBound_2498fa6c0654d5: Text
+        requires length(value) <= 128
+    public intent VarcharBound_de07b8b4175e99: Text
+        requires length(value) <= 255
+    public intent VarcharBound_66c3e2c5597e77: Text
+        requires length(value) <= 255
+    public intent VarcharBound_ff799aaa87c618:
+        Text requires length(value) <= 255
+    public intent VarcharBound_43533d38984bcd: Text
+        requires length(value) <= 255
+    public intent VarcharBound_c767632b02bf90: Text
+        requires length(value) <= 255
+    public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_history_type_Choice: Text
+        requires value in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration {
+        method default_HistoricalEnterpriseCustomerSsoConfiguration_created() returns Instant
+        method default_HistoricalEnterpriseCustomerSsoConfiguration_modified() returns Instant
+        method default_HistoricalEnterpriseCustomerSsoConfiguration_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration:
+        SourceDefaults_HistoricalEnterpriseCustomerSsoConfiguration
+
+    public record HistoricalEnterpriseGroup {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseGroup.default_HistoricalEnterpriseGroup_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseGroup.default_HistoricalEnterpriseGroup_modified()
+        is_removed: Boolean default false
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseGroup.default_HistoricalEnterpriseGroup_uuid()
+        column_name: Valid_HistoricalEnterpriseGroup_column_name_ConstructorLength
+        enterprise_customer: optional<Text>
+        group_type: Valid_HistoricalEnterpriseGroup_group_type_ConstructorLength default "flex"
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_797a18fdc65675>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseGroupRows of HistoricalEnterpriseGroup {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseGroup_column_name_Length: Text requires length(value) <=
+        255
+    public intent Valid_HistoricalEnterpriseGroup_group_type_Length: Text requires length(value) <=
+        20
+    public intent Valid_HistoricalEnterpriseGroup_history_type_Choice: Text requires value in {"+",
+        "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseGroup {
+        method default_HistoricalEnterpriseGroup_created() returns Instant
+        method default_HistoricalEnterpriseGroup_modified() returns Instant
+        method default_HistoricalEnterpriseGroup_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalEnterpriseGroup:
+        SourceDefaults_HistoricalEnterpriseGroup
+
+    public record HistoricalEnterpriseGroupMembership {
+        created: Instant default
+            sourceDefaults_HistoricalEnterpriseGroupMembership.
+        default_HistoricalEnterpriseGroupMembership_created()
+        modified: Instant default
+            sourceDefaults_HistoricalEnterpriseGroupMembership.
+        default_HistoricalEnterpriseGroupMembership_modified()
+        is_removed: Boolean default false
+        uuid: Text default
+            sourceDefaults_HistoricalEnterpriseGroupMembership.
+        default_HistoricalEnterpriseGroupMembership_uuid()
+        column_group: optional<Text>
+        enterprise_customer_user: optional<StoredMySQLAutoField>
+        pending_enterprise_customer_user: optional<StoredMySQLAutoField>
+        activated_at: optional<Instant> default null
+        column_status: optional<ConstructorLength_7dd418bf1013c5> default "pending"
+        removed_at: optional<Instant> default null
+        errored_at: optional<Instant> default null
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_b955486f307584>
+        history_type: Text
+        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion detach
+    }
+    public resource HistoricalEnterpriseGroupMembershipRows of HistoricalEnterpriseGroupMembership {
+        identity(history_id) generated
+    }
+    public intent Valid_HistoricalEnterpriseGroupMembership_column_status_Length: Text requires
+        length(value) <= 20
+    public intent Valid_HistoricalEnterpriseGroupMembership_history_type_Choice: Text requires value
+        in {"+", "~", "-"}
+    signature SourceDefaults_HistoricalEnterpriseGroupMembership {
+        method default_HistoricalEnterpriseGroupMembership_created() returns Instant
+        method default_HistoricalEnterpriseGroupMembership_modified() returns Instant
+        method default_HistoricalEnterpriseGroupMembership_uuid() returns Text
+    }
+    requires context sourceDefaults_HistoricalEnterpriseGroupMembership:
+        SourceDefaults_HistoricalEnterpriseGroupMembership
+    signature Lifecycle_EnterpriseCustomerType {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerType: Lifecycle_EnterpriseCustomerType
+
+    signature Lifecycle_EnterpriseCustomer {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomer: Lifecycle_EnterpriseCustomer
+
+    signature Lifecycle_EnterpriseCustomerUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerUser: Lifecycle_EnterpriseCustomerUser
+
+    signature Lifecycle_PendingEnterpriseCustomerUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PendingEnterpriseCustomerUser:
+        Lifecycle_PendingEnterpriseCustomerUser
+
+    signature Lifecycle_EnterpriseEnrollmentSource {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseEnrollmentSource: Lifecycle_EnterpriseEnrollmentSource
+
+    signature Lifecycle_PendingEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PendingEnrollment: Lifecycle_PendingEnrollment
+
+    signature Lifecycle_EnterpriseCustomerBrandingConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerBrandingConfiguration:
+        Lifecycle_EnterpriseCustomerBrandingConfiguration
+
+    signature Lifecycle_EnterpriseCustomerIdentityProvider {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerIdentityProvider:
+        Lifecycle_EnterpriseCustomerIdentityProvider
+
+    signature Lifecycle_EnterpriseCourseEntitlement {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCourseEntitlement: Lifecycle_EnterpriseCourseEntitlement
+
+    signature Lifecycle_EnterpriseCourseEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCourseEnrollment: Lifecycle_EnterpriseCourseEnrollment
+
+    signature Lifecycle_EnterpriseFulfillmentSource {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseFulfillmentSource: Lifecycle_EnterpriseFulfillmentSource
+
+    signature Lifecycle_LearnerCreditEnterpriseCourseEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_LearnerCreditEnterpriseCourseEnrollment:
+        Lifecycle_LearnerCreditEnterpriseCourseEnrollment
+
+    signature Lifecycle_LicensedEnterpriseCourseEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_LicensedEnterpriseCourseEnrollment:
+        Lifecycle_LicensedEnterpriseCourseEnrollment
+
+    signature Lifecycle_DefaultEnterpriseEnrollmentIntention {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DefaultEnterpriseEnrollmentIntention:
+        Lifecycle_DefaultEnterpriseEnrollmentIntention
+
+    signature Lifecycle_DefaultEnterpriseEnrollmentRealization {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_DefaultEnterpriseEnrollmentRealization:
+        Lifecycle_DefaultEnterpriseEnrollmentRealization
+
+    signature Lifecycle_EnterpriseCatalogQuery {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCatalogQuery: Lifecycle_EnterpriseCatalogQuery
+
+    signature Lifecycle_BulkCatalogQueryUpdateCommandConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BulkCatalogQueryUpdateCommandConfiguration:
+        Lifecycle_BulkCatalogQueryUpdateCommandConfiguration
+
+    signature Lifecycle_EnterpriseCustomerCatalog {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerCatalog: Lifecycle_EnterpriseCustomerCatalog
+
+    signature Lifecycle_EnrollmentNotificationEmailTemplate {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnrollmentNotificationEmailTemplate:
+        Lifecycle_EnrollmentNotificationEmailTemplate
+
+    signature Lifecycle_EnterpriseCustomerReportingConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerReportingConfiguration:
+        Lifecycle_EnterpriseCustomerReportingConfiguration
+
+    signature Lifecycle_SystemWideEnterpriseRole {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_SystemWideEnterpriseRole: Lifecycle_SystemWideEnterpriseRole
+
+    signature Lifecycle_SystemWideEnterpriseUserRoleAssignment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_SystemWideEnterpriseUserRoleAssignment:
+        Lifecycle_SystemWideEnterpriseUserRoleAssignment
+
+    signature Lifecycle_EnterpriseFeatureRole {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseFeatureRole: Lifecycle_EnterpriseFeatureRole
+
+    signature Lifecycle_EnterpriseFeatureUserRoleAssignment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseFeatureUserRoleAssignment:
+        Lifecycle_EnterpriseFeatureUserRoleAssignment
+
+    signature Lifecycle_PendingEnterpriseCustomerAdminUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_PendingEnterpriseCustomerAdminUser:
+        Lifecycle_PendingEnterpriseCustomerAdminUser
+
+    signature Lifecycle_AdminNotificationFilter {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AdminNotificationFilter: Lifecycle_AdminNotificationFilter
+
+    signature Lifecycle_AdminNotification {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AdminNotification: Lifecycle_AdminNotification
+
+    signature Lifecycle_AdminNotificationRead {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_AdminNotificationRead: Lifecycle_AdminNotificationRead
+
+    signature Lifecycle_EnterpriseCustomerInviteKey {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerInviteKey: Lifecycle_EnterpriseCustomerInviteKey
+
+    signature Lifecycle_ChatGPTResponse {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_ChatGPTResponse: Lifecycle_ChatGPTResponse
+
+    signature Lifecycle_EnterpriseCustomerSsoConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerSsoConfiguration:
+        Lifecycle_EnterpriseCustomerSsoConfiguration
+
+    signature Lifecycle_EnterpriseGroup {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseGroup: Lifecycle_EnterpriseGroup
+
+    signature Lifecycle_EnterpriseGroupMembership {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseGroupMembership: Lifecycle_EnterpriseGroupMembership
+
+    signature Lifecycle_OnboardingFlow {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_OnboardingFlow: Lifecycle_OnboardingFlow
+
+    signature Lifecycle_EnterpriseCustomerAdmin {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_EnterpriseCustomerAdmin: Lifecycle_EnterpriseCustomerAdmin
+
+    signature Lifecycle_HistoricalEnterpriseCustomer {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCustomer: Lifecycle_HistoricalEnterpriseCustomer
+
+    signature Lifecycle_HistoricalEnterpriseCustomerUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCustomerUser:
+        Lifecycle_HistoricalEnterpriseCustomerUser
+
+    signature Lifecycle_HistoricalPendingEnterpriseCustomerUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalPendingEnterpriseCustomerUser:
+        Lifecycle_HistoricalPendingEnterpriseCustomerUser
+
+    signature Lifecycle_HistoricalPendingEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalPendingEnrollment: Lifecycle_HistoricalPendingEnrollment
+
+    signature Lifecycle_HistoricalEnterpriseCourseEntitlement {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCourseEntitlement:
+        Lifecycle_HistoricalEnterpriseCourseEntitlement
+
+    signature Lifecycle_HistoricalEnterpriseCourseEnrollment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCourseEnrollment:
+        Lifecycle_HistoricalEnterpriseCourseEnrollment
+
+    signature Lifecycle_HistoricalEnterpriseFulfillmentSource {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseFulfillmentSource:
+        Lifecycle_HistoricalEnterpriseFulfillmentSource
+
+    signature Lifecycle_HistoricalDefaultEnterpriseEnrollmentIntention {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalDefaultEnterpriseEnrollmentIntention:
+        Lifecycle_HistoricalDefaultEnterpriseEnrollmentIntention
+
+    signature Lifecycle_HistoricalDefaultEnterpriseEnrollmentRealization {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalDefaultEnterpriseEnrollmentRealization:
+        Lifecycle_HistoricalDefaultEnterpriseEnrollmentRealization
+
+    signature Lifecycle_HistoricalEnterpriseCustomerCatalog {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCustomerCatalog:
+        Lifecycle_HistoricalEnterpriseCustomerCatalog
+
+    signature Lifecycle_HistoricalEnrollmentNotificationEmailTemplate {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnrollmentNotificationEmailTemplate:
+        Lifecycle_HistoricalEnrollmentNotificationEmailTemplate
+
+    signature Lifecycle_HistoricalSystemWideEnterpriseUserRoleAssignment {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalSystemWideEnterpriseUserRoleAssignment:
+        Lifecycle_HistoricalSystemWideEnterpriseUserRoleAssignment
+
+    signature Lifecycle_HistoricalPendingEnterpriseCustomerAdminUser {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalPendingEnterpriseCustomerAdminUser:
+        Lifecycle_HistoricalPendingEnterpriseCustomerAdminUser
+
+    signature Lifecycle_HistoricalEnterpriseCustomerInviteKey {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCustomerInviteKey:
+        Lifecycle_HistoricalEnterpriseCustomerInviteKey
+
+    signature Lifecycle_HistoricalEnterpriseCustomerSsoConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseCustomerSsoConfiguration:
+        Lifecycle_HistoricalEnterpriseCustomerSsoConfiguration
+
+    signature Lifecycle_HistoricalEnterpriseGroup {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseGroup: Lifecycle_HistoricalEnterpriseGroup
+
+    signature Lifecycle_HistoricalEnterpriseGroupMembership {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_HistoricalEnterpriseGroupMembership:
+        Lifecycle_HistoricalEnterpriseGroupMembership
+
+
+    public record HistoricalLearnerCreditEnterpriseCourseEnrollment {
+        id: StoredMySQLIntegerField
+        created: Instant default historyDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment.
+        created()
+        modified: Instant default historyDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment.
+        modified()
+        uuid: Text default historyDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment.uuid()
+        fulfillment_type: ConstructorLength_eb721a3cbbd51d default "license"
+        enterprise_course_entitlement: optional<StoredMySQLAutoField>
+        enterprise_course_enrollment: optional<StoredMySQLAutoField>
+        is_revoked: Boolean default false
+        transaction_id: Text
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_e905c5e925833b>
+        history_type: Text
+        history_user: optional<Integer> deletion detach
+    }
+    public resource HistoricalLearnerCreditEnterpriseCourseEnrollmentRows of
+        HistoricalLearnerCreditEnterpriseCourseEnrollment { identity(history_id) generated }
+    signature HistoryDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment {
+        method created() returns Instant
+        method modified() returns Instant
+        method uuid() returns Text
+    }
+    requires context historyDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment:
+        HistoryDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment
+
+
+    public record HistoricalLicensedEnterpriseCourseEnrollment {
+        id: StoredMySQLIntegerField
+        created: Instant default historyDefaults_HistoricalLicensedEnterpriseCourseEnrollment.
+        created()
+        modified: Instant default historyDefaults_HistoricalLicensedEnterpriseCourseEnrollment.
+        modified()
+        uuid: Text default historyDefaults_HistoricalLicensedEnterpriseCourseEnrollment.uuid()
+        fulfillment_type: ConstructorLength_4475adcf33b652 default "license"
+        enterprise_course_entitlement: optional<StoredMySQLAutoField>
+        enterprise_course_enrollment: optional<StoredMySQLAutoField>
+        is_revoked: Boolean default false
+        license_uuid: Text
+        history_id: StoredMySQLAutoField key
+        history_date: Instant
+        history_change_reason: optional<ConstructorLength_5bc7d36d729f23>
+        history_type: Text
+        history_user: optional<Integer> deletion detach
+    }
+    public resource HistoricalLicensedEnterpriseCourseEnrollmentRows of
+        HistoricalLicensedEnterpriseCourseEnrollment { identity(history_id) generated }
+    signature HistoryDefaults_HistoricalLicensedEnterpriseCourseEnrollment {
+        method created() returns Instant
+        method modified() returns Instant
+        method uuid() returns Text
+    }
+    requires context historyDefaults_HistoricalLicensedEnterpriseCourseEnrollment:
+        HistoryDefaults_HistoricalLicensedEnterpriseCourseEnrollment
+
+    public intent SourceValidated_EnterpriseCustomer_enforce_data_sharing_consent_choices: Text
+        requires value in {"at_enrollment", "externally_managed"}
+
+    requires pure function sourceDecimalValid(value: D.OpenEdxDocuments.DecimalInput, digits:
+        Integer, places: Integer) returns Boolean
+
+    public intent SourceValidated_EnterpriseCustomer_default_contract_discount_max_digits: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+
+    public intent SourceValidated_EnterpriseCustomer_default_contract_discount_decimal_places: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+
+    public intent SourceValidated_PendingEnrollment_discount_percentage_max_digits: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+
+    public intent SourceValidated_PendingEnrollment_discount_percentage_decimal_places: D.
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+
+    signature Validation_EnterpriseCustomerBrandingConfiguration_validators_logo { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_EnterpriseCustomerBrandingConfiguration_validators_logo:
+        Validation_EnterpriseCustomerBrandingConfiguration_validators_logo
+
+    public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_logo: Text
+        requires validation_EnterpriseCustomerBrandingConfiguration_validators_logo.accepts(value)
+
+    signature Validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color:
+        Validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color
+
+    public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_primary_color:
+        Text requires validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color.
+        accepts(value)
+
+    signature Validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color:
+        Validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color
+
+    public intent
+        SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_secondary_color: Text
+        requires validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color.
+        accepts(value)
+
+    signature Validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color { method
+        accepts(value: Text) returns Boolean }
+
+    requires context validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color:
+        Validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color
+
+    public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color:
+        Text requires validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color.
+        accepts(value)
+
+    signature Choices_EnterpriseFulfillmentSource_fulfillment_type { method values() returns
+        list<Text> }
+
+    requires context choices_EnterpriseFulfillmentSource_fulfillment_type:
+        Choices_EnterpriseFulfillmentSource_fulfillment_type
+
+    public intent SourceValidated_EnterpriseFulfillmentSource_fulfillment_type_choices: Text
+        requires value in choices_EnterpriseFulfillmentSource_fulfillment_type.values()
+
+    signature Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type { method values()
+        returns list<Text> }
+
+    requires context choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type:
+        Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type
+
+    public intent SourceValidated_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_choices:
+        Text requires value in choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type.
+        values()
+
+    signature Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type { method values() returns
+        list<Text> }
+
+    requires context choices_LicensedEnterpriseCourseEnrollment_fulfillment_type:
+        Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type
+
+    public intent SourceValidated_LicensedEnterpriseCourseEnrollment_fulfillment_type_choices: Text
+        requires value in choices_LicensedEnterpriseCourseEnrollment_fulfillment_type.values()
+
+    public intent SourceValidated_DefaultEnterpriseEnrollmentIntention_content_type_choices: Text
+        requires value in {"course", "course_run"}
+
+    signature Validation_EnterpriseCatalogQuery_validators_content_filter { method accepts(value:
+        object<Text, JsonValue>) returns Boolean }
+
+    requires context validation_EnterpriseCatalogQuery_validators_content_filter:
+        Validation_EnterpriseCatalogQuery_validators_content_filter
+
+    public intent SourceValidated_EnterpriseCatalogQuery_validators_content_filter: object<Text,
+        JsonValue> requires validation_EnterpriseCatalogQuery_validators_content_filter.
+        accepts(value)
+
+    signature Validation_EnterpriseCustomerCatalog_validators_content_filter { method accepts(value:
+        object<Text, JsonValue>) returns Boolean }
+
+    requires context validation_EnterpriseCustomerCatalog_validators_content_filter:
+        Validation_EnterpriseCustomerCatalog_validators_content_filter
+
+    public intent SourceValidated_EnterpriseCustomerCatalog_validators_content_filter: object<Text,
+        JsonValue> requires validation_EnterpriseCustomerCatalog_validators_content_filter.
+        accepts(value)
+
+    public intent SourceValidated_EnrollmentNotificationEmailTemplate_template_type_choices: Text
+        requires value in {"SELF_ENROLL", "ADMIN_ENROLL"}
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_delivery_method_choices:
+        Text requires value in {"email", "sftp"}
+
+    signature Validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key {
+        method accepts(value: Text) returns Boolean }
+
+    requires context
+        validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key:
+        Validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key
+
+    public intent
+        SourceValidated_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key: Text
+        requires validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key.
+        accepts(value)
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_data_type_choices: Text
+        requires value in {"progress_v3", "catalog", "engagement", "grade", "completion",
+        "course_structure"}
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_report_type_choices: Text
+        requires value in {"csv", "json"}
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_frequency_choices: Text
+        requires value in {"daily", "monthly", "weekly"}
+
+    signature Validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month { method
+        accepts(value: Integer) returns Boolean }
+
+    requires context validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month:
+        Validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_validators_day_of_month:
+        Integer requires
+        validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month.accepts(value)
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_day_of_week_choices:
+        Integer requires value in {0, 1, 2, 3, 4, 5, 6}
+
+    signature Validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day { method
+        accepts(value: Integer) returns Boolean }
+
+    requires context validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day:
+        Validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day
+
+    public intent SourceValidated_EnterpriseCustomerReportingConfiguration_validators_hour_of_day:
+        Integer requires validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day.
+        accepts(value)
+
+    public intent SourceValidated_ChatGPTResponse_prompt_type_choices: Text requires value in
+        {"learner_progress", "learner_engagement"}
+
+    signature Choices_EnterpriseGroup_group_type { method values() returns list<Text> }
+
+    requires context choices_EnterpriseGroup_group_type: Choices_EnterpriseGroup_group_type
+
+    public intent SourceValidated_EnterpriseGroup_group_type_choices: Text requires value in
+        choices_EnterpriseGroup_group_type.values()
+
+    signature Choices_EnterpriseGroupMembership_column_status { method values() returns list<Text> }
+
+    requires context choices_EnterpriseGroupMembership_column_status:
+        Choices_EnterpriseGroupMembership_column_status
+
+    public intent SourceValidated_EnterpriseGroupMembership_column_status_choices: Text requires
+        value in choices_EnterpriseGroupMembership_column_status.values()
+
+    public query DefaultEnterpriseEnrollmentIntention_realized_enrollments_Navigation(owner:
+        identity<C_56caec6136267f.DefaultEnterpriseEnrollmentIntentionRows>)
+        {
+        from C_56caec6136267f.DefaultEnterpriseEnrollmentRealizationRows as
+        edge
+        where edge.intended_enrollment == owner
+        show member = edge.realized_enrollment
+    }
+
+    public query
+        EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs_Navigation(owner:
+        identity<C_56caec6136267f.
+        EnterpriseCustomerReportingConfigurationRows>) {
+        from C_56caec6136267f.
+        EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogsRows as edge
+        where edge.enterprisecustomerreportingconfiguration == owner
+        show member = edge.enterprisecustomercatalog
+    }
+
+    public query AdminNotification_admin_notification_filter_Navigation(owner:
+        identity<C_56caec6136267f.AdminNotificationRows>) {
+        from C_56caec6136267f.
+        AdminNotification_admin_notification_filterRows as edge
+        where edge.adminnotification == owner
+        show member = edge.adminnotificationfilter
+    }
+
+    public query EnterpriseCustomerAdmin_completed_tour_flows_Navigation(owner:
+        identity<C_56caec6136267f.EnterpriseCustomerAdminRows>) {
+        from C_56caec6136267f.
+        EnterpriseCustomerAdmin_completed_tour_flowsRows as edge
+        where edge.enterprisecustomeradmin == owner
+        show member = edge.onboardingflow
+    }
+
+    public intent Valid_EnterpriseCustomer_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_EnterpriseCustomer_contact_email_ConstructorLength: Text requires
+        length(value) <= 254
+
+    public intent Valid_EnterpriseCustomer_reply_to_ConstructorLength: Text requires length(value)
+        <= 254
+
+    public intent Valid_PendingEnterpriseCustomerUser_user_email_ConstructorLength: Text requires
+        length(value) <= 254
+
+    public intent Valid_PendingEnrollment_license_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_EnterpriseCourseEntitlement_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_EnterpriseFulfillmentSource_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_LearnerCreditEnterpriseCourseEnrollment_uuid_ConstructorLength: Text
+        requires length(value) <= 32
+
+    public intent ConstructorLength_1e00f9382ae08b:
+        Text requires length(value) <= 32
+
+    public intent Valid_LicensedEnterpriseCourseEnrollment_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_479ac3be94137d: Text
+        requires length(value) <= 32
+
+    public intent Valid_DefaultEnterpriseEnrollmentIntention_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_EnterpriseCatalogQuery_uuid_ConstructorLength: Text requires length(value)
+        <= 32
+
+    public intent Valid_EnterpriseCustomerCatalog_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_EnterpriseCustomerReportingConfiguration_uuid_ConstructorLength: Text
+        requires length(value) <= 32
+
+    public intent Valid_PendingEnterpriseCustomerAdminUser_user_email_ConstructorLength: Text
+        requires length(value) <= 254
+
+    public intent Valid_EnterpriseCustomerInviteKey_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_ChatGPTResponse_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_EnterpriseCustomerSsoConfiguration_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_EnterpriseGroup_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_EnterpriseGroupMembership_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_OnboardingFlow_uuid_ConstructorLength: Text requires length(value) <= 32
+
+    public intent Valid_EnterpriseCustomerAdmin_uuid_ConstructorLength: Text requires length(value)
+        <= 32
+
+    public intent ConstructorLength_38380ca20ec879:
+        Text requires length(value) <= 32
+
+    public intent Valid_EnterpriseCustomerSupportUsersView_user_email_ConstructorLength: Text
+        requires length(value) <= 254
+
+    public intent Valid_HistoricalEnterpriseCustomer_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalEnterpriseCustomer_column_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalEnterpriseCustomer_slug_ConstructorLength: Text requires
+        length(value) <= 30
+
+    public intent Valid_HistoricalEnterpriseCustomer_auth_org_id_ConstructorLength: Text requires
+        length(value) <= 80
+
+    public intent ConstructorLength_86426f5b8f0b0c:
+        Text requires length(value) <= 25
+
+    public intent Valid_HistoricalEnterpriseCustomer_contact_email_ConstructorLength: Text requires
+        length(value) <= 254
+
+    public intent Valid_HistoricalEnterpriseCustomer_default_language_ConstructorLength: Text
+        requires length(value) <= 25
+
+    public intent Valid_HistoricalEnterpriseCustomer_sender_alias_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalEnterpriseCustomer_reply_to_ConstructorLength: Text requires
+        length(value) <= 254
+
+    public intent ConstructorLength_7cbd8283c7d3e3: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_4839c7991bf336:
+        Text requires length(value) <= 100
+
+    public intent ConstructorLength_9184d45c0ec7cb: Text
+        requires length(value) <= 254
+
+    public intent
+        ConstructorLength_8a493845e76382: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalPendingEnrollment_course_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalPendingEnrollment_course_mode_ConstructorLength: Text requires
+        length(value) <= 25
+
+    public intent Valid_HistoricalPendingEnrollment_cohort_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalPendingEnrollment_sales_force_id_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalPendingEnrollment_license_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_83126cb60a5ab7: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseCourseEntitlement_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_f0e8381db2d5cb: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_7d0309536ddbac: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseCourseEnrollment_course_id_ConstructorLength: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_32599a385e0835: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_635851abbbf313: Text
+        requires length(value) <= 32
+
+    public intent
+        ConstructorLength_97c1782046563b: Text
+        requires length(value) <= 127
+
+    public intent
+        ConstructorLength_a5dc46078d6593: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_f818a21db5273f: Text requires length(value) <= 100
+
+    public intent
+        ConstructorLength_d5815d6a09f839: Text requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseCustomerCatalog_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalEnterpriseCustomerCatalog_title_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent ConstructorLength_1d727b4c89fb72:
+        Text requires length(value) <= 100
+
+    public intent
+        ConstructorLength_c84beeaa4e88e6: Text
+        requires length(value) <= 100
+
+    public intent
+        ConstructorLength_437d4150c27091: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_7dd736bdbe11ac:
+        Text requires length(value) <= 100
+
+    public intent
+        ConstructorLength_f1b8106b722f30: Text requires length(value) <= 100
+
+    public intent ConstructorLength_e7477c254c6f9b:
+        Text requires length(value) <= 254
+
+    public intent
+        ConstructorLength_c9c4e28853086b:
+        Text requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseCustomerInviteKey_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent
+        ConstructorLength_5c1235847ed15a: Text
+        requires length(value) <= 100
+
+    public intent ConstructorLength_40ec8d3058a94f:
+        Text requires length(value) <= 255
+
+    public intent ConstructorLength_026f4dcafee80c: Text
+        requires length(value) <= 32
+
+    public intent
+        ConstructorLength_d7408f9cbcbede: Text
+        requires length(value) <= 255
+
+    public intent ConstructorLength_9f7a49158153c6:
+        Text requires length(value) <= 255
+
+    public intent ConstructorLength_7f19023296a6ed:
+        Text requires length(value) <= 255
+
+    public intent
+        ConstructorLength_b8138d92cc363a: Text
+        requires length(value) <= 128
+
+    public intent
+        ConstructorLength_a8fac29b20f3f4:
+        Text requires length(value) <= 128
+
+    public intent
+        ConstructorLength_657a4d4029c459:
+        Text requires length(value) <= 128
+
+    public intent
+        ConstructorLength_81ad18485adf42:
+        Text requires length(value) <= 128
+
+    public intent
+        ConstructorLength_b7e71307b99201: Text
+        requires length(value) <= 128
+
+    public intent
+        ConstructorLength_90fd6ab6e66f0b:
+        Text requires length(value) <= 128
+
+    public intent
+        ConstructorLength_bc7dea512ff771: Text
+        requires length(value) <= 128
+
+    public intent
+        ConstructorLength_3a1f85cc98a31c:
+        Text requires length(value) <= 255
+
+    public intent
+        ConstructorLength_59d342923403ef: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_d3e6ab9ec7413a:
+        Text requires length(value) <= 255
+
+    public intent
+        ConstructorLength_196f3de71fdb55: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_fd2ebf77fb2f66: Text
+        requires length(value) <= 255
+
+    public intent
+        ConstructorLength_58eeeca4aecf0a:
+        Text requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseGroup_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent Valid_HistoricalEnterpriseGroup_column_name_ConstructorLength: Text requires
+        length(value) <= 255
+
+    public intent Valid_HistoricalEnterpriseGroup_group_type_ConstructorLength: Text requires
+        length(value) <= 20
+
+    public intent ConstructorLength_797a18fdc65675: Text
+        requires length(value) <= 100
+
+    public intent Valid_HistoricalEnterpriseGroupMembership_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent ConstructorLength_7dd418bf1013c5: Text
+        requires length(value) <= 20
+
+    public intent ConstructorLength_b955486f307584:
+        Text requires length(value) <= 100
+
+    public intent ConstructorLength_ec81dba5936170:
+        Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_eb721a3cbbd51d:
+        Text requires length(value) <= 128
+
+    public intent
+        ConstructorLength_3a9b3baf21c784:
+        Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_e905c5e925833b: Text requires length(value) <= 100
+
+    public intent ConstructorLength_545a2c7de8e16e: Text
+        requires length(value) <= 32
+
+    public intent
+        ConstructorLength_4475adcf33b652: Text
+        requires length(value) <= 128
+
+    public intent ConstructorLength_58e69c04051e17:
+        Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_5bc7d36d729f23:
+        Text requires length(value) <= 100
+
+}
+
+instance C_56caec6136267f = OpenEdxEdxEnterpriseEnterprise
+export C_56caec6136267f

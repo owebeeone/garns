@@ -1,0 +1,793 @@
+import "schema-django-0.garns" as S0
+import "schema-edx-enterprise-1.garns" as S9
+import "schema-edx-enterprise-3.garns" as S11
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record BlackboardGlobalConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_BlackboardGlobalConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse blackboardglobalconfiguration_set
+        enabled: Boolean default false
+        app_key: Valid_BlackboardGlobalConfiguration_app_key_Length default ""
+        app_secret: Valid_BlackboardGlobalConfiguration_app_secret_Length default ""
+    }
+    public resource BlackboardGlobalConfigurationRows of BlackboardGlobalConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_BlackboardGlobalConfiguration_app_key_Length: Text requires length(value) <=
+        255
+    public intent Valid_BlackboardGlobalConfiguration_app_secret_Length: Text requires length(value)
+        <= 255
+
+    public record BlackboardEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
+        default_BlackboardEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_BlackboardEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
+        default_BlackboardEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_BlackboardEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_BlackboardEnterpriseCustomerConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse blackboardenterprisecustomerconfiguration_set deletion
+        cascade
+        idp_id: Valid_BlackboardEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 1
+        channel_worker_username:
+        VarcharBound_e9c3537e2036ac default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_BlackboardEnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        decrypted_client_id: Text default ""
+        decrypted_client_secret: Text default ""
+        blackboard_base_url:
+        VarcharBound_54fb3c03159a76 default ""
+        refresh_token: Valid_BlackboardEnterpriseCustomerConfiguration_refresh_token_Length
+        uuid: Text default
+            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
+        default_BlackboardEnterpriseCustomerConfiguration_uuid()
+    }
+    public resource BlackboardEnterpriseCustomerConfigurationRows of
+        BlackboardEnterpriseCustomerConfiguration {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_BlackboardEnterpriseCustomerConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardEnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_e9c3537e2036ac:
+        Text requires length(value) <= 255
+    public intent VarcharBound_1c0091a852e1c3: Text
+        requires length(value) <= 255
+    public intent VarcharBound_0ab90796b6a8b2:
+        Text requires length(value) <= 255
+    public intent VarcharBound_54fb3c03159a76: Text
+        requires length(value) <= 255
+    public intent Valid_BlackboardEnterpriseCustomerConfiguration_refresh_token_Length: Text
+        requires length(value) <= 255
+    signature SourceDefaults_BlackboardEnterpriseCustomerConfiguration {
+        method default_BlackboardEnterpriseCustomerConfiguration_created() returns Instant
+        method default_BlackboardEnterpriseCustomerConfiguration_modified() returns Instant
+        method default_BlackboardEnterpriseCustomerConfiguration_uuid() returns Text
+    }
+    requires context sourceDefaults_BlackboardEnterpriseCustomerConfiguration:
+        SourceDefaults_BlackboardEnterpriseCustomerConfiguration
+
+    public record BlackboardLearnerAssessmentDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit.
+        default_BlackboardLearnerAssessmentDataTransmissionAudit_created() assigned
+        lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit.
+        default_BlackboardLearnerAssessmentDataTransmissionAudit_modified() assigned
+        lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email:
+        optional<VarcharBound_8f7daa09908221>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: VarcharBound_1035f375d1910d
+        content_title:
+        optional<VarcharBound_dbf2d6084b2b93>
+        default null
+        course_completed: Boolean default true
+        progress_status:
+        VarcharBound_ce49bdbf0d07f4
+        completed_timestamp: optional<Instant>
+        instructor_name:
+        VarcharBound_9bea0cfb7b6a8b
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id:
+        optional<VarcharBound_b202df219c7467>
+        subsection_name:
+        optional<VarcharBound_9cd5f811d081de>
+        column_status:
+        optional<VarcharBound_90dd234a5e4f0a>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_f912b73504e786> default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse
+        blackboardlearnerassessmentdatatransmissionaudit
+        blackboard_user_email:
+        VarcharBound_85397c9992f026
+        grade_point_score: Float64
+        grade_points_possible: Float64
+    }
+    public resource BlackboardLearnerAssessmentDataTransmissionAuditRows of
+        BlackboardLearnerAssessmentDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+    }
+    public intent VarcharBound_8f7daa09908221: Text
+        requires length(value) <= 255
+    public intent VarcharBound_1035f375d1910d: Text
+        requires length(value) <= 255
+    public intent VarcharBound_dbf2d6084b2b93: Text
+        requires length(value) <= 255
+    public intent VarcharBound_ce49bdbf0d07f4:
+        Text requires length(value) <= 255
+    public intent VarcharBound_9bea0cfb7b6a8b:
+        Text requires length(value) <= 255
+    public intent VarcharBound_b202df219c7467: Text
+        requires length(value) <= 255
+    public intent VarcharBound_9cd5f811d081de:
+        Text requires length(value) <= 255
+    public intent VarcharBound_90dd234a5e4f0a: Text
+        requires length(value) <= 100
+    public intent
+        VarcharBound_f912b73504e786: Text
+        requires length(value) <= 255
+    public intent
+        VarcharBound_85397c9992f026: Text
+        requires length(value) <= 255
+    signature SourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit {
+        method default_BlackboardLearnerAssessmentDataTransmissionAudit_created() returns Instant
+        method default_BlackboardLearnerAssessmentDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit:
+        SourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit
+
+    public record BlackboardLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_BlackboardLearnerDataTransmissionAudit.
+        default_BlackboardLearnerDataTransmissionAudit_created() assigned
+        lifecycle_BlackboardLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_BlackboardLearnerDataTransmissionAudit.
+        default_BlackboardLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_BlackboardLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_BlackboardLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_BlackboardLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_BlackboardLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_BlackboardLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_BlackboardLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name:
+        optional<Valid_BlackboardLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_BlackboardLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_39c45dca801889>
+        default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse blackboardlearnerdatatransmissionaudit
+        blackboard_user_email:
+        VarcharBound_6e2e05bef4eab6
+        blackboard_completed_timestamp:
+        optional<VarcharBound_44682b4612effe>
+    }
+    public resource BlackboardLearnerDataTransmissionAuditRows of
+        BlackboardLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(enterprise_course_enrollment_id, course_id)
+    }
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_BlackboardLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_39c45dca801889: Text
+        requires length(value) <= 255
+    public intent VarcharBound_6e2e05bef4eab6: Text
+        requires length(value) <= 255
+    public intent
+        VarcharBound_44682b4612effe: Text
+        requires length(value) <= 10
+    signature SourceDefaults_BlackboardLearnerDataTransmissionAudit {
+        method default_BlackboardLearnerDataTransmissionAudit_created() returns Instant
+        method default_BlackboardLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_BlackboardLearnerDataTransmissionAudit:
+        SourceDefaults_BlackboardLearnerDataTransmissionAudit
+    signature Lifecycle_BlackboardGlobalConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_BlackboardGlobalConfiguration:
+        Lifecycle_BlackboardGlobalConfiguration
+
+    signature Lifecycle_BlackboardEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_BlackboardEnterpriseCustomerConfiguration:
+        Lifecycle_BlackboardEnterpriseCustomerConfiguration
+
+    signature Lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit:
+        Lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit
+
+    signature Lifecycle_BlackboardLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_BlackboardLearnerDataTransmissionAudit:
+        Lifecycle_BlackboardLearnerDataTransmissionAudit
+
+    public intent Valid_BlackboardEnterpriseCustomerConfiguration_uuid_ConstructorLength: Text
+        requires length(value) <= 32
+
+    public intent
+        ConstructorLength_e4c171519cdec8: Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_4d9c98e40d1d47:
+        Text requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
+        value <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CanvasEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
+        default_CanvasEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_CanvasEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
+        default_CanvasEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_CanvasEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_CanvasEnterpriseCustomerConfiguration_display_name_Length default ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse canvasenterprisecustomerconfiguration_set deletion cascade
+        idp_id: Valid_CanvasEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 1
+        channel_worker_username:
+        VarcharBound_0999daaf30f535 default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_CanvasEnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        decrypted_client_id: optional<Text> default ""
+        decrypted_client_secret: optional<Text> default ""
+        canvas_account_id: optional<StoredMySQLBigIntegerField>
+        canvas_base_url: Valid_CanvasEnterpriseCustomerConfiguration_canvas_base_url_Length default
+        ""
+        refresh_token: Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length
+        uuid: Text default
+            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
+        default_CanvasEnterpriseCustomerConfiguration_uuid()
+    }
+    public resource CanvasEnterpriseCustomerConfigurationRows of
+        CanvasEnterpriseCustomerConfiguration {
+        identity(id) generated
+        unique(uuid)
+    }
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_display_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_0999daaf30f535: Text
+        requires length(value) <= 255
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_decrypted_client_id_Length: Text
+        requires length(value) <= 255
+    public intent VarcharBound_da7cc82ed62042: Text
+        requires length(value) <= 255
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_canvas_base_url_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_CanvasEnterpriseCustomerConfiguration {
+        method default_CanvasEnterpriseCustomerConfiguration_created() returns Instant
+        method default_CanvasEnterpriseCustomerConfiguration_modified() returns Instant
+        method default_CanvasEnterpriseCustomerConfiguration_uuid() returns Text
+    }
+    requires context sourceDefaults_CanvasEnterpriseCustomerConfiguration:
+        SourceDefaults_CanvasEnterpriseCustomerConfiguration
+
+    public record CanvasLearnerAssessmentDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit.
+        default_CanvasLearnerAssessmentDataTransmissionAudit_created() assigned
+        lifecycle_CanvasLearnerAssessmentDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit.
+        default_CanvasLearnerAssessmentDataTransmissionAudit_modified() assigned
+        lifecycle_CanvasLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_CanvasLearnerAssessmentDataTransmissionAudit_course_id_Length
+        content_title:
+        optional<VarcharBound_5c2db363af8757> default
+        null
+        course_completed: Boolean default true
+        progress_status: VarcharBound_562ccea3da41d5
+        completed_timestamp: optional<Instant>
+        instructor_name: VarcharBound_0d7f82e96536d0
+        grade: optional<Float64>
+        total_hours: optional<Float64>
+        subsection_id:
+        optional<VarcharBound_5eb85d13500669>
+        subsection_name:
+        optional<VarcharBound_a5bead452d055b>
+        column_status:
+        optional<VarcharBound_f82c9027e25fc1>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_40a3f7103459d0>
+        default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse
+        canvaslearnerassessmentdatatransmissionaudit
+        canvas_user_email:
+        VarcharBound_23cf3be9c8dace
+        grade_point_score: Float64
+        grade_points_possible: Float64
+    }
+    public resource CanvasLearnerAssessmentDataTransmissionAuditRows of
+        CanvasLearnerAssessmentDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+    }
+    public intent Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CanvasLearnerAssessmentDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_5c2db363af8757: Text
+        requires length(value) <= 255
+    public intent VarcharBound_562ccea3da41d5: Text
+        requires length(value) <= 255
+    public intent VarcharBound_0d7f82e96536d0: Text
+        requires length(value) <= 255
+    public intent VarcharBound_5eb85d13500669: Text
+        requires length(value) <= 255
+    public intent VarcharBound_a5bead452d055b: Text
+        requires length(value) <= 255
+    public intent VarcharBound_f82c9027e25fc1: Text
+        requires length(value) <= 100
+    public intent VarcharBound_40a3f7103459d0:
+        Text requires length(value) <= 255
+    public intent VarcharBound_23cf3be9c8dace: Text
+        requires length(value) <= 255
+    signature SourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit {
+        method default_CanvasLearnerAssessmentDataTransmissionAudit_created() returns Instant
+        method default_CanvasLearnerAssessmentDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit:
+        SourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit
+
+    public record CanvasLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CanvasLearnerDataTransmissionAudit.
+        default_CanvasLearnerDataTransmissionAudit_created() assigned
+        lifecycle_CanvasLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_CanvasLearnerDataTransmissionAudit.
+        default_CanvasLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_CanvasLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_CanvasLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_CanvasLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_CanvasLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default true
+        progress_status: Valid_CanvasLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_CanvasLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Valid_CanvasLearnerDataTransmissionAudit_grade_Length>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_CanvasLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional<Valid_CanvasLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_CanvasLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_cfbee5a53b510b> default
+        null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse canvaslearnerdatatransmissionaudit
+        canvas_user_email: Valid_CanvasLearnerDataTransmissionAudit_canvas_user_email_Length
+        canvas_completed_timestamp:
+        optional<VarcharBound_81a645c0e18b00>
+    }
+    public resource CanvasLearnerDataTransmissionAuditRows of CanvasLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(enterprise_course_enrollment_id, course_id)
+    }
+    public intent Valid_CanvasLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_progress_status_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_instructor_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_grade_Length: Text requires length(value)
+        <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_subsection_name_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_cfbee5a53b510b: Text
+        requires length(value) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_canvas_user_email_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_81a645c0e18b00: Text
+        requires length(value) <= 10
+    signature SourceDefaults_CanvasLearnerDataTransmissionAudit {
+        method default_CanvasLearnerDataTransmissionAudit_created() returns Instant
+        method default_CanvasLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_CanvasLearnerDataTransmissionAudit:
+        SourceDefaults_CanvasLearnerDataTransmissionAudit
+    signature Lifecycle_CanvasEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_CanvasEnterpriseCustomerConfiguration:
+        Lifecycle_CanvasEnterpriseCustomerConfiguration
+
+    signature Lifecycle_CanvasLearnerAssessmentDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CanvasLearnerAssessmentDataTransmissionAudit:
+        Lifecycle_CanvasLearnerAssessmentDataTransmissionAudit
+
+    signature Lifecycle_CanvasLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CanvasLearnerDataTransmissionAudit:
+        Lifecycle_CanvasLearnerDataTransmissionAudit
+
+    public intent Valid_CanvasEnterpriseCustomerConfiguration_uuid_ConstructorLength: Text requires
+        length(value) <= 32
+
+    public intent
+        ConstructorLength_4b00d6b6d20938: Text requires length(value) <= 32
+
+    public intent
+        ConstructorLength_fda9afa5e2e19e: Text
+        requires length(value) <= 32
+
+}
+// Original persistence schema; source declarations and policy gaps are in inventory/mapping.
+export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
+    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+        2147483647
+    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+        2147483647
+
+    public primitive Instant { epoch unix unit microsecond zone utc }
+    public primitive Duration { unit microsecond }
+    public type JsonValue = Text | ExactNumber | Boolean | null
+        | list<JsonValue> | object<Text, JsonValue>
+
+    public record CornerstoneGlobalConfiguration {
+        id: StoredMySQLAutoField key
+        change_date: Instant assigned lifecycle_CornerstoneGlobalConfiguration.next_change_date() on
+            create
+        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        deletion restrict inverse cornerstoneglobalconfiguration_set
+        enabled: Boolean default false
+        completion_status_api_path:
+        Valid_CornerstoneGlobalConfiguration_completion_status_api_path_Length
+        oauth_api_path: Valid_CornerstoneGlobalConfiguration_oauth_api_path_Length
+        column_key: Valid_CornerstoneGlobalConfiguration_column_key_Length default "key"
+        secret: Valid_CornerstoneGlobalConfiguration_secret_Length default "secret"
+        subject_mapping: JsonValue default {}
+        languages: JsonValue default {}
+    }
+    public resource CornerstoneGlobalConfigurationRows of CornerstoneGlobalConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_CornerstoneGlobalConfiguration_completion_status_api_path_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneGlobalConfiguration_oauth_api_path_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneGlobalConfiguration_column_key_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneGlobalConfiguration_secret_Length: Text requires length(value) <=
+        255
+
+    public record CornerstoneEnterpriseCustomerConfiguration {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CornerstoneEnterpriseCustomerConfiguration.
+        default_CornerstoneEnterpriseCustomerConfiguration_created() assigned
+        lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_created() on create
+        modified: Instant default
+            sourceDefaults_CornerstoneEnterpriseCustomerConfiguration.
+        default_CornerstoneEnterpriseCustomerConfiguration_modified() assigned
+        lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_modified() on create, change
+        deleted_at: optional<Instant>
+        display_name: Valid_CornerstoneEnterpriseCustomerConfiguration_display_name_Length default
+        ""
+        enterprise_customer: identity<S9.C_56caec6136267f.
+        EnterpriseCustomerRows> inverse cornerstoneenterprisecustomerconfiguration_set deletion
+        cascade
+        idp_id: Valid_CornerstoneEnterpriseCustomerConfiguration_idp_id_Length default ""
+        active: Boolean
+        dry_run_mode_enabled: Boolean default false
+        show_course_price: Boolean default false
+        transmission_chunk_size: StoredMySQLIntegerField default 500
+        channel_worker_username:
+        VarcharBound_7802efebeefbfe default ""
+        catalogs_to_transmit: Text default ""
+        disable_learner_data_transmissions: Boolean default false
+        last_sync_attempted_at: optional<Instant>
+        last_content_sync_attempted_at: optional<Instant>
+        last_learner_sync_attempted_at: optional<Instant>
+        last_sync_errored_at: optional<Instant>
+        last_content_sync_errored_at: optional<Instant>
+        last_learner_sync_errored_at: optional<Instant>
+        last_modified_at: optional<Instant> assigned
+            lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_last_modified_at() on create,
+            change
+        cornerstone_base_url:
+        VarcharBound_ecf9e7e284d053
+        session_token: Valid_CornerstoneEnterpriseCustomerConfiguration_session_token_Length
+        session_token_modified: optional<Instant>
+        disable_subject_metadata_transmission: Boolean default false
+    }
+    public resource CornerstoneEnterpriseCustomerConfigurationRows of
+        CornerstoneEnterpriseCustomerConfiguration {
+        identity(id) generated
+    }
+    public intent Valid_CornerstoneEnterpriseCustomerConfiguration_display_name_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneEnterpriseCustomerConfiguration_idp_id_Length: Text requires
+        length(value) <= 255
+    public intent VarcharBound_7802efebeefbfe:
+        Text requires length(value) <= 255
+    public intent VarcharBound_ecf9e7e284d053: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneEnterpriseCustomerConfiguration_session_token_Length: Text
+        requires length(value) <= 255
+    signature SourceDefaults_CornerstoneEnterpriseCustomerConfiguration {
+        method default_CornerstoneEnterpriseCustomerConfiguration_created() returns Instant
+        method default_CornerstoneEnterpriseCustomerConfiguration_modified() returns Instant
+    }
+    requires context sourceDefaults_CornerstoneEnterpriseCustomerConfiguration:
+        SourceDefaults_CornerstoneEnterpriseCustomerConfiguration
+
+    public record CornerstoneLearnerDataTransmissionAudit {
+        id: StoredMySQLAutoField key
+        created: Instant default
+            sourceDefaults_CornerstoneLearnerDataTransmissionAudit.
+        default_CornerstoneLearnerDataTransmissionAudit_created() assigned
+        lifecycle_CornerstoneLearnerDataTransmissionAudit.next_created() on create
+        modified: Instant default
+            sourceDefaults_CornerstoneLearnerDataTransmissionAudit.
+        default_CornerstoneLearnerDataTransmissionAudit_modified() assigned
+        lifecycle_CornerstoneLearnerDataTransmissionAudit.next_modified() on create, change
+        enterprise_customer_uuid: optional<Text>
+        user_email: optional<Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        course_id: Valid_CornerstoneLearnerDataTransmissionAudit_course_id_Length
+        content_title: optional<Valid_CornerstoneLearnerDataTransmissionAudit_content_title_Length>
+        default null
+        course_completed: Boolean default false
+        progress_status: Valid_CornerstoneLearnerDataTransmissionAudit_progress_status_Length
+        completed_timestamp: optional<Instant>
+        instructor_name: Valid_CornerstoneLearnerDataTransmissionAudit_instructor_name_Length
+        grade: optional<Valid_CornerstoneLearnerDataTransmissionAudit_grade_Length>
+        total_hours: optional<Float64>
+        subsection_id: optional<Valid_CornerstoneLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name:
+        optional<Valid_CornerstoneLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional<Valid_CornerstoneLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional<Text>
+        is_transmitted: Boolean default false
+        friendly_status_message:
+        optional<VarcharBound_7dab2449537514>
+        default null
+        api_record:
+            optional<identity<S11.C_c1c1ecb17378d6.
+        ApiResponseRecordRows>> deletion cascade inverse cornerstonelearnerdatatransmissionaudit
+        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        cornerstone_transmission_audit
+        user_guid: Valid_CornerstoneLearnerDataTransmissionAudit_user_guid_Length
+        session_token: Valid_CornerstoneLearnerDataTransmissionAudit_session_token_Length
+        callback_url: Valid_CornerstoneLearnerDataTransmissionAudit_callback_url_Length
+        subdomain: Valid_CornerstoneLearnerDataTransmissionAudit_subdomain_Length
+    }
+    public resource CornerstoneLearnerDataTransmissionAuditRows of
+        CornerstoneLearnerDataTransmissionAudit {
+        identity(id) generated
+        unique(api_record)
+        unique(user, course_id)
+    }
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_course_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_content_title_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_progress_status_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_instructor_name_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_grade_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_subsection_id_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_subsection_name_Length: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_column_status_Length: Text requires
+        length(value) <= 100
+    public intent VarcharBound_7dab2449537514: Text
+        requires length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_user_guid_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_session_token_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_callback_url_Length: Text requires
+        length(value) <= 255
+    public intent Valid_CornerstoneLearnerDataTransmissionAudit_subdomain_Length: Text requires
+        length(value) <= 255
+    signature SourceDefaults_CornerstoneLearnerDataTransmissionAudit {
+        method default_CornerstoneLearnerDataTransmissionAudit_created() returns Instant
+        method default_CornerstoneLearnerDataTransmissionAudit_modified() returns Instant
+    }
+    requires context sourceDefaults_CornerstoneLearnerDataTransmissionAudit:
+        SourceDefaults_CornerstoneLearnerDataTransmissionAudit
+
+    public record CornerstoneCourseKey {
+        internal_course_id: Valid_CornerstoneCourseKey_internal_course_id_Length key
+        external_course_id: Valid_CornerstoneCourseKey_external_course_id_Length
+    }
+    public resource CornerstoneCourseKeyRows of CornerstoneCourseKey {
+        identity(internal_course_id) supplied
+    }
+    public intent Valid_CornerstoneCourseKey_internal_course_id_Length: Text requires length(value)
+        <= 255
+    public intent Valid_CornerstoneCourseKey_external_course_id_Length: Text requires length(value)
+        <= 255
+    signature Lifecycle_CornerstoneGlobalConfiguration {
+        method next_change_date() returns Instant
+    }
+    requires context lifecycle_CornerstoneGlobalConfiguration:
+        Lifecycle_CornerstoneGlobalConfiguration
+
+    signature Lifecycle_CornerstoneEnterpriseCustomerConfiguration {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+        method next_last_modified_at() returns optional<Instant>
+    }
+    requires context lifecycle_CornerstoneEnterpriseCustomerConfiguration:
+        Lifecycle_CornerstoneEnterpriseCustomerConfiguration
+
+    signature Lifecycle_CornerstoneLearnerDataTransmissionAudit {
+        method next_created() returns Instant
+        method next_modified() returns Instant
+    }
+    requires context lifecycle_CornerstoneLearnerDataTransmissionAudit:
+        Lifecycle_CornerstoneLearnerDataTransmissionAudit
+
+    public intent
+        ConstructorLength_f6035423cdc582:
+        Text requires length(value) <= 32
+
+}
+
+instance C_7eddafc4817a3c =
+        OpenEdxEdxEnterpriseIntegratedChannelsBlackboard
+export C_7eddafc4817a3c
+
+instance C_7e71ba7686a062 =
+        OpenEdxEdxEnterpriseIntegratedChannelsCanvas
+export C_7e71ba7686a062
+
+instance C_606a533580e74a =
+        OpenEdxEdxEnterpriseIntegratedChannelsCornerstone
+export C_606a533580e74a

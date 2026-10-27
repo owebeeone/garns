@@ -1,0 +1,23 @@
+import "schema-lti-consumer-xblock-0.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_lti_consumer_xblock_0 {
+    instance Profile_9e969d20d37005 = F.DjangoFieldContract<object<Text, R0.C_209e2aa5d26d6c.
+        JsonValue>, Text>
+    instance Profile_399e87b719c91c = F.DjangoFieldContract<optional<identity<R0.C_209e2aa5d26d6c.
+        Lti1p3PassportRows>>, optional<identity<R0.C_209e2aa5d26d6c.Lti1p3PassportRows>>>
+    instance Profile_dcd40c82285293 = F.DjangoFieldContract<optional<identity<R0.C_209e2aa5d26d6c.
+        LtiConfigurationRows>>, optional<identity<R0.C_209e2aa5d26d6c.LtiConfigurationRows>>>
+    instance Profile_0e1081335ec16a = F.DjangoFieldContract<optional<R0.C_209e2aa5d26d6c.Instant>,
+        optional<R0.C_209e2aa5d26d6c.Instant>>
+    instance Profile_3c2c3d68a447f4 = F.DjangoFieldContract<identity<R0.C_209e2aa5d26d6c.
+        LtiAgsLineItemRows>, identity<R0.C_209e2aa5d26d6c.LtiAgsLineItemRows>>
+    instance Profile_718c0b49bab710 = F.DjangoFieldContract<R0.C_209e2aa5d26d6c.Instant, R0.
+        C_209e2aa5d26d6c.Instant>
+    instance Profile_1116fa21757219 = F.DjangoFieldContract<R0.C_209e2aa5d26d6c.JsonValue, Text>
+    instance Profile_ff37795be3015b = F.XBlockFieldContract<optional<list<R0.C_6b035a59d14f3a.
+        JsonValue>>,
+        Documents.
+        OpenEdxDocuments.JsonValue>
+}

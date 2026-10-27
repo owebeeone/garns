@@ -1,0 +1,120 @@
+module PersistedValues {
+    public primitive Instant { epoch unix unit millisecond zone utc }
+    public type JsonValue = null | Boolean | ExactNumber | Text
+        | list<JsonValue> | object<Text, JsonValue>
+    public format JsonDocument : JsonValue {
+        unique_text_keys
+        preserve_unknown
+        missing_distinct_from_null
+    }
+    public enum SqlNull { SQL_NULL }
+    public record JsonPayload {
+        value: JsonValue
+    }
+    public type NullableJsonColumn = SqlNull | JsonPayload
+    public record JsonColumnCodecFailure {
+        reason: Text
+    }
+    public signature PostgreSqlJsonColumnCodec {
+        method encode(column: NullableJsonColumn) returns optional Bytes
+        method decode(wire: optional Bytes) returns NullableJsonColumn throws JsonColumnCodecFailure
+        method databaseNull() returns SqlNull
+        method jsonPayload(value: JsonValue) returns JsonPayload
+        method jsonValue(payload: JsonPayload) returns JsonValue
+    }
+    requires context postgresJsonColumnCodec: PostgreSqlJsonColumnCodec
+    public enum IdentityProvider { DOCUMENSO, GOOGLE, OIDC }
+    public enum Role { ADMIN, USER }
+    public enum UserSecurityAuditLogType { ACCOUNT_PROFILE_UPDATE, ACCOUNT_SSO_LINK,
+        ACCOUNT_SSO_UNLINK, ORGANISATION_SSO_LINK, ORGANISATION_SSO_UNLINK, AUTH_2FA_DISABLE,
+        AUTH_2FA_ENABLE, PASSKEY_CREATED, PASSKEY_DELETED, PASSKEY_UPDATED, PASSWORD_RESET,
+        PASSWORD_UPDATE, SESSION_REVOKED, SIGN_OUT, SIGN_IN, SIGN_IN_FAIL, SIGN_IN_2FA_FAIL,
+        SIGN_IN_PASSKEY_FAIL }
+    public enum WebhookTriggerEvents { DOCUMENT_CREATED, DOCUMENT_SENT, DOCUMENT_OPENED,
+        DOCUMENT_SIGNED, DOCUMENT_COMPLETED, DOCUMENT_REJECTED, DOCUMENT_CANCELLED,
+        RECIPIENT_EXPIRED, DOCUMENT_RECIPIENT_COMPLETED, DOCUMENT_REMINDER_SENT, TEMPLATE_CREATED,
+        TEMPLATE_UPDATED, TEMPLATE_DELETED, TEMPLATE_USED }
+    public enum WebhookCallStatus { SUCCESS, FAILED }
+    public enum ApiTokenAlgorithm { SHA512 }
+    public enum SubscriptionStatus { ACTIVE, PAST_DUE, INACTIVE }
+    public enum DocumentStatus { DRAFT, PENDING, COMPLETED, REJECTED, CANCELLED }
+    public enum DocumentSource { DOCUMENT, TEMPLATE, TEMPLATE_DIRECT_LINK }
+    public enum DocumentVisibility { EVERYONE, MANAGER_AND_ABOVE, ADMIN }
+    public enum FolderType { DOCUMENT, TEMPLATE }
+    public enum EnvelopeType { DOCUMENT, TEMPLATE }
+    public enum DocumentDataType { S3_PATH, BYTES, BYTES_64 }
+    public enum DocumentSigningOrder { PARALLEL, SEQUENTIAL }
+    public enum DocumentDistributionMethod { EMAIL, NONE }
+    public enum ReadStatus { NOT_OPENED, OPENED }
+    public enum SendStatus { NOT_SENT, SENT }
+    public enum SigningStatus { NOT_SIGNED, SIGNED, REJECTED }
+    public enum RecipientRole { CC, SIGNER, VIEWER, APPROVER, ASSISTANT }
+    public enum FieldType { SIGNATURE, FREE_SIGNATURE, INITIALS, NAME, EMAIL, DATE, TEXT, NUMBER,
+        RADIO, CHECKBOX, DROPDOWN }
+    public enum OrganisationType { PERSONAL, ORGANISATION }
+    public enum OrganisationGroupType { INTERNAL_ORGANISATION, INTERNAL_TEAM, CUSTOM }
+    public enum OrganisationMemberRole { ADMIN, MANAGER, MEMBER }
+    public enum TeamMemberRole { ADMIN, MANAGER, MEMBER }
+    public enum OrganisationMemberInviteStatus { ACCEPTED, PENDING, DECLINED }
+    public enum TemplateType { PUBLIC, PRIVATE, ORGANISATION }
+    public enum BackgroundJobStatus { PENDING, PROCESSING, COMPLETED, FAILED }
+    public enum BackgroundJobTaskStatus { PENDING, COMPLETED, FAILED }
+    public enum EmailDomainStatus { PENDING, ACTIVE }
+    public enum EmailTransportType { SMTP_AUTH, SMTP_API, RESEND, MAILCHANNELS }
+    public intent UserId : Integer { existence governed }
+    public intent TeamProfileId : Text { existence governed }
+    public intent UserSecurityAuditLogId : Integer { existence governed }
+    public intent PasswordResetTokenId : Integer { existence governed }
+    public intent PasskeyId : Text { existence governed }
+    public intent AnonymousVerificationTokenId : Text { existence governed }
+    public intent VerificationTokenId : Integer { existence governed }
+    public intent WebhookId : Text { existence governed }
+    public intent WebhookCallId : Text { existence governed }
+    public intent ApiTokenId : Integer { existence governed }
+    public intent SubscriptionId : Integer { existence governed }
+    public intent SubscriptionClaimId : Text { existence governed }
+    public intent OrganisationClaimId : Text { existence governed }
+    public intent OrganisationMonthlyStatId : Text { existence governed }
+    public intent AccountId : Text { existence governed }
+    public intent SessionId : Text { existence governed }
+    public intent AuthHandoffId : Text { existence governed }
+    public intent FolderId : Text { existence governed }
+    public intent EnvelopeId : Text { existence governed }
+    public intent EnvelopeItemId : Text { existence governed }
+    public intent DocumentAuditLogId : Text { existence governed }
+    public intent DocumentDataId : Text { existence governed }
+    public intent DocumentMetaId : Text { existence governed }
+    public intent EnvelopeAttachmentId : Text { existence governed }
+    public intent RecipientId : Integer { existence governed }
+    public intent FieldId : Integer { existence governed }
+    public intent SignatureId : Integer { existence governed }
+    public intent CscCredentialId : Text { existence governed }
+    public intent CscSessionId : Text { existence governed }
+    public intent DocumentShareLinkId : Integer { existence governed }
+    public intent OrganisationId : Text { existence governed }
+    public intent OrganisationMemberId : Text { existence governed }
+    public intent OrganisationMemberInviteId : Text { existence governed }
+    public intent OrganisationGroupId : Text { existence governed }
+    public intent OrganisationGroupMemberId : Text { existence governed }
+    public intent TeamGroupId : Text { existence governed }
+    public intent OrganisationGlobalSettingsId : Text { existence governed }
+    public intent TeamGlobalSettingsId : Text { existence governed }
+    public intent TeamId : Integer { existence governed }
+    public intent TeamEmailTeamId : Integer { existence governed }
+    public intent TeamEmailVerificationTeamId : Integer { existence governed }
+    public intent TemplateDirectLinkId : Text { existence governed }
+    public intent SiteSettingsId : Text { existence governed }
+    public intent BackgroundJobId : Text { existence governed }
+    public intent BackgroundJobTaskId : Text { existence governed }
+    public intent AvatarImageId : Text { existence governed }
+    public intent EmailDomainId : Text { existence governed }
+    public intent OrganisationEmailId : Text { existence governed }
+    public intent EmailTransportId : Text { existence governed }
+    public intent OrganisationAuthenticationPortalId : Text { existence governed }
+    public intent CounterId : Text { existence governed }
+    public intent EmbedSignatureKey : Text { existence governed }
+    public intent RateLimitKey : Text { existence governed }
+    public intent RateLimitAction : Text { existence governed }
+    public intent RateLimitBucket : Instant { existence governed }
+}
+export PersistedValues

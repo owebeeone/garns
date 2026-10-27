@@ -1,0 +1,3330 @@
+{
+  "schema": "garns.public-inventory.v1",
+  "application": "t2",
+  "source_repositories": [
+    {
+      "id": "t2",
+      "url": "https://github.com/t2-project/modulith",
+      "revision": "5a6e5e955ed535191b59b21494165432fcb6ef06"
+    },
+    {
+      "id": "spring-data-mongodb",
+      "url": "https://github.com/spring-projects/spring-data-mongodb",
+      "revision": "604ee3b72f491036ece3eb67956f65b8ab438bfb",
+      "release": "4.2.8"
+    },
+    {
+      "id": "spring-boot",
+      "url": "https://github.com/spring-projects/spring-boot",
+      "revision": "45a6c53efa3d7f9a96ebf0fb955b4ee0d554b915",
+      "release": "3.2.8"
+    },
+    {
+      "id": "jakarta-persistence",
+      "url": "https://github.com/jakartaee/persistence",
+      "revision": "a36e492b0697cf260c1ffa63b57c7f2762a1e0ed",
+      "release": "3.1.0"
+    }
+  ],
+  "discovery": {
+    "roots": [
+      "src/main/java/de/unistuttgart/t2/modulith/",
+      "src/main/resources",
+      "pom.xml"
+    ],
+    "method": "Enumerated every production Java file; inspected @Entity/@Table/@Id/MongoRepository, every model/value field, repository/service/collector/provider entrypoint and all application profiles. Separately inspected Spring Data default mapper for implicit _class/_id/collection naming.",
+    "exclusions": [
+      "Static web assets/JSP layout and service implementation state are not persisted models. Test outputs and fixtures not imported. Microservices variant outside pinned application."
+    ],
+    "counts": {
+      "jpa_entities": 2,
+      "mongo_documents": 2,
+      "enums": 1,
+      "domain_transport_values": 7,
+      "operational_json_values": 3,
+      "persistent_session_cache_models": 0
+    },
+    "complete": true,
+    "completeness_scope": "Pinned production application persistence declarations, inherited/implicit model contributions, available value/document shapes and selected configured provider profiles; not a live database census or an exhaustive schema for arbitrary remote services.",
+    "not_claimed": [
+      "Existing deployed database state or provider configuration not shipped by the pinned source",
+      "Unconfigured external WAR-container sessions or alternative microservices application"
+    ]
+  },
+  "models": [
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:InventoryItem",
+      "name": "InventoryItem",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 23,
+      "kind": "entity",
+      "storage": "PostgreSQL:inventory_item",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "String",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": "Hibernate UUID via @UuidGenerator",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 29
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 33
+            }
+          ],
+          "construction_default": "empty string in noarg constructor only"
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 37
+            }
+          ],
+          "construction_default": "empty string in noarg constructor only"
+        },
+        {
+          "name": "units",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 44
+            }
+          ],
+          "construction_default": "0 in Java/noarg; no SQL default"
+        },
+        {
+          "name": "price",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 48
+            }
+          ],
+          "construction_default": "0.0 in Java/noarg; no SQL default"
+        },
+        {
+          "name": "reservations",
+          "type": "List<Reservation>",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 52
+            }
+          ],
+          "relationship": {
+            "target": "Reservation",
+            "cardinality": "many",
+            "inverse": "item",
+            "cascade": [
+              "ALL"
+            ],
+            "fetch": "EAGER",
+            "orphan_removal": true,
+            "database_on_delete": null
+          },
+          "construction_default": "new ArrayList; defensive copy"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "primary_key",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Persisted identity is unique and non-null.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "uuid_allocation",
+          "kind": "generation",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Hibernate @UuidGenerator UUID strategy; no concrete generator runtime is implemented.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "column_defaults",
+          "kind": "column",
+          "fields": [],
+          "semantics": "JPA @Column defaults: nullable=true, String length=255; primitive int/double remain Java nonnull; no explicit SQL checks/indexes/unique besides identity.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "reservation_ownership",
+          "kind": "relationship",
+          "fields": [
+            "reservations"
+          ],
+          "semantics": "Inverse item and one-to-many navigation are modeled. JPA EAGER, cascade ALL, orphanRemoval=true are source ORM-specific contracts; database ON DELETE CASCADE is not declared.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "units"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "storage",
+          "kind": "storage",
+          "fields": [],
+          "semantics": "JPA field access, named inventory_item; Hibernate profile ddl-auto controls DDL.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+              "line": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java:Reservation",
+      "name": "Reservation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+      "line": 17,
+      "kind": "entity",
+      "storage": "PostgreSQL:reservations",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": "@GeneratedValue AUTO",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 22
+            }
+          ],
+          "construction_default": "0 before generated persistence"
+        },
+        {
+          "name": "creationDate",
+          "type": "Date",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 26
+            }
+          ],
+          "construction_default": "Date.from(Instant.now()) in constructors and updateUnits renewal"
+        },
+        {
+          "name": "units",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 28
+            }
+          ],
+          "construction_default": "0 in noarg; constructor provided"
+        },
+        {
+          "name": "userId",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 31
+            }
+          ],
+          "construction_default": "empty string in noarg constructor"
+        },
+        {
+          "name": "item",
+          "type": "InventoryItem",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 34
+            }
+          ],
+          "relationship": {
+            "target": "InventoryItem",
+            "inverse": "reservations",
+            "optional": true,
+            "fetch": "LAZY",
+            "cascade": [],
+            "join_column": "item_id (default)",
+            "database_on_delete": null
+          },
+          "construction_default": "null in noarg constructor"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "primary_key",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Persisted identity is unique and non-null.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "auto_allocation",
+          "kind": "generation",
+          "fields": [
+            "id"
+          ],
+          "semantics": "JPA @GeneratedValue AUTO (no explicit generator/sequence name); provider chooses physical allocator.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "item_fk",
+          "kind": "foreign_key",
+          "fields": [
+            "item"
+          ],
+          "semantics": "Default many-to-one join column item_id references InventoryItem.id; optional=true, LAZY, no cascade declaration, no database on-delete action specified.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "timestamp_codec",
+          "kind": "codec",
+          "fields": [
+            "creationDate"
+          ],
+          "semantics": "JPA @Temporal(TIMESTAMP), column created_on; Date millisecond value maps database timestamp with provider timezone semantics.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "column_defaults",
+          "kind": "column",
+          "fields": [],
+          "semantics": "Column userId has explicit name userId (physical naming strategy may normalize); default String length=255; nullable=true. No source uniqueness on userId/item, and no source SQL quantity check.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "id",
+            "units"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "storage",
+          "kind": "storage",
+          "fields": [],
+          "semantics": "JPA field access; table reservations; provider default implicit FK/sequence physical names not application declarations.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+              "line": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java:CartItem",
+      "name": "CartItem",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+      "line": 17,
+      "kind": "document",
+      "storage": "MongoDB:data.cartItem",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "String",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": "supplied session id in service; Mongo ObjectId fallback for null",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 20
+            }
+          ],
+          "construction_default": "sessionId supplied by CartService; null in noarg"
+        },
+        {
+          "name": "content",
+          "type": "Map<String,Integer>",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 21
+            }
+          ],
+          "relationship": {
+            "target": "InventoryItem.id",
+            "enforcement": "logical map keys only; no cross-store FK or deletion cascade"
+          },
+          "construction_default": "empty HashMap in id-only/noarg constructor"
+        },
+        {
+          "name": "creationDate",
+          "type": "Date",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 23
+            }
+          ],
+          "construction_default": "now in convenience constructors"
+        },
+        {
+          "name": "_class",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": "Spring default type mapper",
+          "provenance": "implicit framework metadata; decoders admit omitted type hint",
+          "evidence": [
+            {
+              "repository": "spring-data-mongodb",
+              "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/convert/DefaultMongoTypeMapper.java",
+              "line": 52
+            }
+          ],
+          "construction_default": "de.unistuttgart.t2.modulith.cart.repository.CartItem"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "primary_key",
+          "kind": "primary_key",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Persisted identity is unique and non-null.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "mongo_id_codec",
+          "kind": "generation_codec",
+          "fields": [
+            "id"
+          ],
+          "semantics": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "mongo_type_hint",
+          "kind": "generation_codec",
+          "fields": [
+            "_class"
+          ],
+          "semantics": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "id": "constructor_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Convenience constructor defaults are Java object construction, not server-side Mongo schema defaults. Mongo documents have no declared validation schema or secondary indexes.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "storage",
+          "kind": "storage",
+          "fields": [],
+          "semantics": "MongoRepository infers collection cartItem; Mongo _id index implicit; automatic TTL is not configured.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+              "line": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java:OrderItem",
+      "name": "OrderItem",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+      "line": 15,
+      "kind": "document",
+      "storage": "MongoDB:data.orderItem",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "String",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": "Mongo ObjectId generated on insert for null String id",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 18
+            }
+          ],
+          "construction_default": "null before save"
+        },
+        {
+          "name": "sessionId",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 20
+            }
+          ],
+          "construction_default": "constructor input; null in noarg"
+        },
+        {
+          "name": "status",
+          "type": "OrderStatus",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 21
+            }
+          ],
+          "construction_default": "SUCCESS in session constructor; null in noarg"
+        },
+        {
+          "name": "timestamp",
+          "type": "Date",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 22
+            }
+          ],
+          "construction_default": "now in session constructor; null in noarg"
+        },
+        {
+          "name": "_class",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": "Spring default type mapper",
+          "provenance": "implicit framework metadata; decoders admit omitted type hint",
+          "evidence": [
+            {
+              "repository": "spring-data-mongodb",
+              "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/convert/DefaultMongoTypeMapper.java",
+              "line": 52
+            }
+          ],
+          "construction_default": "de.unistuttgart.t2.modulith.order.repository.OrderItem"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "primary_key",
+          "kind": "primary_key",
+          "fields": [
+            "orderId"
+          ],
+          "semantics": "Persisted identity is unique and non-null.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "id": "mongo_id_codec",
+          "kind": "generation_codec",
+          "fields": [
+            "orderId"
+          ],
+          "semantics": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "id": "mongo_type_hint",
+          "kind": "generation_codec",
+          "fields": [
+            "_class"
+          ],
+          "semantics": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "id": "constructor_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Convenience constructor defaults are Java object construction, not server-side Mongo schema defaults. Mongo documents have no declared validation schema or secondary indexes.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "storage",
+          "kind": "storage",
+          "fields": [],
+          "semantics": "MongoRepository infers collection orderItem; Mongo _id index implicit; automatic TTL is not configured.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+              "line": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java:CartContent",
+      "name": "CartContent",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+      "line": 14,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "content",
+          "type": "Map<String,Integer>",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+              "line": 16
+            }
+          ],
+          "construction_default": "empty HashMap in noarg"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+              "line": 14
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "content"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+              "line": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java:Product",
+      "name": "Product",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+      "line": 19,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "name": "units",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 9
+            }
+          ],
+          "construction_default": "0 in noarg"
+        },
+        {
+          "name": "price",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 30
+            }
+          ],
+          "construction_default": "0.0 in noarg"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 19
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "units"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+              "line": 19
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java:PaymentData",
+      "name": "PaymentData",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+      "line": 12,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "cardNumber",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "name": "cardOwner",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "name": "checksum",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "name": "total",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+              "line": 21
+            }
+          ],
+          "construction_default": "0.0 in noarg"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+              "line": 12
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java:ItemToAdd",
+      "name": "ItemToAdd",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+      "line": 9,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "productId",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "name": "units",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+              "line": 12
+            }
+          ],
+          "construction_default": "0 in noarg"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+              "line": 9
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "units"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+              "line": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java:PaymentDetails",
+      "name": "PaymentDetails",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+      "line": 9,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "cardNumber",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "name": "cardOwner",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+              "line": 12
+            }
+          ]
+        },
+        {
+          "name": "checksum",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+              "line": 13
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+              "line": 9
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java:OrderRequest",
+      "name": "OrderRequest",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+      "line": 14,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "cardNumber",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "name": "cardOwner",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "name": "checksum",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "name": "sessionId",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+              "line": 23
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+              "line": 14
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java:UpdateCartRequest",
+      "name": "UpdateCartRequest",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+      "line": 19,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "difference",
+          "type": "Map<String,Integer>",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+              "line": 22
+            }
+          ],
+          "construction_default": "null until constructor/setter/JsonAnySetter; JSON property content"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+              "line": 19
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "difference"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "id": "json_name",
+          "kind": "codec",
+          "fields": [
+            "difference"
+          ],
+          "semantics": "Jackson @JsonProperty(\"content\") and @JsonAnySetter populate difference map.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+              "line": 19
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java:CPUUsage",
+      "name": "CPUUsage",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+      "line": 16,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "interval",
+          "type": "Duration",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 22
+            }
+          ],
+          "construction_default": "absolute Duration; default 10 seconds"
+        },
+        {
+          "name": "minCPUUsagePerCore",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 23
+            }
+          ],
+          "construction_default": "derived percentage/availableCores; negative infinity means no limit"
+        },
+        {
+          "name": "minCPUUsageTotal",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 24
+            }
+          ],
+          "construction_default": "input percentage; default negative infinity"
+        },
+        {
+          "name": "availableCores",
+          "type": "int",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 27
+            }
+          ],
+          "construction_default": "Runtime.availableProcessors()"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 16
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "availableCores"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+              "line": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java:CPUUsageRequest",
+      "name": "CPUUsageRequest",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+      "line": 15,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "timeUnit",
+          "type": "String",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 22
+            }
+          ],
+          "construction_default": "fallback SECONDS during conversion"
+        },
+        {
+          "name": "intervalLength",
+          "type": "Long",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 25
+            }
+          ],
+          "construction_default": "fallback 10 during conversion"
+        },
+        {
+          "name": "cpuPercentage",
+          "type": "Double",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 26
+            }
+          ],
+          "construction_default": "fallback negative infinity during conversion"
+        },
+        {
+          "name": "errorHandler",
+          "type": "DoubleConsumer",
+          "nullable": true,
+          "optional": true,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 28
+            }
+          ],
+          "construction_default": "transient; no JSON/store declaration"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 15
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "intervalLength"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+              "line": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java:MemoryInfo",
+      "name": "MemoryInfo",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+      "line": 11,
+      "kind": "value",
+      "storage": "none (transport/process value)",
+      "abstract": false,
+      "bases": [],
+      "fields": [
+        {
+          "name": "used",
+          "type": "long",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 13
+            }
+          ],
+          "construction_default": "total-free"
+        },
+        {
+          "name": "free",
+          "type": "long",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 13
+            }
+          ],
+          "construction_default": "Runtime memory snapshot"
+        },
+        {
+          "name": "total",
+          "type": "long",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 13
+            }
+          ],
+          "construction_default": "Runtime memory snapshot"
+        },
+        {
+          "name": "max",
+          "type": "long",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 13
+            }
+          ],
+          "construction_default": "Runtime memory snapshot"
+        },
+        {
+          "name": "usedRatio",
+          "type": "double",
+          "nullable": false,
+          "optional": false,
+          "default": null,
+          "generation": null,
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 14
+            }
+          ],
+          "construction_default": "used/total"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "java_defaults",
+          "kind": "default",
+          "fields": [],
+          "semantics": "Per-field Java constructor/conversion defaults and derivations are source contracts, not persistent defaults.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 11
+            }
+          ],
+          "classification": "constructor/process behavior, not a database default or persisted-state invariant"
+        },
+        {
+          "id": "java_numeric_domain",
+          "kind": "domain",
+          "fields": [
+            "used",
+            "free",
+            "total",
+            "max"
+          ],
+          "semantics": "Java int32 and long/int64 domains, including boxed optional and int-valued map entries; bounded intents enforce source ranges.",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+              "line": 11
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderStatus.java:OrderStatus",
+      "name": "OrderStatus",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderStatus.java",
+      "line": 3,
+      "kind": "enum",
+      "storage": "MongoDB value in OrderItem.status",
+      "abstract": false,
+      "bases": [],
+      "fields": [],
+      "constraints": [
+        {
+          "id": "values",
+          "kind": "enum",
+          "fields": [],
+          "semantics": "Exactly SUCCESS, FAILURE (enum names serialized by default mapper).",
+          "evidence": [
+            {
+              "repository": "t2",
+              "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderStatus.java",
+              "line": 3
+            }
+          ]
+        }
+      ],
+      "values": [
+        "SUCCESS",
+        "FAILURE"
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java:getCart:36",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "line": 36,
+      "signature": "public Optional<CartContent> getCart(String sessionId)",
+      "roles": [
+        "Lookup CartRepository.findById(sessionId); expose embedded map as CartContent; empty Optional when no cart."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java:addItemToCart:56",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "line": 56,
+      "signature": "public void addItemToCart(String sessionId, String productId, int units)",
+      "roles": [
+        "Reject negative units; add quantities to product-keyed map or create cart; saveCart retains existing creationDate."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java:deleteItemFromCart:81",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "line": 81,
+      "signature": "public void deleteItemFromCart(String sessionId, String productId, int units)",
+      "roles": [
+        "Reject negative units; subtract; remove product key when remainder<=0; save existing cart only."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java:deleteCart:104",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "line": 104,
+      "signature": "public void deleteCart(String sessionId)",
+      "roles": [
+        "Delete Mongo cart by servlet session identifier."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java:saveCart:108",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "line": 108,
+      "signature": "private void saveCart(String id, CartContent cartContent)",
+      "roles": [
+        "Update content of existing document preserving creationDate; otherwise construct new cart with now creationDate."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartRepository.java:deleteByIdIn:9",
+      "kind": "repository",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartRepository.java",
+      "line": 9,
+      "signature": "void deleteByIdIn(Collection<String> ids)",
+      "roles": [
+        "Derived MongoRepository deleteByIdIn method deletes documents for supplied ids; inherited CRUD provider contract remains reference-only."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java:scheduleTask:61",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java",
+      "line": 61,
+      "signature": "public void scheduleTask()",
+      "roles": [
+        "Schedule fixed-rate cleanup only when taskRate>0; TTL may be0 despite documentation suggestions."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java:cleanup:67",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java",
+      "line": 67,
+      "signature": "void cleanup()",
+      "roles": [
+        "Read expired cart IDs then bulk-delete documents; separate scan and deletion boundaries."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java:getExpiredCarts:83",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java",
+      "line": 83,
+      "signature": "private Collection<String> getExpiredCarts()",
+      "roles": [
+        "findAll parallel scan; creationDate strictly before now-minus-TTL seconds."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java:deleteItems:95",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java",
+      "line": 95,
+      "signature": "public void deleteItems(Collection<String> ids)",
+      "roles": [
+        "@Transactional bulk Mongo deleteByIdIn(ids); no configured cross-store transaction."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:getAllProducts:41",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 41,
+      "signature": "public List<Product> getAllProducts()",
+      "roles": [
+        "JPA transaction reads all inventory entities and maps available rather than total units to Product."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:getSingleProduct:55",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 55,
+      "signature": "public Optional<Product> getSingleProduct(String productId)",
+      "roles": [
+        "JPA transaction findById and optional entity-to-Product projection."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:getProducts:69",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 69,
+      "signature": "public List<Product> getProducts(Collection<String> productIds)",
+      "roles": [
+        "JPA transaction findAllById and available-unit projection."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:commitReservations:79",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 79,
+      "signature": "public void commitReservations(String sessionId)",
+      "roles": [
+        "JPA transaction scans all products, decreases units and removes first matching reservation per product; saveAll."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:deleteReservations:92",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 92,
+      "signature": "public void deleteReservations(String sessionId)",
+      "roles": [
+        "JPA transaction removes matching session reservations without decrementing units; saveAll; orphanRemoval owns row deletion."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java:makeReservation:111",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "line": 111,
+      "signature": "public Product makeReservation(String sessionId, String productId, int units) throws NoSuchElementException, InsufficientUnitsAvailableException",
+      "roles": [
+        "Reject null keys/negative units; require product exists; quantity cannot exceed available; zero no-op; update existing session reservation or append new one and save."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/DataGenerator.java:generateProducts:43",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/DataGenerator.java",
+      "line": 43,
+      "signature": "public void generateProducts()",
+      "roles": [
+        "PostConstruct generates inventory until configured size bounded by fixed source product-name domain; deterministic Random(5); persist products with UUID allocation. No source fixtures imported."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/DataGenerator.java:restockProducts:81",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/DataGenerator.java",
+      "line": 81,
+      "signature": "public void restockProducts()",
+      "roles": [
+        "JPA transaction scans all products and raises stock through setUnits; setUnits never decreases stock; saveAll."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java:schedulePeriodically:65",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java",
+      "line": 65,
+      "signature": "public void schedulePeriodically()",
+      "roles": [
+        "Schedule cleanup when taskRate>0 (actual conditional does not require positive TTL)."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java:cleanup:74",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java",
+      "line": 74,
+      "signature": "public void cleanup()",
+      "roles": [
+        "Find all reservations; strict-before cutoff; remove each from parent aggregates then deleteAll expired reservations."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java:deleteAtItems:87",
+      "kind": "job",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java",
+      "line": 87,
+      "signature": "public void deleteAtItems(Collection<Reservation> rs)",
+      "roles": [
+        "Load each parent product, delete its session reservation, save parent before reservation bulk deletion."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java:createOrder:58",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java",
+      "line": 58,
+      "signature": "public String createOrder(String sessionId)",
+      "roles": [
+        "Insert Mongo order with generated id, status SUCCESS, timestamp now; return allocated order id."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java:rejectOrder:71",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java",
+      "line": 71,
+      "signature": "public void rejectOrder(String orderId)",
+      "roles": [
+        "Find Mongo order by id, set FAILURE, save; no status-transition database check."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java:confirmOrder:94",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java",
+      "line": 94,
+      "signature": "public String confirmOrder(String sessionId, String cardNumber, String cardOwner, String checksum) throws Exception",
+      "roles": [
+        "Compute positive total, create order, call payment; failure rejects order then throws and retains cart/reservations; success commits inventory and deletes cart. Explicitly not cross-store transactional."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java:getTotal:141",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java",
+      "line": 141,
+      "signature": "private double getTotal(String sessionId)",
+      "roles": [
+        "Read cart (empty if absent), load corresponding inventory products and sum price*cart quantity using double."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/payment/PaymentService.java:doPayment:59",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/PaymentService.java",
+      "line": 59,
+      "signature": "public void doPayment(String cardNumber, String cardOwner, String checksum, double total) throws PaymentFailedException",
+      "roles": [
+        "Optional configured dummy-provider POST with PaymentData; timeout/client errors become PaymentFailedException; no persisted payment model."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:index:44",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 44,
+      "signature": "public String index(Model model)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:products:50",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 50,
+      "signature": "public String products(Model model)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:cart:62",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 62,
+      "signature": "public String cart(Model model, HttpSession session)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:confirm:74",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 74,
+      "signature": "public String confirm(Model model, HttpSession session)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:add:85",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 85,
+      "signature": "public String add(@ModelAttribute(\"item\") ItemToAdd item, Model model, HttpSession session)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:delete:104",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 104,
+      "signature": "public RedirectView delete(@ModelAttribute(\"item\") ItemToAdd item, RedirectAttributes redirectAttributes, HttpSession session)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:confirm:115",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 115,
+      "signature": "public String confirm(@ModelAttribute(\"details\") PaymentDetails details, Model model, HttpSession session)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java:error:138",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 138,
+      "signature": "public String error(Model model, HttpServletRequest request)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:setComputationSimulatorService:64",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 64,
+      "signature": "public void setComputationSimulatorService(ComputationSimulatorService computationSimulatorService)",
+      "roles": [
+        "Application service delegates to cart/inventory/order repositories through their typed domain services."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:getAllProducts:73",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 73,
+      "signature": "public List<Product> getAllProducts()",
+      "roles": [
+        "Application service delegates to cart/inventory/order repositories through their typed domain services."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:getProduct:82",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 82,
+      "signature": "public Optional<Product> getProduct(String productId)",
+      "roles": [
+        "Application service delegates to cart/inventory/order repositories through their typed domain services."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:addItemToCart:99",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 99,
+      "signature": "public Product addItemToCart(String sessionId, String productId, int units) throws ReservationFailedException",
+      "roles": [
+        "Reserve stock first, then mutate cart; map stock/lookup failures to ReservationFailedException."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:deleteItemFromCart:126",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 126,
+      "signature": "public void deleteItemFromCart(String sessionId, String productId, int units)",
+      "roles": [
+        "Delete all session reservations then shrink cart; re-reserve remaining cart quantities."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:deleteCart:135",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 135,
+      "signature": "public void deleteCart(String sessionId)",
+      "roles": [
+        "Delete session reservations and then cart."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:getProductsInCart:145",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 145,
+      "signature": "public List<Product> getProductsInCart(String sessionId)",
+      "roles": [
+        "Read cart, fetch products, replace Product.units with cart quantity."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:confirmOrder:175",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 175,
+      "signature": "public void confirmOrder(String sessionId, String cardNumber, String cardOwner, String checksum) throws OrderNotPlacedException",
+      "roles": [
+        "Call order confirmation; translate exception to OrderNotPlacedException; optional compute simulation follows success."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java:simulateComputeIntensiveTask:192",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "line": 192,
+      "signature": "private void simulateComputeIntensiveTask(String sessionId)",
+      "roles": [
+        "Application service delegates to cart/inventory/order repositories through their typed domain services."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:getAllProducts:55",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 55,
+      "signature": "public List<Product> getAllProducts()",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:getProduct:71",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 71,
+      "signature": "public Product getProduct(@PathVariable String productId)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:updateCart:99",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 99,
+      "signature": "public List<Product> updateCart(@PathVariable String sessionId, @RequestBody UpdateCartRequest updateCartRequest) throws ReservationFailedException",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:getCart:125",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 125,
+      "signature": "public List<Product> getCart(@PathVariable String sessionId)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:confirmOrder:142",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 142,
+      "signature": "public void confirmOrder(@RequestBody OrderRequest request) throws OrderNotPlacedException",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java:handleCustomException:157",
+      "kind": "query/mutation/provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "line": 157,
+      "signature": "public ResponseEntity<String> handleCustomException(Exception exception)",
+      "roles": [
+        "HTTP boundary delegates to application services; no new persistence schema; method preserves source parameter and exception contract."
+      ]
+    },
+    {
+      "id": "t2:provider:session",
+      "kind": "provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "line": 62,
+      "signature": "HttpSession.getId() -> String",
+      "roles": [
+        "Embedded Tomcat HttpSession ids only; Spring Boot Session.persistent defaults false; configureSession adds DisablePersistSessionListener which sets StandardManager pathname=null. No configured durable session/cache provider. External WAR container overrides remain outside pinned embedded profile."
+      ],
+      "framework_evidence": [
+        {
+          "repository": "spring-boot",
+          "path": "spring-boot-project/spring-boot/src/main/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.java",
+          "line": 417
+        },
+        {
+          "repository": "spring-boot",
+          "path": "spring-boot-project/spring-boot/src/main/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.java",
+          "line": 779
+        }
+      ]
+    },
+    {
+      "id": "t2:provider:cache",
+      "kind": "provider-discovery",
+      "repository": "t2",
+      "path": "pom.xml",
+      "line": 49,
+      "signature": "no Spring Cache/Redis/cache provider declared",
+      "roles": [
+        "No @Cacheable or @EnableCaching in main Java; Mongo carts are application documents, not an inferred cache."
+      ]
+    },
+    {
+      "id": "t2:authority:ddl",
+      "kind": "migration-authority",
+      "repository": "t2",
+      "path": "src/main/resources/application-prod.yaml",
+      "line": 5,
+      "signature": "spring.jpa.generate-ddl=true; hibernate.ddl-auto=update",
+      "roles": [
+        "dev also update; simple=create; no Flyway/Liquibase migration chain. DDL authority is ORM annotations plus provider and profile."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:setUnits:97",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 97,
+      "signature": "public void setUnits(int units)",
+      "roles": [
+        "Raise stock only when requested units exceeds existing count; does not lower stock."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:getAvailableUnits:135",
+      "kind": "value-projection",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 135,
+      "signature": "public int getAvailableUnits()",
+      "roles": [
+        "Compute units-sum(reservation.units); throw IllegalStateException for negative availability. This is application validation, not database CHECK."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:addReservation:153",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 153,
+      "signature": "public void addReservation(String sessionId, int unitsToReserve) throws InsufficientUnitsAvailableException",
+      "roles": [
+        "Reject units exceeding availability or negative; zero returns. Match existing reservation by session, increment and renew creationDate; otherwise append new child. No SQL unique(session,item) constraint is declared."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:commitReservation:175",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 175,
+      "signature": "public void commitReservation(String sessionId)",
+      "roles": [
+        "Find first reservation for session, subtract its units and remove child; JPA orphan removal deletes persisted child."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java:deleteReservation:185",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "line": 185,
+      "signature": "public void deleteReservation(String sessionId)",
+      "roles": [
+        "Remove all matching session reservation children."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java:updateUnits:69",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+      "line": 69,
+      "signature": "public void updateUnits(int update)",
+      "roles": [
+        "Add delta to units then reset creationDate to now; method has no intrinsic positivity guard."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java:renewCreationdate:82",
+      "kind": "entity-mutation",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+      "line": 82,
+      "signature": "private void renewCreationdate()",
+      "roles": [
+        "Set creationDate to Date.from(Instant.now())."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryProductMapper.java:toProduct:13",
+      "kind": "value-projection",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryProductMapper.java",
+      "line": 13,
+      "signature": "public static Product toProduct(InventoryItem inventoryItem)",
+      "roles": [
+        "Project persisted entity as Product with available units; overloads map Optional and per-session reservation view as source declares."
+      ]
+    },
+    {
+      "id": "t2:src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryProductMapper.java:toProduct:22",
+      "kind": "value-projection",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryProductMapper.java",
+      "line": 22,
+      "signature": "public static Optional<Product> toProduct(Optional<InventoryItem> optionalInventoryItem)",
+      "roles": [
+        "Project persisted entity as Product with available units; overloads map Optional and per-session reservation view as source declares."
+      ]
+    },
+    {
+      "id": "t2:provider:repository-crud",
+      "kind": "repository-provider",
+      "repository": "t2",
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryRepository.java",
+      "line": 5,
+      "signature": "JpaRepository / MongoRepository inherited CRUD used by application",
+      "roles": [
+        "JPA: findAll,findById,findAllById,count,save,saveAll,deleteAll; Mongo: findById,save,findAll,deleteById; explicit CartRepository.deleteByIdIn. Generic framework APIs are reference-only; no additional app models implied."
+      ]
+    }
+  ],
+  "external_dependencies": [
+    {
+      "name": "Spring Boot",
+      "version": "3.2.8",
+      "evidence": [
+        {
+          "repository": "t2",
+          "path": "pom.xml",
+          "line": 9
+        }
+      ],
+      "contribution": "Dependency-managed JPA/Hibernate/Mongo/Tomcat; not an extra application table."
+    },
+    {
+      "name": "Spring Data MongoDB",
+      "version": "4.2.8",
+      "reference_repository": "spring-data-mongodb",
+      "contribution": "Implicit _class type hint, @Id->_id conversion and inferred cartItem/orderItem collection names."
+    },
+    {
+      "name": "Jakarta Persistence / Hibernate",
+      "evidence": [
+        {
+          "repository": "t2",
+          "path": "pom.xml",
+          "line": 71
+        }
+      ],
+      "contribution": "JPA default nullable/length/join and generated identity allocation; exact physical sequence/index/type names remain provider gaps."
+    },
+    {
+      "name": "Embedded Tomcat session defaults",
+      "reference_repository": "spring-boot",
+      "contribution": "Spring Boot3.2.8 explicitly disables StandardManager persistence by default. No durable session record or cache schema is fabricated.",
+      "evidence": [
+        {
+          "repository": "spring-boot",
+          "path": "spring-boot-project/spring-boot/src/main/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.java",
+          "line": 779
+        }
+      ]
+    },
+    {
+      "name": "Jakarta Persistence",
+      "version": "3.1.0",
+      "reference_repository": "jakarta-persistence",
+      "contribution": "Column nullable=true/length255, GeneratedValue AUTO, ManyToOne optional=true/default cascade empty and join-column defaults. Explicit entity fetch/cascade overrides stay application facts.",
+      "evidence": [
+        {
+          "repository": "jakarta-persistence",
+          "path": "api/src/main/java/jakarta/persistence/Column.java",
+          "line": 77
+        },
+        {
+          "repository": "jakarta-persistence",
+          "path": "api/src/main/java/jakarta/persistence/Column.java",
+          "line": 109
+        },
+        {
+          "repository": "jakarta-persistence",
+          "path": "api/src/main/java/jakarta/persistence/GeneratedValue.java",
+          "line": 71
+        }
+      ]
+    }
+  ],
+  "source_digests": [
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ModulithApplication.java",
+      "sha256": "7b3cdfcb9af7a0262ce260e37278533999a8066c21e38290215ca5039a81f5d3"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+      "sha256": "461979e6e7e9ce3dffde3ec22031ef6a6f5d98a535b87d20581a0bec2af2cad7"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartService.java",
+      "sha256": "a615080d9023ab3eba0a07199524a6ae2131aeac09b94391504756131224c383"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/package-info.java",
+      "sha256": "ae0a98780564397c6421052be52b4cd29cb40dd68d2e8a0b9b485009e62deee6"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+      "sha256": "ddbbf0802d83f26952a753415b1138361561e86d3c4eab70efcb846f8b4c33c1"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartRepository.java",
+      "sha256": "dc00d856ecee90c6a8ff1ed293d5762003e51efdda81a324c987db955ad918b5"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartTimeoutCollector.java",
+      "sha256": "52af576f4b689bb01f8b68460e401024e2010065d0fa143a422712cee6751f65"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/computation_simulator/ComputationSimulatorService.java",
+      "sha256": "a158e3246a9c5e54bae1010b4ae00487e229bebace26c73d7d6ed0d40c25f094"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/computation_simulator/compute/IComputeOperation.java",
+      "sha256": "7ad70484ee47aa84ce7c6dc8a7dd26e1a58571a812e9b4a6292969dcabdb0b57"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/computation_simulator/compute/PiCalculator.java",
+      "sha256": "3c8ba539c0ce59df58bd228945c85b2ce41bae6e665fddc207549b906469efd5"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/computation_simulator/package-info.java",
+      "sha256": "e79a9262ed89970cbb1d6b9b7555335703b74eecc5ea39171451964db535f715"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/BaseScan.java",
+      "sha256": "39b958be4f837beb01c8a1cde1a80b0496e73a7cbd44a7e9bdd96d235240635d"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/OpenAPIConfiguration.java",
+      "sha256": "9c4c01edb03fd7545f4dc9b94de8bf917dd7561b4b423c23df8e980ff73cf30d"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/TimeoutCollectorConfig.java",
+      "sha256": "b1c1f609578b421baccbb905ae51f51a621c5e5945f2292915ece01291ae9c2d"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/package-info.java",
+      "sha256": "0165391fba77b96f680da32ad6366a3b01ad1282f508ea1b3816b8d38efdec49"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/AutoscalingController.java",
+      "sha256": "8be99745ab93bd31c193fb107f68ce9eb7b6f25b702be186c6a2c3a30b8b67da"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/AutoscalingMiddleware.java",
+      "sha256": "93e87e49e22af4234d3b8c21c85be1cc648d034e04f8d7ca7d69c126ac5d7918"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/Percentage.java",
+      "sha256": "10af80fa4cdbb2d85968de270a83ee65798537c5805fcfa426c8e2e19d74bc48"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUManager.java",
+      "sha256": "1c5b32f9eb7ac1c016db86ce86d68f0eb76be31a815c52a302b566a3bbeed529"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+      "sha256": "ec04fb7b296369aaa057ebe192f22f7ec3d2a4d9da07b37fd4c8b292459569a3"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+      "sha256": "025f76ce0bd50af92cde5a5af26907c023446cd230930a3a0a4dd3919223178b"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/package-info.java",
+      "sha256": "5dc349de1725c8decfaec53797144191da45ae35046bef52f8d15d304b05cb93"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+      "sha256": "f601837c6a8f45a6c6fae856d57706c0637ac5dabd491ca8c4ed261f86b79d40"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryLeaker.java",
+      "sha256": "59cf14413cdd58729e5935d2c262cadcaaacf5a45017c78c87d0c9a4bd4c0254"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/package-info.java",
+      "sha256": "7120a77425c89be00a60ed1deb4b48354d8da1ef2fce354d3e9f7208fa75f5e6"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/package-info.java",
+      "sha256": "2b6a60d9e25f175aa317d057a97b6c6f0122a99da0498952852ae5c2247b167b"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/request/RequestDenier.java",
+      "sha256": "c47ca0dd85aea3e61dec4102b8ec10340c7fb4dbbb46dd09cda90e6e98cbe013"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/request/package-info.java",
+      "sha256": "0bcbd49e58b11f1287c6b7668c86ce7702749e12e1e4b2eba1b4871fb44ff7b2"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InsufficientUnitsAvailableException.java",
+      "sha256": "6cb9aae26fd27827af6ff000801a0d295fd6063b9356b2f8188b897d1ec68381"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/InventoryService.java",
+      "sha256": "9de7645a92d4b0ed4a793315cee93538a4cc8c9a789bfe22cead8c20a460dd7c"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+      "sha256": "a86ada8d2f9ea08209a4d5067d89fce74b90a8920992d28137022dae25f977dd"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/package-info.java",
+      "sha256": "8aad527aab2dc44e02e4907f7ba889f87b608df70cd5ab1f0e1b001eacc0cf30"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/DataGenerator.java",
+      "sha256": "2392f2ccde7f627bb2668da6aa16137ddcabb734d46ce376a1922d482167dde7"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+      "sha256": "8650ddaf41ce2edbcbf0f2a59b3a4462868c7fcf3d14c35b93c576f142782a6b"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryProductMapper.java",
+      "sha256": "23222c10041467cf3211deb95c17235ff959d5f04fbd5ba61b5590a93ba015fe"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryRepository.java",
+      "sha256": "44229c7ae6ba1e07760fcec0b91cc41299403becd9980ed7986f7b1515b2f59c"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+      "sha256": "3002a79ec5f00388d85e5c221eb6a54eebc85b1bcceb967ac0878085069bb2f2"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationRepository.java",
+      "sha256": "acdd6a73a7d49e4b621f7101e7adba9984cfb4dd4a77bde8bc7d1f0da35defd3"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/ReservationTimeoutCollector.java",
+      "sha256": "ded4236c8fa49c6984129e4c2d8a33949477c5ad98213516f2e43eb1936a9e9c"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/web/DataGeneratorController.java",
+      "sha256": "1a299941066e77cf2d3301bbda7d6dc3feb3dddf472db77d3bb8cba823a3c7fb"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/OrderService.java",
+      "sha256": "08e25342f0dd700790b6e214c25b50774cb5fa956d90157023f3ee4500ab8587"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/package-info.java",
+      "sha256": "8522a7dc3cbe32b95ca9c5d92ba866af23a528b0b776ea96d7806c7331f3e2c1"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+      "sha256": "b69adc20b1a3bec399d6d5d1f65e28da0e39557c8768863748035e7c59aef847"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderRepository.java",
+      "sha256": "f01fda0740409b482f0cc65fcbf9d7f00cfb91319394f3253c03a4030a54c71d"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderStatus.java",
+      "sha256": "418a54d7e54d1bfb01b09e815d371ff03df20e8710628544c8948e211ac31652"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/PaymentFailedException.java",
+      "sha256": "5d4906c705e18f2cb6da169ca13c5237df9cb8400c6a2623eec0c96cdbf5ed18"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/PaymentService.java",
+      "sha256": "4ff14f621801736810e999e4050591b9f74387e250b30635df8e083a3eb6b064"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+      "sha256": "672232d42a796650fa94b0331151a7685db70f869693f6136fae394c25e5d920"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/payment/package-info.java",
+      "sha256": "2deb5c91a2e54173807193f915573b33c8c571796c6a07547673130d9c528bc3"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/config/ServletWebServerConfiguration.java",
+      "sha256": "7d72c360561d16d9d4afe4cd53be572edd6cbc6bfc65f9d4083744164d1c5551"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/config/WebUIConfiguration.java",
+      "sha256": "747cc1e968a28fcc99baa0b1c83b02f84e90c85054b643e94ae339c0bb2a610d"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+      "sha256": "bd543960f7c46bf9109f71ee91eddfaef057b0fbaa1ab4b6115bf05435fc81e5"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+      "sha256": "0808371fbed8aae3b39fc7d0869b4650dd7d7a975dd3860630926e896b0b21c7"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/package-info.java",
+      "sha256": "e44e54b54a261064697c22a0ce725964020d63578b5399add1afd559fe521812"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/ui/web/UIController.java",
+      "sha256": "5461e1af0d7485fac0b122fb68ca8f6eab8ad2879d03208e587e1da413136247"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/UIBackendService.java",
+      "sha256": "47d398e3492bdaddf0b5c43b13136382672b183e0a9282efd372172600bea88f"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/exceptions/OrderNotPlacedException.java",
+      "sha256": "2d1b43836f9147478651d718197dac8d85f17515667cc03532e1bbc365ee9449"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/exceptions/ReservationFailedException.java",
+      "sha256": "b49459ce1c664190fd5a3648277d53be785f59a5b97daeed023a7c15fbc8a93e"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/exceptions/package-info.java",
+      "sha256": "a7c5b0c7c1b058e1690b9d852eedd8b911d7792949afcbcba60db13305786a81"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/package-info.java",
+      "sha256": "31ddfcd6b245c5a4c6ae6c4d82d0f736ab12f632349d1af85945589f11868261"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+      "sha256": "7f27b035fca72fe38314b0e2fb0150603d8e4a5e0a31c8d0c6359486c6da17e7"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UIBackendController.java",
+      "sha256": "3fd89c3080d0d739cc85bd1d41cc71254efd7c20917dd4d180d4325197d963b7"
+    },
+    {
+      "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+      "sha256": "52740028c0e0af8e8e075b9defba4e8997d1192e3f98f3029f7e6c9b185f67f4"
+    }
+  ],
+  "dependency_digests": [
+    {
+      "repository": "spring-data-mongodb",
+      "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/convert/DefaultMongoTypeMapper.java",
+      "sha256": "4ba45a2810596757ab24ddf02fffb6d7547114b098b5cc41b33116ae11bdafe9"
+    },
+    {
+      "repository": "spring-data-mongodb",
+      "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/convert/MappingMongoConverter.java",
+      "sha256": "6664dbeeafb9fb56b772bfd63eaae6912d948a9c1996494282cbf29051eb0734"
+    },
+    {
+      "repository": "spring-data-mongodb",
+      "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/mapping/BasicMongoPersistentEntity.java",
+      "sha256": "0a02920dffeda0a1f4389592b31f6144799abbd99fcbefd7e61810a4dd6ccf3c"
+    },
+    {
+      "repository": "spring-data-mongodb",
+      "path": "spring-data-mongodb/src/main/java/org/springframework/data/mongodb/core/mapping/BasicMongoPersistentProperty.java",
+      "sha256": "a9b5caa685207a5b37e6f7364810c8e763a1443ebf8806564ac6096c1f11ee11"
+    },
+    {
+      "repository": "spring-boot",
+      "path": "spring-boot-project/spring-boot/src/main/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.java",
+      "sha256": "e40d6914903a5d660bada93b0b404bd3c5d08d4b93fb62b1f4def86b95fd8463"
+    },
+    {
+      "repository": "spring-boot",
+      "path": "spring-boot-project/spring-boot/src/main/java/org/springframework/boot/web/servlet/server/Session.java",
+      "sha256": "6d741b0d6c18064109eac2bd00694d3d0098d5bea4672a97984df414e588869e"
+    },
+    {
+      "repository": "spring-boot",
+      "path": "spring-boot-project/spring-boot-dependencies/build.gradle",
+      "sha256": "a1d1d585d10517c39a6271ee0d4edd5a8020b3efc02350bd7defa8046dd2dadb"
+    },
+    {
+      "repository": "jakarta-persistence",
+      "path": "api/src/main/java/jakarta/persistence/Column.java",
+      "sha256": "666fc9cd09cfffc771976a4d8719635390ca2b1b58607f5f7e7ef24efc3f453b"
+    },
+    {
+      "repository": "jakarta-persistence",
+      "path": "api/src/main/java/jakarta/persistence/GeneratedValue.java",
+      "sha256": "6ae7752bb243e5b2ad7fc90edd017b18aa616209716cd96eb7ef5ed180aaaafd"
+    },
+    {
+      "repository": "jakarta-persistence",
+      "path": "api/src/main/java/jakarta/persistence/OneToMany.java",
+      "sha256": "7e8f66725bc38127e1e63da395c1fd02560388890f181932d2112a39defe8882"
+    },
+    {
+      "repository": "jakarta-persistence",
+      "path": "api/src/main/java/jakarta/persistence/ManyToOne.java",
+      "sha256": "f1bb46d79c1ef129d128c4395e4a177be36c860f96768926a4a8b45523bab0cf"
+    },
+    {
+      "repository": "jakarta-persistence",
+      "path": "api/src/main/java/jakarta/persistence/JoinColumn.java",
+      "sha256": "bcced6c6f41271ed925cb7448ba6333e72624d6d15f6a3ef238b68a0c76bfbde"
+    }
+  ],
+  "construction_contracts": {
+    "declaration": "T2Persistence.ConstructorHost",
+    "file": "persistence.garns",
+    "scope": "Transient Java constructor/conversion boundaries; no additional persisted models or runtime implementation.",
+    "source_only_facts": [
+      "Exact Java overload assignments and defensive copying",
+      "JVM availableProcessors/freeMemory/totalMemory/maxMemory snapshots",
+      "CPU fallback selection/percentage conversion and callback behavior"
+    ],
+    "dsl_contract": [
+      "Named typed non-pure constructor/conversion methods",
+      "Draft carriers permit null generated identities before persistence",
+      "Existing create operations invoke host ClockProvider.now per effect"
+    ],
+    "noarg_initializers": [
+      {
+        "model": "InventoryItem",
+        "values": {
+          "id": "",
+          "name": "",
+          "description": "",
+          "units": 0,
+          "price": 0.0,
+          "reservations": []
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+          "line": 23
+        }
+      },
+      {
+        "model": "Reservation",
+        "values": {
+          "id": 0,
+          "creationDate": {
+            "host": "Date.from(Instant.now())"
+          },
+          "units": 0,
+          "userId": "",
+          "item": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+          "line": 17
+        }
+      },
+      {
+        "model": "CartItem",
+        "values": {
+          "id": null,
+          "content": {},
+          "creationDate": {
+            "host": "Date.from(Instant.now())"
+          }
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+          "line": 17
+        }
+      },
+      {
+        "model": "OrderItem",
+        "values": {
+          "orderId": null,
+          "sessionId": null,
+          "status": null,
+          "timestamp": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+          "line": 15
+        }
+      },
+      {
+        "model": "CartContent",
+        "values": {
+          "content": {}
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/cart/CartContent.java",
+          "line": 14
+        }
+      },
+      {
+        "model": "Product",
+        "values": {
+          "id": null,
+          "name": null,
+          "description": null,
+          "units": 0,
+          "price": 0.0
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/Product.java",
+          "line": 19
+        }
+      },
+      {
+        "model": "PaymentData",
+        "values": {
+          "cardNumber": null,
+          "cardOwner": null,
+          "checksum": null,
+          "total": 0.0
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/payment/domain/PaymentData.java",
+          "line": 12
+        }
+      },
+      {
+        "model": "ItemToAdd",
+        "values": {
+          "productId": null,
+          "units": 0
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/ItemToAdd.java",
+          "line": 9
+        }
+      },
+      {
+        "model": "PaymentDetails",
+        "values": {
+          "cardNumber": null,
+          "cardOwner": null,
+          "checksum": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/ui/domain/PaymentDetails.java",
+          "line": 9
+        }
+      },
+      {
+        "model": "OrderRequest",
+        "values": {
+          "cardNumber": null,
+          "cardOwner": null,
+          "checksum": null,
+          "sessionId": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/OrderRequest.java",
+          "line": 14
+        }
+      },
+      {
+        "model": "UpdateCartRequest",
+        "values": {
+          "difference": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+          "line": 19
+        }
+      },
+      {
+        "model": "CPUUsage",
+        "values": {
+          "interval": {
+            "host": "absolute Duration of10SECONDS"
+          },
+          "minCPUUsagePerCore": {
+            "host": "negative infinity / availableProcessors"
+          },
+          "minCPUUsageTotal": {
+            "host": "Double.NEGATIVE_INFINITY"
+          },
+          "availableCores": {
+            "host": "Runtime.availableProcessors()"
+          }
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsage.java",
+          "line": 16
+        }
+      },
+      {
+        "model": "CPUUsageRequest",
+        "values": {
+          "timeUnit": null,
+          "intervalLength": null,
+          "cpuPercentage": null,
+          "errorHandler": null
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/cpu/CPUUsageRequest.java",
+          "line": 15
+        }
+      },
+      {
+        "model": "MemoryInfo",
+        "values": {
+          "used": {
+            "host": "total-free"
+          },
+          "free": {
+            "host": "Runtime.freeMemory()"
+          },
+          "total": {
+            "host": "Runtime.totalMemory()"
+          },
+          "max": {
+            "host": "Runtime.maxMemory()"
+          },
+          "usedRatio": {
+            "host": "double(used)/total"
+          }
+        },
+        "locus": "Transient noarg construction, not a database default or persisted-state constraint",
+        "evidence": {
+          "repository": "t2",
+          "path": "src/main/java/de/unistuttgart/t2/modulith/config/scaling/memory/MemoryInfo.java",
+          "line": 11
+        }
+      }
+    ]
+  },
+  "profiles": [
+    {
+      "id": "jpa-postgres",
+      "status": "default",
+      "authority": "JPA entity annotations plus dev/prod update or simple create DDL; no shipped migration chain"
+    },
+    {
+      "id": "mongodb",
+      "status": "default",
+      "authority": "MongoRepository + Spring Data4.2.8 default mapper; cartItem/orderItem documents"
+    },
+    {
+      "id": "embedded-session",
+      "status": "default",
+      "authority": "Spring Boot3.2.8 session persistence disabled; servlet ids only; no durable session or cache model"
+    }
+  ],
+  "canonical_program": {
+    "entrypoint": "persistence.garns",
+    "assembly": "NativeStoreModels",
+    "world": "T2SourceWorld",
+    "resources": [
+      "NativeStoreModels.Data.InventoryItems",
+      "NativeStoreModels.Data.Reservations",
+      "NativeStoreModels.Data.CartItems",
+      "NativeStoreModels.Data.OrderItems"
+    ],
+    "profile_ids": [
+      "jpa-postgres",
+      "mongodb",
+      "embedded-session"
+    ]
+  },
+  "admission": {
+    "canonical": {
+      "entrypoint": "persistence.garns",
+      "command": "python -m garns check examples/public-applications/t2/persistence.garns --json --require-complete",
+      "exit": 0,
+      "passed": true,
+      "complete": true,
+      "diagnostics": 0,
+      "dependent_obligations": 0
+    },
+    "whole_application": {
+      "entrypoint": ".",
+      "command": "python -m garns check examples/public-applications/t2 --json --require-complete",
+      "exit": 3,
+      "passed": true,
+      "complete": false,
+      "diagnostics": 0,
+      "dependent_obligations": 3,
+      "note": "T2 whole-app count includes retained original generic Carts/Orders module-equality obligations; canonical source program is strict-complete."
+    }
+  },
+  "coverage_summary": {
+    "models": 15,
+    "fields": 53,
+    "fields_with_recorded_gaps": 0,
+    "constraints": 42,
+    "constraints_with_recorded_gaps": 9,
+    "gap_categories": [
+      {
+        "category": "backend allocator selection",
+        "count": 2,
+        "entries": [
+          {
+            "model": "InventoryItem",
+            "constraint": "uuid_allocation",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+                "line": 23
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "InventoryItem",
+              "resource": "InventoryItems"
+            },
+            "source_fact": "Hibernate @UuidGenerator UUID strategy; no concrete generator runtime is implemented."
+          },
+          {
+            "model": "Reservation",
+            "constraint": "auto_allocation",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+                "line": 17
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "Reservation",
+              "resource": "Reservations"
+            },
+            "source_fact": "JPA @GeneratedValue AUTO (no explicit generator/sequence name); provider chooses physical allocator."
+          }
+        ]
+      },
+      {
+        "category": "ORM entity lifecycle and fetch policy",
+        "count": 1,
+        "entries": [
+          {
+            "model": "InventoryItem",
+            "constraint": "reservation_ownership",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/InventoryItem.java",
+                "line": 23
+              }
+            ],
+            "dsl_contract": "T2Persistence.InventoryItems.reservations via Reservation.item inverse",
+            "source_fact": "Inverse item and one-to-many navigation are modeled. JPA EAGER, cascade ALL, orphanRemoval=true are source ORM-specific contracts; database ON DELETE CASCADE is not declared."
+          }
+        ]
+      },
+      {
+        "category": "physical temporal codec",
+        "count": 1,
+        "entries": [
+          {
+            "model": "Reservation",
+            "constraint": "timestamp_codec",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/inventory/repository/Reservation.java",
+                "line": 17
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "Reservation",
+              "resource": "Reservations"
+            },
+            "source_fact": "JPA @Temporal(TIMESTAMP), column created_on; Date millisecond value maps database timestamp with provider timezone semantics."
+          }
+        ]
+      },
+      {
+        "category": "physical BSON identity codec",
+        "count": 2,
+        "entries": [
+          {
+            "model": "CartItem",
+            "constraint": "mongo_id_codec",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+                "line": 17
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "CartItem",
+              "resource": "CartItems"
+            },
+            "source_fact": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String."
+          },
+          {
+            "model": "OrderItem",
+            "constraint": "mongo_id_codec",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+                "line": 15
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "OrderItem",
+              "resource": "OrderItems"
+            },
+            "source_fact": "Spring @Id maps to _id; String convertible to ObjectId becomes BSON ObjectId; otherwise String. Null ids can be allocated by Mongo. Cart service supplies servlet session id; OrderItem repository allocates ObjectId-backed String."
+          }
+        ]
+      },
+      {
+        "category": "implicit provider metadata codec",
+        "count": 2,
+        "entries": [
+          {
+            "model": "CartItem",
+            "constraint": "mongo_type_hint",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/cart/repository/CartItem.java",
+                "line": 17
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "CartItem",
+              "resource": "CartItems"
+            },
+            "source_fact": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns."
+          },
+          {
+            "model": "OrderItem",
+            "constraint": "mongo_type_hint",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/order/repository/OrderItem.java",
+                "line": 15
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "OrderItem",
+              "resource": "OrderItems"
+            },
+            "source_fact": "Default Spring MappingMongoConverter writes _class with fully qualified class name; missing distinct from null and external mapper configuration are codec concerns."
+          }
+        ]
+      },
+      {
+        "category": "wire serializer/any-setter codec",
+        "count": 1,
+        "entries": [
+          {
+            "model": "UpdateCartRequest",
+            "constraint": "json_name",
+            "evidence": [
+              {
+                "repository": "t2",
+                "path": "src/main/java/de/unistuttgart/t2/modulith/uibackend/web/UpdateCartRequest.java",
+                "line": 19
+              }
+            ],
+            "dsl_contract": {
+              "file": "persistence.garns",
+              "module": "T2Persistence",
+              "declaration": "UpdateCartRequest"
+            },
+            "source_fact": "Jackson @JsonProperty(\"content\") and @JsonAnySetter populate difference map."
+          }
+        ]
+      }
+    ],
+    "source_only_constructor_facts_are_not_language_gaps": true,
+    "host_constructor_methods": 35
+  }
+}

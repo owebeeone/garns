@@ -1,0 +1,240 @@
+// Independently authored complete public model fields; encoding/backend gaps are in mapping.json.
+module VeoPersistence {
+    value Json = null | Boolean | ExactNumber | Text | list<Json> | object<Text, Json>
+    signature Clock {
+        method now() returns DjangoTimestamp
+    }
+    requires context clock: Clock
+    requires pure function isDjangoTimestamp(value: Text) returns Boolean
+    requires pure function isDjangoEmail(value: Text) returns Boolean
+    requires pure function isDjangoUrl(value: Text) returns Boolean
+    requires pure function isDjangoUsername(value: Text) returns Boolean
+    intent DjangoTimestamp : Text requires isDjangoTimestamp(value)
+    intent PositiveSmall : Integer requires value >= 0 and value <= 32767
+    intent AbstractBaseUser_password_Value : Text requires length(value) <= 128
+    intent AbstractUser_password_Value : Text requires length(value) <= 128
+    intent AbstractUser_username_Value : Text requires length(value) <= 150
+    intent AbstractUser_first_name_Value : Text requires length(value) <= 150
+    intent AbstractUser_last_name_Value : Text requires length(value) <= 150
+    intent AbstractUser_email_Value : Text requires length(value) <= 254
+    intent AbstractBaseSession_session_key_Value : Text requires length(value) <= 40
+    intent ContentType_app_label_Value : Text requires length(value) <= 100
+    intent ContentType_model_Value : Text requires length(value) <= 100
+    intent Permission_name_Value : Text requires length(value) <= 255
+    intent Permission_codename_Value : Text requires length(value) <= 100
+    intent Group_name_Value : Text requires length(value) <= 150
+    intent User_password_Value : Text requires length(value) <= 128
+    intent User_username_Value : Text requires length(value) <= 150
+    intent User_first_name_Value : Text requires length(value) <= 150
+    intent User_last_name_Value : Text requires length(value) <= 150
+    intent User_email_Value : Text requires length(value) <= 254
+    intent Session_session_key_Value : Text requires length(value) <= 40
+    intent LogEntry_object_repr_Value : Text requires length(value) <= 200
+    intent Migration_app_Value : Text requires length(value) <= 255
+    intent Migration_name_Value : Text requires length(value) <= 255
+    intent VideoProject_title_Value : Text requires length(value) <= 200
+    intent VideoProject_image_Value : Text requires length(value) <= 100
+    intent VideoProject_status_Value : Text requires length(value) <= 20
+    intent VideoProject_video_url_Value : Text requires length(value) <= 200
+    intent VideoProject_gcp_bucket_path_Value : Text requires length(value) <= 500
+    intent VideoGenerationLog_status_Value : Text requires length(value) <= 20
+    predicate validateProjectStatus(value: Text) =
+        value in {"pending", "processing", "completed", "failed"}
+    predicate validateAdminActionFlag(value: Integer) = value in {1, 2, 3}
+    predicate validateEmail(value: Text) = value == "" or isDjangoEmail(value)
+    predicate validateUrl(value: Text) = value == "" or isDjangoUrl(value)
+    predicate validateUsername(value: Text) = isDjangoUsername(value)
+    record GenerationApiResponse {
+        generation_id: optional<Json>
+        status: optional<Json>
+        video_url: optional<Json>
+        error: optional<Json>
+    }
+    record AbstractBaseUser {
+        password: AbstractBaseUser_password_Value default ""
+        last_login: optional<DjangoTimestamp> default null
+    }
+    record PermissionsMixin {
+        is_superuser: Boolean default false
+    }
+    record AbstractUser {
+        password: AbstractUser_password_Value default ""
+        last_login: optional<DjangoTimestamp> default null
+        is_superuser: Boolean default false
+        username: AbstractUser_username_Value default ""
+        first_name: AbstractUser_first_name_Value default ""
+        last_name: AbstractUser_last_name_Value default ""
+        email: AbstractUser_email_Value default ""
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: DjangoTimestamp default clock.now()
+    }
+    record AbstractBaseSession {
+        session_key: AbstractBaseSession_session_key_Value default ""
+        session_data: Text default ""
+        expire_date: DjangoTimestamp
+    }
+    record ContentType {
+        id: Integer
+        app_label: ContentType_app_label_Value default ""
+        model: ContentType_model_Value default ""
+    }
+    resource ContentTypeRows of ContentType {
+        identity (id) generated
+        unique (app_label, model)
+    }
+    record Permission {
+        id: Integer
+        name: Permission_name_Value default ""
+        content_type: identity<ContentTypeRows> deletion cascade
+        codename: Permission_codename_Value default ""
+    }
+    resource PermissionRows of Permission {
+        identity (id) generated
+        unique (content_type, codename)
+    }
+    record Group {
+        id: Integer
+        name: Group_name_Value default ""
+    }
+    resource GroupRows of Group {
+        identity (id) generated
+        unique (name)
+    }
+    record User {
+        id: Integer
+        password: User_password_Value default ""
+        last_login: optional<DjangoTimestamp> default null
+        is_superuser: Boolean default false
+        username: User_username_Value default ""
+        first_name: User_first_name_Value default ""
+        last_name: User_last_name_Value default ""
+        email: User_email_Value default ""
+        is_staff: Boolean default false
+        is_active: Boolean default true
+        date_joined: DjangoTimestamp default clock.now()
+    }
+    resource UserRows of User {
+        identity (id) generated
+        unique (username)
+    }
+    record Session {
+        session_key: Session_session_key_Value default ""
+        session_data: Text default ""
+        expire_date: DjangoTimestamp
+    }
+    resource SessionRows of Session {
+        identity (session_key) supplied
+    }
+    record LogEntry {
+        id: Integer
+        action_time: DjangoTimestamp default clock.now()
+        user: identity<UserRows> deletion cascade
+        content_type: optional<identity<ContentTypeRows>> deletion detach
+        object_id: optional<Text> default null
+        object_repr: LogEntry_object_repr_Value default ""
+        action_flag: PositiveSmall
+        change_message: Text default ""
+    }
+    resource LogEntryRows of LogEntry {
+        identity (id) generated
+    }
+    record Migration {
+        id: Integer
+        app: Migration_app_Value default ""
+        name: Migration_name_Value default ""
+        applied: DjangoTimestamp default clock.now()
+    }
+    resource MigrationRows of Migration {
+        identity (id) generated
+    }
+    record VideoProject {
+        id: Integer
+        user: identity<UserRows> deletion cascade
+        title: VideoProject_title_Value default ""
+        description: Text default ""
+        prompt_text: Text default ""
+        image: optional<VideoProject_image_Value> default null
+        status: VideoProject_status_Value default "pending"
+        video_url: optional<VideoProject_video_url_Value> default null
+        gcp_bucket_path: VideoProject_gcp_bucket_path_Value default ""
+        created_at: DjangoTimestamp assigned clock.now() on create
+        updated_at: DjangoTimestamp assigned clock.now() on create, save
+    }
+    resource VideoProjectRows of VideoProject {
+        identity (id) generated
+    }
+    record VideoGenerationLog {
+        id: Integer
+        project: identity<VideoProjectRows> deletion cascade inverse logs
+        status: VideoGenerationLog_status_Value default ""
+        message: Text default ""
+        api_response: optional<Json>
+        created_at: DjangoTimestamp assigned clock.now() on create
+    }
+    resource VideoGenerationLogRows of VideoGenerationLog {
+        identity (id) generated
+    }
+    record GroupPermissions {
+        id: Integer
+        group: identity<GroupRows> deletion cascade
+        permission: identity<PermissionRows> deletion cascade
+    }
+    resource GroupPermissionsRows of GroupPermissions {
+        identity (id) generated
+        unique (group, permission)
+    }
+    record UserGroups {
+        id: Integer
+        user: identity<UserRows> deletion cascade
+        group: identity<GroupRows> deletion cascade
+    }
+    resource UserGroupsRows of UserGroups {
+        identity (id) generated
+        unique (user, group)
+    }
+    record UserPermissions {
+        id: Integer
+        user: identity<UserRows> deletion cascade
+        permission: identity<PermissionRows> deletion cascade
+    }
+    resource UserPermissionsRows of UserPermissions {
+        identity (id) generated
+        unique (user, permission)
+    }
+    requires context actor: identity<UserRows>
+    requires task generateVideo(project_id: Integer)
+    query MyProjects() {
+        from VideoProjectRows as p
+        where p.user == actor
+        show id = p.id, title = p.title, status = p.status,
+             video_url = p.video_url, updated_at = p.updated_at
+        order p.created_at descending
+    }
+    query ProjectLogs(project: identity<VideoProjectRows>) {
+        authority { project.user == actor }
+        from VideoGenerationLogRows as l
+        where l.project == project
+        show status = l.status, message = l.message,
+             api_response = l.api_response, created_at = l.created_at
+        order l.created_at descending
+    }
+    query GroupPermissionsFor(group: identity<GroupRows>) {
+        from GroupPermissionsRows as membership
+        where membership.group == group
+        show permission = membership.permission
+    }
+    query UserGroupsFor(user: identity<UserRows>) {
+        from UserGroupsRows as membership
+        where membership.user == user
+        show group = membership.group
+    }
+    query UserPermissionsFor(user: identity<UserRows>) {
+        from UserPermissionsRows as membership
+        where membership.user == user
+        show permission = membership.permission
+    }
+}
+
+assembly VeoSource { instance Data = VeoPersistence }
+export world VeoSourceWorld { assembly VeoSource }

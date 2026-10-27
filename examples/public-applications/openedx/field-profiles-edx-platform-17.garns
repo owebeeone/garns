@@ -1,0 +1,104 @@
+import "schema-edx-platform-17.garns" as R0
+import "field-contracts.garns" as F
+import "documents.garns" as Documents
+
+module FieldProfiles_edx_platform_17 {
+    instance Profile_37f0b5bf012dee = F.XBlockFieldContract<optional<object<Text, R0.
+        C_061bce40982e0e.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_a16d91b90d9881 = F.XBlockFieldContract<optional<list<R0.C_061bce40982e0e.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_81f12c1649d425 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_bec4b4b811ec2f.
+        JsonValue>>, Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_aabfb58c6c0e8f = F.XBlockFieldContract<optional<list<R0.C_bec4b4b811ec2f.
+        JsonValue>>,
+        Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_f61ee0c01515fe = F.XBlockFieldContract<optional<list<R0.C_82fd4818cc464f.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_b0c4a2093109f4 = F.XBlockFieldContract<optional<list<R0.C_3b21195148232f.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_ab93973f05f6f6 = F.XBlockFieldContract<optional<Float64>, Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_fee23a301435b5 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_3b21195148232f.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_fbb601c58ba6eb = F.XBlockFieldContract<optional<R0.C_5d7fbae259d85e.Instant>,
+        Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_eeb874bd24ef5a = F.XBlockFieldContract<optional<R0.C_5d7fbae259d85e.Duration>,
+        Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_7b2e65e15043c8 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_5d7fbae259d85e.
+        JsonValue>>, Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_a80c188bf5e986 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_aacd3cd48308a0.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_3529dda21dc999 = F.XBlockFieldContract<optional<list<R0.C_aacd3cd48308a0.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_f3275b32bc6a91 = F.XBlockFieldContract<optional<R0.C_330e7701aa0b22.Instant>,
+        Documents.
+        OpenEdxDocuments.
+        JsonValue>
+    instance Profile_3ae090dca83061 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_330e7701aa0b22.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_565d4dc7a50aaa = F.XBlockFieldContract<optional<list<R0.C_330e7701aa0b22.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_2dff5510be1adf = F.XBlockFieldContract<optional<R0.C_4440b3c2c898e8.Instant>,
+        Documents.
+        OpenEdxDocuments.JsonValue>
+    instance Profile_54f882baa79230 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_4440b3c2c898e8.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_ef6afacc0df94d = F.XBlockFieldContract<optional<list<R0.C_4440b3c2c898e8.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_490858ef0cae41 = F.XBlockFieldContract<object<Text, R0.C_ba4078af473745.
+        JsonValue>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_ce8e2bb6b6d47c = F.XBlockFieldContract<optional<R0.C_ba4078af473745.Instant>,
+        Documents.
+        OpenEdxDocuments.
+        JsonValue>
+    instance Profile_f44d04aceb2831 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_ba4078af473745.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_6e2bd474ff8be3 = F.XBlockFieldContract<optional<list<R0.C_ba4078af473745.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_5dd25f0c3312c1 = F.XBlockFieldContract<optional<object<Text, R0.
+        C_f6678df8ec7143.
+        JsonValue>>, Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_f2fda02ef41122 = F.XBlockFieldContract<optional<list<R0.C_f6678df8ec7143.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+    instance Profile_63e026a5f1e2d3 = F.XBlockFieldContract<optional<list<R0.C_88f5d52d629eb1.
+        JsonValue>>,
+        Documents.OpenEdxDocuments.
+        JsonValue>
+}

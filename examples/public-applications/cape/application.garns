@@ -1,0 +1,114 @@
+import "analysis.garns" as Analysis
+
+// The selected inherited family shares logical identities across behavior and rows.
+assembly CapeApplication { instance analysis = Analysis.CapeAnalysis }
+world CapeWorld {
+    assembly CapeApplication
+    durability durable
+    writers governed
+    publication local_atomic
+}
+
+representation_catalogue CapeSQLProviders {
+    backend SQLite {}
+    backend PostgreSQL {}
+}
+
+// web/web/settings.py keeps web auth in siteauth.sqlite independently of core DSN.
+// conf/default/distributed.conf.default gives dist.db an independent connection.
+deployment CapeSQLite {
+    world CapeWorld
+    store core = SQLite
+    store web = SQLite
+    store distributed = SQLite
+    authority core for CapeApplication.analysis.TestSession
+    authority core for CapeApplication.analysis.AvailableTest
+    authority core for CapeApplication.analysis.TestObjectiveTemplate
+    authority core for CapeApplication.analysis.TestObjectiveInstance
+    authority core for CapeApplication.analysis.TestRun
+    authority core for CapeApplication.analysis.Tag
+    authority core for CapeApplication.analysis.Error
+    authority core for CapeApplication.analysis.GuacSession
+    authority core for CapeApplication.analysis.Guest
+    authority core for CapeApplication.analysis.Machine
+    authority core for CapeApplication.analysis.SampleAssociation
+    authority core for CapeApplication.analysis.Sample
+    authority core for CapeApplication.analysis.Task
+    authority core for CapeApplication.analysis.AlembicVersion
+    authority core for CapeApplication.analysis.test_template_association
+    authority core for CapeApplication.analysis.machines_tags
+    authority core for CapeApplication.analysis.tasks_tags
+    authority web for CapeApplication.analysis.Permission
+    authority web for CapeApplication.analysis.Group
+    authority web for CapeApplication.analysis.User
+    authority web for CapeApplication.analysis.ContentType
+    authority web for CapeApplication.analysis.Session
+    authority web for CapeApplication.analysis.Site
+    authority web for CapeApplication.analysis.LogEntry
+    authority web for CapeApplication.analysis.EmailAddress
+    authority web for CapeApplication.analysis.EmailConfirmation
+    authority web for CapeApplication.analysis.SocialApp
+    authority web for CapeApplication.analysis.SocialAccount
+    authority web for CapeApplication.analysis.SocialToken
+    authority web for CapeApplication.analysis.Token
+    authority web for CapeApplication.analysis.ApiKey
+    authority web for CapeApplication.analysis.Tenant
+    authority web for CapeApplication.analysis.UserProfile
+    authority web for CapeApplication.analysis.Group_permissions
+    authority web for CapeApplication.analysis.User_groups
+    authority web for CapeApplication.analysis.User_user_permissions
+    authority web for CapeApplication.analysis.SocialApp_sites
+    authority distributed for CapeApplication.analysis.ExitNodes
+    authority distributed for CapeApplication.analysis.Node
+    authority distributed for CapeApplication.analysis.DistributedMachine
+    authority distributed for CapeApplication.analysis.DistributedTask
+    authority distributed for CapeApplication.analysis.worker_exitnodes
+}
+deployment CapePostgreSQL {
+    world CapeWorld
+    store core = PostgreSQL
+    store web = SQLite
+    store distributed = PostgreSQL
+    authority core for CapeApplication.analysis.TestSession
+    authority core for CapeApplication.analysis.AvailableTest
+    authority core for CapeApplication.analysis.TestObjectiveTemplate
+    authority core for CapeApplication.analysis.TestObjectiveInstance
+    authority core for CapeApplication.analysis.TestRun
+    authority core for CapeApplication.analysis.Tag
+    authority core for CapeApplication.analysis.Error
+    authority core for CapeApplication.analysis.GuacSession
+    authority core for CapeApplication.analysis.Guest
+    authority core for CapeApplication.analysis.Machine
+    authority core for CapeApplication.analysis.SampleAssociation
+    authority core for CapeApplication.analysis.Sample
+    authority core for CapeApplication.analysis.Task
+    authority core for CapeApplication.analysis.AlembicVersion
+    authority core for CapeApplication.analysis.test_template_association
+    authority core for CapeApplication.analysis.machines_tags
+    authority core for CapeApplication.analysis.tasks_tags
+    authority web for CapeApplication.analysis.Permission
+    authority web for CapeApplication.analysis.Group
+    authority web for CapeApplication.analysis.User
+    authority web for CapeApplication.analysis.ContentType
+    authority web for CapeApplication.analysis.Session
+    authority web for CapeApplication.analysis.Site
+    authority web for CapeApplication.analysis.LogEntry
+    authority web for CapeApplication.analysis.EmailAddress
+    authority web for CapeApplication.analysis.EmailConfirmation
+    authority web for CapeApplication.analysis.SocialApp
+    authority web for CapeApplication.analysis.SocialAccount
+    authority web for CapeApplication.analysis.SocialToken
+    authority web for CapeApplication.analysis.Token
+    authority web for CapeApplication.analysis.ApiKey
+    authority web for CapeApplication.analysis.Tenant
+    authority web for CapeApplication.analysis.UserProfile
+    authority web for CapeApplication.analysis.Group_permissions
+    authority web for CapeApplication.analysis.User_groups
+    authority web for CapeApplication.analysis.User_user_permissions
+    authority web for CapeApplication.analysis.SocialApp_sites
+    authority distributed for CapeApplication.analysis.ExitNodes
+    authority distributed for CapeApplication.analysis.Node
+    authority distributed for CapeApplication.analysis.DistributedMachine
+    authority distributed for CapeApplication.analysis.DistributedTask
+    authority distributed for CapeApplication.analysis.worker_exitnodes
+}

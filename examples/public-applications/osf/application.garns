@@ -1,0 +1,51 @@
+import "schema-addonbitbucket.garns" as AddonBitbucketPackage
+import "schema-addonboa.garns" as AddonBoaPackage
+import "schema-addonbox.garns" as AddonBoxPackage
+import "schema-addondataverse.garns" as AddonDataversePackage
+import "schema-addondropbox.garns" as AddonDropboxPackage
+import "schema-addonfigshare.garns" as AddonFigsharePackage
+import "schema-addonforward.garns" as AddonForwardPackage
+import "schema-addongithub.garns" as AddonGithubPackage
+import "schema-addongitlab.garns" as AddonGitlabPackage
+import "schema-addongoogledrive.garns" as AddonGoogledrivePackage
+import "schema-addonmendeley.garns" as AddonMendeleyPackage
+import "schema-addononedrive.garns" as AddonOnedrivePackage
+import "schema-addonosfstorage.garns" as AddonOsfstoragePackage
+import "schema-addonowncloud.garns" as AddonOwncloudPackage
+import "schema-addons3.garns" as AddonS3Package
+import "schema-addontwofactor.garns" as AddonTwofactorPackage
+import "schema-addonwiki.garns" as AddonWikiPackage
+import "schema-addonzotero.garns" as AddonZoteroPackage
+import "schema-core.garns" as CorePackage
+import "schema-domains.garns" as DomainsPackage
+import "schema-metrics.garns" as MetricsPackage
+import "schema-structures.garns" as StructuresPackage
+import "schema-core-navigation.garns" as CoreNavigationPackage
+
+assembly OsfApplication {
+    instance core = CorePackage.OsfCore
+    instance coreNavigation = CoreNavigationPackage.OsfCoreNavigation<core>
+    instance addonBitbucket = AddonBitbucketPackage.OsfAddonBitbucket<core>
+    instance addonBoa = AddonBoaPackage.OsfAddonBoa<core>
+    instance addonBox = AddonBoxPackage.OsfAddonBox<core>
+    instance addonDataverse = AddonDataversePackage.OsfAddonDataverse<core>
+    instance addonDropbox = AddonDropboxPackage.OsfAddonDropbox<core>
+    instance addonFigshare = AddonFigsharePackage.OsfAddonFigshare<core>
+    instance addonForward = AddonForwardPackage.OsfAddonForward<core>
+    instance addonGithub = AddonGithubPackage.OsfAddonGithub<core>
+    instance addonGitlab = AddonGitlabPackage.OsfAddonGitlab<core>
+    instance addonGoogledrive = AddonGoogledrivePackage.OsfAddonGoogledrive<core>
+    instance addonMendeley = AddonMendeleyPackage.OsfAddonMendeley<core>
+    instance addonOnedrive = AddonOnedrivePackage.OsfAddonOnedrive<core>
+    instance addonOsfstorage = AddonOsfstoragePackage.OsfAddonOsfstorage<core>
+    instance addonOwncloud = AddonOwncloudPackage.OsfAddonOwncloud<core>
+    instance addonS3 = AddonS3Package.OsfAddonS3<core>
+    instance addonTwofactor = AddonTwofactorPackage.OsfAddonTwofactor<core>
+    instance addonWiki = AddonWikiPackage.OsfAddonWiki<core>
+    instance addonZotero = AddonZoteroPackage.OsfAddonZotero<core>
+    instance domains = DomainsPackage.OsfDomains
+    instance metrics = MetricsPackage.OsfMetrics
+    instance structures = StructuresPackage.OsfStructures
+}
+export OsfApplication
+world OsfPersistence { assembly OsfApplication }

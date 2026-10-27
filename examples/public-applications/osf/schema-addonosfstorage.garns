@@ -1,0 +1,49 @@
+import "schema-types.garns" as TypePackage select { OsfTypes as T }
+import "schema-core.garns" as CorePackage
+
+export module OsfAddonOsfstorage<module Core: CorePackage.OsfCore> {
+    // Current time supplied at each write/default evaluation, never a module-lifetime seed.
+    requires value now: T.Timestamp
+    requires context identities: T.ObjectIdentifiers
+    requires context validation: T.TimestampValidation
+    // addons/osfstorage/models.py:557 model
+    public record OsfstorageNodeSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+            addons_osfstorage_node_settings deletion cascade }
+        identity root_node: optional<identity<Core.BaseFileNodeRows>> { inverse nodesettings_set
+            deletion cascade }
+        identity region: optional<identity<Core.RegionRows>> { inverse nodesettings_set deletion
+            cascade }
+        identity user_settings: optional<identity<OsfstorageUserSettingsRows>> { inverse
+            nodesettings_set deletion cascade }
+        id: T.Signed32
+    }
+    public resource OsfstorageNodeSettingsRows of OsfstorageNodeSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+    // addons/osfstorage/models.py:535 model
+    public record OsfstorageUserSettings {
+        created: T.Timestamp assigned now on create
+        modified: T.Timestamp assigned now on create, update
+        _id: T.BoundedText24 default identities.generate_object_id()
+        is_deleted: Boolean default false
+        deleted: optional<T.Timestamp>
+        identity owner: optional<identity<Core.OSFUserRows>> { inverse
+            addons_osfstorage_user_settings deletion cascade }
+        identity default_region: optional<identity<Core.RegionRows>> { inverse usersettings_set
+            deletion cascade }
+        id: T.Signed32
+    }
+    public resource OsfstorageUserSettingsRows of OsfstorageUserSettings {
+        identity(id) generated
+        unique(_id)
+        unique(owner)
+    }
+}
