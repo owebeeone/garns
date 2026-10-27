@@ -1,0 +1,27 @@
+// Synthetic, complete source for the accepted composition syntax.
+export module Backends {
+    public intent Postgres = Text
+    public intent Mongo = Text
+}
+
+export module Settings<public type Backend> {}
+
+export module AddressBook<type Backend, public type Id>;
+
+specialize<type Id> module AddressBook<Backends.Postgres, Id> {
+    public record Contact { id: Id }
+    public resource Contacts of Contact { identity(id) supplied }
+    public type Representation = Text
+}
+
+specialize<type Id> module AddressBook<Backends.Mongo, Id> {
+    public record Contact { id: Id }
+    public resource Contacts of Contact { identity(id) supplied }
+    public type Representation = Bytes
+}
+
+export module Reporting<public component Directory> {
+    public shared inherit Directory
+    public alias Directory.Contacts as VisibleContacts
+    public type ContactKey = identity<VisibleContacts>
+}

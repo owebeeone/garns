@@ -23,8 +23,8 @@ class BundleTests(unittest.TestCase):
                 'module Ports {public extern resource Bridge {identity Text}} '
                 'module External {public signature SlotShape {key:Text} '
                 'public extern resource Slot conforms SlotShape {identity Text}} '
-                'module Bundle<module Catalogue:Catalogue.Surface,'
-                'target SlotTarget:External.SlotShape,module Ports:Ports.Surface> {} '
+                'module Bundle<public component Catalogue:Catalogue.Surface,'
+                'public target SlotTarget:External.SlotShape,public component Ports:Ports.Surface> {} '
                 'module Consumer<module Dependencies:Bundle.Surface> {} ')
 
     def test_empty_module_is_valid_for_empty_required_surface(self):
@@ -36,7 +36,7 @@ class BundleTests(unittest.TestCase):
         self.rejected(self.declarations()+'module Empty {} instance bad=Consumer<Empty>',
                       'E_CONSTRAINT')
         self.rejected(self.declarations()+
-                      'module Wrong<type Catalogue,target SlotTarget,module Ports> {} '
+                      'module Wrong<public type Catalogue,public target SlotTarget,public module Ports> {} '
                       'instance wrong=Wrong<Text,External.Slot,Ports> '
                       'instance bad=Consumer<wrong>', 'E_CONSTRAINT')
         self.rejected(self.declarations()+
@@ -44,8 +44,8 @@ class BundleTests(unittest.TestCase):
 
     def test_bundle_forwarding_preserves_selected_catalogue_slot_and_bridge(self):
         source = self.declarations() + (
-            'module Legacy<module R:Catalogue.Surface,target C:External.SlotShape,'
-            'module P:Ports.Surface> {public type ItemId=identity<R.Item> '
+            'module Legacy<component R:Catalogue.Surface,target C:External.SlotShape,'
+            'component P:Ports.Surface> {public type ItemId=identity<R.Item> '
             'public type SlotShapeId=identity<C> public type BridgeId=identity<P.Bridge>} '
             'module Bundled<module Dependencies:Bundle.Surface> {'
             'public type ItemId=identity<Dependencies.Catalogue.Item> '
@@ -88,8 +88,8 @@ class BundleTests(unittest.TestCase):
     def test_surface_formals_apply_dependent_constraints_in_order(self):
         common = ('module Data {public record S {id:Text} public resource R of S '
                   '{identity(id) supplied}} instance one=Data instance two=Data '
-                  'module Bundle<module Domain:Data.Surface,target Selected:Domain.R> {} '
-                  'module Other<module Domain:Data.Surface,target Selected> {} '
+                  'module Bundle<public component Domain:Data.Surface,public target Selected:Domain.R> {} '
+                  'module Other<public component Domain:Data.Surface,public target Selected> {} '
                   'module Need<module D:Bundle.Surface> {} ')
         self.accepted(common+'instance alternative=Other<one,one.R> '
                       'instance good=Need<alternative>')
@@ -98,15 +98,15 @@ class BundleTests(unittest.TestCase):
 
     def test_surface_keeps_family_and_selected_module_distinct(self):
         common = ('module F<type T> {} module Plain {} instance selected=Plain '
-                  'module Bundle<module Factory<type Value>> {} '
-                  'module Carrier<module Factory<type Other>> {} '
-                  'module SelectedCarrier<module Factory> {} '
+                  'module Bundle<public module Factory<type Value>> {} '
+                  'module Carrier<public module Factory<type Other>> {} '
+                  'module SelectedCarrier<public component Factory> {} '
                   'module Need<module D:Bundle.Surface> {} ')
         self.accepted(common+'instance correct=Carrier<F> instance good=Need<correct>')
         self.rejected(common+'instance wrong=SelectedCarrier<selected> '
                       'instance bad=Need<wrong>', 'E_FAMILY_ARGUMENT_KIND')
         self.rejected(common+'module WrongArity<type T,type U> {} '
-                      'module Other<module Factory<type X,type Y>> {} '
+                      'module Other<public module Factory<type X,type Y>> {} '
                       'instance wrong=Other<WrongArity> instance bad=Need<wrong>', 'E_FAMILY_SIGNATURE')
 
     def test_missing_member_primary_blames_concrete_aliased_argument_through_forwarder(self):

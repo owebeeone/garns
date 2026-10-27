@@ -117,6 +117,7 @@ class Ref:
 
 DEFINITIONS = {
     'module_decl': 'module', 'assembly_decl': 'assembly', 'instance_decl': 'instance',
+    'create_decl': 'instance', 'name_alias_decl': 'name_alias',
     'world_decl': 'world', 'build_decl': 'build', 'deployment_decl': 'deployment',
     'primitive_decl': 'primitive', 'alias_decl': 'type', 'intent_decl': 'intent',
     'enum_decl': 'enum', 'value_decl': 'value_type', 'format_decl': 'format',

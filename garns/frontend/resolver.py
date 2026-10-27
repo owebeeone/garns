@@ -32,6 +32,8 @@ class Resolver:
         self.external_bindings = []
         self.stack = []
         self.active_refs = []
+        self.components = {}
+        self.owner_contexts = {}
         self.checking = set()
         self.checked = set()
         self.builtins = Scope(None)
@@ -139,6 +141,10 @@ class Resolver:
         if kind == 'signature_member' and first(node, 'field_decl'):
             self._collect(first(node, 'field_decl'), scope, path)
             return
+        if kind == 'shared_inherit' and first(node, 'name') is None:
+            return  # Direct sharing contributes members, without declaring a second local name.
+        if kind == 'shared_inherit':
+            visibility = tokens(first(node, 'visibility'))[0] if first(node, 'visibility') else 'private'
         if kind in DEFINITIONS:
             name = spelling(node)
             if not name:
@@ -166,14 +172,14 @@ class Resolver:
                     symbol.formals.append(formal)
                     symbol.members.names[formal.name] = Ref(formal)
                     prefix = Scope(prefix, symbol, {formal.name: Ref(formal)})
-            symbol.declaration_only = kind == 'module_decl' and first(node, 'module_body') is None
+            symbol.declaration_only = kind in {'module_decl', 'world_decl'} and first(node, 'module_body') is None
             # Register ordinary children only, never descendant definitions from another scope.
             body = first(node, 'module_body') or first(node, 'record_body')
             if body:
                 for child in children(body):
                     self._collect(child, symbol.members, path)
             elif kind in {'assembly_decl', 'resource_decl', 'signature_decl', 'enum_decl',
-                           'deployment_decl', 'profile_decl'}:
+                           'world_decl', 'build_decl', 'deployment_decl', 'profile_decl'}:
                 for child in children(node):
                     if child.get('node') not in {'name', 'template_parameters'}:
                         self._collect(child, symbol.members, path)
@@ -209,7 +215,8 @@ class Resolver:
             start = next(i for i, c in enumerate(node['children']) if c.get('text') == ':')
             constraint = next(c for c in node['children'][start + 1:] if 'node' in c)
         default = parts[-1] if '=' in marks else None
-        formal = Symbol(spelling(node), 'parameter', node, path, scope, flags={kind},
+        formal = Symbol(spelling(node), 'parameter', node, path, scope,
+                        visibility='public' if tokens(node)[:1] == ['public'] else 'private', flags={kind},
                         constraint=constraint, default=default, constraint_scope=prefix)
         if family:
             formal.members = Scope(prefix, formal)
@@ -321,7 +328,7 @@ class Resolver:
                 return Ref(found.symbol, specialized, instance, found.args,
                            found.surface, found.role_owner, found.family_contracts, found.provenance)
             if (current.owner and current is current.owner.members and
-                    current.owner.kind in {'module', 'context', 'target', 'record', 'trait', 'deployment'} and
+                    current.owner.kind in {'module', 'world', 'context', 'target', 'record', 'trait', 'deployment'} and
                     ('bases', current.owner.uid) not in self.checking):
                 selected_instance = next((frame.instance for frame in reversed(self.active_refs)
                                           if frame.symbol is current.owner), ())
@@ -365,17 +372,13 @@ class Resolver:
         if symbol.kind == 'parameter' and symbol.uid in ref.env:
             return self.dereference(ref.env[symbol.uid], scope, node)
         if symbol.kind == 'instance':
-            key = ('instance', symbol.uid, ref.identity())
-            if key in self.checking:
-                self.error('E_INSTANCE_CYCLE', 'cyclic instance '+symbol.name, node, scope, [symbol])
-            self.checking.add(key)
-            try:
-                target = self.resolve_type(first(symbol.node, 'type_ref'), symbol.scope, ref.env,
-                                           purpose='instantiate')
-                return Ref(target.symbol, target.env, ref.instance + (symbol.uid,), target.args,
-                           provenance=ref.provenance or target.provenance)
-            finally:
-                self.checking.discard(key)
+            from .composition import create, world_access
+            result = create(self, ref, scope, node)
+            world_access(self, result, scope, node)
+            return result
+        if symbol.kind == 'name_alias':
+            from .composition import alias
+            return alias(self, ref, scope, node)
         if symbol.kind in {'context_alias', 'shared'}:
             path = first(symbol.node, 'path')
             if symbol.kind == 'shared':
@@ -384,9 +387,15 @@ class Resolver:
             else:
                 target = self.resolve_path(tokens(path)[::2], symbol.scope, ref.env, node)
             return self.dereference(target, scope, node)
+        from .composition import world_access
+        world_access(self, ref, scope, node)
         return ref
 
     def deferred(self, ref, name, node, scope):
+        from .composition import completing_world
+        if completing_world(self):
+            self.error('E_WORLD_INCOMPLETE', 'world still has an unresolved dependency '+name,
+                       node, scope, [ref])
         origin = ref.symbol
         entry = dict(file=str(scope.owner.file if scope.owner else origin.file),
                      line=node.get('span', {}).get('line', 1),
@@ -489,7 +498,7 @@ class Resolver:
 
     def accessible(self, candidate, scope):
         symbol = candidate.symbol
-        if symbol.visibility == 'public' or symbol.kind == 'parameter':
+        if symbol.visibility == 'public':
             return True
         current = scope
         while current:
@@ -510,9 +519,20 @@ class Resolver:
         base_nodes = children(actual.node, 'base_spec')
         body = first(actual.node, 'module_body') or actual.node
         base_nodes += children(body, 'shared_inherit')
+        env = next((frame.env for frame in reversed(self.active_refs)
+                    if frame.symbol is actual), {})
         for base in base_nodes:
-            ref = self.attempt(self.resolve_type, first(base, 'type_ref'), actual.members, {},
-                               purpose='constraint')
+            typed = first(base, 'type_ref')
+            if typed:
+                ref = self.attempt(self.resolve_type, typed, actual.members, env,
+                                   purpose='constraint')
+            else:
+                path = first(base, 'path')
+                ref = self.attempt(self.resolve_path, tokens(path)[::2], actual.members, env, path)
+                ref = self.attempt(self.dereference, ref, actual.members, path) if ref else None
+                if ref and ref.symbol.kind == 'parameter' and ref.symbol.constraint:
+                    ref = self.attempt(self.resolve_type, ref.symbol.constraint,
+                                       ref.symbol.constraint_scope, ref.env, purpose='constraint')
             if ref and self.derives(ref.symbol, expected, seen):
                 return True
         return False
@@ -542,8 +562,9 @@ class Resolver:
                             value.symbol.constraint_scope, value.env, purpose='constraint')
                     else:
                         continue
-                if value.symbol.kind != symbol.kind:
-                    self.error('E_PARENT_KIND', 'inheritance requires a '+symbol.kind, base,
+                expected_kind = 'module' if symbol.kind == 'world' else symbol.kind
+                if value.symbol.kind != expected_kind:
+                    self.error('E_PARENT_KIND', 'inheritance requires a '+expected_kind, base,
                                symbol.members, [value])
                 result.append(Ref(value.symbol, value.env, ref.instance, value.args,
                                   provenance=ref.provenance or value.provenance))
@@ -561,7 +582,8 @@ class Resolver:
         finally:
             self.checking.discard(key)
 
-    def members(self, ref, name, scope, node, include_own=True, seen=None, public_only=False):
+    def members(self, ref, name, scope, node, include_own=True, seen=None, public_only=False,
+                inherited_only=False):
         symbol = ref.symbol
         if symbol.kind == 'projection_row' and symbol.alias:
             if symbol.members and name in symbol.members.names:
@@ -581,6 +603,8 @@ class Resolver:
         seen.add(key)
         if include_own and symbol.members and name in symbol.members.names:
             found = symbol.members.names[name]
+            if inherited_only and found.symbol.visibility == 'private':
+                return None
             if public_only and found.symbol.visibility != 'public':
                 return None
             candidate = Ref(found.symbol, {**found.env, **ref.env}, ref.instance,
@@ -592,9 +616,28 @@ class Resolver:
         found = []
         for base in self.bases(ref, scope, node):
             candidate = self.members(base, name, scope, node, seen=seen.copy(),
-                                     public_only=public_only)
+                                     public_only=public_only, inherited_only=inherited_only)
             if candidate:
                 found.append(candidate)
+        if symbol.kind in {'module', 'world'} and ('bases', symbol.uid) not in self.checking:
+            from .composition import shared_bases
+            key = ('bases', symbol.uid)
+            self.checking.add(key)
+            try:
+                shared = shared_bases(self, ref, scope, node)
+            finally:
+                self.checking.discard(key)
+            for base, visibility in shared:
+                if visibility != 'public' and not self.accessible(
+                        Ref(Symbol('<shared>', 'shared', node, symbol.file,
+                                   symbol.members, visibility)), scope):
+                    continue
+                candidate = (self.member(base, name, scope, node)
+                             if base.symbol.kind in {'parameter', 'dependent'} else
+                             self.members(base, name, scope, node, seen=seen.copy(),
+                                          public_only=public_only, inherited_only=True))
+                if candidate:
+                    found.append(candidate)
         body = first(symbol.node, 'record_body') or symbol.node
         conformances = children(symbol.node, 'conformance')
         if body is not symbol.node:
@@ -634,11 +677,12 @@ class Resolver:
         return next(iter(unique.values()), None)
 
     def declaration_type(self, ref, typed, purpose='type'):
+        from .composition import owner_instance
         frames = [ref]
         lexical = ref.symbol.scope
         while lexical:
             if lexical.owner:
-                frames.append(Ref(lexical.owner, ref.env, ref.instance))
+                frames.append(Ref(lexical.owner, ref.env, owner_instance(self, ref, lexical.owner)))
             lexical = lexical.parent
         self.active_refs.extend(reversed(frames))
         try:
@@ -648,6 +692,7 @@ class Resolver:
             del self.active_refs[-len(frames):]
 
     def value_type(self, ref, scope, node):
+        from .composition import owner_instance
         symbol = ref.symbol
         if symbol.alias:
             return symbol.alias
@@ -656,7 +701,7 @@ class Resolver:
             lexical = symbol.scope
             while lexical:
                 if lexical.owner:
-                    frames.append(Ref(lexical.owner, ref.env, ref.instance))
+                    frames.append(Ref(lexical.owner, ref.env, owner_instance(self, ref, lexical.owner)))
                 lexical = lexical.parent
             self.active_refs.extend(reversed(frames))
             try:

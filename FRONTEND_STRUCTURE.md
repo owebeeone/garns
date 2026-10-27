@@ -2,6 +2,10 @@
 
 The supported frontend includes syntax, names/scopes, template instantiation and inherited-module checks. They are distinct stages of one validation path, not independent definitions of the language. The canonical grammar is `garns/grammar.lark`.
 
+See the [composition revision](FRONTEND_REVISION.md) for accepted `create` syntax,
+nested definitions, component parameters, aliases, public formals and world bodies.
+Legacy instances below remain a compatibility spelling.
+
 ```mermaid
 flowchart TD
     Files[Authored files] --> Parser[Syntax parser and positioned CST]
@@ -53,6 +57,7 @@ Inheritance validation rejects cycles, unresolved/non-module bases, missing argu
 | `frontend/loader.py` | Import closure, parser invocation and content-addressed CST cache |
 | `frontend/model.py` | Scopes, symbols, references and diagnostics |
 | `frontend/resolver.py` | Collection, imports/exports, lookup, visibility, bound bases and report |
+| `frontend/composition.py` | Selected owner registry, applied-definition projection, lexical owner capture, shared members, aliases and world dependency boundaries |
 | `frontend/templates.py` | Argument binding, defaults, substitution, kinds and compatibility |
 | `frontend/specialization.py` | Owner-scoped families, pattern selection and ambiguity |
 | `frontend/semantics.py` | Expressions, declarations, inheritance and override contracts |

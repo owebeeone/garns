@@ -2,6 +2,12 @@
 
 The supported parser development path is the `garns` Python package in this repository. Its grammar, syntax parser and connected semantic frontend were promoted after review. The frontend resolves scopes and identifiers, binds and checks template applications, and manages inherited template modules. Only implementation components and generic behavioral tests were carried across; archived application studies, runtime code and generated outputs are not dependencies.
 
+The [composition revision](FRONTEND_REVISION.md) adds `create`, component parameters,
+public template parameters, nested definitions, direct shared inheritance, aliases
+and module-like worlds. It records migration compatibility, selected-identity
+checks and remaining implementation limits. A complete synthetic example is in
+[`tests/composition_fixtures`](tests/composition_fixtures/application.garns).
+
 Requires Python 3.11 or later and the pinned Lark dependency in `requirements.txt`. Run from this repository root:
 
 ```sh
@@ -24,8 +30,9 @@ Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy
 The [public application corpus](examples/public-applications/README.md) adds independently
 authored, source-inventoried persistence schemas and explicit semantic gaps for public
 projects. Its per-application assessments pin public sources, document license evidence,
-correct unverified architecture claims, and state coverage limits. It is admitted by the
-existing test suite with a separate semantic compiler check per application. Coverage records
+correct unverified architecture claims, and state coverage limits. Its recorded admission
+predates the composition revision; semantic admission under stricter visibility needs
+fresh validation and a separately scoped corpus migration. Coverage records
 distinguish strict completion from retained open generic obligations; admission does not establish
 full source fidelity or runtime execution.
 

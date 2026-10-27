@@ -150,8 +150,8 @@ def declarations(directory):
                 if definition.data == "signature_decl":
                     found[(path.resolve(), module_name, declaration)]["methods"] = {
                         name(member) for member in definition.find_data("signature_member")
-                        if "method" in [str(token) for token in member.scan_values(
-                            lambda value: isinstance(value, Token))]}
+                        if {"method", "function"}.intersection(str(token) for token in member.scan_values(
+                            lambda value: isinstance(value, Token)))}
         for kind in ["assembly_decl", "world_decl", "deployment_decl"]:
             for definition in tree.find_data(kind):
                 features = set(str(token) for token in definition.scan_values(
@@ -545,7 +545,8 @@ def check_selections(directory, inventory, mapping, cache=None):
         if symbol.kind != "world":
             continue
         scope = resolver.files[symbol.file]
-        for property_node in children(symbol.node, "world_property"):
+        body = first(symbol.node, "module_body") or symbol.node
+        for property_node in children(body, "world_property"):
             if not tokens(property_node) or tokens(property_node)[0] != "assembly":
                 continue
             path_node = first(property_node, "path")

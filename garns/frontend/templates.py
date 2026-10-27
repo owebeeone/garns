@@ -11,6 +11,7 @@ def expression_type(resolver, node, scope, env):
 
 
 def resolve_type(r, node, scope, env, purpose):
+    from .composition import world_access
     if node is None:
         r.error('E_TYPE', 'missing type/argument syntax', {}, scope)
     kind = node['node']
@@ -56,6 +57,7 @@ def resolve_type(r, node, scope, env, purpose):
                 segment, 'type_arguments') else r.lookup(name, scope, env, segment)
         else:
             ref = r.member(ref, name, scope, segment)
+        world_access(r, r.dereference(ref, scope, segment), scope, segment)
         args = first(segment, 'type_arguments')
         if args:
             actuals = [resolve_type(r, n, scope, env, 'argument') for n in children(args)]
@@ -89,8 +91,8 @@ def resolve_type(r, node, scope, env, purpose):
         return typed.args[0]
     if purpose in {'instantiate', 'inherit'}:
         ref = r.dereference(ref, scope, node)
-        if ref.symbol.kind not in {'module', 'assembly', 'parameter', 'dependent'}:
-            r.error('E_TEMPLATE_KIND', purpose+' requires a module or assembly', node, scope, [ref])
+        if ref.symbol.kind not in {'module', 'assembly', 'world', 'parameter', 'dependent'}:
+            r.error('E_TEMPLATE_KIND', purpose+' requires a module or world definition', node, scope, [ref])
     return ref
 
 
@@ -108,6 +110,8 @@ def matches_kind(formal, actual):
             if not all(f.uid in actual.env for f in actual.symbol.formals):
                 return False
         return actual_kind in {'module', 'assembly', 'instance'}
+    if kind == 'component':
+        return actual_kind == 'component' or (actual_kind == 'module' and bool(actual.instance))
     if kind == 'family':
         return actual_kind in {'module', 'family'}
     if kind == 'target':
@@ -128,6 +132,7 @@ def matches_kind(formal, actual):
 
 
 def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
+    from .composition import project, selected
     template = r.dereference(template, scope, node)
     symbol = template.symbol
     if symbol.kind == 'parameter' and symbol.uid in outer_env:
@@ -149,6 +154,14 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         actual = actuals[index] if index < len(actuals) else expression_type(
             r, formal.default, formal.constraint_scope, env)
         actual = r.dereference(actual, scope, node)
+        if 'component' in formal.flags and actual.symbol.kind != 'dependent' and not selected(r, actual):
+            r.error('E_ARGUMENT_KIND', formal.name+' requires a selected component',
+                    node, scope, [formal, actual])
+        if 'module' in formal.flags:
+            actual = project(r, actual)
+        if symbol.name == 'identity' and symbol.kind == 'builtin_type':
+            from .composition import identity_owner
+            identity_owner(r, actual, scope, node)
         argument_node = argument_nodes[index] if index < len(argument_nodes) else node
         site = ArgumentSite(r.scope_file(scope), argument_node,
                             'argument '+symbol.name+'.'+formal.name, formal)
@@ -260,7 +273,7 @@ def compatible(r, actual, expected, scope, node, seen=None):
                 if formal.uid not in inherited.env:
                     return False
                 supplied, required = inherited.env[formal.uid], expected.env[formal.uid]
-                if formal.flags & {'module', 'target', 'family'}:
+                if formal.flags & {'module', 'component', 'target', 'family'}:
                     if supplied.identity() != required.identity():
                         return False
                 elif not (compatible(r, supplied, required, scope, node, seen.copy()) and
@@ -381,7 +394,7 @@ def structural(r, actual, expected, scope, node, seen):
                     return False
             selected = expected.env.get(requirement.symbol.uid)
             if selected:
-                if requirement.symbol.flags & {'module', 'target', 'family'}:
+                if requirement.symbol.flags & {'module', 'component', 'target', 'family'}:
                     if supplied.identity() != selected.identity():
                         return False
                 elif not (compatible(r, supplied, selected, scope, node, seen.copy()) and
@@ -391,9 +404,16 @@ def structural(r, actual, expected, scope, node, seen):
             continue
         if not found or found.symbol.kind != requirement.symbol.kind:
             return False
+        required = Ref(requirement.symbol, bindings, expected.instance)
+        if requirement.symbol.kind in {'signature', 'record', 'value_type', 'context'}:
+            if not compatible(r, found, required, scope, node, seen.copy()):
+                return False
+        if requirement.symbol.kind in CALLABLE_KINDS:
+            from .semantics import same_contract
+            if not same_contract(r, found, required, scope, node):
+                return False
         if requirement.symbol.kind in {'source', 'view'}:
             from .collections import same_collection_contract
-            required = Ref(requirement.symbol, bindings, expected.instance)
             if not same_collection_contract(r, found, required, scope, node):
                 return False
         if requirement.symbol.kind == 'target':

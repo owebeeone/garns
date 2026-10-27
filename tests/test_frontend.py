@@ -148,14 +148,14 @@ class FrontendTests(unittest.TestCase):
     def test_resource_instance_identity(self):
         common = ('module Data {public record Shape {id:Text} '
                   'public resource R of Shape {identity(id) supplied}} '
-                  'module M<module D:Data.Surface,target T:D.R> {} '
+                  'module M<component D:Data.Surface,target T:D.R> {} '
                   'instance left=Data instance right=Data ')
         self.accepted(common + 'instance ok=M<left,left.R>')
         self.rejected(common + 'instance bad=M<left,right.R>', 'E_CONSTRAINT')
 
     def test_module_identity_requirement(self):
-        common = ('module Data {} module Uses<module D:Data.Surface> {} '
-                  'module Consumer<module D:Data.Surface,module A:Uses.Surface> '
+        common = ('module Data {} module Uses<public component D:Data.Surface> {} '
+                  'module Consumer<component D:Data.Surface,module A:Uses.Surface> '
                   '{ require module A.D == D } instance a=Data instance b=Data '
                   'instance uses=Uses<a> ')
         self.accepted(common+'instance ok=Consumer<a,uses>')
@@ -197,7 +197,7 @@ class FrontendTests(unittest.TestCase):
         common = ('module Data {public record S {id:Text} '
                   'public resource R of S {identity(id) supplied}} '
                   'assembly App {instance data=Data} instance one=App instance two=App '
-                  'module Need<module D:Data.Surface,target R:D.R> {} ')
+                  'module Need<component D:Data.Surface,target R:D.R> {} ')
         self.accepted(common + 'instance ok=Need<one.data,one.data.R>')
         self.rejected(common + 'instance bad=Need<one.data,two.data.R>', 'E_CONSTRAINT')
 

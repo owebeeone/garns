@@ -77,11 +77,12 @@ def capture(r):
 
 @contextmanager
 def frames(r, ref):
+    from .composition import owner_instance
     selected_refs = [ref]
     lexical = ref.symbol.scope
     while lexical:
         if lexical.owner:
-            selected_refs.append(Ref(lexical.owner, ref.env, ref.instance,
+            selected_refs.append(Ref(lexical.owner, ref.env, owner_instance(r, ref, lexical.owner),
                                      provenance=ref.provenance))
         lexical = lexical.parent
     r.active_refs.extend(reversed(selected_refs))

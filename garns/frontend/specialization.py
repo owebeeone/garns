@@ -45,6 +45,8 @@ def kind_domain(kind):
         return TYPE_KINDS | {'type'}
     if kind == 'module':
         return {'module', 'assembly', 'instance'}
+    if kind == 'component':
+        return {'component', 'module'}
     if kind == 'policy':
         return {'policy', 'predicate'}
     if kind == 'role':
@@ -109,7 +111,9 @@ def register_one(r, node, scope, path):
     last = children(bare, 'type_segment')[-1]
     last['children'] = [n for n in last['children'] if n.get('node') != 'type_arguments']
     family = resolve_type(r, bare, scope, {}, 'constraint')
-    if family.symbol.kind != 'module' or not family.symbol.formals or family.instance:
+    declared_kind = 'world' if any(c.get('token') == 'KW_WORLD'
+                                  for c in node['children']) else 'module'
+    if family.symbol.kind != declared_kind or not family.symbol.formals or family.instance:
         r.error('E_SPECIALIZATION_FAMILY', 'specialization needs a module family definition',
                 header, scope, [family])
     if family.symbol.file != path:
@@ -121,7 +125,7 @@ def register_one(r, node, scope, path):
                 header, scope, [family])
     named = dict(node='name', span=segments[-1]['span'], children=[dict(
         token='NAME', text=family.symbol.name, span=segments[-1]['span'])])
-    fake = dict(node='module_decl', span=node['span'], children=[named])
+    fake = dict(node=declared_kind+'_decl', span=node['span'], children=[named])
     free = first(node, 'template_parameters')
     if free:
         fake['children'].append(free)

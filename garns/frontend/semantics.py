@@ -592,6 +592,9 @@ def callable_scope(r, ref):
 
 
 def validate_inheritance(r, ref, active=()):
+    from .composition import validate_shared_overrides
+    if ref.symbol.kind in {'module', 'world'}:
+        validate_shared_overrides(r, ref)
     if ref.symbol.uid in active:
         r.error('E_INHERITANCE_CYCLE', 'inheritance cycle at '+ref.symbol.name,
                 ref.symbol.node, ref.symbol.members, [ref])
@@ -611,6 +614,10 @@ def validate_inheritance(r, ref, active=()):
             inherited_names.update(name for name, member in base.symbol.members.names.items()
                                    if member.symbol.visibility != 'private')
     for name in inherited_names | set(own):
+        if name in own and own[name].symbol.kind == 'name_alias':
+            continue
+        if name not in own:
+            continue  # An inherited ambiguity is diagnosed on use; an alias can select it.
         if name not in inherited_names and name in own and 'override' not in own[name].symbol.flags:
             continue
         target = r.attempt(r.members, ref, name, ref.symbol.members, ref.symbol.node,
@@ -645,8 +652,10 @@ def validate_inheritance(r, ref, active=()):
 
 
 def check_symbol(r, ref):
+    from .composition import completing_world, selected
     symbol = ref.symbol
-    key = ref.identity()
+    closing = completing_world(r) or symbol.kind == 'world' and selected(r, ref)
+    key = (ref.identity(), closing)
     if key in r.checked or key in r.checking:
         return
     r.checking.add(key)
@@ -660,39 +669,49 @@ def check_symbol(r, ref):
                           ref.env, 'constraint')
             if formal.default:
                 r.attempt(expression, r, formal.default, formal.constraint_scope, ref.env)
+            if closing and 'component' in formal.flags and formal.uid in ref.env:
+                r.attempt(check_symbol, r, ref.env[formal.uid])
         if symbol.kind == 'instance':
+            from .composition import check_creation
             actual = r.dereference(ref, scope, symbol.node)
+            check_creation(r, ref, actual)
             r.attempt(check_symbol, r, actual)
+            return
+        if symbol.kind == 'name_alias':
+            r.dereference(ref, scope, symbol.node)
             return
         if symbol.kind in {'source', 'view'}:
             from .collections import check_collection
             check_collection(r, ref)
             return
-        if symbol.kind in {'module', 'context'}:
+        if symbol.kind in {'module', 'world', 'context'}:
             validate_inheritance(r, ref)
             for base in r.bases(ref, scope, symbol.node):
                 r.attempt(check_symbol, r, base)
         for typed in children(symbol.node):
             if typed['node'] in TYPE_NODES and symbol.kind not in {'shared'}:
                 r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
-        if symbol.kind in {'module', 'assembly', 'context', 'record', 'trait', 'value_type',
+        if symbol.kind in {'module', 'world', 'build', 'deployment', 'assembly', 'context', 'record', 'trait', 'value_type',
                            'target', 'signature'}:
             for child in list(scope.names.values()):
+                if closing and child.symbol.kind == 'module':
+                    continue  # A nested definition is checked independently, not allocated here.
                 if child.symbol.kind != 'parameter':
                     r.attempt(check_symbol, r, Ref(child.symbol, ref.env, ref.instance,
                                                  provenance=ref.provenance))
         if symbol.kind in {'context_alias', 'shared'}:
             r.dereference(ref, scope, symbol.node)
         if symbol.kind == 'shared':
-            declaration = resolve_type(r, first(symbol.node, 'type_ref'), symbol.scope,
-                                       ref.env, 'inherit')
+            declared = first(symbol.node, 'type_ref')
+            declaration = resolve_type(r, declared, symbol.scope,
+                                       ref.env, 'inherit') if declared else None
             selected = r.dereference(ref, scope, symbol.node)
             if selected.symbol.kind in {'parameter', 'dependent'}:
                 r.deferred(selected, '<shared instance>', symbol.node, scope)
                 return
-            if declaration.symbol is not selected.symbol or any(
+            if declaration and (declaration.symbol is not selected.symbol or any(
                     v.identity() != selected.env.get(k, v).identity()
-                    for k, v in declaration.env.items()):
+                    for k, v in declaration.env.items())):
                 r.error('E_SHARED_INSTANCE', 'shared inheritance does not match selected instance',
                         symbol.node, scope, [selected])
         if symbol.kind in {'target', 'record', 'trait', 'value_type', 'context'}:
@@ -855,9 +874,14 @@ def configuration(r, ref):
         if binding not in r.external_bindings:
             r.external_bindings.append(binding)
         return
-    for child in children(symbol.node):
+    body = first(symbol.node, 'module_body') or symbol.node
+    for child in children(body):
         kind = child['node']
-        if kind in {'name', 'store_decl'}:
+        if kind in DEFINITIONS and kind not in {'projection_decl', 'replica_decl'}:
+            continue  # Ordinary members were checked through their collected symbols.
+        if kind in {'name', 'template_parameters', 'store_decl', 'module_body',
+                    'declaration', 'create_decl', 'instance_decl', 'module_decl',
+                    'name_alias_decl', 'shared_inherit', 'host_requirement', 'context_use'}:
             continue
         if kind in {'world_property', 'build_property', 'deployment_property'}:
             words = tokens(child)
@@ -877,7 +901,18 @@ def configuration(r, ref):
                     r.external_bindings.append(binding)
                 continue
             for path in paths:
-                r.attempt(expression, r, path, scope, env)
+                target = r.attempt(expression, r, path, scope, env)
+                if words[0] == 'world' and target:
+                    from .composition import concrete_world
+                    target = r.dereference(target, scope, path)
+                    # Legacy selector-only worlds remain available to legacy consumers.
+                    target_body = first(target.symbol.node, 'module_body') or target.symbol.node
+                    properties = children(target_body, 'world_property')
+                    legacy_selector = (target.symbol.kind == 'world' and not target.symbol.formals
+                        and len(properties) == len(children(target_body))
+                        and any(tokens(prop)[0] in {'assembly', 'instances'} for prop in properties))
+                    if not legacy_selector:
+                        concrete_world(r, target, scope, path)
         elif kind in {'path'}:
             base = expression(r, child, scope, env)
             if symbol.kind == 'deployment' and base.symbol.kind != 'deployment':
@@ -948,6 +983,17 @@ def same_contract(r, actual, expected, scope, node):
                                                    if n['node'] in TYPE_NODES))
             if not compatible(r, av, bv, scope, node) or not compatible(r, bv, av, scope, node):
                 return False
+    def throws(ref):
+        parts = ref.symbol.node.get('children', [])
+        for index, part in enumerate(parts):
+            if part.get('token') == 'KW_THROWS':
+                return r.declaration_type(ref, parts[index + 1])
+        return None
+    raised, admitted = throws(actual), throws(expected)
+    if bool(raised) != bool(admitted) or raised and not (
+            compatible(r, raised, admitted, scope, node) and
+            compatible(r, admitted, raised, scope, node)):
+        return False
     old_final = [tokens(n) for n in descendants(expected.symbol.node)
                  if n.get('node') in {'authority_section', 'filter_section', 'rule_decl'}
                  and tokens(n)[:1] == ['final']]

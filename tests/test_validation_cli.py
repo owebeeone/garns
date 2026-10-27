@@ -56,6 +56,16 @@ class ValidationIntegrationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertTrue(json.loads(result.stdout)['complete'])
 
+    def test_composition_example_checks_through_supported_command(self):
+        result = self.command(ROOT / 'tests/composition_fixtures/application.garns')
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        report = json.loads(result.stdout)
+        self.assertTrue(report['passed'])
+        self.assertEqual(report['files'], 2)
+        self.assertTrue(report['selection_trace'])
+        # Generic definitions still have independent obligations in this report format.
+        # Successful selected roots do not erase those historical per-definition entries.
+
     def test_empty_directory_is_not_a_successful_validation(self):
         with tempfile.TemporaryDirectory() as directory:
             result = self.command(directory)
