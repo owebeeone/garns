@@ -134,3 +134,13 @@ policy amendments, with source-independent feature tests and explicit lowering
 boundaries. Discovery of these needs does not authorize compiler, grammar or runtime
 changes within the public-corpus task. The corpus preserves the facts and exact
 limits instead of weakening source semantics to obtain a passing check.
+
+## Corpus validation cost (optimization opportunity, 27 October 2026)
+
+The revised five-method corpus campaign took 631 seconds. It independently parses
+all authored files, parses declarations again for inventory accounting, and loads
+selected families through the supported content-addressed frontend cache. Reusing
+valid cache entries reduces duplicate frontend parsing; it does not replace syntax
+or declaration-target checks. A future shared parsed-document interface could reduce
+repetition. This is a test/tooling optimization opportunity, not a correctness defect
+or a blocker to the rewrite; no dependency or parser infrastructure change is made.

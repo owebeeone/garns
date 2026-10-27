@@ -65,1538 +65,1538 @@
           "source": "osf.io:addons/bitbucket/models.py:NodeSettings",
           "path": "OsfApplication.addonBitbucket.BitbucketNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/bitbucket/models.py:UserSettings",
           "path": "OsfApplication.addonBitbucket.BitbucketUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/boa/models.py:NodeSettings",
           "path": "OsfApplication.addonBoa.BoaNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/boa/models.py:UserSettings",
           "path": "OsfApplication.addonBoa.BoaUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/box/models.py:NodeSettings",
           "path": "OsfApplication.addonBox.BoxNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/box/models.py:UserSettings",
           "path": "OsfApplication.addonBox.BoxUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/dataverse/models.py:NodeSettings",
           "path": "OsfApplication.addonDataverse.DataverseNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/dataverse/models.py:UserSettings",
           "path": "OsfApplication.addonDataverse.DataverseUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/dropbox/models.py:NodeSettings",
           "path": "OsfApplication.addonDropbox.DropboxNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/dropbox/models.py:UserSettings",
           "path": "OsfApplication.addonDropbox.DropboxUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/figshare/models.py:NodeSettings",
           "path": "OsfApplication.addonFigshare.FigshareNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/figshare/models.py:UserSettings",
           "path": "OsfApplication.addonFigshare.FigshareUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/forward/models.py:NodeSettings",
           "path": "OsfApplication.addonForward.ForwardNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/github/models.py:NodeSettings",
           "path": "OsfApplication.addonGithub.GithubNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/github/models.py:UserSettings",
           "path": "OsfApplication.addonGithub.GithubUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/gitlab/models.py:NodeSettings",
           "path": "OsfApplication.addonGitlab.GitlabNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/gitlab/models.py:UserSettings",
           "path": "OsfApplication.addonGitlab.GitlabUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/googledrive/models.py:NodeSettings",
           "path": "OsfApplication.addonGoogledrive.GoogledriveNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/googledrive/models.py:UserSettings",
           "path": "OsfApplication.addonGoogledrive.GoogledriveUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/mendeley/models.py:NodeSettings",
           "path": "OsfApplication.addonMendeley.MendeleyNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/mendeley/models.py:UserSettings",
           "path": "OsfApplication.addonMendeley.MendeleyUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/onedrive/models.py:NodeSettings",
           "path": "OsfApplication.addonOnedrive.OnedriveNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/onedrive/models.py:UserSettings",
           "path": "OsfApplication.addonOnedrive.OnedriveUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/osfstorage/models.py:NodeSettings",
           "path": "OsfApplication.addonOsfstorage.OsfstorageNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/osfstorage/models.py:UserSettings",
           "path": "OsfApplication.addonOsfstorage.OsfstorageUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/owncloud/models.py:NodeSettings",
           "path": "OsfApplication.addonOwncloud.OwncloudNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/owncloud/models.py:UserSettings",
           "path": "OsfApplication.addonOwncloud.OwncloudUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/s3/models.py:NodeSettings",
           "path": "OsfApplication.addonS3.S3NodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/s3/models.py:UserSettings",
           "path": "OsfApplication.addonS3.S3UserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/twofactor/models.py:UserSettings",
           "path": "OsfApplication.addonTwofactor.TwofactorUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/wiki/models.py:NodeSettings",
           "path": "OsfApplication.addonWiki.WikiNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/wiki/models.py:WikiPage",
           "path": "OsfApplication.addonWiki.WikiPageRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/wiki/models.py:WikiVersion",
           "path": "OsfApplication.addonWiki.WikiVersionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/zotero/models.py:NodeSettings",
           "path": "OsfApplication.addonZotero.ZoteroNodeSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/zotero/models.py:UserSettings",
           "path": "OsfApplication.addonZotero.ZoteroUserSettingsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:addons/osfstorage/models.py:Region",
           "path": "OsfApplication.core.RegionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/admin/models.py:LogEntry",
           "path": "OsfApplication.core.LogEntryRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/auth/models.py:Group",
           "path": "OsfApplication.core.GroupRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/auth/models.py:Permission",
           "path": "OsfApplication.core.PermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/contenttypes/models.py:ContentType",
           "path": "OsfApplication.core.ContentTypeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/sessions/models.py:Session",
           "path": "OsfApplication.core.SessionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:ClockedSchedule",
           "path": "OsfApplication.core.ClockedScheduleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:CrontabSchedule",
           "path": "OsfApplication.core.CrontabScheduleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:IntervalSchedule",
           "path": "OsfApplication.core.IntervalScheduleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:PeriodicTask",
           "path": "OsfApplication.core.PeriodicTaskRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:PeriodicTasks",
           "path": "OsfApplication.core.PeriodicTasksRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celerybeat:django_celery_beat/models.py:SolarSchedule",
           "path": "OsfApplication.core.SolarScheduleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celeryresults:django_celery_results/models.py:ChordCounter",
           "path": "OsfApplication.core.ChordCounterRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celeryresults:django_celery_results/models.py:GroupResult",
           "path": "OsfApplication.core.GroupResultRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "celeryresults:django_celery_results/models.py:TaskResult",
           "path": "OsfApplication.core.TaskResultRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "guardian:guardian/models/models.py:GroupObjectPermission",
           "path": "OsfApplication.core.GroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "guardian:guardian/models/models.py:UserObjectPermission",
           "path": "OsfApplication.core.UserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:CollectionSubmissionAction",
           "path": "OsfApplication.core.CollectionSubmissionActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:NodeRequestAction",
           "path": "OsfApplication.core.NodeRequestActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:PreprintRequestAction",
           "path": "OsfApplication.core.PreprintRequestActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:RegistrationAction",
           "path": "OsfApplication.core.RegistrationActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:ReviewAction",
           "path": "OsfApplication.core.ReviewActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/action.py:SchemaResponseAction",
           "path": "OsfApplication.core.SchemaResponseActionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/admin_profile.py:AdminProfile",
           "path": "OsfApplication.core.AdminProfileRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/analytics.py:PageCounter",
           "path": "OsfApplication.core.PageCounterRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/analytics.py:UserActivityCounter",
           "path": "OsfApplication.core.UserActivityCounterRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/archive.py:ArchiveJob",
           "path": "OsfApplication.core.ArchiveJobRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/archive.py:ArchiveTarget",
           "path": "OsfApplication.core.ArchiveTargetRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/banner.py:ScheduledBanner",
           "path": "OsfApplication.core.ScheduledBannerRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/base.py:BlackListGuid",
           "path": "OsfApplication.core.BlackListGuidRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/base.py:Guid",
           "path": "OsfApplication.core.GuidRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/base.py:GuidVersionsThrough",
           "path": "OsfApplication.core.GuidVersionsThroughRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/brand.py:Brand",
           "path": "OsfApplication.core.BrandRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/cedar_metadata.py:CedarMetadataRecord",
           "path": "OsfApplication.core.CedarMetadataRecordRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/cedar_metadata.py:CedarMetadataTemplate",
           "path": "OsfApplication.core.CedarMetadataTemplateRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/chronos.py:ChronosJournal",
           "path": "OsfApplication.core.ChronosJournalRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/chronos.py:ChronosSubmission",
           "path": "OsfApplication.core.ChronosSubmissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/citation.py:CitationStyle",
           "path": "OsfApplication.core.CitationStyleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection.py:Collection",
           "path": "OsfApplication.core.CollectionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection.py:CollectionGroupObjectPermission",
           "path": "OsfApplication.core.CollectionGroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection.py:CollectionUserObjectPermission",
           "path": "OsfApplication.core.CollectionUserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection_submission.py:CollectionSubmission",
           "path": "OsfApplication.core.CollectionSubmissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/comment.py:Comment",
           "path": "OsfApplication.core.CommentRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:Conference",
           "path": "OsfApplication.core.ConferenceRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:MailRecord",
           "path": "OsfApplication.core.MailRecordRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/contributor.py:Contributor",
           "path": "OsfApplication.core.ContributorRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/contributor.py:DraftRegistrationContributor",
           "path": "OsfApplication.core.DraftRegistrationContributorRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/contributor.py:InstitutionalContributor",
           "path": "OsfApplication.core.InstitutionalContributorRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/contributor.py:PreprintContributor",
           "path": "OsfApplication.core.PreprintContributorRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/contributor.py:RecentlyAddedContributor",
           "path": "OsfApplication.core.RecentlyAddedContributorRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/dismissed_alerts.py:DismissedAlert",
           "path": "OsfApplication.core.DismissedAlertRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/download_event.py:DownloadEvent",
           "path": "OsfApplication.core.DownloadEventRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/email_task.py:EmailTask",
           "path": "OsfApplication.core.EmailTaskRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/external.py:ExternalAccount",
           "path": "OsfApplication.core.ExternalAccountRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/files.py:BaseFileNode",
           "path": "OsfApplication.core.BaseFileNodeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/files.py:BaseFileVersionsThrough",
           "path": "OsfApplication.core.BaseFileVersionsThroughRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/files.py:FileVersion",
           "path": "OsfApplication.core.FileVersionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/files.py:FileVersionUserMetadata",
           "path": "OsfApplication.core.FileVersionUserMetadataRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/identifiers.py:Identifier",
           "path": "OsfApplication.core.IdentifierRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/institution.py:Institution",
           "path": "OsfApplication.core.InstitutionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/institution_affiliation.py:InstitutionAffiliation",
           "path": "OsfApplication.core.InstitutionAffiliationRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/institution_storage_region.py:InstitutionStorageRegion",
           "path": "OsfApplication.core.InstitutionStorageRegionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/licenses.py:NodeLicense",
           "path": "OsfApplication.core.NodeLicenseRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/licenses.py:NodeLicenseRecord",
           "path": "OsfApplication.core.NodeLicenseRecordRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/maintenance_state.py:MaintenanceMode",
           "path": "OsfApplication.core.MaintenanceModeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/maintenance_state.py:MaintenanceState",
           "path": "OsfApplication.core.MaintenanceStateRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/metadata.py:GuidMetadataRecord",
           "path": "OsfApplication.core.GuidMetadataRecordRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/metaschema.py:FileMetadataSchema",
           "path": "OsfApplication.core.FileMetadataSchemaRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/metaschema.py:RegistrationSchema",
           "path": "OsfApplication.core.RegistrationSchemaRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/metaschema.py:RegistrationSchemaBlock",
           "path": "OsfApplication.core.RegistrationSchemaBlockRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:AbstractNode",
           "path": "OsfApplication.core.AbstractNodeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:NodeGroupObjectPermission",
           "path": "OsfApplication.core.NodeGroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:NodeUserObjectPermission",
           "path": "OsfApplication.core.NodeUserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node_relation.py:NodeRelation",
           "path": "OsfApplication.core.NodeRelationRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/nodelog.py:NodeLog",
           "path": "OsfApplication.core.NodeLogRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notable_domain.py:DomainReference",
           "path": "OsfApplication.core.DomainReferenceRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notable_domain.py:NotableDomain",
           "path": "OsfApplication.core.NotableDomainRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notification.py:Notification",
           "path": "OsfApplication.core.NotificationRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notification_campaign.py:NotificationCampaign",
           "path": "OsfApplication.core.NotificationCampaignRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notification_campaign.py:NotificationCampaignRecipient",
           "path": "OsfApplication.core.NotificationCampaignRecipientRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notification_subscription.py:NotificationSubscription",
           "path": "OsfApplication.core.NotificationSubscriptionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notification_type.py:NotificationType",
           "path": "OsfApplication.core.NotificationTypeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notifications.py:NotificationSubscriptionLegacy",
           "path": "OsfApplication.core.NotificationSubscriptionLegacyRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/oauth.py:ApiOAuth2Application",
           "path": "OsfApplication.core.ApiOAuth2ApplicationRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/oauth.py:ApiOAuth2PersonalToken",
           "path": "OsfApplication.core.ApiOAuth2PersonalTokenRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/oauth.py:ApiOAuth2Scope",
           "path": "OsfApplication.core.ApiOAuth2ScopeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/outcome_artifacts.py:OutcomeArtifact",
           "path": "OsfApplication.core.OutcomeArtifactRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/outcomes.py:Outcome",
           "path": "OsfApplication.core.OutcomeRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:Preprint",
           "path": "OsfApplication.core.PreprintRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:PreprintGroupObjectPermission",
           "path": "OsfApplication.core.PreprintGroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:PreprintUserObjectPermission",
           "path": "OsfApplication.core.PreprintUserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprintlog.py:PreprintLog",
           "path": "OsfApplication.core.PreprintLogRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/private_link.py:PrivateLink",
           "path": "OsfApplication.core.PrivateLinkRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:AbstractProvider",
           "path": "OsfApplication.core.AbstractProviderRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:AbstractProviderGroupObjectPermission",
           "path": "OsfApplication.core.AbstractProviderGroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:AbstractProviderUserObjectPermission",
           "path": "OsfApplication.core.AbstractProviderUserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:WhitelistedSHAREPreprintProvider",
           "path": "OsfApplication.core.WhitelistedSHAREPreprintProviderRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/queued_mail.py:QueuedMail",
           "path": "OsfApplication.core.QueuedMailRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registration_bulk_upload_job.py:RegistrationBulkUploadJob",
           "path": "OsfApplication.core.RegistrationBulkUploadJobRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registration_bulk_upload_row.py:RegistrationBulkUploadRow",
           "path": "OsfApplication.core.RegistrationBulkUploadRowRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistration",
           "path": "OsfApplication.core.DraftRegistrationRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistrationGroupObjectPermission",
           "path": "OsfApplication.core.DraftRegistrationGroupObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistrationLog",
           "path": "OsfApplication.core.DraftRegistrationLogRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistrationUserObjectPermission",
           "path": "OsfApplication.core.DraftRegistrationUserObjectPermissionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/request.py:NodeRequest",
           "path": "OsfApplication.core.NodeRequestRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/request.py:PreprintRequest",
           "path": "OsfApplication.core.PreprintRequestRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/sanctions.py:Embargo",
           "path": "OsfApplication.core.EmbargoRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/sanctions.py:EmbargoTerminationApproval",
           "path": "OsfApplication.core.EmbargoTerminationApprovalRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/sanctions.py:RegistrationApproval",
           "path": "OsfApplication.core.RegistrationApprovalRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/sanctions.py:Retraction",
           "path": "OsfApplication.core.RetractionRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/schema_response.py:SchemaResponse",
           "path": "OsfApplication.core.SchemaResponseRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/schema_response_block.py:SchemaResponseBlock",
           "path": "OsfApplication.core.SchemaResponseBlockRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/session.py:UserSessionMap",
           "path": "OsfApplication.core.UserSessionMapRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/storage.py:InstitutionAssetFile",
           "path": "OsfApplication.core.InstitutionAssetFileRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/storage.py:ProviderAssetFile",
           "path": "OsfApplication.core.ProviderAssetFileRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/stuck_registration_report.py:StuckRegistrationReportConfig",
           "path": "OsfApplication.core.StuckRegistrationReportConfigRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/subject.py:Subject",
           "path": "OsfApplication.core.SubjectRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/tag.py:Tag",
           "path": "OsfApplication.core.TagRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:Email",
           "path": "OsfApplication.core.EmailRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:OSFUser",
           "path": "OsfApplication.core.OSFUserRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user_message.py:UserMessage",
           "path": "OsfApplication.core.UserMessageRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/utils/storage.py:BannerImage",
           "path": "OsfApplication.core.BannerImageRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "waffle:waffle/models.py:Flag",
           "path": "OsfApplication.core.FlagRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "waffle:waffle/models.py:Sample",
           "path": "OsfApplication.core.SampleRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "waffle:waffle/models.py:Switch",
           "path": "OsfApplication.core.SwitchRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/files.py:BaseFileNode#m2m:tags",
           "path": "OsfApplication.core.AzureBlobStorageFile_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "django:django/contrib/auth/models.py:Group#m2m:permissions",
           "path": "OsfApplication.core.Group_permissionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/archive.py:ArchiveJob#m2m:target_addons",
           "path": "OsfApplication.core.ArchiveJob_target_addonsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection.py:Collection#m2m:collected_types",
           "path": "OsfApplication.core.Collection_collected_typesRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/collection_submission.py:CollectionSubmission#m2m:subjects",
           "path": "OsfApplication.core.CollectionSubmission_subjectsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/comment.py:Comment#m2m:ever_mentioned",
           "path": "OsfApplication.core.Comment_ever_mentionedRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:Conference#m2m:admins",
           "path": "OsfApplication.core.Conference_adminsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:Conference#m2m:submissions",
           "path": "OsfApplication.core.Conference_submissionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:MailRecord#m2m:nodes_created",
           "path": "OsfApplication.core.MailRecord_nodes_createdRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/conference.py:MailRecord#m2m:users_created",
           "path": "OsfApplication.core.MailRecord_users_createdRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:AbstractNode#m2m:affiliated_institutions",
           "path": "OsfApplication.core.DraftNode_affiliated_institutionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:AbstractNode#m2m:subjects",
           "path": "OsfApplication.core.DraftNode_subjectsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:AbstractNode#m2m:tags",
           "path": "OsfApplication.core.DraftNode_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/metaschema.py:RegistrationSchema#m2m:providers",
           "path": "OsfApplication.core.RegistrationSchema_providersRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notifications.py:NotificationSubscriptionLegacy#m2m:none",
           "path": "OsfApplication.core.NotificationSubscriptionLegacy_noneRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notifications.py:NotificationSubscriptionLegacy#m2m:email_digest",
           "path": "OsfApplication.core.NotificationSubscriptionLegacy_email_digestRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/notifications.py:NotificationSubscriptionLegacy#m2m:email_transactional",
           "path": "OsfApplication.core.NotificationSubscriptionLegacy_email_transactionalRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/oauth.py:ApiOAuth2PersonalToken#m2m:scopes",
           "path": "OsfApplication.core.ApiOAuth2PersonalToken_scopesRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/outcomes.py:Outcome#m2m:affiliated_institutions",
           "path": "OsfApplication.core.Outcome_affiliated_institutionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/outcomes.py:Outcome#m2m:subjects",
           "path": "OsfApplication.core.Outcome_subjectsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/outcomes.py:Outcome#m2m:tags",
           "path": "OsfApplication.core.Outcome_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:Preprint#m2m:affiliated_institutions",
           "path": "OsfApplication.core.Preprint_affiliated_institutionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:Preprint#m2m:subjects",
           "path": "OsfApplication.core.Preprint_subjectsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/preprint.py:Preprint#m2m:tags",
           "path": "OsfApplication.core.Preprint_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/private_link.py:PrivateLink#m2m:nodes",
           "path": "OsfApplication.core.PrivateLink_nodesRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:AbstractProvider#m2m:licenses_acceptable",
           "path": "OsfApplication.core.AbstractProvider_licenses_acceptableRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/provider.py:AbstractProvider#m2m:citation_styles",
           "path": "OsfApplication.core.PreprintProvider_citation_stylesRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistration#m2m:affiliated_institutions",
           "path": "OsfApplication.core.DraftRegistration_affiliated_institutionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistration#m2m:subjects",
           "path": "OsfApplication.core.DraftRegistration_subjectsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/registrations.py:DraftRegistration#m2m:tags",
           "path": "OsfApplication.core.DraftRegistration_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/node.py:AbstractNode#m2m:registered_schema",
           "path": "OsfApplication.core.Registration_registered_schemaRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/schema_response.py:SchemaResponse#m2m:response_blocks",
           "path": "OsfApplication.core.SchemaResponse_response_blocksRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/schema_response.py:SchemaResponse#m2m:pending_approvers",
           "path": "OsfApplication.core.SchemaResponse_pending_approversRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/storage.py:InstitutionAssetFile#m2m:institutions",
           "path": "OsfApplication.core.InstitutionAssetFile_institutionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/storage.py:ProviderAssetFile#m2m:providers",
           "path": "OsfApplication.core.ProviderAssetFile_providersRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:OSFUser#m2m:groups",
           "path": "OsfApplication.core.OSFUser_groupsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:OSFUser#m2m:user_permissions",
           "path": "OsfApplication.core.OSFUser_user_permissionsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:OSFUser#m2m:tags",
           "path": "OsfApplication.core.OSFUser_tagsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/models/user.py:OSFUser#m2m:external_accounts",
           "path": "OsfApplication.core.OSFUser_external_accountsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "waffle:waffle/models.py:Flag#m2m:groups",
           "path": "OsfApplication.core.Flag_groupsRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "waffle:waffle/models.py:Flag#m2m:users",
           "path": "OsfApplication.core.Flag_usersRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyDownloadCountReport",
           "path": "OsfApplication.metrics.DailyDownloadCountReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyInstitutionSummaryReport",
           "path": "OsfApplication.metrics.DailyInstitutionSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyNewUserDomainReport",
           "path": "OsfApplication.metrics.DailyNewUserDomainReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyNodeSummaryReport",
           "path": "OsfApplication.metrics.DailyNodeSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyOsfstorageFileCountReport",
           "path": "OsfApplication.metrics.DailyOsfstorageFileCountReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyPreprintSummaryReport",
           "path": "OsfApplication.metrics.DailyPreprintSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyStorageAddonUsageReport",
           "path": "OsfApplication.metrics.DailyStorageAddonUsageReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/daily_reports.py:DailyUserSummaryReport",
           "path": "OsfApplication.metrics.DailyUserSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/events.py:OsfCountedUsageEvent",
           "path": "OsfApplication.metrics.OsfCountedUsageEventRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/events.py:RegistriesModerationEvent",
           "path": "OsfApplication.metrics.RegistriesModerationEventRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/events.py:SSRMetricsEvent",
           "path": "OsfApplication.metrics.SSRMetricsEventRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyAngularSSRMetricsReport",
           "path": "OsfApplication.metrics.MonthlyAngularSSRMetricsReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyInstitutionSummaryReport",
           "path": "OsfApplication.metrics.MonthlyInstitutionSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyInstitutionalUserReport",
           "path": "OsfApplication.metrics.MonthlyInstitutionalUserReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyOsfstorageFileCountReport",
           "path": "OsfApplication.metrics.MonthlyOsfstorageFileCountReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyPrivateSpamMetricsReport",
           "path": "OsfApplication.metrics.MonthlyPrivateSpamMetricsReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlyPublicItemUsageReport",
           "path": "OsfApplication.metrics.MonthlyPublicItemUsageReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         },
         {
           "source": "osf.io:osf/metrics/monthly_reports.py:MonthlySpamSummaryReport",
           "path": "OsfApplication.metrics.MonthlySpamSummaryReportRows",
           "worlds": [
-            "OsfPersistence"
+            "OsfApplication"
           ]
         }
       ],
       "worlds": [
-        "OsfPersistence"
+        "OsfApplication"
       ],
       "diagnostics": [],
       "canonical_identity_references_checked": 348,

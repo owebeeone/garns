@@ -1,6 +1,10 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxOrganizationsOrganizations {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -13,9 +17,9 @@ export module OpenEdxEdxOrganizationsOrganizations {
 
     public record Organization {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_Organization.default_Organization_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_Organization.next_created() on create
-        modified: Instant default sourceDefaults_Organization.default_Organization_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_Organization.next_modified() on create, change
         column_name: Valid_Organization_column_name_Length
         short_name: Valid_Organization_short_name_Length
@@ -30,22 +34,17 @@ export module OpenEdxEdxOrganizationsOrganizations {
     public intent Valid_Organization_column_name_Length: Text requires length(value) <= 255
     public intent Valid_Organization_short_name_Length: Text requires length(value) <= 255
     public intent Valid_Organization_logo_Length: Text requires length(value) <= 255
-    signature SourceDefaults_Organization {
-        method default_Organization_created() returns Instant
-        method default_Organization_modified() returns Instant
-    }
-    requires context sourceDefaults_Organization: SourceDefaults_Organization
 
     public record OrganizationCourse {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_OrganizationCourse.default_OrganizationCourse_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_OrganizationCourse.next_created() on create
         modified: Instant default
-            sourceDefaults_OrganizationCourse.default_OrganizationCourse_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_OrganizationCourse.next_modified() on create, change
         course_id: Valid_OrganizationCourse_course_id_Length
-        organization: identity<C_0a49f382a04bc1.OrganizationRows>
+        organization: identity<OpenEdxEdxOrganizationsOrganizationsOwner.OrganizationRows>
         deletion
             cascade inverse organizationcourse_set
         active: Boolean default true
@@ -55,18 +54,13 @@ export module OpenEdxEdxOrganizationsOrganizations {
         unique(course_id, organization)
     }
     public intent Valid_OrganizationCourse_course_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_OrganizationCourse {
-        method default_OrganizationCourse_created() returns Instant
-        method default_OrganizationCourse_modified() returns Instant
-    }
-    requires context sourceDefaults_OrganizationCourse: SourceDefaults_OrganizationCourse
 
     public record HistoricalOrganization {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalOrganization.default_HistoricalOrganization_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalOrganization.default_HistoricalOrganization_modified()
+            djangoDefaultClock.now()
         column_name: Valid_HistoricalOrganization_column_name_ConstructorLength
         short_name: Valid_HistoricalOrganization_short_name_ConstructorLength
         description: optional<Text>
@@ -77,7 +71,7 @@ export module OpenEdxEdxOrganizationsOrganizations {
         history_change_reason:
         optional<Valid_HistoricalOrganization_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalOrganizationRows of HistoricalOrganization {
@@ -89,20 +83,13 @@ export module OpenEdxEdxOrganizationsOrganizations {
     public intent Valid_HistoricalOrganization_logo_Length: Text requires length(value) <= 255
     public intent Valid_HistoricalOrganization_history_type_Choice: Text requires value in {"+",
         "~", "-"}
-    signature SourceDefaults_HistoricalOrganization {
-        method default_HistoricalOrganization_created() returns Instant
-        method default_HistoricalOrganization_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalOrganization: SourceDefaults_HistoricalOrganization
 
     public record HistoricalOrganizationCourse {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalOrganizationCourse.
-        default_HistoricalOrganizationCourse_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalOrganizationCourse.
-        default_HistoricalOrganizationCourse_modified()
+            djangoDefaultClock.now()
         course_id: Valid_HistoricalOrganizationCourse_course_id_ConstructorLength
         organization: optional<StoredMySQLAutoField>
         active: Boolean default true
@@ -110,7 +97,7 @@ export module OpenEdxEdxOrganizationsOrganizations {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_f1d75ada195cb9>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalOrganizationCourseRows of HistoricalOrganizationCourse {
@@ -120,33 +107,28 @@ export module OpenEdxEdxOrganizationsOrganizations {
         <= 255
     public intent Valid_HistoricalOrganizationCourse_history_type_Choice: Text requires value in
         {"+", "~", "-"}
-    signature SourceDefaults_HistoricalOrganizationCourse {
-        method default_HistoricalOrganizationCourse_created() returns Instant
-        method default_HistoricalOrganizationCourse_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalOrganizationCourse:
-        SourceDefaults_HistoricalOrganizationCourse
+
     signature Lifecycle_Organization {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_Organization: Lifecycle_Organization
 
     signature Lifecycle_OrganizationCourse {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_OrganizationCourse: Lifecycle_OrganizationCourse
 
     signature Lifecycle_HistoricalOrganization {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalOrganization: Lifecycle_HistoricalOrganization
 
     signature Lifecycle_HistoricalOrganizationCourse {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalOrganizationCourse: Lifecycle_HistoricalOrganizationCourse
 
@@ -170,5 +152,5 @@ export module OpenEdxEdxOrganizationsOrganizations {
 
 }
 
-instance C_0a49f382a04bc1 = OpenEdxEdxOrganizationsOrganizations
-export C_0a49f382a04bc1
+create OpenEdxEdxOrganizationsOrganizations as OpenEdxEdxOrganizationsOrganizationsOwner
+export OpenEdxEdxOrganizationsOrganizationsOwner

@@ -33,7 +33,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         auth_audience: optional<Valid_LtiTool_auth_audience_Length>
         key_set_url: optional<Valid_LtiTool_key_set_url_Length>
         key_set: optional<Text>
-        tool_key: identity<C_99c9ef513a3b3f.
+        tool_key: identity<OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
         LtiToolKeyRows>
             deletion restrict inverse lti_tools
         deployment_ids: Text
@@ -49,8 +49,8 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
     public intent Valid_LtiTool_auth_token_url_Length: Text requires length(value) <= 1024
     public intent Valid_LtiTool_auth_audience_Length: Text requires length(value) <= 1024
     public intent Valid_LtiTool_key_set_url_Length: Text requires length(value) <= 1024
-    signature Validation_LtiTool_validators_auth_login_url { method accepts(value: Text) returns
-        Boolean }
+    signature Validation_LtiTool_validators_auth_login_url { function accepts(value: Text) : Boolean
+        }
 
     requires context validation_LtiTool_validators_auth_login_url:
         Validation_LtiTool_validators_auth_login_url
@@ -58,8 +58,8 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
     public intent SourceValidated_LtiTool_validators_auth_login_url: Text requires
         validation_LtiTool_validators_auth_login_url.accepts(value)
 
-    signature Validation_LtiTool_validators_auth_token_url { method accepts(value: Text) returns
-        Boolean }
+    signature Validation_LtiTool_validators_auth_token_url { function accepts(value: Text) : Boolean
+        }
 
     requires context validation_LtiTool_validators_auth_token_url:
         Validation_LtiTool_validators_auth_token_url
@@ -67,8 +67,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
     public intent SourceValidated_LtiTool_validators_auth_token_url: Text requires
         validation_LtiTool_validators_auth_token_url.accepts(value)
 
-    signature Validation_LtiTool_validators_key_set_url { method accepts(value: Text) returns
-        Boolean }
+    signature Validation_LtiTool_validators_key_set_url { function accepts(value: Text) : Boolean }
 
     requires context validation_LtiTool_validators_key_set_url:
         Validation_LtiTool_validators_key_set_url
@@ -78,6 +77,6 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
 
 }
 
-instance C_99c9ef513a3b3f =
-        OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig
-export C_99c9ef513a3b3f
+create OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig as
+    OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner
+export OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner

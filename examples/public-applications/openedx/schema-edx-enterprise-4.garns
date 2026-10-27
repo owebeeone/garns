@@ -1,8 +1,12 @@
-import "schema-django-0.garns" as S0
-import "schema-edx-enterprise-1.garns" as S9
-import "schema-edx-enterprise-3.garns" as S11
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
+import "schema-edx-enterprise-3.garns" as EdxEnterprise3Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -16,16 +20,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
     public record MoodleEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_MoodleEnterpriseCustomerConfiguration.
-        default_MoodleEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_MoodleEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_MoodleEnterpriseCustomerConfiguration.
-        default_MoodleEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_MoodleEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_MoodleEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse moodleenterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_MoodleEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -79,22 +81,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
         length(value) <= 255
     public intent VarcharBound_7d915fee1d03fd: Text
         requires length(value) <= 255
-    signature SourceDefaults_MoodleEnterpriseCustomerConfiguration {
-        method default_MoodleEnterpriseCustomerConfiguration_created() returns Instant
-        method default_MoodleEnterpriseCustomerConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_MoodleEnterpriseCustomerConfiguration:
-        SourceDefaults_MoodleEnterpriseCustomerConfiguration
 
     public record MoodleLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_MoodleLearnerDataTransmissionAudit.
-        default_MoodleLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_MoodleLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_MoodleLearnerDataTransmissionAudit.
-        default_MoodleLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_MoodleLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_MoodleLearnerDataTransmissionAudit_user_email_Length>
@@ -118,7 +112,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
         optional<VarcharBound_ccd88091e1196d> default
         null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse moodlelearnerdatatransmissionaudit
         moodle_user_email: Valid_MoodleLearnerDataTransmissionAudit_moodle_user_email_Length
         moodle_completed_timestamp:
@@ -151,23 +146,18 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
         length(value) <= 255
     public intent VarcharBound_df7195c76b9eb2: Text
         requires length(value) <= 10
-    signature SourceDefaults_MoodleLearnerDataTransmissionAudit {
-        method default_MoodleLearnerDataTransmissionAudit_created() returns Instant
-        method default_MoodleLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_MoodleLearnerDataTransmissionAudit:
-        SourceDefaults_MoodleLearnerDataTransmissionAudit
+
     signature Lifecycle_MoodleEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_MoodleEnterpriseCustomerConfiguration:
         Lifecycle_MoodleEnterpriseCustomerConfiguration
 
     signature Lifecycle_MoodleLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_MoodleLearnerDataTransmissionAudit:
         Lifecycle_MoodleLearnerDataTransmissionAudit
@@ -179,6 +169,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
@@ -195,7 +189,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_SAPSuccessFactorsGlobalConfiguration.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse sapsuccessfactorsglobalconfiguration_set
         enabled: Boolean default false
         completion_status_api_path:
@@ -224,17 +218,15 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
     public record SAPSuccessFactorsEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration.
-        default_SAPSuccessFactorsEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration.
-        default_SAPSuccessFactorsEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: VarcharBound_9d1729cc4db051
         default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse sapsuccessfactorsenterprisecustomerconfiguration_set
         deletion cascade
         idp_id: Valid_SAPSuccessFactorsEnterpriseCustomerConfiguration_idp_id_Length default ""
@@ -295,9 +287,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
     public intent VarcharBound_9e98d59ecb976c: Text
         requires length(value) <= 20
     signature SourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration {
-        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_created() returns Instant
-        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_modified() returns Instant
-        method default_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type() returns Text
+
+        function default_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type() : Text
     }
     requires context sourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration:
         SourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration
@@ -305,12 +296,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
     public record SapSuccessFactorsLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit.
-        default_SapSuccessFactorsLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit.
-        default_SapSuccessFactorsLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_SapSuccessFactorsLearnerDataTransmissionAudit_user_email_Length>
@@ -338,7 +327,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         optional<VarcharBound_82a8f45e4887c2>
         default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse
         sapsuccessfactorslearnerdatatransmissionaudit
         sapsf_user_id: VarcharBound_1a556f72d3c75b
@@ -374,29 +364,24 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         requires length(value) <= 255
     public intent VarcharBound_1a556f72d3c75b: Text
         requires length(value) <= 255
-    signature SourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit {
-        method default_SapSuccessFactorsLearnerDataTransmissionAudit_created() returns Instant
-        method default_SapSuccessFactorsLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit:
-        SourceDefaults_SapSuccessFactorsLearnerDataTransmissionAudit
+
     signature Lifecycle_SAPSuccessFactorsGlobalConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_SAPSuccessFactorsGlobalConfiguration:
         Lifecycle_SAPSuccessFactorsGlobalConfiguration
 
     signature Lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration:
         Lifecycle_SAPSuccessFactorsEnterpriseCustomerConfiguration
 
     signature Lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit:
         Lifecycle_SapSuccessFactorsLearnerDataTransmissionAudit
@@ -411,6 +396,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -424,12 +413,12 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
     public record XAPILRSConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_XAPILRSConfiguration.default_XAPILRSConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_XAPILRSConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_XAPILRSConfiguration.default_XAPILRSConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_XAPILRSConfiguration.next_modified() on create, change
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse xapilrsconfiguration deletion cascade
         version: Valid_XAPILRSConfiguration_version_Length default "1.0.1"
         endpoint: Valid_XAPILRSConfiguration_endpoint_ConstructorLength
@@ -444,21 +433,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
     public intent Valid_XAPILRSConfiguration_version_Length: Text requires length(value) <= 16
     public intent Valid_XAPILRSConfiguration_column_key_Length: Text requires length(value) <= 255
     public intent Valid_XAPILRSConfiguration_secret_Length: Text requires length(value) <= 255
-    signature SourceDefaults_XAPILRSConfiguration {
-        method default_XAPILRSConfiguration_created() returns Instant
-        method default_XAPILRSConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_XAPILRSConfiguration: SourceDefaults_XAPILRSConfiguration
 
     public record XAPILearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_XAPILearnerDataTransmissionAudit.
-        default_XAPILearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_XAPILearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_XAPILearnerDataTransmissionAudit.
-        default_XAPILearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_XAPILearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_XAPILearnerDataTransmissionAudit_user_email_Length>
@@ -481,9 +463,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
         friendly_status_message:
         optional<Valid_XAPILearnerDataTransmissionAudit_friendly_status_message_Length> default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse xapilearnerdatatransmissionaudit
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         xapi_transmission_audit
     }
     public resource XAPILearnerDataTransmissionAuditRows of XAPILearnerDataTransmissionAudit {
@@ -509,21 +493,16 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
         length(value) <= 100
     public intent Valid_XAPILearnerDataTransmissionAudit_friendly_status_message_Length: Text
         requires length(value) <= 255
-    signature SourceDefaults_XAPILearnerDataTransmissionAudit {
-        method default_XAPILearnerDataTransmissionAudit_created() returns Instant
-        method default_XAPILearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_XAPILearnerDataTransmissionAudit:
-        SourceDefaults_XAPILearnerDataTransmissionAudit
+
     signature Lifecycle_XAPILRSConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_XAPILRSConfiguration: Lifecycle_XAPILRSConfiguration
 
     signature Lifecycle_XAPILearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_XAPILearnerDataTransmissionAudit:
         Lifecycle_XAPILearnerDataTransmissionAudit
@@ -536,14 +515,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
 
 }
 
-instance C_0523754a6f3b62 =
-        OpenEdxEdxEnterpriseIntegratedChannelsMoodle
-export C_0523754a6f3b62
+create OpenEdxEdxEnterpriseIntegratedChannelsMoodle as
+    OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner
 
-instance C_5de3e0b21c9fa1 =
-        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors
-export C_5de3e0b21c9fa1
+create OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors as
+    OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner
 
-instance C_941b52907ca9af =
-        OpenEdxEdxEnterpriseIntegratedChannelsXapi
-export C_941b52907ca9af
+create OpenEdxEdxEnterpriseIntegratedChannelsXapi as OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner

@@ -1,4 +1,4 @@
 module Box<type T> { public record Value { item: T } }
 specialize module Box<Text> { public record Value { item: Text } }
-assembly Example { instance Words = Box<Text> }
-export world Demo { assembly Example durability durable writers governed publication strong }
+module Example { create Box<Text> as Words }
+export world Demo { public create Example as selected durability durable writers governed publication strong }

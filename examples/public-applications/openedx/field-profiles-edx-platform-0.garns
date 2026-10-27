@@ -1,103 +1,151 @@
-import "schema-django-0.garns" as R0
-import "schema-django-user-tasks-0.garns" as R1
-import "schema-edx-organizations-0.garns" as R2
-import "schema-edx-platform-0.garns" as R3
-import "schema-edx-platform-11.garns" as R4
+import "schema-django-0.garns" as Django0Schema
+import "schema-django-user-tasks-0.garns" as DjangoUserTasks0Schema
+import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
+import "schema-edx-platform-0.garns" as EdxPlatform0Schema
+import "schema-edx-platform-11.garns" as EdxPlatform11Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_0 {
-    instance Profile_fdb3e2273119bd = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_cd46653c3ba497 = F.DjangoFieldContract<R3.C_b047b5471c252f.Instant, R3.
-        C_b047b5471c252f.Instant>
-    instance Profile_636ae0e5249295 = F.DjangoFieldContract<optional<identity<R0.C_defb84e7dd9f5f.
-        UserRows>>, optional<identity<R0.C_defb84e7dd9f5f.UserRows>>>
-    instance Profile_ab4e2c3f87f52f = F.DjangoFieldContract<Boolean, Boolean>
-    instance Profile_9238354adce0c2 = F.DjangoFieldContract<Text, Text>
-    instance Profile_2a3e6002fc5fb1 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_3247634918f2cd = F.DjangoFieldContract<Text, Text>
-    instance Profile_cec523feea63f2 = F.DjangoFieldContract<Text, Text>
-    instance Profile_cbc2f8489940a9 = F.DjangoFieldContract<Text, Text>
-    instance Profile_f711d8fad91f5f = F.DjangoFieldContract<Text, Text>
-    instance Profile_6a7757a4a314af = F.DjangoFieldContract<optional<identity<R3.C_b047b5471c252f.
-        ContainerLinkRows>>, optional<identity<R3.C_b047b5471c252f.ContainerLinkRows>>>
-    instance Profile_d854bc21d33c23 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_4181a6318350ee = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
-    instance Profile_c7b3400bd0c644 = F.DjangoFieldContract<list<Text>, Text>
-    instance Profile_729e2802783e95 = F.DjangoFieldContract<R3.C_b047b5471c252f.Instant, R3.
-        C_b047b5471c252f.Instant>
-    instance Profile_4df7b713dc9217 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
-    instance Profile_16ea17fb55fee9 = F.DjangoFieldContract<Text, Text>
-    instance Profile_2dcb418d72f40e = F.DjangoFieldContract<Text, Text>
-    instance Profile_fd8403de7d85b2 = F.DjangoFieldContract<R3.C_970457302f9c5b.Instant, R3.
-        C_970457302f9c5b.Instant>
-    instance Profile_f1730bb0c304b7 = F.DjangoFieldContract<R3.C_970457302f9c5b.Instant, R3.
-        C_970457302f9c5b.Instant>
-    instance Profile_06eb6cedbf6bf1 = F.DjangoFieldContract<Text, Text>
-    instance Profile_ccd0f4cf02ffc7 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_58feec0265bb40 = F.DjangoFieldContract<optional<R3.C_970457302f9c5b.Instant>,
-        optional<R3.C_970457302f9c5b.Instant>>
-    instance Profile_03ce06191653fe = F.DjangoFieldContract<optional<ExactNumber>,
-        optional<ExactNumber>>
-    instance Profile_02a4c369535656 = F.DjangoFieldContract<optional<Float64>, optional<Float64>>
-    instance Profile_2f1f83d468ee55 = F.DjangoFieldContract<optional<Boolean>, optional<Boolean>>
-    instance Profile_037f55ed1cecbd = F.DjangoFieldContract<Float64, Float64>
-    instance Profile_4b7aa4dba975e5 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_8ea5a58a5b15df = F.DjangoFieldContract<identity<R0.C_defb84e7dd9f5f.UserRows>,
-        identity<R0.C_defb84e7dd9f5f.UserRows>>
-    instance Profile_c4d5e51d9ff42a = F.DjangoFieldContract<R3.C_3397c850a91578.Instant, R3.
-        C_3397c850a91578.Instant>
-    instance Profile_c6598f42cd0846 = F.DjangoFieldContract<Text, Text>
-    instance Profile_76ff5ec169d9a9 = F.DjangoFieldContract<optional<identity<R3.C_6f269fe7c102f1.
+
+
+    create
+        F.DjangoFieldContract<optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
+        UserRows>>, optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>>
+            as ConfigurationModel_changed_byField
+
+    create F.DjangoFieldContract<Text, Text> as LogEntry_change_messageField
+    create F.DjangoFieldContract<Integer, Integer> as history_idField
+
+
+    create F.DjangoFieldContract<Text, Text> as BlockCompletion_block_keyField
+    create F.DjangoFieldContract<Text, Text> as EntityLinkBase_downstream_context_keyField
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsContentstoreOwner.
+        ContainerLinkRows>>,
+            optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsContentstoreOwner.
+                ContainerLinkRows>>> as EntityLinkBase_top_level_parentField
+
+
+    create F.DjangoFieldContract<list<Text>, Text> as EntityLinkBase_downstream_customizedField
+
+    create F.DjangoFieldContract<optional<Integer>, optional<Integer>> as
+        AbstractAccessToken_applicationField
+    create F.DjangoFieldContract<Text, Text> as ContainerLink_upstream_container_keyField
+
+    create
+        F.DjangoFieldContract<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant, EdxPlatform0Schema.
+        OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant> as
+            CourseOutlineRegenerate_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant, EdxPlatform0Schema.
+        OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant> as
+            CourseOutlineRegenerate_modifiedField
+
+
+
+
+
+
+
+
+    create
+        F.DjangoFieldContract<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
+        identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as
+            CourseCreator_userField
+
+    create F.DjangoFieldContract<Text, Text> as BlockCompletion_context_keyField
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>>,
-        optional<identity<R3.C_6f269fe7c102f1.
-        ModulestoreMigrationRows>>>
-    instance Profile_295360050f9e3f = F.DjangoFieldContract<identity<R3.C_6f269fe7c102f1.
-        ModulestoreSourceRows>, identity<R3.C_6f269fe7c102f1.ModulestoreSourceRows>>
-    instance Profile_a180d48c7b6c83 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_1157fc272ac816 = F.DjangoFieldContract<identity<R1.C_26dc092e9e16bb.
-        UserTaskStatusRows>, identity<R1.C_26dc092e9e16bb.UserTaskStatusRows>>
-    instance Profile_4f502c5be44345 = F.DjangoFieldContract<optional<identity<R4.C_ff4524c4df7215.
+        optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        ModulestoreMigrationRows>>> as ModulestoreSource_forwardedField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        ModulestoreSourceRows>,
+            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+                ModulestoreSourceRows>> as ModulestoreMigration_sourceField
+    create F.DjangoFieldContract<Integer, Integer> as AbstractGrant_applicationField
+    create
+        F.DjangoFieldContract<identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
+        UserTaskStatusRows>,
+            identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
+                > as ModulestoreMigration_task_statusField
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform11Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>>,
-        optional<identity<R4.C_ff4524c4df7215.
-        StagedContentRows>>>
-    instance Profile_dcf3523bc75dd3 = F.DjangoFieldContract<R3.C_6f269fe7c102f1.Instant, R3.
-        C_6f269fe7c102f1.Instant>
-    instance Profile_b9fc721c4c4896 = F.DjangoFieldContract<R3.C_6f269fe7c102f1.Instant, R3.
-        C_6f269fe7c102f1.Instant>
-    instance Profile_a72279107ddf9f = F.DjangoFieldContract<optional<identity<R3.C_6f269fe7c102f1.
+        optional<identity<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
+        StagedContentRows>>> as ModulestoreMigration_staged_contentField
+    create
+        F.DjangoFieldContract<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            Instant, EdxPlatform0Schema.
+        OpenEdxEdxPlatformCmsModulestoreMigratorOwner.Instant> as
+            ModulestoreBlockSource_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            Instant, EdxPlatform0Schema.
+        OpenEdxEdxPlatformCmsModulestoreMigratorOwner.Instant> as
+            ModulestoreBlockSource_modifiedField
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockMigrationRows>>,
-        optional<identity<R3.C_6f269fe7c102f1.
-        ModulestoreBlockMigrationRows>>>
-    instance Profile_bc406efbe0de25 = F.DjangoFieldContract<identity<R3.C_6f269fe7c102f1.
-        ModulestoreMigrationRows>, identity<R3.C_6f269fe7c102f1.ModulestoreMigrationRows>>
-    instance Profile_201c560d193be2 = F.DjangoFieldContract<identity<R3.C_6f269fe7c102f1.
-        ModulestoreBlockSourceRows>, identity<R3.C_6f269fe7c102f1.ModulestoreBlockSourceRows>>
-    instance Profile_c0e7ef62915046 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
-    instance Profile_1d0b3f67dd033b = F.DjangoFieldContract<R3.C_5839dd7adc2a1b.Instant, R3.
-        C_5839dd7adc2a1b.Instant>
-    instance Profile_641fb8dce0affa = F.DjangoFieldContract<identity<R3.C_c61188ecaec03d.
-        TagCategoriesRows>, identity<R3.C_c61188ecaec03d.TagCategoriesRows>>
-    instance Profile_a505cde133dbcc = F.DjangoFieldContract<R3.C_553a6fd054e528.Instant, R3.
-        C_553a6fd054e528.Instant>
-    instance Profile_81141f6a674b8c = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_3062e74e2c1243 = F.DjangoFieldContract<identity<R3.C_3397c850a91578.
-        CourseCreatorRows>, identity<R3.C_3397c850a91578.CourseCreatorRows>>
-    instance Profile_f0dc7aabaa2808 = F.DjangoFieldContract<identity<R2.C_0a49f382a04bc1.
-        OrganizationRows>, identity<R2.C_0a49f382a04bc1.OrganizationRows>>
-    instance Profile_f61a2b468578a2 = F.XBlockFieldContract<optional<Text>, Documents.
+        optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        ModulestoreBlockMigrationRows>>> as ModulestoreBlockSource_forwardedField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        ModulestoreMigrationRows>,
+            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+                ModulestoreMigrationRows>> as ModulestoreBlockMigration_overall_migrationField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        ModulestoreBlockSourceRows>,
+            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+                ModulestoreBlockSourceRows>> as ModulestoreBlockMigration_sourceField
+    create F.DjangoFieldContract<optional<Integer>, optional<Integer>> as
+        AbstractAccessToken_source_refresh_tokenField
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsLibXblockTaggingOwner.
+        TagCategoriesRows>,
+            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockTaggingOwner.
+                TagCategoriesRows>> as TagAvailableValues_categoryField
+
+    create F.DjangoFieldContract<Integer, Integer> as permissions_idField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.
+        CourseCreatorRows>,
+            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>>
+            as organizations_coursecreatorField
+    create
+        F.DjangoFieldContract<identity<EdxOrganizations0Schema.
+            OpenEdxEdxOrganizationsOrganizationsOwner.
+        OrganizationRows>,
+            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows>> as organizations_organizationField
+    create F.XBlockFieldContract<optional<Text>, Documents.
         OpenEdxDocuments.
-        JsonValue>
-    instance Profile_1d497a17dd851b = F.XBlockFieldContract<optional<object<Text, R3.
-        C_1e3d4b48234087.
+        JsonValue> as xblock_copied_from_blockField
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform0Schema.
+        OpenEdxEdxPlatformCmsLibXblockTaggingTaggingOwner.
         JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_e84ec0c6e4e7e7 = F.XBlockFieldContract<optional<Text>, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_0be9ad3bab2491 = F.XBlockFieldContract<optional<Integer>, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_0709f7e129179e = F.XBlockFieldContract<optional<list<R3.C_55f9bb1897a3df.
+        OpenEdxDocuments.JsonValue> as xblock_saved_tagsField
+    create F.XBlockFieldContract<optional<Text>, Documents.
+        OpenEdxDocuments.JsonValue> as xblock_upstreamField
+    create F.XBlockFieldContract<optional<Integer>, Documents.
+        OpenEdxDocuments.JsonValue> as xblock_upstream_versionField
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform0Schema.
+            OpenEdxEdxPlatformCmsLibXblockUpstreamSyncOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
-        JsonValue>
+        JsonValue> as xblock_downstream_customizedField
 }

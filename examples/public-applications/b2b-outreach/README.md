@@ -56,16 +56,15 @@ or migration files in this profile. All 124 inspected source-file digests remain
 | `migration-profiles.garns` | Six further CREATE snapshots and eight effective alteration profiles |
 | `storage-shapes.garns` | Mongo helper collections, JSONL/Chroma/Redis, nested/config/enrichment shapes |
 | `payload-shapes.garns` | 31 initial recoverable nested payload constructor variants |
-| `payload-crawl.garns`, `payload-extraction.garns` | Additional source-located persisted builder projections |
+| `payload-crawl.garns`, `payload-extraction.garns` | Additional source-backed persisted builder projections with role-based names |
 | `payload-jobs.garns`, `payload-providers.garns` | Additional job/provider persistence projections |
 | `contracts.garns` | Typed persistence queries and host/provider boundaries |
 | `assemblies.garns` | Separate current, legacy, historical, effective-profile and supplemental selections |
-| `domain.garns` | Earlier synthetic outreach exemplar; secondary and excluded from source mapping |
 
-`PostgresApplication` selects one Data instance and injects that exact owner into its query/host
+`PostgresApplication` selects one Data component and injects that exact owner into its query/host
 boundary module. Tenant, company, crawl and other identities therefore share the same owner.
-Historical DDL receives one explicit preexisting-table type owner. Every mapped resource records
-its selected assembly/instance path and world. Alternative profiles have separate selections;
+Historical DDL references the selected preexisting-table owner in its profile world. Every mapped resource records
+its selected world/component path. Alternative profiles have separate selections;
 they are not merged into one asserted deployment. Supplemental payloads describe stored values
 and supporting builders rather than new application SQL tables.
 
@@ -104,12 +103,10 @@ python -m garns check examples/public-applications/b2b-outreach --json --require
 python tools/check_public_inventory.py examples/public-applications/b2b-outreach --check-selections --json
 ```
 
-The strict frontend admits all 14 files with `passed: true`, `complete: true`, zero diagnostics and
-zero dependent obligations. The inventory auditor checks model/field/constraint accounting,
+The strict frontend admits all 13 files with `passed: true`, `complete: true`, and zero diagnostics. The inventory auditor checks model/field/constraint accounting,
 literal-default agreement and concrete selected resource identities. Static admission is not live
 provider execution or proof of source equivalence; separate source declaration, FK-policy,
-migration CREATE and digest audits supply that evidence. The inventory/selection audit passes
-with zero diagnostics and 83 concrete resource selections across 12 distinct worlds.
+migration CREATE and digest audits supply that evidence. The inventory/selection audit passes with zero diagnostics and 83 concrete resource selections across 12 distinct worlds.
 
 There are **153 physical-index constraint gaps** across current, Mongo and migration alternatives:
 GARNS lacks native backend index ordering/predicate/access-path declarations. Two additional constraint entries preserve one source SQL NO ACTION timing rule for

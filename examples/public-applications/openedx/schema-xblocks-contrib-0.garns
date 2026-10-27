@@ -52,7 +52,7 @@ export module OpenEdxXblocksContribXblocksContribDiscussionDiscussion {
         sort_key: optional<Text> default null
     }
     signature SourceDefaults_DiscussionXBlock {
-        method default_DiscussionXBlock_discussion_id() returns Text
+        function default_DiscussionXBlock_discussion_id() : Text
     }
     requires context sourceDefaults_DiscussionXBlock: SourceDefaults_DiscussionXBlock
 }
@@ -268,9 +268,9 @@ export module OpenEdxXblocksContribXblocksContribVideoVideo {
         license: optional<Text> default null
     }
     signature SourceDefaults_VideoBlock {
-        method default_VideoBlock_saved_video_position() returns Duration
-        method default_VideoBlock_start_time() returns Duration
-        method default_VideoBlock_end_time() returns Duration
+        function default_VideoBlock_saved_video_position() : Duration
+        function default_VideoBlock_start_time() : Duration
+        function default_VideoBlock_end_time() : Duration
     }
     requires context sourceDefaults_VideoBlock: SourceDefaults_VideoBlock
 }
@@ -314,9 +314,9 @@ export module OpenEdxXblocksContribXblocksContribVideoVideoXfields {
         thumbnail: optional<Text> default ""
     }
     signature SourceDefaults_VideoFields {
-        method default_VideoFields_saved_video_position() returns Duration
-        method default_VideoFields_start_time() returns Duration
-        method default_VideoFields_end_time() returns Duration
+        function default_VideoFields_saved_video_position() : Duration
+        function default_VideoFields_start_time() : Duration
+        function default_VideoFields_end_time() : Duration
     }
     requires context sourceDefaults_VideoFields: SourceDefaults_VideoFields
 }
@@ -345,49 +345,48 @@ export module OpenEdxXblocksContribXblocksContribWordCloudWordCloud {
     }
 }
 
-instance C_43674102eaa74d = OpenEdxXblocksContribXblockPdfPdf
-export C_43674102eaa74d
+create OpenEdxXblocksContribXblockPdfPdf as OpenEdxXblocksContribXblockPdfPdfOwner
+export OpenEdxXblocksContribXblockPdfPdfOwner
 
-instance C_20fd632193d686 =
-        OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable
-export C_20fd632193d686
+create OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable as
+    OpenEdxXblocksContribXblocksContribAnnotatableAnnotatableOwner
+export OpenEdxXblocksContribXblocksContribAnnotatableAnnotatableOwner
 
-instance C_5eede0e29647cc =
-        OpenEdxXblocksContribXblocksContribDiscussionDiscussion
-export C_5eede0e29647cc
+create OpenEdxXblocksContribXblocksContribDiscussionDiscussion as
+    OpenEdxXblocksContribXblocksContribDiscussionDiscussionOwner
+export OpenEdxXblocksContribXblocksContribDiscussionDiscussionOwner
 
-instance C_363c01ec8925f0 =
-        OpenEdxXblocksContribXblocksContribHtmlHtml
-export C_363c01ec8925f0
+create OpenEdxXblocksContribXblocksContribHtmlHtml as
+    OpenEdxXblocksContribXblocksContribHtmlHtmlOwner
+export OpenEdxXblocksContribXblocksContribHtmlHtmlOwner
 
-instance C_2732c7ad7dda62 =
-        OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils
-export C_2732c7ad7dda62
+create OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils as
+    OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtilsOwner
+export OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtilsOwner
 
-instance C_653c4b87193dc5 =
-        OpenEdxXblocksContribXblocksContribLtiLti
-export C_653c4b87193dc5
+create OpenEdxXblocksContribXblocksContribLtiLti as OpenEdxXblocksContribXblocksContribLtiLtiOwner
+export OpenEdxXblocksContribXblocksContribLtiLtiOwner
 
-instance C_d04bdecf5df72f =
-        OpenEdxXblocksContribXblocksContribPollPoll
-export C_d04bdecf5df72f
+create OpenEdxXblocksContribXblocksContribPollPoll as
+    OpenEdxXblocksContribXblocksContribPollPollOwner
+export OpenEdxXblocksContribXblocksContribPollPollOwner
 
-instance C_8a03614a0ec4b0 =
-        OpenEdxXblocksContribXblocksContribProblemCapaBlock
-export C_8a03614a0ec4b0
+create OpenEdxXblocksContribXblocksContribProblemCapaBlock as
+    OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner
+export OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner
 
-instance C_d746b77c612126 =
-        OpenEdxXblocksContribXblocksContribVideoMixin
-export C_d746b77c612126
+create OpenEdxXblocksContribXblocksContribVideoMixin as
+    OpenEdxXblocksContribXblocksContribVideoMixinOwner
+export OpenEdxXblocksContribXblocksContribVideoMixinOwner
 
-instance C_281a956f4810df =
-        OpenEdxXblocksContribXblocksContribVideoVideo
-export C_281a956f4810df
+create OpenEdxXblocksContribXblocksContribVideoVideo as
+    OpenEdxXblocksContribXblocksContribVideoVideoOwner
+export OpenEdxXblocksContribXblocksContribVideoVideoOwner
 
-instance C_9ff6461813ec1b =
-        OpenEdxXblocksContribXblocksContribVideoVideoXfields
-export C_9ff6461813ec1b
+create OpenEdxXblocksContribXblocksContribVideoVideoXfields as
+    OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner
+export OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner
 
-instance C_c9ac5138c5aafc =
-        OpenEdxXblocksContribXblocksContribWordCloudWordCloud
-export C_c9ac5138c5aafc
+create OpenEdxXblocksContribXblocksContribWordCloudWordCloud as
+    OpenEdxXblocksContribXblocksContribWordCloudWordCloudOwner
+export OpenEdxXblocksContribXblocksContribWordCloudWordCloudOwner

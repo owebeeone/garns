@@ -1,54 +1,50 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxRbacEdxRbac {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
         | list<JsonValue> | object<Text, JsonValue>
 
     public record UserRole {
-        created: Instant default sourceDefaults_UserRole.default_UserRole_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserRole.next_created() on create
-        modified: Instant default sourceDefaults_UserRole.default_UserRole_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserRole.next_modified() on create, change
         column_name: Valid_UserRole_column_name_Length
         description: optional<Text>
     }
     public intent Valid_UserRole_column_name_Length: Text requires length(value) <= 255
-    signature SourceDefaults_UserRole {
-        method default_UserRole_created() returns Instant
-        method default_UserRole_modified() returns Instant
-    }
-    requires context sourceDefaults_UserRole: SourceDefaults_UserRole
 
     public record UserRoleAssignment {
         created: Instant default
-            sourceDefaults_UserRoleAssignment.default_UserRoleAssignment_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRoleAssignment.next_created() on create
         modified: Instant default
-            sourceDefaults_UserRoleAssignment.default_UserRoleAssignment_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRoleAssignment.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userroleassignment_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse userroleassignment_set
         applies_to_all_contexts: Boolean default false
     }
-    signature SourceDefaults_UserRoleAssignment {
-        method default_UserRoleAssignment_created() returns Instant
-        method default_UserRoleAssignment_modified() returns Instant
-    }
-    requires context sourceDefaults_UserRoleAssignment: SourceDefaults_UserRoleAssignment
+
     signature Lifecycle_UserRole {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserRole: Lifecycle_UserRole
 
     signature Lifecycle_UserRoleAssignment {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserRoleAssignment: Lifecycle_UserRoleAssignment
 
 }
 
-instance C_31ac510fad06f1 = OpenEdxEdxRbacEdxRbac
-export C_31ac510fad06f1
+create OpenEdxEdxRbacEdxRbac as OpenEdxEdxRbacEdxRbacOwner
+export OpenEdxEdxRbacEdxRbacOwner

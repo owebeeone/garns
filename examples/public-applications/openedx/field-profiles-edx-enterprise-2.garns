@@ -1,36 +1,54 @@
-import "schema-edx-enterprise-2.garns" as R0
-import "schema-edx-enterprise-3.garns" as R1
+import "schema-edx-enterprise-2.garns" as EdxEnterprise2Schema
+import "schema-edx-enterprise-3.garns" as EdxEnterprise3Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_enterprise_2 {
-    instance Profile_d205c619734513 = F.DjangoFieldContract<R0.C_7eddafc4817a3c.Instant, R0.
-        C_7eddafc4817a3c.Instant>
-    instance Profile_33f38252403b74 = F.DjangoFieldContract<R0.C_7eddafc4817a3c.Instant, R0.
-        C_7eddafc4817a3c.Instant>
-    instance Profile_1227a64b60e566 = F.DjangoFieldContract<R0.C_7eddafc4817a3c.Instant, R0.
-        C_7eddafc4817a3c.Instant>
-    instance Profile_d19e228721eb36 = F.DjangoFieldContract<optional<R0.C_7eddafc4817a3c.Instant>,
-        optional<R0.C_7eddafc4817a3c.Instant>>
-    instance Profile_84cd33bf94d692 = F.DjangoFieldContract<Text, F.OpenEdxFieldHooks.Binary>
-    instance Profile_24f6c157b10fb1 = F.DjangoFieldContract<optional<identity<R1.C_c1c1ecb17378d6.
+
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant> as
+            BlackboardEnterpriseCustomerConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant> as
+            BlackboardEnterpriseCustomerConfiguration_modifiedField
+
+
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise3Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>>,
-        optional<identity<R1.C_c1c1ecb17378d6.
-        ApiResponseRecordRows>>>
-    instance Profile_f6e8b44427a612 = F.DjangoFieldContract<R0.C_7e71ba7686a062.Instant, R0.
-        C_7e71ba7686a062.Instant>
-    instance Profile_2cef766fbf6bd2 = F.DjangoFieldContract<R0.C_7e71ba7686a062.Instant, R0.
-        C_7e71ba7686a062.Instant>
-    instance Profile_01b22aaedf221a = F.DjangoFieldContract<optional<R0.C_7e71ba7686a062.Instant>,
-        optional<R0.C_7e71ba7686a062.Instant>>
-    instance Profile_a546d54d065ee1 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
-    instance Profile_9a51a0f247e699 = F.DjangoFieldContract<R0.C_606a533580e74a.Instant, R0.
-        C_606a533580e74a.Instant>
-    instance Profile_c4e242d47f68d1 = F.DjangoFieldContract<R0.C_606a533580e74a.JsonValue, Text>
-    instance Profile_f195863ac93835 = F.DjangoFieldContract<R0.C_606a533580e74a.Instant, R0.
-        C_606a533580e74a.Instant>
-    instance Profile_2fc69015b877b3 = F.DjangoFieldContract<R0.C_606a533580e74a.Instant, R0.
-        C_606a533580e74a.Instant>
-    instance Profile_1f206f84e777ab = F.DjangoFieldContract<optional<R0.C_606a533580e74a.Instant>,
-        optional<R0.C_606a533580e74a.Instant>>
+        optional<identity<EdxEnterprise3Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+        ApiResponseRecordRows>>> as BlackboardLearnerAssessmentDataTransmissionAudit_api_recordField
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant> as
+            CanvasEnterpriseCustomerConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant> as
+            CanvasEnterpriseCustomerConfiguration_modifiedField
+
+
+
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.JsonValue, Text> as
+            CornerstoneGlobalConfiguration_subject_mappingField
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant> as
+            CornerstoneEnterpriseCustomerConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise2Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant, EdxEnterprise2Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant> as
+            CornerstoneEnterpriseCustomerConfiguration_modifiedField
+
 }

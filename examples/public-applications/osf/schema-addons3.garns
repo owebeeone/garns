@@ -1,7 +1,7 @@
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
 import "schema-core.garns" as CorePackage
 
-export module OsfAddonS3<module Core: CorePackage.OsfCore> {
+export module OsfAddonS3<component Core: CorePackage.OsfCore> {
     // Configured S3 encryption default; upstream fallback is true.
     requires value encrypt_uploads_by_default: Boolean
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.

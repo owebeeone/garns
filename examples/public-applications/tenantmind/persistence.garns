@@ -1,9 +1,9 @@
 module TenantMindPlatform {
     intent MongoObjectId : Bytes requires length(value) == 12
-    requires pure function objectIdHex(id: MongoObjectId) returns Text
+    requires pure function objectIdHex(id: MongoObjectId): Text
     signature PlatformFactories {
-        method nextObjectId() returns MongoObjectId
-        method nowEpochSeconds() returns Float64
+        function nextObjectId(): MongoObjectId
+        function nowEpochSeconds(): Float64
     }
     requires context factories: PlatformFactories
     record Organization {
@@ -21,10 +21,10 @@ module TenantMindPlatform {
 // Independently authored public persistence facts; host semantics are inventoried separately.
 module TenantMindPersistence<value DatabaseName: Text> {
     signature PersistenceFactories {
-        method nextObjectId() returns MongoObjectId
-        method nextUuid() returns Text
-        method nowEpochSeconds() returns Float64
-        method resolveSessionId(provided: optional<Text>) returns Text
+        function nextObjectId(): MongoObjectId
+        function nextUuid(): Text
+        function nowEpochSeconds(): Float64
+        function resolveSessionId(provided: optional<Text>): Text
     }
     requires context factories: PersistenceFactories
     requires context requestedSessionId: optional<Text>
@@ -33,7 +33,7 @@ module TenantMindPersistence<value DatabaseName: Text> {
     record Present<type T> { value: T }
     value Presence<type T> = Absent | Present<T>
     intent MongoObjectId : Bytes requires length(value) == 12
-    requires pure function objectIdHex(id: MongoObjectId) returns Text
+    requires pure function objectIdHex(id: MongoObjectId): Text
     record User {
         _id: MongoObjectId assigned factories.nextObjectId() on create
         user_id: Text assigned factories.nextUuid() on create
@@ -75,17 +75,17 @@ module TenantMindPersistence<value DatabaseName: Text> {
         latency: Presence<Float64>
     }
     signature ChatDocumentCodec {
-        method encode(row: Chat) returns Bytes
-        method decode(document: Bytes) returns Chat
+        function encode(row: Chat): Bytes
+        function decode(document: Bytes): Chat
     }
     requires context chatBsonCodec: ChatDocumentCodec
     format ChatBsonWire: Chat {
         canonical chatBsonCodec
         missing_distinct_from_null
     }
-    requires pure function verificationPresent(value: Presence<McpVerification>) returns Boolean
-    requires pure function textPresent(value: Presence<Text>) returns Boolean
-    requires pure function latencyPresent(value: Presence<Float64>) returns Boolean
+    requires pure function verificationPresent(value: Presence<McpVerification>): Boolean
+    requires pure function textPresent(value: Presence<Text>): Boolean
+    requires pure function latencyPresent(value: Presence<Float64>): Boolean
     predicate sourceChatConstructorShape(row: Chat) =
         (verificationPresent(row.mcp_verification) and not textPresent(row.provider)
          and not textPresent(row.model) and not latencyPresent(row.latency))
@@ -170,6 +170,14 @@ module TenantMindPersistence<value DatabaseName: Text> {
     resource MinioObjectRows of MinioObject {
         identity (bucket_name, object_name) supplied
     }
+    // Source operations remain provider obligations: organization slug and tenant/email
+    // duplicate checks precede insertion and do not establish atomic uniqueness.
+    // Document upload stores an object, creates its row and dispatches processing;
+    // no cross-store atomicity is claimed. Approval review filters by tenant and
+    // pending status; approval records simulated execution, rejection records rejected.
+    // Model generation falls back Gemini, Groq, OpenRouter, Ollama, then mock;
+    // successful attempts write metrics. Scheduled cleanup is a no-op demonstration.
+    // RAG reads document_id with an empty fallback although vector writes omit it.
     requires context tenantSlug: Text
     requires task processDocument(tenant_id: Text, document_id: Text,
                                   bucket_name: Text, minio_key: Text, filename: Text)
@@ -197,16 +205,16 @@ module TenantMindPersistence<value DatabaseName: Text> {
 
 module TenantMindRouting {
     requires value canonicalDatabaseName: Text
-    instance Tenant = TenantMindPersistence<canonicalDatabaseName>
+    public create TenantMindPersistence<canonicalDatabaseName> as Tenant
 }
-assembly TenantMindSource {
-    instance Platform = TenantMindPlatform
-    instance Data = TenantMindRouting
+world TenantMindSourceWorld {
+    public create TenantMindPlatform as Platform
+    public create TenantMindRouting as Data
 }
-export world TenantMindSourceWorld { assembly TenantMindSource }
+export create TenantMindSourceWorld as TenantMindSource
 
 deployment TenantMindChatBsonStorage {
-    world TenantMindSourceWorld
+    world TenantMindSource
     store TenantDocuments = mongo
     authority TenantDocuments for TenantMindSource.Data.Tenant.ChatRows
     document_codec TenantMindSource.Data.Tenant.ChatBsonWire

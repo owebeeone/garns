@@ -1,14 +1,14 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 import "postgres.garns" as SQL select { OutreachPostgres }
-export module OutreachMigrationDDL<module Current: OutreachPostgres.Surface> {
+export module OutreachMigrationDDL<component Current: OutreachPostgres> {
     primitive Timestamp { }
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
-    signature PythonDefaultClock { method now() returns Timestamp }
+    signature PythonDefaultClock { function now() : Timestamp }
     requires context pythonDefaultClock: PythonDefaultClock
-    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    requires pure function encodeTimestamp(value: Timestamp) : Text
     primitive ObjectId { }
-    requires pure function encodeObjectId(value: ObjectId) returns Text
+    requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
 

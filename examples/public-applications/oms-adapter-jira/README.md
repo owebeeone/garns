@@ -19,7 +19,7 @@ document shapes, eighteen Redis/provider value shapes and one framework SQL vers
 Nested provider records are values, not invented SQL tables or Mongo collections. Every inventory
 model, field and constraint has a `mapping.json` target or an individually explained gap.
 
-`program.garns` selects one coherent OmsAdapterProgram and OmsAdapterWorld. Its four application
+`program.garns` selects OmsAdapterProgram from OmsAdapterWorld. Its four application
 SQL resources and framework AlembicVersions resource share the selected program and PostgreSQL
 authority. Mapping selection paths resolve to those actual instances. Wire/document/provider
 records remain values within that program, with explicit schema-only reasons for their lack of
@@ -67,8 +67,8 @@ provider options and are not asserted to be enabled. Neither task schedules grou
 The singleton task lock has no expiry by default and is keyed by function name. It is not an
 exactly-once protocol. The MP task commits cursor timestamp after each remote event and leaves
 last_event_id unchanged. Jira task retries exceptions; endpoints enqueue immediately and return
-204. The illustrative after_commit GARNS operations do not claim the Flask implementation has a
-transactional outbox. Redis locking uses REDIS_BROKER's configured database, while Celery uses
+204. The endpoints enqueue immediately; these source operations remain documented host obligations.
+No transactional outbox is implied. Redis locking uses REDIS_BROKER's configured database, while Celery uses
 REDIS_HOST; these separate configuration authorities are retained in the inventory.
 
 SQLAlchemy 1.4.17, Flask-SQLAlchemy 2.5.1, Pydantic 1.8.2 and Alembic 1.6.5 public sources close
@@ -86,5 +86,5 @@ Validation from the garns member root, using the existing cached Lark environmen
 python -m garns check examples/public-applications/oms-adapter-jira --json --require-complete
 ```
 
-The strict frontend check exits 0: passed=true, complete=true, zero diagnostics and zero dependent
-obligations. All GARNS lines are at most 100 columns. No runtime/integration result is inferred.
+The frontend and selected-world inventory checks verify declarations and composition, not runtime
+execution or integration behavior.

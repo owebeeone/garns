@@ -4,15 +4,13 @@ start: top_item*
     | export_decl
     | exported_decl
     | module_decl
-    | assembly_decl
-    | instance_decl
     | create_decl
     | world_decl
     | build_decl
     | deployment_decl
     | representation_catalogue
     | specialization_decl
-exported_decl: KW_EXPORT (module_decl | instance_decl | create_decl | world_decl | build_decl | deployment_decl)
+exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl)
 import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
 selection: [KW_EXPORT] name [KW_AS name]
 export_decl: KW_EXPORT export_item ("," export_item)*
@@ -22,7 +20,7 @@ specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref [KW_
                    | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref [KW_INHERITS base_spec ("," base_spec)*] world_body
 base_spec: type_ref
 module_body: "{" (module_member ";"?)* "}"
-?module_member: declaration | shared_inherit | adopt_decl | context_use | host_requirement | instance_decl | module_requirement
+?module_member: declaration | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
 ?declaration: DOC* visibility? declaration_modifier* definition
 visibility: KW_PUBLIC | KW_PROTECTED | KW_PRIVATE
 declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
@@ -113,10 +111,10 @@ derived_decl: KW_DERIVED (type_ref KW_AS name | path [":" type_expr]) "=" expr
 member_decl: KW_MEMBER name ":" type_expr
 context_use: KW_USE KW_CONTEXT path KW_AS name
 module_requirement: KW_REQUIRE KW_MODULE path "==" path
-host_requirement: KW_REQUIRES (KW_PURE (KW_FUNCTION name parameters (":" | KW_RETURNS) type_expr | KW_GRAMMAR name "(" type_expr ")" KW_VERSION path) | KW_CONTEXT name ":" type_expr | KW_VALUE name ":" type_expr | KW_TASK name parameters [KW_UNIQUE_ACTIVE "(" path_list ")"])
+host_requirement: KW_REQUIRES (KW_PURE (KW_FUNCTION name parameters ":" type_expr | KW_GRAMMAR name "(" type_expr ")" KW_VERSION path) | KW_CONTEXT name ":" type_expr | KW_VALUE name ":" type_expr | KW_TASK name parameters [KW_UNIQUE_ACTIVE "(" path_list ")"])
 signature_decl: KW_SIGNATURE name "{" (signature_member ";"?)* "}"
-signature_member: KW_ASSOCIATED KW_TARGET name ":" type_expr | KW_FUNCTION name parameters ":" type_expr [KW_THROWS type_expr] | KW_METHOD name parameters KW_RETURNS type_expr [KW_THROWS type_expr] | field_decl
-shared_inherit: visibility? KW_SHARED KW_INHERIT (type_ref KW_AS name KW_USING path | path [KW_AS name])
+signature_member: KW_ASSOCIATED KW_TARGET name ":" type_expr | KW_FUNCTION name parameters ":" type_expr [KW_THROWS type_expr] | field_decl
+shared_inherit: visibility? KW_SHARED KW_INHERIT path [KW_AS name]
 adopt_decl: KW_ADOPT name KW_USING type_ref "{" (adopt_property ";"?)* "}"
 adopt_property: KW_CONTEXT name "=" path | KW_MUTABLE name_list | KW_EXPORT name_list
 recipe_decl: KW_RECIPE (KW_READ | KW_MUTATE) name template_parameters operation_body
@@ -240,13 +238,10 @@ for_effect: KW_FOR KW_EACH name KW_IN filtered_expr effects_block
 object_effect: (KW_RETAIN_OBJECT | KW_RELEASE_OBJECT | KW_RELEASE_OBJECTS | KW_RELEASE_OBJECTS_FOR_REMOVED_ROWS) object_literal
 expr_call: callable_path "(" [argument ("," argument)*] ")"
 expr_list: expr ("," expr)*
-assembly_decl: KW_ASSEMBLY name [template_parameters] "{" (assembly_member ";"?)* "}"
-?assembly_member: instance_decl | context_use | declaration
-instance_decl: KW_INSTANCE name "=" type_ref
 create_decl: KW_CREATE type_ref KW_AS name
 world_decl: KW_WORLD name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (world_body | ";")
 world_body: "{" ((world_property | module_member) ";"?)* "}" -> module_body
-world_property: (KW_ASSEMBLY | KW_INSTANCES) path | KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
+world_property: KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
 build_decl: KW_BUILD name [template_parameters] "{" ((build_property | module_member) ";"?)* "}"
 build_property: KW_WORLD path | KW_LANGUAGE (KW_RUST | KW_PYTHON) | KW_API KW_ASYNC | KW_CONTRACT KW_VERSION NUMBER
 deployment_decl: KW_DEPLOYMENT name [template_parameters] [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
@@ -380,7 +375,6 @@ KW_API: /api(?![A-Za-z0-9_])/
 KW_APPLY: /apply(?![A-Za-z0-9_])/
 KW_AS: /as(?![A-Za-z0-9_])/
 KW_ASCENDING: /ascending(?![A-Za-z0-9_])/
-KW_ASSEMBLY: /assembly(?![A-Za-z0-9_])/
 KW_ASSERT: /assert(?![A-Za-z0-9_])/
 KW_ASSIGNED: /assigned(?![A-Za-z0-9_])/
 KW_ASSIGNMENTS: /assignments(?![A-Za-z0-9_])/
@@ -498,8 +492,6 @@ KW_INCREMENT: /increment(?![A-Za-z0-9_])/
 KW_INHERIT: /inherit(?![A-Za-z0-9_])/
 KW_INHERITS: /inherits(?![A-Za-z0-9_])/
 KW_INPUT: /input(?![A-Za-z0-9_])/
-KW_INSTANCE: /instance(?![A-Za-z0-9_])/
-KW_INSTANCES: /instances(?![A-Za-z0-9_])/
 KW_INTENT: /intent(?![A-Za-z0-9_])/
 KW_INVERSE: /inverse(?![A-Za-z0-9_])/
 KW_IS: /is(?![A-Za-z0-9_])/
@@ -524,7 +516,6 @@ KW_MAX_NUMBER_DIGITS: /max_number_digits(?![A-Za-z0-9_])/
 KW_MAXIMUM: /maximum(?![A-Za-z0-9_])/
 KW_MEMBER: /member(?![A-Za-z0-9_])/
 KW_MEMBERSHIP: /membership(?![A-Za-z0-9_])/
-KW_METHOD: /method(?![A-Za-z0-9_])/
 KW_MINIMUM: /minimum(?![A-Za-z0-9_])/
 KW_MISSING_DISTINCT_FROM_NULL: /missing_distinct_from_null(?![A-Za-z0-9_])/
 KW_MODULE: /module(?![A-Za-z0-9_])/

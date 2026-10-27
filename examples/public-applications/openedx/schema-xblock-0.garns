@@ -12,5 +12,5 @@ export module OpenEdxXblockXblockCore {
     }
 }
 
-instance C_3b936f39160dd7 = OpenEdxXblockXblockCore
-export C_3b936f39160dd7
+create OpenEdxXblockXblockCore as OpenEdxXblockXblockCoreOwner
+export OpenEdxXblockXblockCoreOwner

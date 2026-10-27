@@ -1,8 +1,11 @@
-import "schema-pylti1p3-0.garns" as R0
+import "schema-pylti1p3-0.garns" as Pylti1p30Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_pylti1p3_0 {
-    instance Profile_26aae019c9825f = F.DjangoFieldContract<identity<R0.C_99c9ef513a3b3f.
-        LtiToolKeyRows>, identity<R0.C_99c9ef513a3b3f.LtiToolKeyRows>>
+    create
+        F.DjangoFieldContract<identity<Pylti1p30Schema.
+            OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
+        LtiToolKeyRows>,
+            identity<Pylti1p30Schema.OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
+                LtiToolKeyRows>> as LtiTool_tool_keyField
 }

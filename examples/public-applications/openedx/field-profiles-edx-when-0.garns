@@ -1,20 +1,17 @@
-import "schema-edx-when-0.garns" as R0
+import "schema-edx-when-0.garns" as EdxWhen0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_when_0 {
-    instance Profile_13a6b2678d878f = F.DjangoFieldContract<R0.C_63fe7609f6cd24.
-        Instant, R0.C_63fe7609f6cd24.Instant>
-    instance Profile_c5df174b01b50d = F.DjangoFieldContract<R0.C_63fe7609f6cd24.
-        Instant, R0.C_63fe7609f6cd24.Instant>
-    instance Profile_65d2a397a6bb68 = F.DjangoFieldContract<optional<R0.C_63fe7609f6cd24.Instant>,
-        optional<R0.C_63fe7609f6cd24.
-        Instant>>
-    instance Profile_b7c483ddf3e165 = F.DjangoFieldContract<optional<R0.C_63fe7609f6cd24.Duration>,
-        optional<R0.C_63fe7609f6cd24.
-        Duration>>
-    instance Profile_04634ff45048b6 = F.DjangoFieldContract<identity<R0.C_63fe7609f6cd24.
-        DatePolicyRows>, identity<R0.C_63fe7609f6cd24.DatePolicyRows>>
-    instance Profile_90c082f08869b1 = F.DjangoFieldContract<identity<R0.C_63fe7609f6cd24.
-        ContentDateRows>, identity<R0.C_63fe7609f6cd24.ContentDateRows>>
+    create F.DjangoFieldContract<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.
+        Instant, EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.Instant> as DatePolicy_createdField
+    create F.DjangoFieldContract<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.
+        Instant, EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.Instant> as DatePolicy_modifiedField
+
+
+    create F.DjangoFieldContract<identity<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.
+        DatePolicyRows>, identity<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.DatePolicyRows>> as
+            ContentDate_policyField
+    create F.DjangoFieldContract<identity<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.
+        ContentDateRows>, identity<EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner.ContentDateRows>> as
+            UserDate_content_dateField
 }

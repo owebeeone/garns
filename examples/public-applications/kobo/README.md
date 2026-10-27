@@ -16,9 +16,10 @@ fragments; they are not counts of physical tables. `mapping.json` accounts for e
 field and constraint. Constraint limitations remain explicit even where their logical fields
 have precise types. `audit.json` records validation and accounting evidence.
 
-The selected core assembly in `worlds.garns` owns one shared scalar/identity module, canonical
+The selected core world in `worlds.garns` owns one shared scalar/identity module, canonical
 relational resources, Mongo/document shapes, public contracts, validation domains and a read-only
-report source. The optional billing world injects that same core owner into Stripe resources.
+report source. The optional billing world injects its selected core owner into Stripe resources. Each world
+creates its own distinct core resource family.
 Cross-domain relationships therefore use the same selected resource identity family.
 
 | File | Responsibility |
@@ -53,9 +54,10 @@ schemas do not silently strengthen the admission of raw WritableJSON fields. Con
 question paths, action-dependent schema applicators, encrypted MFA/provider codecs, physical
 indexes and backend numeric/storage details retain explicit per-fact limitations.
 
-`survey.garns` and `evidence.json` retain the original bounded survey/collection/export behavior
-example. Its old supplied-ID projections are separate from the comprehensive canonical model
-mapping. They do not establish full model completeness or execute the upstream APIs.
+`evidence.json` retains source references for the earlier bounded survey, collection and export
+example. Its duplicate supplied-ID schema was removed; the canonical relational schema and
+selected-world reads now carry the corresponding data. Import/export scheduling, deployment
+status updates and other source contracts remain host obligations, not executable guarantees.
 
 From the `garns` member root, validate the supported frontend and accounting separately:
 
@@ -64,8 +66,15 @@ python -m garns check examples/public-applications/kobo --json --require-complet
 python tools/check_public_inventory.py examples/public-applications/kobo --json --check-selections
 ```
 
-Strict admission establishes frontend declaration/type/selection consistency. The accounting
+Strict admission, when successful, establishes frontend declaration/type/selection consistency. The accounting
 check verifies feature bijections and target existence. Neither proves runtime backend execution,
 source behavioral equivalence, authorization, OpenRosa protocol handling, XML validation, export
 formats, cross-store atomicity, Celery scheduling or provider payload validation. No frontend,
 backend or infrastructure change was needed. `FINDINGS.md` records separate source observations.
+
+The selected worlds `KoboCoreExample` and `KoboBillingExample` each create a
+core bundle; the billing component receives its own world's selected store. The
+strict check passed with zero diagnostics and zero dependent obligations. The
+selected-world accounting check passed for 737 entries, 4,232 fields and 4,260
+constraints, with 1,050 constraint annotations and 193 canonical identity
+references checked. These results do not execute upstream behavior.

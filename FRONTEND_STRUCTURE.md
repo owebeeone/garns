@@ -4,7 +4,7 @@ The supported frontend includes syntax, names/scopes, template instantiation and
 
 See the [composition revision](FRONTEND_REVISION.md) for accepted `create` syntax,
 nested definitions, component parameters, aliases, public formals and world bodies.
-Legacy instances below remain a compatibility spelling.
+The legacy instance/assembly spellings have been removed; internal selected-owner terminology remains an implementation detail.
 
 ```mermaid
 flowchart TD
@@ -29,8 +29,8 @@ Some operations recur during lookup: inheritance can require resolving a templat
 Diagnostic symbol IDs use source paths/positions. They are not stable migration or wire identities.
 
 A top-level instance can be exported at its declaration:
-`export instance selected = Module<Arguments>`. This is equivalent to
-`instance selected = Module<Arguments>` followed by `export selected`.
+`export create Module<Arguments> as selected`. This is equivalent to
+`create Module<Arguments> as selected` followed by `export selected`.
 Importing or re-exporting that name preserves its selected instance identity and
 template bindings; it does not instantiate the module again or expose private members.
 The export modifier applies to the file boundary, not to nested module members.

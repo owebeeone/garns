@@ -43,11 +43,11 @@ export module OmsDocuments {
     public type JsonValue = Values.OmsValues.JsonValue
     public type BsonValue = Values.OmsValues.BsonValue
     requires pure function originList(base: Text, environment: Text, front: Text, api: Text)
-        returns list<Text>
-    requires pure function redisDatabase(url: Text, database: Integer) returns Text
-    requires pure function encodeEnvironmentCache(value: EnvironmentCachePayload) returns Text
-    requires pure function decodeEnvironmentCache(value: Text) returns EnvironmentCachePayload
-    public signature ObjectIdFactory { method freshObjectId() returns ObjectId }
+       : list<Text>
+    requires pure function redisDatabase(url: Text, database: Integer): Text
+    requires pure function encodeEnvironmentCache(value: EnvironmentCachePayload): Text
+    requires pure function decodeEnvironmentCache(value: Text): EnvironmentCachePayload
+    public signature ObjectIdFactory { function freshObjectId(): ObjectId }
     requires context mongoIds: ObjectIdFactory
     public record Literal_AppMain_497 {
         method: BsonValue

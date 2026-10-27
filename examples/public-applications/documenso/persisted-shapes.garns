@@ -1,7 +1,7 @@
 import "persisted-values.garns" as Values
 
 module PersistedShapes {
-    instance V = Values.PersistedValues
+    create Values.PersistedValues as V
     public enum AuditActionName { EMAIL_SENT, FIELD_CREATED, FIELD_DELETED, FIELD_UPDATED,
         RECIPIENT_CREATED, RECIPIENT_DELETED, RECIPIENT_UPDATED, ENVELOPE_ITEM_CREATED,
         ENVELOPE_ITEM_DELETED, ENVELOPE_ITEM_UPDATED, ENVELOPE_ITEM_PDF_REPLACED,

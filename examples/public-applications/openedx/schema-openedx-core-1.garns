@@ -1,7 +1,7 @@
 import "documents.garns" as D
-import "schema-django-0.garns" as S0
-import "schema-edx-organizations-0.garns" as S14
-import "schema-openedx-core-0.garns" as S40
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
+import "schema-openedx-core-0.garns" as OpenedxCore0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -10,7 +10,8 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record Unit {
-        container: identity<S40.C_f5008b891d5970.
+        container:
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
         ContainerRows> key
             deletion cascade inverse unit
     }
@@ -21,7 +22,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
 
     public record UnitVersion {
         container_version:
-            identity<S40.C_f5008b891d5970.
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
         ContainerVersionRows> key
             deletion cascade inverse unitversion
     }
@@ -56,7 +57,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatComponents {
 
     public record Component {
         publishable_entity:
-            identity<C_50b40a4d99276a.
+            identity<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
         PublishableEntityRows> key
             deletion cascade inverse component
     }
@@ -105,7 +106,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing {
 
     public record Container {
         publishable_entity:
-            identity<C_50b40a4d99276a.
+            identity<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
         PublishableEntityRows> key
             deletion cascade inverse container
     }
@@ -122,7 +123,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record CompetencyTaxonomy {
-        taxonomy_ptr: identity<C_b19d9a7d9b2f30.TaxonomyRows> key
+        taxonomy_ptr: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> key
         deletion
             cascade inverse competencytaxonomy
         taxonomy_overrides_org: Boolean default false
@@ -134,6 +135,10 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
+    // UUID4 is generated each time a field default is needed.
+    signature UuidModuleFactory { function next() : Text }
+    requires context uuidModuleFactory: UuidModuleFactory
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
@@ -151,12 +156,13 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
     public record CompetencyCriteriaGroup {
         id: StoredMySQLAutoField key
         uuid: Text default
-            sourceDefaults_CompetencyCriteriaGroup.default_CompetencyCriteriaGroup_uuid()
+            uuidModuleFactory.next()
         parent:
-            optional<identity<C_cda547dcb19a21.
+            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows>> deletion cascade inverse child_groups
-        tag: identity<C_b19d9a7d9b2f30.TagRows> deletion cascade inverse competency_criteria_groups
-        course: optional<identity<S40.C_896941c1f80c31.
+        tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion cascade inverse
+            competency_criteria_groups
+        course: optional<identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
         CourseRunRows>>
             deletion cascade inverse competency_criteria_groups
         column_name: Valid_CompetencyCriteriaGroup_column_name_Length default ""
@@ -173,22 +179,19 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         255
     public intent Valid_CompetencyCriteriaGroup_logic_operator_Length: Text requires length(value)
         <= 3
-    signature SourceDefaults_CompetencyCriteriaGroup {
-        method default_CompetencyCriteriaGroup_uuid() returns Text
-    }
-    requires context sourceDefaults_CompetencyCriteriaGroup: SourceDefaults_CompetencyCriteriaGroup
 
     public record CompetencyRuleProfile {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_CompetencyRuleProfile.default_CompetencyRuleProfile_uuid()
-        organization: optional<identity<S14.C_0a49f382a04bc1.
+        uuid: Text default uuidModuleFactory.next()
+        organization:
+            optional<identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
         OrganizationRows>>
             deletion restrict inverse competency_rule_profiles
-        course: optional<identity<S40.C_896941c1f80c31.
+        course: optional<identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
         CourseRunRows>>
             deletion cascade inverse competency_rule_profiles
         competency_taxonomy:
-            optional<identity<C_20384cb4c827b8.
+            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner.
         CompetencyTaxonomyRows>> deletion cascade inverse rule_profiles
         scope_code: optional<Valid_CompetencyRuleProfile_scope_code_Length>
         rule_type: Valid_CompetencyRuleProfile_rule_type_Length
@@ -206,21 +209,17 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
     }
     public intent Valid_CompetencyRuleProfile_scope_code_Length: Text requires length(value) <= 255
     public intent Valid_CompetencyRuleProfile_rule_type_Length: Text requires length(value) <= 32
-    signature SourceDefaults_CompetencyRuleProfile {
-        method default_CompetencyRuleProfile_uuid() returns Text
-    }
-    requires context sourceDefaults_CompetencyRuleProfile: SourceDefaults_CompetencyRuleProfile
 
     public record CompetencyCriterion {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_CompetencyCriterion.default_CompetencyCriterion_uuid()
+        uuid: Text default uuidModuleFactory.next()
         column_group:
-            identity<C_cda547dcb19a21.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows> deletion cascade inverse criteria
-        object_tag: identity<C_b19d9a7d9b2f30.ObjectTagRows> deletion
+        object_tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.ObjectTagRows> deletion
         cascade inverse competency_criteria
         rule_profile:
-            optional<identity<C_cda547dcb19a21.
+            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyRuleProfileRows>> inverse criteria deletion restrict
         rule_type_override: optional<Valid_CompetencyCriterion_rule_type_override_Length>
         rule_payload_override: optional<D.OpenEdxDocuments.GradeRulePayload>
@@ -235,16 +234,11 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
     }
     public intent Valid_CompetencyCriterion_rule_type_override_Length: Text requires length(value)
         <= 32
-    signature SourceDefaults_CompetencyCriterion {
-        method default_CompetencyCriterion_uuid() returns Text
-    }
-    requires context sourceDefaults_CompetencyCriterion: SourceDefaults_CompetencyCriterion
 
     public record HistoricalCompetencyCriteriaGroup {
         id: StoredMySQLIntegerField
         uuid: Text default
-            sourceDefaults_HistoricalCompetencyCriteriaGroup.
-        default_HistoricalCompetencyCriteriaGroup_uuid()
+            uuidModuleFactory.next()
         parent: optional<Integer>
         tag: optional<StoredMySQLBigAutoField>
         course: optional<StoredMySQLBigAutoField>
@@ -257,7 +251,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_f8f9ccee0fd1ed>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyCriteriaGroupRows of HistoricalCompetencyCriteriaGroup {
@@ -269,20 +263,14 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         length(value) <= 3
     public intent Valid_HistoricalCompetencyCriteriaGroup_history_type_Choice: Text requires value
         in {"+", "~", "-"}
-    signature SourceDefaults_HistoricalCompetencyCriteriaGroup {
-        method default_HistoricalCompetencyCriteriaGroup_uuid() returns Text
-    }
-    requires context sourceDefaults_HistoricalCompetencyCriteriaGroup:
-        SourceDefaults_HistoricalCompetencyCriteriaGroup
 
     public record HistoricalCompetencyRuleProfile {
         id: StoredMySQLIntegerField
         uuid: Text default
-            sourceDefaults_HistoricalCompetencyRuleProfile.
-        default_HistoricalCompetencyRuleProfile_uuid()
+            uuidModuleFactory.next()
         organization: optional<StoredMySQLAutoField>
         course: optional<StoredMySQLBigAutoField>
-        competency_taxonomy: optional<identity<C_b19d9a7d9b2f30.
+        competency_taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
         TaxonomyRows>>
         rule_type: Valid_HistoricalCompetencyRuleProfile_rule_type_ConstructorLength
         rule_payload: D.OpenEdxDocuments.GradeRulePayload
@@ -291,7 +279,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_7c3aaa1d597611>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyRuleProfileRows of HistoricalCompetencyRuleProfile {
@@ -301,17 +289,11 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         length(value) <= 32
     public intent Valid_HistoricalCompetencyRuleProfile_history_type_Choice: Text requires value in
         {"+", "~", "-"}
-    signature SourceDefaults_HistoricalCompetencyRuleProfile {
-        method default_HistoricalCompetencyRuleProfile_uuid() returns Text
-    }
-    requires context sourceDefaults_HistoricalCompetencyRuleProfile:
-        SourceDefaults_HistoricalCompetencyRuleProfile
 
     public record HistoricalCompetencyCriterion {
         id: StoredMySQLIntegerField
         uuid: Text default
-            sourceDefaults_HistoricalCompetencyCriterion.
-        default_HistoricalCompetencyCriterion_uuid()
+            uuidModuleFactory.next()
         column_group: optional<StoredMySQLAutoField>
         object_tag: optional<StoredMySQLBigAutoField>
         rule_profile: optional<StoredMySQLAutoField>
@@ -322,7 +304,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_79bf0409fac962>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyCriterionRows of HistoricalCompetencyCriterion {
@@ -332,11 +314,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         length(value) <= 32
     public intent Valid_HistoricalCompetencyCriterion_history_type_Choice: Text requires value in
         {"+", "~", "-"}
-    signature SourceDefaults_HistoricalCompetencyCriterion {
-        method default_HistoricalCompetencyCriterion_uuid() returns Text
-    }
-    requires context sourceDefaults_HistoricalCompetencyCriterion:
-        SourceDefaults_HistoricalCompetencyCriterion
+
     public intent SourceValidated_CompetencyCriteriaGroup_logic_operator_choices: Text requires
         value in {"AND", "OR"}
 
@@ -410,10 +388,10 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyStatus {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
-        tag: identity<C_b19d9a7d9b2f30.TagRows> deletion restrict
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion restrict
         column_status:
-            identity<C_0efd633caf48eb.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -426,13 +404,13 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyCriterionStatus {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         criterion:
-            identity<C_cda547dcb19a21.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriterionRows>
             deletion restrict
         column_status:
-            identity<C_0efd633caf48eb.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -444,12 +422,12 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyCriteriaGroupStatus {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         column_group:
-            identity<C_cda547dcb19a21.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows> deletion restrict
         column_status:
-            identity<C_0efd633caf48eb.
+            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -474,10 +452,10 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
 
     public record Tag {
         id: StoredMySQLBigAutoField key
-        taxonomy: optional<identity<C_b19d9a7d9b2f30.TaxonomyRows>>
+        taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
         default null
             deletion cascade inverse tag_set
-        parent: optional<identity<C_b19d9a7d9b2f30.TagRows>> default
+        parent: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default
         null
             deletion cascade inverse children
         column_value: Valid_Tag_column_value_Length
@@ -518,10 +496,10 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
     public record ObjectTag {
         id: StoredMySQLBigAutoField key
         object_id: Valid_ObjectTag_object_id_Length
-        taxonomy: optional<identity<C_b19d9a7d9b2f30.TaxonomyRows>>
+        taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
         default null
             deletion detach inverse objecttag_set
-        tag: optional<identity<C_b19d9a7d9b2f30.TagRows>> default null
+        tag: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default null
         deletion
             detach inverse objecttag_set
         is_copied: Boolean default false
@@ -535,9 +513,9 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
     public intent Valid_ObjectTag_object_id_Length: Text requires length(value) <= 255
     public intent Valid_ObjectTag__export_id_Length: Text requires length(value) <= 255
     public intent Valid_ObjectTag__value_Length: Text requires length(value) <= 500
-    requires pure function sourceSqlEndsWith(value: Text, part: Text) returns Boolean
+    requires pure function sourceSqlEndsWith(value: Text, part: Text) : Boolean
 
-    requires pure function sourceSqlReplace(value: Text, old: Text, replacement: Text) returns Text
+    requires pure function sourceSqlReplace(value: Text, old: Text, replacement: Text) : Text
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -552,7 +530,7 @@ export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
 
     public record TagImportTask {
         id: StoredMySQLBigAutoField key
-        taxonomy: identity<C_b19d9a7d9b2f30.TaxonomyRows> deletion
+        taxonomy: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> deletion
         cascade inverse tagimporttask_set
         log: Text
         column_status: Valid_TagImportTask_column_status_Length
@@ -563,7 +541,7 @@ export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
     }
     public intent Valid_TagImportTask_column_status_Length: Text requires length(value) <= 20
     signature Lifecycle_TagImportTask {
-        method next_creation_date() returns Instant
+        function next_creation_date() : Instant
     }
     requires context lifecycle_TagImportTask: Lifecycle_TagImportTask
 
@@ -572,37 +550,37 @@ export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
 
 }
 
-instance C_980821fc08b9f2 =
-        OpenEdxOpenedxCoreOpenedxContentAppletsUnits
-export C_980821fc08b9f2
+create OpenEdxOpenedxCoreOpenedxContentAppletsUnits as
+    OpenEdxOpenedxCoreOpenedxContentAppletsUnitsOwner
+export OpenEdxOpenedxCoreOpenedxContentAppletsUnitsOwner
 
-instance C_5fd27baf73c362 =
-        OpenEdxOpenedxCoreOpenedxContentBackcompatCollections
-export C_5fd27baf73c362
+create OpenEdxOpenedxCoreOpenedxContentBackcompatCollections as
+    OpenEdxOpenedxCoreOpenedxContentBackcompatCollectionsOwner
+export OpenEdxOpenedxCoreOpenedxContentBackcompatCollectionsOwner
 
-instance C_6bf9143630e6bb =
-        OpenEdxOpenedxCoreOpenedxContentBackcompatComponents
-export C_6bf9143630e6bb
+create OpenEdxOpenedxCoreOpenedxContentBackcompatComponents as
+    OpenEdxOpenedxCoreOpenedxContentBackcompatComponentsOwner
+export OpenEdxOpenedxCoreOpenedxContentBackcompatComponentsOwner
 
-instance C_50b40a4d99276a =
-        OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing
-export C_50b40a4d99276a
+create OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing as
+    OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner
+export OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner
 
-instance C_20384cb4c827b8 =
-        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy
-export C_20384cb4c827b8
+create OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy as
+    OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner
+export OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner
 
-instance C_cda547dcb19a21 =
-        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria
-export C_cda547dcb19a21
+create OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria as
+    OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner
+export OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner
 
-instance C_0efd633caf48eb =
-        OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus
-export C_0efd633caf48eb
+create OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus as
+    OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner
+export OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner
 
-instance C_b19d9a7d9b2f30 = OpenEdxOpenedxCoreOpenedxTaggingBase
-export C_b19d9a7d9b2f30
+create OpenEdxOpenedxCoreOpenedxTaggingBase as OpenEdxOpenedxCoreOpenedxTaggingBaseOwner
+export OpenEdxOpenedxCoreOpenedxTaggingBaseOwner
 
-instance C_a4853dc80f13c9 =
-        OpenEdxOpenedxCoreOpenedxTaggingImportExport
-export C_a4853dc80f13c9
+create OpenEdxOpenedxCoreOpenedxTaggingImportExport as
+    OpenEdxOpenedxCoreOpenedxTaggingImportExportOwner
+export OpenEdxOpenedxCoreOpenedxTaggingImportExportOwner

@@ -1,13 +1,13 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 export module OutreachPostgres {
     primitive Timestamp { }
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
-    signature PythonDefaultClock { method now() returns Timestamp }
+    signature PythonDefaultClock { function now() : Timestamp }
     requires context pythonDefaultClock: PythonDefaultClock
-    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    requires pure function encodeTimestamp(value: Timestamp) : Text
     primitive ObjectId { }
-    requires pure function encodeObjectId(value: ObjectId) returns Text
+    requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
 
@@ -615,34 +615,34 @@ export module OutreachPostgres {
     // Source ORM hooks are host lifecycle duties, not database FK cascades.
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
-        method deleteOrphanUserSubscriptions(
-            parent: identity<User>, child: identity<Subscription>) returns Unit
-        method deleteOrphanUserCompanies(
-            parent: identity<User>, child: identity<Company>) returns Unit
-        method onUpdateTenantIntegrationUpdatedAt(
-            row: identity<TenantIntegration>, explicitlyAssigned: Boolean) returns Unit
-        method onUpdateTenantPromptSettingUpdatedAt(
-            row: identity<TenantPromptSetting>, explicitlyAssigned: Boolean) returns Unit
-        method onUpdateSubscriptionUpdatedAt(
-            row: identity<Subscription>, explicitlyAssigned: Boolean) returns Unit
-        method deleteOrphanCompanyContacts(
-            parent: identity<Company>, child: identity<Contact>) returns Unit
-        method deleteOrphanCompanySocialMedia(
-            parent: identity<Company>, child: identity<SocialMedia>) returns Unit
-        method deleteOrphanCompanyProducts(
-            parent: identity<Company>, child: identity<Product>) returns Unit
-        method deleteOrphanCompanyEnrichmentHistory(
-            parent: identity<Company>, child: identity<EnrichmentHistory>) returns Unit
-        method deleteOrphanCompanyEmailDrafts(
-            parent: identity<Company>, child: identity<EmailDraft>) returns Unit
-        method onUpdateCompanyUpdatedAt(
-            row: identity<Company>, explicitlyAssigned: Boolean) returns Unit
-        method onUpdateOrganizationUpdatedAt(
-            row: identity<Organization>, explicitlyAssigned: Boolean) returns Unit
-        method onUpdateKeywordVariantCacheUpdatedAt(
-            row: identity<KeywordVariantCache>, explicitlyAssigned: Boolean) returns Unit
-        method onUpdateDiscoveryCandidateUpdatedAt(
-            row: identity<DiscoveryCandidate>, explicitlyAssigned: Boolean) returns Unit
+        function deleteOrphanUserSubscriptions(
+            parent: identity<User>, child: identity<Subscription>) : Unit
+        function deleteOrphanUserCompanies(
+            parent: identity<User>, child: identity<Company>) : Unit
+        function onUpdateTenantIntegrationUpdatedAt(
+            row: identity<TenantIntegration>, explicitlyAssigned: Boolean) : Unit
+        function onUpdateTenantPromptSettingUpdatedAt(
+            row: identity<TenantPromptSetting>, explicitlyAssigned: Boolean) : Unit
+        function onUpdateSubscriptionUpdatedAt(
+            row: identity<Subscription>, explicitlyAssigned: Boolean) : Unit
+        function deleteOrphanCompanyContacts(
+            parent: identity<Company>, child: identity<Contact>) : Unit
+        function deleteOrphanCompanySocialMedia(
+            parent: identity<Company>, child: identity<SocialMedia>) : Unit
+        function deleteOrphanCompanyProducts(
+            parent: identity<Company>, child: identity<Product>) : Unit
+        function deleteOrphanCompanyEnrichmentHistory(
+            parent: identity<Company>, child: identity<EnrichmentHistory>) : Unit
+        function deleteOrphanCompanyEmailDrafts(
+            parent: identity<Company>, child: identity<EmailDraft>) : Unit
+        function onUpdateCompanyUpdatedAt(
+            row: identity<Company>, explicitlyAssigned: Boolean) : Unit
+        function onUpdateOrganizationUpdatedAt(
+            row: identity<Organization>, explicitlyAssigned: Boolean) : Unit
+        function onUpdateKeywordVariantCacheUpdatedAt(
+            row: identity<KeywordVariantCache>, explicitlyAssigned: Boolean) : Unit
+        function onUpdateDiscoveryCandidateUpdatedAt(
+            row: identity<DiscoveryCandidate>, explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }

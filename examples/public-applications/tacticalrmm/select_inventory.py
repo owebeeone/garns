@@ -15,7 +15,7 @@ def main(app):
     mapping = json.loads((directory / "mapping.json").read_text())
     sources = {model["id"]: model for model in inventory["models"]}
     application = "TacticalApplication" if app == "tacticalrmm" else "CapeApplication"
-    world = "TacticalWorld" if app == "tacticalrmm" else "CapeWorld"
+    world = "TacticalApplication" if app == "tacticalrmm" else "CapeWorld"
     instance = "fleet" if app == "tacticalrmm" else "analysis"
     stores = {"core": [], "web": [], "distributed": []}
     for mapped in mapping["models"]:

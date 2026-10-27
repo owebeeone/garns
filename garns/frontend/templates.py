@@ -91,7 +91,7 @@ def resolve_type(r, node, scope, env, purpose):
         return typed.args[0]
     if purpose in {'instantiate', 'inherit'}:
         ref = r.dereference(ref, scope, node)
-        if ref.symbol.kind not in {'module', 'assembly', 'world', 'parameter', 'dependent'}:
+        if ref.symbol.kind not in {'module', 'world', 'parameter', 'dependent'}:
             r.error('E_TEMPLATE_KIND', purpose+' requires a module or world definition', node, scope, [ref])
     return ref
 
@@ -109,7 +109,7 @@ def matches_kind(formal, actual):
         if actual.symbol.kind == 'module' and actual.symbol.formals and not actual.instance:
             if not all(f.uid in actual.env for f in actual.symbol.formals):
                 return False
-        return actual_kind in {'module', 'assembly', 'instance'}
+        return actual_kind in {'module', 'instance'}
     if kind == 'component':
         return actual_kind == 'component' or (actual_kind == 'module' and bool(actual.instance))
     if kind == 'family':
@@ -251,7 +251,7 @@ def compatible(r, actual, expected, scope, node, seen=None):
         return True  # Coinductive structural recursion; no new name is invented.
     seen.add(key)
     if expected.surface:
-        if actual.symbol.kind not in {'module', 'assembly'}:
+        if actual.symbol.kind not in {'module'}:
             return False
         if r.derives(actual.symbol, expected.symbol, set()):
             def ancestor(ref, visited):
@@ -376,7 +376,7 @@ def structural(r, actual, expected, scope, node, seen):
             continue
         found = r.members(actual, name, scope, node, public_only=True)
         if not found:
-            if actual.symbol.kind in {'module', 'assembly'}:
+            if actual.symbol.kind in {'module'}:
                 r.surface_mismatch = (actual, expected, requirement, name)
             return False
         if requirement.symbol.kind == 'parameter':

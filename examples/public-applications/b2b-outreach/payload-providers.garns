@@ -6,7 +6,7 @@ export module OutreachProvidersPayloads {
     primitive ObjectId { }
 
     // backend/app/api/v1/endpoints/campaigns.py:446; writer_argument:create_draft.draft_data.
-    record Payload446C66_CampaignsRow {
+    record AddManualRecipientCompanyIdDomainCampaignIdPayloadRow {
         company_id: Text
         domain: JsonDocument
         campaign_id: Text
@@ -18,7 +18,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/api/v1/endpoints/campaigns.py:552; writer_argument:create_draft.draft_data.
-    record Payload552C25_CampaignsRow {
+    record GenerateDraftsBatchCompanyIdDomainCampaignIdPayloadRow {
         company_id: Text
         domain: JsonDocument
         campaign_id: Text
@@ -29,24 +29,24 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/api/v1/endpoints/companies.py:226; model_payload:Contact.metadata.
-    record Payload226C23_CompaniesRow {
+    record SqlContactResponseRawPayloadRow {
         raw: Text
     }
 
     // backend/app/api/v1/endpoints/companies.py:496; stored_field:vetting_details.
-    record Payload496C46_CompaniesRow {
+    record CreateCompanySourceApprovedByUserIdExistingCompanyPayloadRow {
         source: Text
         approved_by_user_id: JsonDocument
     }
 
     // backend/app/api/v1/endpoints/companies.py:509; stored_field:vetting_details.
-    record Payload509C45_CompaniesRow {
+    record CreateCompanySourceApprovedByUserIdNewCompanyPayloadRow {
         source: Text
         approved_by_user_id: JsonDocument
     }
 
     // backend/app/api/v1/endpoints/discovery.py:428; stored_field:vetting_details.
-    record Payload428C63_DiscoveryRow {
+    record DecideReviewCandidateManualReviewDiscoveryObservationIdDiscoveryJobIdPayloadRow {
         manual_review: Boolean
         discovery_observation_id: JsonDocument
         discovery_job_id: JsonDocument
@@ -59,12 +59,12 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/api/v1/endpoints/email.py:289; writer_argument:save_integration.config.
-    record Payload289C8_EmailRow {
+    record GmailOauthCallbackCredentialsJsonPayloadRow {
         credentials_json: JsonDocument
     }
 
     // backend/app/api/v1/endpoints/email.py:425; writer_argument:create_draft.draft_data.
-    record Payload425C70_EmailRow {
+    record SendDirectCompanyIdDomainCampaignIdPayloadRow {
         company_id: Text
         domain: JsonDocument
         campaign_id: optional Text
@@ -81,7 +81,7 @@ export module OutreachProvidersPayloads {
 
     // backend/app/db/repositories/crawling_repo.py:144; model_payload:CrawlState.visited_hashes,
     // model_payload:CrawlState.visite.
-    record Payload144C35_CrawlingRepoRow {
+    record GetCrawlStatusBatchFullyCrawledPagesVisitedUrlsExistingStatePayloadRow {
         fully_crawled: JsonDocument
         pages: JsonDocument
         visited_urls: Integer
@@ -92,7 +92,7 @@ export module OutreachProvidersPayloads {
 
     // backend/app/db/repositories/crawling_repo.py:156; model_payload:CrawlState.visited_hashes,
     // model_payload:CrawlState.visite.
-    record Payload156C33_CrawlingRepoRow {
+    record GetCrawlStatusBatchFullyCrawledPagesVisitedUrlsNotStartedPayloadRow {
         fully_crawled: Boolean
         pages: Integer
         visited_urls: Integer
@@ -102,21 +102,21 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/db/repositories/discovery_repo.py:34; persistence_update_contract.
-    record Payload34C20_DiscoveryRepoRow {
+    record AddDiscoveredDomainHasCartHasProductSchemaHasPlatformFpPayloadRow {
         has_cart: JsonDocument
         has_product_schema: JsonDocument
         has_platform_fp: JsonDocument
     }
 
     // backend/app/db/repositories/discovery_repo.py:146; persistence_update_contract.
-    record Payload146C15_DiscoveryRepoRow {
+    record GetVettingResultHasProductSchemaHasCartHasPlatformFpPayloadRow {
         has_product_schema: JsonDocument
         has_cart: JsonDocument
         has_platform_fp: JsonDocument
     }
 
     // backend/app/services/email/email_tracker.py:55; jsonl_file_writer.
-    record Payload55C12_EmailTrackerRow {
+    record TrackSentEmailDomainRecipientSubjectLinePayloadRow {
         domain: Text
         recipient: Text
         subject_line: Text
@@ -130,7 +130,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/email/email_tracker.py:209; jsonl_file_writer.
-    record Payload209C15_EmailTrackerRow {
+    record CreateCampaignCampaignIdNameDescriptionPayloadRow {
         campaign_id: Text
         name: Text
         description: Text
@@ -140,7 +140,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/email/email_verifier.py:397; jsonl_file_writer.
-    record Payload397C12_EmailVerifierRow {
+    record AddToBlacklistEmailReasonBlacklistedAtPayloadRow {
         email: Text
         reason: Text
         blacklisted_at: Text
@@ -148,7 +148,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/email/email_whitelist.py:39; jsonl_file_writer.
-    record Payload39C12_EmailWhitelistRow {
+    record AddToWhitelistEmailReasonWhitelistedAtPayloadRow {
         email: Text
         reason: Text
         whitelisted_at: Text
@@ -156,12 +156,12 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/email/email_whitelist.py:152; jsonl_file_writer.
-    record Payload152C21_EmailWhitelistRow {
+    record WhitelistDomainEmailsDomainPayloadRow {
         domain: Text
     }
 
     // backend/app/services/email/smtp_sender.py:40; writer_argument:create_draft.draft_data.
-    record Payload40C11_SmtpSenderRow {
+    record SendSmtpEmailSuccessIdProviderPayloadRow {
         success: Boolean
         id: JsonDocument
         provider: Text
@@ -170,7 +170,7 @@ export module OutreachProvidersPayloads {
 
     // backend/app/services/rag/pipeline.py:85; model_payload:EvidenceObservation.evidence,
     // model_payload:EvidenceObserv.
-    record Payload85C11_PipelineRow {
+    record EmbeddingDocumentChunkIdDomainCollectionNamePayloadRow {
         chunk_id: Text
         domain: JsonDocument
         collection_name: JsonDocument
@@ -182,29 +182,31 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/pipeline.py:165; raw_mongo:replace_one.
-    record Payload165C16_PipelineRow {
+    record EmbedCompanyDocumentsPersistEmbeddingEmbeddingModelEmbeddingDimensionsPayloadRow {
         embedding: JsonDocument
         embedding_model: JsonDocument
         embedding_dimensions: Integer
         tokens: JsonDocument
         embedded_at: Timestamp
     }
-    format Payload165C16_PipelineWire: Payload165C16_PipelineRow { preserve_unknown }
+    format EmbedCompanyDocumentsPersistEmbeddingEmbeddingModelEmbeddingDimensionsPayloadWire:
+        EmbedCompanyDocumentsPersistEmbeddingEmbeddingModelEmbeddingDimensionsPayloadRow {
+        preserve_unknown }
 
     // backend/app/services/rag/pipeline.py:183; raw_mongo:update_one.
-    record Payload183C24_PipelineRow {
+    record EmbedCompanyDocumentsEmbeddingStatusEmbeddingErrorUpdatedAtPayloadRow {
         embedding_status: Text
         embedding_error: Text
         updated_at: Timestamp
     }
 
     // backend/app/services/rag/pipeline.py:188; raw_mongo:update_one.
-    record Payload188C26_PipelineRow {
+    record EmbedCompanyDocumentsEmbeddedAtPayloadRow {
         embedded_at: Text
     }
 
     // backend/app/services/rag/pipeline.py:208; raw_mongo:update_one.
-    record Payload208C35_PipelineRow {
+    record EmbedCompanyDocumentsSelectedDocumentsNewEmbeddingsSkippedEmbeddingsPayloadRow {
         selected_documents: Integer
         new_embeddings: Integer
         skipped_embeddings: Integer
@@ -212,16 +214,17 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/pipeline.py:204; raw_mongo:update_one.
-    record Payload204C20_PipelineRow {
+    record EmbedCompanyDocumentsEmbeddedAtEmbeddingStatusEmbeddingErrorPayloadRow {
         embedded_at: Timestamp
         embedding_status: Text
         embedding_error: null
-        embedding_stats: Payload208C35_PipelineRow
+        embedding_stats:
+        EmbedCompanyDocumentsSelectedDocumentsNewEmbeddingsSkippedEmbeddingsPayloadRow
         updated_at: Timestamp
     }
 
     // backend/app/services/rag/rag.py:321; chroma:documents, chroma:metadatas.
-    record Payload321C35_RagRow {
+    record PrepareRawPageChunksChunkIdDomainUrlPayloadRow {
         chunk_id: Text
         domain: Text
         url: JsonDocument
@@ -236,7 +239,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/rag.py:403; chroma:documents, chroma:metadatas.
-    record Payload403C35_RagRow {
+    record PrepareProductChunksProductIdBrandNamePayloadRow {
         product_id: JsonDocument
         brand: JsonDocument
         name: JsonDocument
@@ -249,7 +252,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/rag.py:392; chroma:documents, chroma:metadatas.
-    record Payload392C33_RagRow {
+    record PrepareProductChunksChunkIdDomainBrandPayloadRow {
         chunk_id: JsonDocument
         domain: Text
         brand: JsonDocument
@@ -260,44 +263,44 @@ export module OutreachProvidersPayloads {
         content: Text
         content_hash: Text
         tokens: Integer
-        raw_product: Payload403C35_RagRow
+        raw_product: PrepareProductChunksProductIdBrandNamePayloadRow
     }
 
     // backend/app/services/rag/rag.py:487; chroma:documents, chroma:metadatas.
-    record Payload487C33_RagRow {
+    record PrepareCompanyChunksEmailPhoneAddressPayloadRow {
         email: list<JsonDocument>
         phone: list<JsonDocument>
         address: list<JsonDocument>
     }
 
     // backend/app/services/rag/rag.py:483; chroma:documents, chroma:metadatas.
-    record Payload483C27_RagRow {
+    record PrepareCompanyChunksCompanyDescriptionSmykmNotesPayloadRow {
         company: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
-        main_contacts: Payload487C33_RagRow
+        main_contacts: PrepareCompanyChunksEmailPhoneAddressPayloadRow
     }
 
     // backend/app/services/rag/rag.py:476; chroma:documents, chroma:metadatas.
-    record Payload476C25_RagRow {
+    record PrepareCompanyChunksChunkIdDomainCompanyPayloadRow {
         chunk_id: Text
         domain: Text
         company: JsonDocument
         content: Text
         content_hash: Text
         tokens: Integer
-        raw_profile: Payload483C27_RagRow
+        raw_profile: PrepareCompanyChunksCompanyDescriptionSmykmNotesPayloadRow
     }
 
     // backend/app/services/rag/rag.py:703; chroma:metadatas.
-    record Payload703C23_RagRow {
+    record EmbedCollectionDomainContentHashTokensPayloadRow {
         domain: JsonDocument
         content_hash: JsonDocument
         tokens: JsonDocument
     }
 
     // backend/app/services/rag/rag.py:711; chroma:metadatas.
-    record Payload711C32_RagRow {
+    record EmbedCollectionUrlTitleChunkIndexPayloadRow {
         url: JsonDocument
         title: JsonDocument
         chunk_index: JsonDocument
@@ -306,7 +309,7 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/rag.py:719; chroma:metadatas.
-    record Payload719C32_RagRow {
+    record EmbedCollectionBrandNameCategoryPayloadRow {
         brand: JsonDocument
         name: JsonDocument
         category: JsonDocument
@@ -315,13 +318,13 @@ export module OutreachProvidersPayloads {
     }
 
     // backend/app/services/rag/rag.py:727; chroma:metadatas.
-    record Payload727C32_RagRow {
+    record EmbedCollectionCompanyPayloadRow {
         company: JsonDocument
     }
 
     // backend/app/services/rag/sql_store.py:45; model_payload:EvidenceObservation.evidence,
     // model_payload:EvidenceObserv.
-    record Payload45C8_SqlStoreRow {
+    record EmbedCompanyIdNameBrandPayloadRow {
         id: JsonDocument
         name: JsonDocument
         brand: JsonDocument
@@ -333,27 +336,28 @@ export module OutreachProvidersPayloads {
 
     // backend/app/services/rag/sql_store.py:145; model_payload:DiscoveryCandidate.ranking_factors,
     // stored_field:result, s.
-    record Payload145C24_SqlStoreRow {
+    record SearchDomainSourceUriEvidenceIdPayloadRow {
         domain: JsonDocument
         source_uri: JsonDocument
         evidence_id: JsonDocument
         crawl_run_id: JsonDocument
         embedded_at: optional Text
     }
-    format Payload145C24_SqlStoreWire: Payload145C24_SqlStoreRow { preserve_unknown }
+    format SearchDomainSourceUriEvidenceIdPayloadWire: SearchDomainSourceUriEvidenceIdPayloadRow {
+        preserve_unknown }
 
     // backend/app/services/rag/sql_store.py:141; model_payload:DiscoveryCandidate.ranking_factors,
     // stored_field:result, s.
-    record Payload141C8_SqlStoreRow {
+    record SearchContentCollectionScorePayloadRow {
         content: JsonDocument
         collection: JsonDocument
         score: JsonDocument
-        metadata: Payload145C24_SqlStoreRow
+        metadata: SearchDomainSourceUriEvidenceIdPayloadRow
     }
 
     // backend/scripts/migrate_mongodb_to_postgres.py:252; stored_field:profile,
     // stored_field:smykm_notes.
-    record Payload252C55_MigrateMongodbToPostgresRow {
+    record MigrateProductsDomainPayloadRow {
         domain: JsonDocument
     }
 }

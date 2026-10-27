@@ -101,15 +101,15 @@ export module OpenEdxEdxPlatformXmoduleCourseBlock {
         other_course_settings: optional<object<Text, JsonValue>> default {}
     }
     signature SourceDefaults_CourseFields {
-        method default_CourseFields_enrollment_start() returns Instant
-        method default_CourseFields_column_start() returns Instant
-        method default_CourseFields_grading_policy() returns object<Text, JsonValue>
-        method default_CourseFields_discussions_settings() returns object<Text, JsonValue>
-        method default_CourseFields_mobile_available() returns Boolean
-        method default_CourseFields_certificates_display_behavior() returns Text
-        method default_CourseFields_catalog_visibility() returns Text
-        method default_CourseFields_enable_timed_exams() returns Boolean
-        method default_CourseFields_instructor_info() returns object<Text, JsonValue>
+        function default_CourseFields_enrollment_start() : Instant
+        function default_CourseFields_column_start() : Instant
+        function default_CourseFields_grading_policy() : object<Text, JsonValue>
+        function default_CourseFields_discussions_settings() : object<Text, JsonValue>
+        function default_CourseFields_mobile_available() : Boolean
+        function default_CourseFields_certificates_display_behavior() : Text
+        function default_CourseFields_catalog_visibility() : Text
+        function default_CourseFields_enable_timed_exams() : Boolean
+        function default_CourseFields_instructor_info() : object<Text, JsonValue>
     }
     requires context sourceDefaults_CourseFields: SourceDefaults_CourseFields
 
@@ -224,24 +224,22 @@ export module OpenEdxEdxPlatformXmoduleCourseBlock {
         license: optional<Text> default null
     }
     signature SourceDefaults_CourseBlock {
-        method default_CourseBlock_enrollment_start() returns Instant
-        method default_CourseBlock_column_start() returns Instant
-        method default_CourseBlock_grading_policy() returns object<Text, JsonValue>
-        method default_CourseBlock_discussions_settings() returns object<Text, JsonValue>
-        method default_CourseBlock_mobile_available() returns Boolean
-        method default_CourseBlock_certificates_display_behavior() returns Text
-        method default_CourseBlock_catalog_visibility() returns Text
-        method default_CourseBlock_enable_timed_exams() returns Boolean
-        method default_CourseBlock_instructor_info() returns object<Text, JsonValue>
+        function default_CourseBlock_enrollment_start() : Instant
+        function default_CourseBlock_column_start() : Instant
+        function default_CourseBlock_grading_policy() : object<Text, JsonValue>
+        function default_CourseBlock_discussions_settings() : object<Text, JsonValue>
+        function default_CourseBlock_mobile_available() : Boolean
+        function default_CourseBlock_certificates_display_behavior() : Text
+        function default_CourseBlock_catalog_visibility() : Text
+        function default_CourseBlock_enable_timed_exams() : Boolean
+        function default_CourseBlock_instructor_info() : object<Text, JsonValue>
     }
     requires context sourceDefaults_CourseBlock: SourceDefaults_CourseBlock
-    signature ProviderDefault_CourseFields_proctoring_provider { method value() returns
-        optional<Text> }
+    signature ProviderDefault_CourseFields_proctoring_provider { function value() : optional<Text> }
     requires context providerDefault_CourseFields_proctoring_provider:
         ProviderDefault_CourseFields_proctoring_provider
 
-    signature ProviderDefault_CourseBlock_proctoring_provider { method value() returns
-        optional<Text> }
+    signature ProviderDefault_CourseBlock_proctoring_provider { function value() : optional<Text> }
     requires context providerDefault_CourseBlock_proctoring_provider:
         ProviderDefault_CourseBlock_proctoring_provider
 
@@ -266,7 +264,7 @@ export module OpenEdxEdxPlatformXmoduleDiscussionBlock {
         sort_key: optional<Text> default null
     }
     signature SourceDefaults__BuiltInDiscussionXBlock {
-        method default__BuiltInDiscussionXBlock_discussion_id() returns Text
+        function default__BuiltInDiscussionXBlock_discussion_id() : Text
     }
     requires context sourceDefaults__BuiltInDiscussionXBlock:
         SourceDefaults__BuiltInDiscussionXBlock
@@ -373,7 +371,7 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
         data: optional<Text> default sourceDefaults_StaticTabFields.default_StaticTabFields_data()
     }
     signature SourceDefaults_StaticTabFields {
-        method default_StaticTabFields_data() returns Text
+        function default_StaticTabFields_data() : Text
     }
     requires context sourceDefaults_StaticTabFields: SourceDefaults_StaticTabFields
 
@@ -383,7 +381,7 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
         data: optional<Text> default sourceDefaults_StaticTabBlock.default_StaticTabBlock_data()
     }
     signature SourceDefaults_StaticTabBlock {
-        method default_StaticTabBlock_data() returns Text
+        function default_StaticTabBlock_data() : Text
     }
     requires context sourceDefaults_StaticTabBlock: SourceDefaults_StaticTabBlock
 
@@ -398,21 +396,20 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
     }
 }
 
-instance C_933dc8e450ac73 = OpenEdxEdxPlatformXmoduleCourseBlock
-export C_933dc8e450ac73
+create OpenEdxEdxPlatformXmoduleCourseBlock as OpenEdxEdxPlatformXmoduleCourseBlockOwner
+export OpenEdxEdxPlatformXmoduleCourseBlockOwner
 
-instance C_036294dc4305b1 =
-        OpenEdxEdxPlatformXmoduleDiscussionBlock
-export C_036294dc4305b1
+create OpenEdxEdxPlatformXmoduleDiscussionBlock as OpenEdxEdxPlatformXmoduleDiscussionBlockOwner
+export OpenEdxEdxPlatformXmoduleDiscussionBlockOwner
 
-instance C_1a5fc2e3ef62bb = OpenEdxEdxPlatformXmoduleEditingBlock
-export C_1a5fc2e3ef62bb
+create OpenEdxEdxPlatformXmoduleEditingBlock as OpenEdxEdxPlatformXmoduleEditingBlockOwner
+export OpenEdxEdxPlatformXmoduleEditingBlockOwner
 
-instance C_e8bf0859ddf46e = OpenEdxEdxPlatformXmoduleErrorBlock
-export C_e8bf0859ddf46e
+create OpenEdxEdxPlatformXmoduleErrorBlock as OpenEdxEdxPlatformXmoduleErrorBlockOwner
+export OpenEdxEdxPlatformXmoduleErrorBlockOwner
 
-instance C_f5b220b137e8f1 = OpenEdxEdxPlatformXmoduleHiddenBlock
-export C_f5b220b137e8f1
+create OpenEdxEdxPlatformXmoduleHiddenBlock as OpenEdxEdxPlatformXmoduleHiddenBlockOwner
+export OpenEdxEdxPlatformXmoduleHiddenBlockOwner
 
-instance C_798ecf9c61b216 = OpenEdxEdxPlatformXmoduleHtmlBlock
-export C_798ecf9c61b216
+create OpenEdxEdxPlatformXmoduleHtmlBlock as OpenEdxEdxPlatformXmoduleHtmlBlockOwner
+export OpenEdxEdxPlatformXmoduleHtmlBlockOwner

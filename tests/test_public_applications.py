@@ -129,9 +129,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
         application = contract.parent / "capture-probe.garns"
         sources = {
             contract: contract.read_text(encoding="utf-8"),
-            application: ('import "field-contracts.garns" as fields '
-                          'instance words=fields.DjangoFieldContract<Text, Integer> '
-                          'instance numbers=fields.DjangoFieldContract<Integer, Text>'),
+            application: ('import "field-contracts.garns" as fields create fields.DjangoFieldContract<Text, Integer> as words create fields.DjangoFieldContract<Integer, Text> as numbers'),
         }
         documents = {
             path: tree_document(parse_text(source, self.parser), source, str(path))
@@ -164,7 +162,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                     self.assertEqual(actual_argument.symbol.name, argument_type)
                     self.assertEqual(actual_result.symbol.name, result_type)
 
-    def test_selected_full_and_partial_bodies_have_actual_specialized_members(self):
+    def test_source_audit_specialization_has_actual_members(self):
         from garns.frontend import Resolver, load
 
         def selected(resolver, path):
@@ -173,22 +171,20 @@ class PublicApplicationCorpusTests(unittest.TestCase):
             node = {"span": {"line": 1, "column": 1}}
             return resolver.dereference(resolver.resolve_path(parts, scope, {}, node), scope, node)
 
-        documents, errors = load([CORPUS / "t2"])
-        self.assertEqual(errors, [])
-        resolver = Resolver(documents)
-        self.assertTrue(resolver.run()["passed"])
-        full = selected(resolver, "StoreExample.DeclarationFamilyClocks.CartClocks")
-        partial = selected(resolver, "StoreExample.ReservationDeclarationClocks.before")
-        self.assertEqual(full.symbol.kind, "target")
-        self.assertEqual(partial.symbol.kind, "host")
-
         documents, errors = load([CORPUS / "documenso"])
         self.assertEqual(errors, [])
         resolver = Resolver(documents)
         self.assertTrue(resolver.run()["passed"])
-        action = selected(resolver, "PersistedExample.Data.DocumentAudit.Event.action")
-        subject = selected(resolver, "PersistedExample.Data.DocumentAudit.Event.subject")
-        user_subject = selected(resolver, "PersistedExample.Data.UserAudit.Event.subject")
+        action = selected(resolver, "PersistedExample.Data.DocumentAuditEvent.action")
+        subject = selected(resolver, "PersistedExample.Data.DocumentAuditEvent.subject")
+        # Inspect the actual private child in its defining module scope. This is
+        # reflection for an oracle, not additional application visibility.
+        bundle = selected(resolver, "PersistedExample.Data")
+        scope = bundle.symbol.members
+        node = {"span": {"line": 1, "column": 1}}
+        user = resolver.dereference(resolver.member(bundle, "UserAudit", scope, node), scope, node)
+        event = resolver.member(user, "Event", scope, node)
+        user_subject = resolver.member(event, "subject", scope, node)
         self.assertEqual(action.symbol.kind, "field")
         node = {"span": {"line": 1, "column": 1}}
         self.assertEqual(resolver.value_type(subject, subject.symbol.scope, node).symbol.name,

@@ -83,8 +83,8 @@ typed host decoder projection methods. Invoked database-clock defaults preserve 
 lifetime. Prisma @updatedAt uses a required typed host lifecycle policy with explicit create,
 nonempty-update and empty-update cases. It preserves supplied timestamps and retains the prior
 value for empty updates. Review found that the previous unconditional assigned clauses could
-overwrite caller values; those 20 direct clock clauses now invoke per-field write-case suppliers
-and conditional policy resolvers. The actual GARNS field assignments carry these bindings, so
+overwrite caller values; those 20 direct clock clauses now invoke shared write-case supplier
+and conditional policy resolver. The actual GARNS field assignments carry these bindings, so
 a lowerer does not need the JSON mapping to identify the field or invocation lifetime. The Session creator at
 `packages/auth/server/lib/session/session.ts:51–64` supplies its dates explicitly, and the
 [Prisma v6 reference](https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference#updatedat)
@@ -96,9 +96,9 @@ primitive refinements (`E_COLLECTION_CONTRACT`). The supported route retains ric
 records as typed host method results, while the relation-only loaded sources and raw resources
 remain admitted. This does not require a compiler change or weakening the declared shapes.
 
-The ordinary app check has zero diagnostics. Strict completion still reports the six retained
-open generic-definition obligations, separately from admitted concrete reads. No dependency,
-frontend or runtime change is required or authorized to remove that reporting distinction.
+The historical strict check reported six open generic-definition obligations in the illustrative
+signing slice. That slice was removed from the source-backed corpus; current verification is
+reported separately in the README.
 
 Nullable Prisma JSON columns use `V.NullableJsonColumn = SqlNull | JsonPayload`. The 21 actual
 raw fields distinguish SQL NULL (`SqlNull.SQL_NULL`) from a JSON payload whose `value` can be

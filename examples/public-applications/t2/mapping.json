@@ -248,7 +248,7 @@
       "selection": {
         "status": "default",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "resource": "NativeStoreModels.Data.InventoryItems",
         "path": "NativeStoreModels.Data.InventoryItems"
@@ -481,7 +481,7 @@
       "selection": {
         "status": "default",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "resource": "NativeStoreModels.Data.Reservations",
         "path": "NativeStoreModels.Data.Reservations"
@@ -668,7 +668,7 @@
       "selection": {
         "status": "default",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "resource": "NativeStoreModels.Data.CartItems",
         "path": "NativeStoreModels.Data.CartItems"
@@ -869,7 +869,7 @@
       "selection": {
         "status": "default",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "resource": "NativeStoreModels.Data.OrderItems",
         "path": "NativeStoreModels.Data.OrderItems"
@@ -935,7 +935,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1068,7 +1068,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1167,7 +1167,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1246,7 +1246,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1319,7 +1319,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1406,7 +1406,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1484,7 +1484,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1627,7 +1627,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1770,7 +1770,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1939,7 +1939,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1965,7 +1965,7 @@
       "selection": {
         "status": "schema-only",
         "assembly": "NativeStoreModels",
-        "world": "T2SourceWorld",
+        "world": "NativeStoreModels",
         "instance": "NativeStoreModels.Data",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }

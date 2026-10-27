@@ -1,35 +1,34 @@
 import "values.garns" as V
 
 // Canonical relational owner; all references below name the selected resource family.
-export module KoboRelational<module S: V.KoboValues.Surface> {
+export module KoboRelational<public module S: V.KoboValues.Surface> {
     public signature SourceLifecycle {
-        method sourceOrganizationSlugInsert(current: Text, name: Text) returns Text
-        method sourceOrganizationSlugUpdate(current: Text, name: Text) returns Text
-        method sourceFactory1() returns S.Timestamp
-        method sourceFactory2() returns S.Timestamp
-        method sourceFactory3() returns Text
-        method sourceFactory4() returns S.beat_PeriodicTasksId
-        method sourceFactory5(current: Text, prefix: Text) returns Text
-        method sourceFactory6() returns S.Timestamp
-        method sourceFactory7(current: S.kpi_DataCollectorGroupId, prefix: Text)
-            returns S.kpi_DataCollectorGroupId
-        method sourceFactory8(current: S.kpi_DataCollectorId, prefix: Text)
-            returns S.kpi_DataCollectorId
-        method sourceFactory9(current: S.kpi_IdentityProviderId, prefix: Text)
-            returns S.kpi_IdentityProviderId
-        method sourceFactory10(current: S.kpi_ScimGroupId, prefix: Text) returns S.kpi_ScimGroupId
-        method sourceFactory11(current: S.kpi_OrganizationId, prefix: Text)
-            returns S.kpi_OrganizationId
-        method sourceFactory12(current: S.kpi_QuestionAdvancedFeatureId, prefix: Text)
-            returns S.kpi_QuestionAdvancedFeatureId
-        method sourceFactory13(current: S.kpi_SubsequenceBulkActionId, prefix: Text)
-            returns S.kpi_SubsequenceBulkActionId
-        method sourceFactory14(current: S.kpi_SubsequenceBulkActionItemId, prefix: Text)
-            returns S.kpi_SubsequenceBulkActionItemId
-        method sourceFactory15() returns Text
-        method sourceFactory16() returns Text
-        method sourceFactory17() returns Text
-        method sourceFactory18() returns Text
+        function sourceOrganizationSlugInsert(current: Text, name: Text): Text
+        function sourceOrganizationSlugUpdate(current: Text, name: Text): Text
+        function currentTimeDefault(): S.Timestamp
+        function currentTimeOnSave(): S.Timestamp
+        function celeryTimezone(): Text
+
+        function preserveOrGenerateUid(current: Text, prefix: Text): Text
+        function defaultTimestamp(): S.Timestamp
+        function dataCollectorGroupUid(current: S.kpi_DataCollectorGroupId,
+            prefix: Text): S.kpi_DataCollectorGroupId
+        function dataCollectorUid(current: S.kpi_DataCollectorId,
+            prefix: Text): S.kpi_DataCollectorId
+        function identityProviderUid(current: S.kpi_IdentityProviderId,
+            prefix: Text): S.kpi_IdentityProviderId
+        function scimGroupUid(current: S.kpi_ScimGroupId, prefix: Text): S.kpi_ScimGroupId
+        function organizationUid(current: S.kpi_OrganizationId, prefix: Text): S.kpi_OrganizationId
+        function questionFeatureUid(current: S.kpi_QuestionAdvancedFeatureId,
+            prefix: Text): S.kpi_QuestionAdvancedFeatureId
+        function bulkActionUid(current: S.kpi_SubsequenceBulkActionId,
+            prefix: Text): S.kpi_SubsequenceBulkActionId
+        function bulkActionItemUid(current: S.kpi_SubsequenceBulkActionItemId,
+            prefix: Text): S.kpi_SubsequenceBulkActionItemId
+        function generateToken(): Text
+        function generateClientId(): Text
+        function generateClientSecret(): Text
+        function generateUuid(): Text
     }
     requires context lifecycle: SourceLifecycle
     public record AllauthEmailAddress {
@@ -51,7 +50,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_email_address: identity<AllauthEmailAddressRows>
             inverse emailconfirmation_set deletion cascade
         f_created: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_sent: optional<S.Timestamp>
         f_key: Text
         rule: length(f_key) <= 64
@@ -67,7 +66,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_type: Text
         f_data: S.JsonValue
         f_created_at: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_last_used_at: optional<S.Timestamp>
         rule: length(f_type) <= 20
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
@@ -102,9 +101,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_provider: Text
         f_uid: Text
         f_last_login: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_login
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_last_login
         f_date_joined: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_extra_data: S.JsonValue default {}
         rule: length(f_provider) <= 200
         rule: f_id >= -2147483648 and f_id <= 2147483647
@@ -131,10 +130,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_id: S.allauth_UserSessionId key
         f_user: identity<KpiUserRows> inverse usersession_set deletion cascade
         f_created_at: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_ip: Text
         f_last_seen_at: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_session_key: Text
         f_user_agent: Text
         f_data: S.JsonValue default {}
@@ -186,7 +185,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_month_of_year: Text default "*"
         f_day_of_week: Text default "*"
         f_timezone: Text
-            default lifecycle.sourceFactory3()
+            default lifecycle.celeryTimezone()
         rule: length(f_minute) <= 240
         rule: length(f_hour) <= 96
         rule: length(f_day_of_month) <= 124
@@ -200,7 +199,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record BeatPeriodicTasks {
         f_ident: S.beat_PeriodicTasksId key
-            default lifecycle.sourceFactory4()
+            default 1
         f_last_update: S.Timestamp
         rule: f_ident >= -32768 and f_ident <= 32767
     }
@@ -234,7 +233,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_last_run_at: optional<S.Timestamp>
         f_total_run_count: Integer default 0
         f_date_changed: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_changed
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_changed
         f_description: Text
         rule: length(f_name) <= 200
         rule: length(f_task) <= 200
@@ -295,7 +294,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record DjangoLogEntry {
         f_id: S.django_LogEntryId key
         f_action_time: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_user: identity<KpiUserRows> inverse logentry_set
         f_content_type: optional<identity<DjangoContentTypeRows>> inverse logentry_set
         f_object_id: optional<Text>
@@ -356,7 +355,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_is_staff: Boolean default false
         f_is_active: Boolean default true
         f_date_joined: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         rule: length(f_password) <= 128
         rule: length(f_username) <= 150
         rule: length(f_first_name) <= 150
@@ -377,7 +376,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_is_staff: Boolean default false
         f_is_active: Boolean default true
         f_date_joined: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         rule: length(f_password) <= 128
         rule: length(f_username) <= 150
         rule: length(f_first_name) <= 150
@@ -416,7 +415,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_key: S.drf_TokenId key
         f_user: identity<KpiUserRows> inverse auth_token deletion cascade
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         rule: length(f_key) <= 40
     }
     public resource DrfTokenRows of DrfToken {
@@ -427,7 +426,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_key: S.drf_TokenProxyId key
         f_user: identity<KpiUserRows> inverse auth_token deletion cascade
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         rule: length(f_key) <= 40
     }
     public resource DrfTokenProxyRows of DrfTokenProxy {
@@ -496,7 +495,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiExtraUserDetail {
         f_id: S.kpi_ExtraUserDetailId key
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "u") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "u") on create, sourceUpdateIncludes_uid
             default ""
         f_user: identity<KpiUserRows> inverse extra_details deletion cascade
         f_data: S.JsonValue default {}
@@ -529,7 +528,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_is_staff: Boolean default false
         f_is_active: Boolean default true
         f_date_joined: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         rule: length(f_password) <= 128
         rule: length(f_username) <= 150
         rule: length(f_first_name) <= 150
@@ -566,10 +565,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiMfaMethodsWrapper {
         f_id: S.kpi_MfaMethodsWrapperId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_name: Text
         f_user: identity<KpiUserRows> inverse mfa_methods_wrapper deletion cascade
         f_secret: Text
@@ -637,7 +636,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_object_id: optional<Text>
         f_object_id_legacy: optional<Integer>
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_metadata: S.JsonValue default {}
         f_action: Text default "delete"
         f_user_uid: Text
@@ -662,7 +661,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_object_id: optional<Text>
         f_object_id_legacy: optional<Integer>
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_metadata: S.JsonValue default {}
         f_action: Text default "delete"
         f_user_uid: Text
@@ -684,7 +683,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_object_id: optional<Text>
         f_object_id_legacy: optional<Integer>
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         f_metadata: S.JsonValue default {}
         f_action: Text default "delete"
         f_user_uid: Text
@@ -700,13 +699,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiDataCollectorGroup {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_owner: optional<identity<KpiUserRows>> inverse datacollectorgroup_set deletion detach
         f_uid: S.kpi_DataCollectorGroupId key
-            assigned lifecycle.sourceFactory7(f_uid, "dcg") on create
+            assigned lifecycle.dataCollectorGroupUid(f_uid, "dcg") on create
             default ""
         f_name: Text
         rule: length(f_name) <= 200
@@ -718,12 +717,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiDataCollector {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: S.kpi_DataCollectorId key
-            assigned lifecycle.sourceFactory8(f_uid, "dc") on create
+            assigned lifecycle.dataCollectorUid(f_uid, "dc") on create
             default ""
         f_name: optional<Text>
         f_token: Text
@@ -773,7 +772,8 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiInAppMessage {
         f_id: S.kpi_InAppMessageId key
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "iam") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "iam") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_title: Text
         f_snippet: Text
@@ -827,13 +827,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiHook {
         f_id: S.kpi_HookId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_asset: identity<KpiAssetRows> inverse hooks deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "h") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "h") on create, sourceUpdateIncludes_uid
             default ""
         f_name: Text
         f_endpoint: Text
@@ -858,13 +858,14 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiHookLog {
         f_id: S.kpi_HookLogId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_hook: identity<KpiHookRows> inverse logs deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "hl") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "hl") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_submission_id: Integer default 0
         f_tries: Integer default 0
@@ -898,7 +899,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_is_staff: Boolean default false
         f_is_active: Boolean default true
         f_date_joined: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         rule: length(f_password) <= 128
         rule: length(f_username) <= 150
         rule: length(f_first_name) <= 150
@@ -912,12 +913,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiIdentityProvider {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_id: S.kpi_IdentityProviderId key
-            assigned lifecycle.sourceFactory9(f_id, "idp") on create
+            assigned lifecycle.identityProviderUid(f_id, "idp") on create
             default ""
         f_name: Text
         f_slug: Text
@@ -938,12 +939,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiScimGroup {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_id: S.kpi_ScimGroupId key
-            assigned lifecycle.sourceFactory10(f_id, "scg") on create
+            assigned lifecycle.scimGroupUid(f_id, "scg") on create
             default ""
         f_idp: identity<KpiIdentityProviderRows> inverse scim_groups deletion cascade
         f_name: Text
@@ -1054,10 +1055,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiLongRunningMigration {
         f_id: S.kpi_LongRunningMigrationId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_name: Text
         f_status: Text default "created"
         f_error: optional<Text>
@@ -1100,12 +1101,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiMassEmailConfig {
         f_id: S.kpi_MassEmailConfigId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "mec") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "mec") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_name: Text
         f_subject: optional<Text>
@@ -1136,13 +1138,14 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiMassEmailJob {
         f_id: S.kpi_MassEmailJobId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_email_config: identity<KpiMassEmailConfigRows> inverse jobs deletion restrict
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "mej") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "mej") on create,
+                sourceUpdateIncludes_uid
             default ""
         rule: f_id >= -2147483648 and f_id <= 2147483647
         rule: length(f_uid) <= 24
@@ -1154,15 +1157,16 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiMassEmailRecord {
         f_id: S.kpi_MassEmailRecordId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_user: optional<identity<KpiUserRows>> inverse massemailrecord_set deletion detach
         f_email_job: identity<KpiMassEmailJobRows> inverse records deletion restrict
         f_status: optional<Text>
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "mer") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "mer") on create,
+                sourceUpdateIncludes_uid
             default ""
         rule: f_id >= -2147483648 and f_id <= 2147483647
         rule: length(f_uid) <= 24
@@ -1175,12 +1179,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAttachment {
         f_id: S.kpi_AttachmentId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "att") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "att") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_instance: identity<KpiInstanceRows> inverse attachments deletion cascade
         f_media_file: Text
@@ -1225,10 +1230,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiInstance {
         f_id: S.kpi_InstanceId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_json: S.JsonValue default {}
         f_xml: Text
         f_xml_hash: optional<Text> default null
@@ -1255,10 +1260,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiInstanceHistory {
         f_id: S.kpi_InstanceHistoryId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_xform_instance: optional<identity<KpiInstanceRows>>
             inverse submission_history deletion detach
         f_xml: Text
@@ -1292,10 +1297,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiNote {
         f_id: S.kpi_NoteId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_note: Text
         f_instance: identity<KpiInstanceRows> inverse notes deletion cascade
         rule: f_id >= -2147483648 and f_id <= 2147483647
@@ -1316,10 +1321,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiXForm {
         f_id: S.kpi_XFormId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_xls: optional<Text>
         f_json: Text default ""
         f_description: optional<Text> default ""
@@ -1361,10 +1366,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiMetaData {
         f_id: S.kpi_MetaDataId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_xform: identity<KpiXFormRows> inverse metadata_set deletion cascade
         f_data_type: Text
         f_data_value: Text
@@ -1437,10 +1442,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiDataDictionary {
         f_id: S.kpi_XFormId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_xls: optional<Text>
         f_json: Text default ""
         f_description: optional<Text> default ""
@@ -1479,7 +1484,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_id: S.kpi_ExportId key
         f_xform: identity<KpiXFormRows> inverse export_set deletion cascade
         f_created_on: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_filename: optional<Text>
         f_filedir: optional<Text>
         f_export_type: Text default "xls"
@@ -1502,10 +1507,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiInstanceModification {
         f_id: S.kpi_InstanceModificationId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_user: optional<identity<KpiUserRows>> inverse instancemodification_set deletion cascade
         f_action: Text
         f_instance: identity<KpiInstanceRows> inverse modifications deletion cascade
@@ -1534,10 +1539,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiOrganization {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_name: Text
         f_is_active: Boolean default true
         f_slug: Text
@@ -1546,7 +1551,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
             assigned lifecycle.sourceOrganizationSlugUpdate(f_slug, f_name)
                 on sourceUpdateIncludes_slug
         f_id: S.kpi_OrganizationId key
-            assigned lifecycle.sourceFactory11(f_id, "org") on create
+            assigned lifecycle.organizationUid(f_id, "org") on create
             default ""
         f_mmo_override: Boolean default false
         f_website: Text default ""
@@ -1564,10 +1569,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiEmptyOrganization {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_name: Text
         f_is_active: Boolean default true
         f_slug: Text
@@ -1576,7 +1581,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
             assigned lifecycle.sourceOrganizationSlugUpdate(f_slug, f_name)
                 on sourceUpdateIncludes_slug
         f_id: S.kpi_OrganizationId key
-            assigned lifecycle.sourceFactory11(f_id, "org") on create
+            assigned lifecycle.organizationUid(f_id, "org") on create
             default ""
         f_mmo_override: Boolean default false
         f_website: Text default ""
@@ -1591,10 +1596,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiOrganizationUser {
         f_id: S.kpi_OrganizationUserId key
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_is_admin: Boolean default false
         f_user: identity<KpiUserRows> inverse organizations_organizationuser deletion cascade
         f_organization: identity<KpiOrganizationRows> inverse organization_users deletion cascade
@@ -1607,10 +1612,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiOrganizationOwner {
         f_id: S.kpi_OrganizationOwnerId key
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_organization_user: identity<KpiOrganizationUserRows>
             inverse organizationowner deletion cascade
         f_organization: identity<KpiOrganizationRows> inverse owner deletion cascade
@@ -1624,10 +1629,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiOrganizationInvitation {
         f_id: S.kpi_OrganizationInvitationId key
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_guid: Text
         f_invitee_identifier: Text
         f_status: Text default "pending"
@@ -1648,12 +1653,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiInvite {
         f_id: S.kpi_InviteId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "poi") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "poi") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_sender: identity<KpiUserRows> inverse transfer_ownership_requests deletion cascade
         f_recipient: identity<KpiUserRows> inverse transfer_ownership_responses deletion cascade
@@ -1671,12 +1677,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiOrgMembershipAutoInvite {
         f_id: S.kpi_InviteId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "poi") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "poi") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_sender: identity<KpiUserRows> inverse transfer_ownership_requests deletion cascade
         f_recipient: identity<KpiUserRows> inverse transfer_ownership_responses deletion cascade
@@ -1690,12 +1697,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiTransfer {
         f_id: S.kpi_TransferId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "pot") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "pot") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_asset: identity<KpiAssetRows> inverse transfers deletion cascade
         f_invite: identity<KpiInviteRows> inverse transfers deletion cascade
@@ -1711,10 +1719,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiTransferStatus {
         f_id: S.kpi_TransferStatusId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_transfer: identity<KpiTransferRows> inverse statuses deletion cascade
         f_status: Text default "pending"
         f_status_type: Text default "global"
@@ -1730,10 +1738,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiTransferStatusError {
         f_id: S.kpi_TransferStatusErrorId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_transfer_status: identity<KpiTransferStatusRows> inverse errors deletion cascade
         f_error: optional<Text>
         f_level: Text default "error"
@@ -1757,7 +1765,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_is_staff: Boolean default false
         f_is_active: Boolean default true
         f_date_joined: S.Timestamp
-            default lifecycle.sourceFactory1()
+            default lifecycle.currentTimeDefault()
         rule: length(f_password) <= 128
         rule: length(f_username) <= 150
         rule: length(f_first_name) <= 150
@@ -1779,7 +1787,8 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiProjectView {
         f_id: S.kpi_ProjectViewId key
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "pv") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "pv") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_name: Text
         f_countries: Text
@@ -1796,10 +1805,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiSubmissionSupplement {
         f_id: S.kpi_SubmissionSupplementId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_submission_uuid: Text
         f_content: S.JsonValue default {}
         f_asset: identity<KpiAssetRows> inverse submission_extras deletion cascade
@@ -1812,7 +1821,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiQuestionAdvancedFeature {
         f_uid: S.kpi_QuestionAdvancedFeatureId key
-            assigned lifecycle.sourceFactory12(f_uid, "qaf") on create
+            assigned lifecycle.questionFeatureUid(f_uid, "qaf") on create
             default ""
         f_asset: identity<KpiAssetRows> inverse advanced_features_set deletion cascade
         f_action: Text
@@ -1842,12 +1851,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiSubsequenceBulkAction {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: S.kpi_SubsequenceBulkActionId key
-            assigned lifecycle.sourceFactory13(f_uid, "sba") on create
+            assigned lifecycle.bulkActionUid(f_uid, "sba") on create
             default ""
         f_asset: identity<KpiAssetRows> inverse subsequence_bulk_actions deletion cascade
         f_status: Text default "pending"
@@ -1873,12 +1882,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiSubsequenceBulkActionItem {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: S.kpi_SubsequenceBulkActionItemId key
-            assigned lifecycle.sourceFactory14(f_uid, "sbai") on create
+            assigned lifecycle.bulkActionItemUid(f_uid, "sbai") on create
             default ""
         f_parent: identity<KpiSubsequenceBulkActionRows> inverse items deletion cascade
         f_submission_root_uuid: Text
@@ -1916,10 +1925,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiAbstractRestoreJob {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_asset_uid: Text
         f_status: Text default "pending"
         f_scanned: Integer default 0
@@ -1933,10 +1942,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAttachmentRestoreJob {
         f_id: S.kpi_AttachmentRestoreJobId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_asset_uid: Text
         f_status: Text default "pending"
         f_scanned: Integer default 0
@@ -1959,10 +1968,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiFormVersionsRestoreJob {
         f_id: S.kpi_FormVersionsRestoreJobId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_asset_uid: Text
         f_status: Text default "pending"
         f_scanned: Integer default 0
@@ -2007,10 +2016,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiBaseTrash {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_status: Text default "pending"
         f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
             inverse basetrash deletion restrict
@@ -2023,10 +2032,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAccountTrash {
         f_id: S.kpi_AccountTrashId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_status: Text default "pending"
         f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
             inverse accounttrash deletion restrict
@@ -2035,7 +2044,8 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_empty_manually: Boolean default false
         f_retain_placeholder: Boolean default true
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "at") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "at") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_user: identity<KpiUserRows> inverse trash deletion cascade
         rule: length(f_status) <= 11
@@ -2051,10 +2061,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAttachmentTrash {
         f_id: S.kpi_AttachmentTrashId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_status: Text default "pending"
         f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
             inverse attachmenttrash deletion restrict
@@ -2063,7 +2073,8 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_empty_manually: Boolean default false
         f_retain_placeholder: Boolean default true
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "attt") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "attt") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_attachment_id: Integer default 0
         rule: length(f_status) <= 11
@@ -2080,10 +2091,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiProjectTrash {
         f_id: S.kpi_ProjectTrashId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_status: Text default "pending"
         f_periodic_task: optional<identity<BeatPeriodicTaskRows>>
             inverse projecttrash deletion restrict
@@ -2092,7 +2103,8 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_empty_manually: Boolean default false
         f_retain_placeholder: Boolean default true
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "pt") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "pt") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_asset: identity<KpiAssetRows> inverse trash deletion cascade
         rule: length(f_status) <= 11
@@ -2108,10 +2120,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiBillingAndUsageSnapshot {
         f_id: S.kpi_BillingAndUsageSnapshotId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_organization: identity<KpiOrganizationRows>
             inverse billingandusagesnapshot deletion cascade
         f_effective_user_id: optional<Integer>
@@ -2155,12 +2167,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiBillingAndUsageSnapshotRun {
         f_id: S.kpi_BillingAndUsageSnapshotRunId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "busr") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "busr") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_status: Text default "in_progress"
         f_last_processed_org_id: optional<Text>
@@ -2177,18 +2190,18 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record KpiAbstractTimeStampedModel {
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
     }
     public record KpiAsset {
         f_id: S.kpi_AssetId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_name: Text default ""
         f_date_deployed: optional<S.Timestamp>
         f_content: S.JsonValue default {}
@@ -2203,7 +2216,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_parent: optional<identity<KpiAssetRows>> inverse children deletion cascade
         f_owner: optional<identity<KpiUserRows>> inverse assets deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "a") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "a") on create, sourceUpdateIncludes_uid
             default ""
         f_settings: S.JsonValue default {}
         f_data_collector_group: optional<identity<KpiDataCollectorGroupRows>>
@@ -2234,7 +2247,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_asset: identity<KpiAssetRows> inverse userassetsubscription_set deletion cascade
         f_user: identity<KpiUserRows> inverse userassetsubscription_set deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "b") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "b") on create, sourceUpdateIncludes_uid
             default ""
         rule: f_id >= -2147483648 and f_id <= 2147483647
         rule: length(f_uid) <= 22
@@ -2247,12 +2260,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAssetExportSettings {
         f_id: S.kpi_AssetExportSettingsId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "es") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "es") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_asset: identity<KpiAssetRows> inverse asset_export_settings deletion cascade
         f_name: Text default ""
@@ -2269,12 +2283,13 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAssetFile {
         f_id: S.kpi_AssetFileId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "af") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "af") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_asset: identity<KpiAssetRows> inverse asset_files deletion cascade
         f_user: identity<KpiUserRows> inverse asset_files deletion cascade
@@ -2306,9 +2321,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_asset_version: optional<identity<KpiAssetVersionRows>>
             inverse assetsnapshot_set deletion cascade
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "s") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "s") on create, sourceUpdateIncludes_uid
             default ""
         rule: f_submission_uuid == null or length(f_submission_uuid) <= 249
         rule: f_id >= -2147483648 and f_id <= 2147483647
@@ -2323,10 +2338,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAssetUserPartialPermission {
         f_id: S.kpi_AssetUserPartialPermissionId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_asset: identity<KpiAssetRows> inverse asset_partial_permissions deletion cascade
         f_user: identity<KpiUserRows> inverse user_partial_permissions deletion cascade
         f_permissions: S.JsonValue default {}
@@ -2339,12 +2354,12 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record KpiAssetVersion {
         f_id: S.kpi_AssetVersionId key
         f_date_created: S.Timestamp
-            default lifecycle.sourceFactory6()
+            default lifecycle.defaultTimestamp()
         f_date_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_date_modified
-            default lifecycle.sourceFactory6()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
+            default lifecycle.defaultTimestamp()
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "v") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "v") on create, sourceUpdateIncludes_uid
             default ""
         f_asset: identity<KpiAssetRows> inverse asset_versions deletion cascade
         f_name: optional<Text>
@@ -2371,7 +2386,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_id: S.kpi_AuthorizedApplicationId key
         f_name: Text
         f_key: Text
-            default lifecycle.sourceFactory15()
+            default lifecycle.generateToken()
         rule: length(f_name) <= 50
         rule: length(f_key) <= 60
         rule: f_id >= -2147483648 and f_id <= 2147483647
@@ -2400,7 +2415,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         rule: length(f_status) <= 32
     }
     public record KpiImportTask {
@@ -2410,9 +2425,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "i") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "i") on create, sourceUpdateIncludes_uid
             default ""
         rule: length(f_status) <= 32
         rule: f_id >= -2147483648 and f_id <= 2147483647
@@ -2429,9 +2444,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "ale") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "ale") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_get_all_logs: Boolean default false
         f_result: Text
@@ -2451,9 +2467,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "phe") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "phe") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_result: Text
         f_asset_uid: optional<Text>
@@ -2473,9 +2490,10 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "pve") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "pve") on create,
+                sourceUpdateIncludes_uid
             default ""
         f_result: Text
         rule: length(f_status) <= 32
@@ -2493,9 +2511,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "e") on create, sourceUpdateIncludes_uid
             default ""
         f_last_submission_time: optional<S.Timestamp>
         f_result: Text
@@ -2510,9 +2528,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "e") on create, sourceUpdateIncludes_uid
             default ""
         f_last_submission_time: optional<S.Timestamp>
         f_result: Text
@@ -2532,9 +2550,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_messages: S.JsonValue default {}
         f_status: Text default "created"
         f_date_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "e") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "e") on create, sourceUpdateIncludes_uid
             default ""
         f_last_submission_time: optional<S.Timestamp>
         f_result: Text
@@ -2560,7 +2578,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_inherited: Boolean default false
         f_asset: identity<KpiAssetRows> inverse permissions deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "p") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "p") on create, sourceUpdateIncludes_uid
             default ""
         rule: f_id >= -2147483648 and f_id <= 2147483647
         rule: length(f_uid) <= 22
@@ -2574,7 +2592,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_id: S.kpi_TagUidId key
         f_tag: identity<TaggitTagRows> inverse taguid deletion cascade
         f_uid: Text
-            assigned lifecycle.sourceFactory5(f_uid, "t") on create, sourceUpdateIncludes_uid
+            assigned lifecycle.preserveOrGenerateUid(f_uid, "t") on create, sourceUpdateIncludes_uid
             default ""
         rule: f_id >= -2147483648 and f_id <= 2147483647
         rule: length(f_uid) <= 22
@@ -2587,21 +2605,21 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record OauthAbstractApplication {
         f_id: Integer key
         f_client_id: Text
-            default lifecycle.sourceFactory16()
+            default lifecycle.generateClientId()
         f_user: optional<identity<KpiUserRows>> inverse oauth_abstractapplication deletion cascade
         f_redirect_uris: Text
         f_post_logout_redirect_uris: Text default ""
         f_client_type: Text
         f_authorization_grant_type: Text
         f_client_secret: Text
-            default lifecycle.sourceFactory17()
+            default lifecycle.generateClientSecret()
         f_hash_client_secret: Boolean default true
         f_name: Text
         f_skip_authorization: Boolean default false
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_algorithm: Text default ""
         f_allowed_origins: Text default ""
         rule: length(f_client_id) <= 100
@@ -2615,21 +2633,21 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     public record OauthApplication {
         f_id: S.oauth_ApplicationId key
         f_client_id: Text
-            default lifecycle.sourceFactory16()
+            default lifecycle.generateClientId()
         f_user: optional<identity<KpiUserRows>> inverse oauth_application deletion cascade
         f_redirect_uris: Text
         f_post_logout_redirect_uris: Text default ""
         f_client_type: Text
         f_authorization_grant_type: Text
         f_client_secret: Text
-            default lifecycle.sourceFactory17()
+            default lifecycle.generateClientSecret()
         f_hash_client_secret: Boolean default true
         f_name: Text
         f_skip_authorization: Boolean default false
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_algorithm: Text default ""
         f_allowed_origins: Text default ""
         rule: length(f_client_id) <= 100
@@ -2653,9 +2671,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_redirect_uri: Text
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_code_challenge: Text default ""
         f_code_challenge_method: Text default ""
         f_nonce: Text default ""
@@ -2675,9 +2693,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_redirect_uri: Text
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_code_challenge: Text default ""
         f_code_challenge_method: Text default ""
         f_nonce: Text default ""
@@ -2705,9 +2723,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_expires: S.Timestamp
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         rule: length(f_token_checksum) <= 64
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
     }
@@ -2724,9 +2742,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_expires: S.Timestamp
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         rule: length(f_token_checksum) <= 64
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
     }
@@ -2746,9 +2764,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
             inverse refresh_token deletion detach
         f_token_family: optional<Text>
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_revoked: optional<S.Timestamp>
         rule: length(f_token) <= 255
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
@@ -2762,9 +2780,9 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
             inverse refresh_token deletion detach
         f_token_family: optional<Text>
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_revoked: optional<S.Timestamp>
         rule: length(f_token) <= 255
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
@@ -2778,29 +2796,29 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_id: Integer key
         f_user: optional<identity<KpiUserRows>> inverse oauth_abstractidtoken deletion cascade
         f_jti: Text
-            default lifecycle.sourceFactory18()
+            default lifecycle.generateUuid()
         f_application: optional<identity<OauthApplicationRows>>
             inverse abstractidtoken_set deletion cascade
         f_expires: S.Timestamp
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
     }
     public record OauthIDToken {
         f_id: S.oauth_IDTokenId key
         f_user: optional<identity<KpiUserRows>> inverse oauth_idtoken deletion cascade
         f_jti: Text
-            default lifecycle.sourceFactory18()
+            default lifecycle.generateUuid()
         f_application: optional<identity<OauthApplicationRows>> inverse idtoken_set deletion cascade
         f_expires: S.Timestamp
         f_scope: Text
         f_created: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
     }
     public resource OauthIDTokenRows of OauthIDToken {
@@ -2818,7 +2836,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_status: Text default "authorization-pending"
         f_client_id: Text
         f_last_checked: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_checked
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_last_checked
         rule: length(f_device_code) <= 100
         rule: length(f_user_code) <= 100
         rule: f_scope == null or length(f_scope) <= 64
@@ -2838,7 +2856,7 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
         f_status: Text default "authorization-pending"
         f_client_id: Text
         f_last_checked: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_last_checked
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_last_checked
         rule: length(f_device_code) <= 100
         rule: length(f_user_code) <= 100
         rule: f_scope == null or length(f_scope) <= 64
@@ -2854,17 +2872,17 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record OrganizationsSharedBaseModel {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
     }
     public record OrganizationsAbstractOrganization {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_name: Text
         f_is_active: Boolean default true
         f_slug: Text
@@ -2877,25 +2895,25 @@ export module KoboRelational<module S: V.KoboValues.Surface> {
     }
     public record OrganizationsAbstractOrganizationUser {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_is_admin: Boolean default false
     }
     public record OrganizationsAbstractOrganizationOwner {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
     }
     public record OrganizationsAbstractOrganizationInvitation {
         f_created: S.Timestamp
-            default lifecycle.sourceFactory2()
+            default lifecycle.currentTimeOnSave()
         f_modified: S.Timestamp
-            assigned lifecycle.sourceFactory2() on create, sourceUpdateIncludes_modified
-            default lifecycle.sourceFactory2()
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_modified
+            default lifecycle.currentTimeOnSave()
         f_guid: Text
         f_invitee_identifier: Text
         rule: length(f_invitee_identifier) <= 1000

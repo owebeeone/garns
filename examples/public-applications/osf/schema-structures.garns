@@ -5,23 +5,22 @@ export module OsfStructures {
     // Invoke at the source validation boundary, after required/blank handling.
     public signature ApplicationValidation {
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_DefaultFolderStorageLocation_document(value: T.JsonValue) returns Boolean
+        function validate_DefaultFolderStorageLocation_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_FundingSource_document(value: T.JsonValue) returns Boolean
+        function validate_FundingSource_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_ProfileEducation_document(value: T.JsonValue) returns Boolean
+        function validate_ProfileEducation_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_ProfileEmployment_document(value: T.JsonValue) returns Boolean
+        function validate_ProfileEmployment_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_ProfileSocial_document(value: T.JsonValue) returns Boolean
+        function validate_ProfileSocial_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_RegistrationFileReference_document(value: T.JsonValue) returns Boolean
+        function validate_RegistrationFileReference_document(value: T.JsonValue): Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_RegistrationFileReference_file_hashes_document(value: T.JsonValue) returns
+        function validate_RegistrationFileReference_file_hashes_document(value: T.JsonValue):
             Boolean
         // Validate the complete raw document against the source schema, including unknown keys.
-        method validate_RegistrationFileReference_file_urls_document(value: T.JsonValue) returns
-            Boolean
+        function validate_RegistrationFileReference_file_urls_document(value: T.JsonValue): Boolean
     }
     requires context validation: ApplicationValidation
     // osf/models/validators.py:275 validated-document-shape
@@ -374,51 +373,57 @@ export module OsfStructures {
         suffix: Text optional
     }
     public signature KnownDocumentHost {
-        method decode0(raw: T.RichJson) returns optional<DefaultFolderStorageLocation>
-        method decode1(raw: T.RichJson) returns optional<ObservedFileMetadata>
-        method decode2(raw: T.RichJson) returns optional<RegistrationFileReference>
-        method decode3(raw: T.RichJson) returns optional<list<ProfileEmployment>>
-        method decode4(raw: T.RichJson) returns optional<list<ProfileEducation>>
-        method decode5(raw: T.RichJson) returns optional<ProfileSocial>
-        method decode6(raw: T.RichJson) returns optional<list<FundingSource>>
-        method decode7(raw: T.RichJson) returns optional<object<Text, UnclaimedContributorRecord>>
-        method decode8(raw: T.RichJson) returns optional<object<Text, EmailVerificationRecord>>
-        method decode9(raw: T.RichJson) returns optional<optional<VerificationToken>>
-        method decode10(raw: T.RichJson) returns optional<object<Text, object<Text,
-            ExternalIdentityToken>>>
+        function decode_FileVersion_location(raw: T.RichJson):
+            optional<DefaultFolderStorageLocation>
+        function decode_FileVersion_metadata(raw: T.RichJson): optional<ObservedFileMetadata>
+        function decode_Registration_registration_responses(raw: T.RichJson):
+            optional<RegistrationFileReference>
+        function decode_OSFUser_jobs(raw: T.RichJson): optional<list<ProfileEmployment>>
+        function decode_OSFUser_schools(raw: T.RichJson): optional<list<ProfileEducation>>
+        function decode_OSFUser_social(raw: T.RichJson): optional<ProfileSocial>
+        function decode_GuidMetadataRecord_funding_info(raw: T.RichJson):
+            optional<list<FundingSource>>
+        function decode_OSFUser_unclaimed_records(raw: T.RichJson): optional<object<Text,
+            UnclaimedContributorRecord>>
+        function decode_OSFUser_email_verifications(raw: T.RichJson): optional<object<Text,
+            EmailVerificationRecord>>
+        function decode_OSFUser_verification_key_v2(raw: T.RichJson):
+            optional<optional<VerificationToken>>
+        function decode_OSFUser_external_identity_tokens(raw: T.RichJson): optional<object<Text,
+            object<Text, ExternalIdentityToken>>>
     }
     requires context documents: KnownDocumentHost
     public query decode_FileVersion_location(raw: T.RichJson) {
-        show documents.decode0(raw)
+        show documents.decode_FileVersion_location(raw)
     }
     public query decode_FileVersion_metadata(raw: T.RichJson) {
-        show documents.decode1(raw)
+        show documents.decode_FileVersion_metadata(raw)
     }
     public query decode_Registration_registration_responses(raw: T.RichJson) {
-        show documents.decode2(raw)
+        show documents.decode_Registration_registration_responses(raw)
     }
     public query decode_OSFUser_jobs(raw: T.RichJson) {
-        show documents.decode3(raw)
+        show documents.decode_OSFUser_jobs(raw)
     }
     public query decode_OSFUser_schools(raw: T.RichJson) {
-        show documents.decode4(raw)
+        show documents.decode_OSFUser_schools(raw)
     }
     public query decode_OSFUser_social(raw: T.RichJson) {
-        show documents.decode5(raw)
+        show documents.decode_OSFUser_social(raw)
     }
     public query decode_GuidMetadataRecord_funding_info(raw: T.RichJson) {
-        show documents.decode6(raw)
+        show documents.decode_GuidMetadataRecord_funding_info(raw)
     }
     public query decode_OSFUser_unclaimed_records(raw: T.RichJson) {
-        show documents.decode7(raw)
+        show documents.decode_OSFUser_unclaimed_records(raw)
     }
     public query decode_OSFUser_email_verifications(raw: T.RichJson) {
-        show documents.decode8(raw)
+        show documents.decode_OSFUser_email_verifications(raw)
     }
     public query decode_OSFUser_verification_key_v2(raw: T.RichJson) {
-        show documents.decode9(raw)
+        show documents.decode_OSFUser_verification_key_v2(raw)
     }
     public query decode_OSFUser_external_identity_tokens(raw: T.RichJson) {
-        show documents.decode10(raw)
+        show documents.decode_OSFUser_external_identity_tokens(raw)
     }
 }

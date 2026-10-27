@@ -15,5 +15,5 @@ export module OpenEdxSorlThumbnailSorlThumbnail {
     public intent Valid_KVStore_column_key_Length: Text requires length(value) <= 200
 }
 
-instance C_12b111839a6dda = OpenEdxSorlThumbnailSorlThumbnail
-export C_12b111839a6dda
+create OpenEdxSorlThumbnailSorlThumbnail as OpenEdxSorlThumbnailSorlThumbnailOwner
+export OpenEdxSorlThumbnailSorlThumbnailOwner

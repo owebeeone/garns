@@ -5,6 +5,6 @@ module Child<type U> inherits Base<list<U>> {
 }
 module Grand<type V> inherits Child<V> {}
 
-instance words = Grand<Text>
-instance numbers = Grand<Integer>
+create Grand<Text> as words
+create Grand<Integer> as numbers
 export words, numbers

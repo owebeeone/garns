@@ -127,8 +127,7 @@
       },
       "selection": {
         "status": "abstract",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -227,8 +226,7 @@
       },
       "selection": {
         "status": "default",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "resource": "OmsAdapterProgram.Mappings.Project",
         "path": "OmsAdapterProgram.Mappings.Project"
@@ -342,8 +340,7 @@
       },
       "selection": {
         "status": "default",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "resource": "OmsAdapterProgram.Mappings.ProjectItem",
         "path": "OmsAdapterProgram.Mappings.ProjectItem"
@@ -479,8 +476,7 @@
       },
       "selection": {
         "status": "default",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "resource": "OmsAdapterProgram.Mappings.Comment",
         "path": "OmsAdapterProgram.Mappings.Comment"
@@ -576,8 +572,7 @@
       },
       "selection": {
         "status": "default",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "resource": "OmsAdapterProgram.Mappings.Bookkeeping",
         "path": "OmsAdapterProgram.Mappings.Bookkeeping"
@@ -603,8 +598,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Mappings",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -752,8 +746,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -778,8 +771,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -804,8 +796,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -878,8 +869,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -924,8 +914,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -950,8 +939,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -976,8 +964,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1002,8 +989,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1089,8 +1075,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1196,8 +1181,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1242,8 +1226,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1344,8 +1327,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1497,8 +1479,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1599,8 +1580,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1659,8 +1639,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1705,8 +1684,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1863,8 +1841,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1889,8 +1866,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -1977,8 +1953,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2023,8 +1998,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2065,8 +2039,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2107,8 +2080,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2149,8 +2121,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2219,8 +2190,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2270,8 +2240,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2354,8 +2323,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2540,8 +2508,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2824,8 +2791,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2883,8 +2849,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -2970,8 +2935,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3043,8 +3007,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3102,8 +3065,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3189,8 +3151,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3254,8 +3215,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3305,8 +3265,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3370,8 +3329,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Documents",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3430,8 +3388,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3490,8 +3447,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3550,8 +3506,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3680,8 +3635,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -3936,8 +3890,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4052,8 +4005,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4140,8 +4092,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4214,8 +4165,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4316,8 +4266,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4376,8 +4325,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4450,8 +4398,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4510,8 +4457,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4584,8 +4530,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4644,8 +4589,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4704,8 +4648,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4764,8 +4707,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -4838,8 +4780,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5066,8 +5007,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5146,8 +5086,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5202,8 +5141,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5272,8 +5210,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5356,8 +5293,7 @@
       },
       "selection": {
         "status": "schema-only",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Wire",
         "reason": "Value/enum/abstract contribution has no independently stored resource; its owning module belongs to the selected application program. Redis shapes describe native provider data, not extra SQL tables or unbound business resources."
       }
@@ -5411,8 +5347,7 @@
       },
       "selection": {
         "status": "default",
-        "assembly": "OmsAdapterProgram",
-        "world": "OmsAdapterWorld",
+        "world": "OmsAdapterProgram",
         "instance": "OmsAdapterProgram.Providers",
         "resource": "OmsAdapterProgram.Providers.AlembicVersions",
         "path": "OmsAdapterProgram.Providers.AlembicVersions"

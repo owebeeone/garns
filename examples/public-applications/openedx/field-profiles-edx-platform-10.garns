@@ -1,75 +1,109 @@
-import "schema-edx-platform-10.garns" as R0
+import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_10 {
-    instance Profile_f65fa34591511a = F.DjangoFieldContract<R0.C_9643121681dd7c.Instant, R0.
-        C_9643121681dd7c.Instant>
-    instance Profile_da1aadd640855f = F.DjangoFieldContract<R0.C_9643121681dd7c.Instant, R0.
-        C_9643121681dd7c.Instant>
-    instance Profile_2d2146679c955c = F.DjangoFieldContract<Text, Text>
-    instance Profile_01b8edb9e03902 = F.DjangoFieldContract<optional<R0.C_9643121681dd7c.Instant>,
-        optional<R0.C_9643121681dd7c.Instant>>
-    instance Profile_b93411f3ec463b = F.DjangoFieldContract<Text, Text>
-    instance Profile_4e146c603e679f = F.DjangoFieldContract<R0.C_0a68f44fa071a8.Instant, R0.
-        C_0a68f44fa071a8.Instant>
-    instance Profile_c1aa53f3b298ec = F.DjangoFieldContract<R0.C_0a68f44fa071a8.Instant, R0.
-        C_0a68f44fa071a8.Instant>
-    instance Profile_3feb93086bc322 = F.DjangoFieldContract<optional<R0.C_0a68f44fa071a8.Instant>,
-        optional<R0.C_0a68f44fa071a8.Instant>>
-    instance Profile_6198405180008f = F.DjangoFieldContract<identity<R0.C_0a68f44fa071a8.
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant> as
+            BlockStructureModel_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant> as
+            BlockStructureModel_modifiedField
+    create F.DjangoFieldContract<Text, Text> as BlockStructureModel_data_usage_keyField
+
+    create F.DjangoFieldContract<Text, Text> as BlockStructureModel_dataField
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant> as
+            CourseOverview_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant> as
+            CourseOverview_modifiedField
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>,
-        identity<R0.C_0a68f44fa071a8.
-        CourseOverviewRows>>
-    instance Profile_e12aa2dea79f9c = F.DjangoFieldContract<identity<R0.C_0a68f44fa071a8.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        CourseOverviewRows>> as CourseOverviewTab_course_overviewField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>,
-        identity<R0.C_0a68f44fa071a8.
-        CourseOverviewRows>>
-    instance Profile_dedb102d4494d5 = F.DjangoFieldContract<R0.C_0a68f44fa071a8.Instant, R0.
-        C_0a68f44fa071a8.Instant>
-    instance Profile_f1bc51dbf4d07d = F.DjangoFieldContract<R0.C_c840f5ed298049.Instant, R0.
-        C_c840f5ed298049.Instant>
-    instance Profile_9c76fdb016f899 = F.DjangoFieldContract<R0.C_c840f5ed298049.Instant, R0.
-        C_c840f5ed298049.Instant>
-    instance Profile_1cd36b5bc1a8ee = F.DjangoFieldContract<R0.C_c840f5ed298049.Instant, R0.
-        C_c840f5ed298049.Instant>
-    instance Profile_c04ac003c5d855 = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        CourseOverviewRows>> as CourseOverviewImageSet_course_overviewField
+
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant> as
+            LearningContext_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant, EdxPlatform10Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant> as
+            LearningContext_modifiedField
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>,
-        identity<R0.C_c840f5ed298049.
-        LearningContextRows>>
-    instance Profile_4907a90f1d83d7 = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningContextRows>> as CourseContext_learning_contextField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>,
-        identity<R0.C_c840f5ed298049.
-        LearningContextRows>>
-    instance Profile_9c81ddfeb4d5a3 = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningContextRows>> as LearningSequence_learning_contextField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseContextRows>,
-        identity<R0.C_c840f5ed298049.
-        CourseContextRows>>
-    instance Profile_196a2fcf20b89a = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseContextRows>> as CourseSection_course_contextField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         UserPartitionGroupRows>,
-        identity<R0.C_c840f5ed298049.
-        UserPartitionGroupRows>>
-    instance Profile_8ee1744d254f4f = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        UserPartitionGroupRows>> as SectionPartitionGroup_user_partition_groupField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionRows>,
-        identity<R0.C_c840f5ed298049.
-        CourseSectionRows>>
-    instance Profile_58d24dcb54d156 = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionRows>> as SectionPartitionGroup_course_sectionField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningSequenceRows>,
-        identity<R0.C_c840f5ed298049.
-        LearningSequenceRows>>
-    instance Profile_5cc816e31c1807 = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningSequenceRows>> as CourseSectionSequence_sequenceField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>,
-        identity<R0.C_c840f5ed298049.
-        CourseSectionSequenceRows>>
-    instance Profile_5e0753c160c8ff = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionSequenceRows>> as SectionSequencePartitionGroup_course_section_sequenceField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>,
-        identity<R0.C_c840f5ed298049.
-        CourseSectionSequenceRows>>
-    instance Profile_d9d39d75c9f2ec = F.DjangoFieldContract<identity<R0.C_c840f5ed298049.
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionSequenceRows>> as CourseSequenceExam_course_section_sequenceField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+            OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         PublishReportRows>,
-        identity<R0.C_c840f5ed298049.
-        PublishReportRows>>
-    instance Profile_8526404cd280cb = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_8710335a39a3a5 = F.DjangoFieldContract<R0.C_0a68f44fa071a8.Instant, R0.
-        C_0a68f44fa071a8.Instant>
+        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        PublishReportRows>> as ContentError_publish_reportField
+    create F.DjangoFieldContract<optional<Text>, optional<Text>> as ContentError_usage_keyField
+
 }

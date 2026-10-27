@@ -1,73 +1,96 @@
-import "schema-edx-platform-18.garns" as R0
+import "schema-edx-platform-18.garns" as EdxPlatform18Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_18 {
-    instance Profile_3d95a2fa114dd7 = F.XBlockFieldContract<optional<R0.C_8a53d015fda731.Instant>,
+    create
+        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVerticalBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
-        JsonValue>
-    instance Profile_c8627aca3b7172 = F.XBlockFieldContract<optional<object<Text, R0.
-        C_8a53d015fda731.
+        JsonValue> as xblock_dueField
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleVerticalBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_8a5e005ed14b47 = F.XBlockFieldContract<optional<list<R0.C_8a53d015fda731.
+        JsonValue> as xblock_xml_attributesField
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVerticalBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_7e756ebb1fded1 = F.XBlockFieldContract<R0.C_a37983f74334dd.Duration, Documents.
+        JsonValue> as xblock_tagsField
+    create
+        F.XBlockFieldContract<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.Duration, Documents.
         OpenEdxDocuments.
-        JsonValue>
-    instance Profile_a9ea987b5b76e7 = F.XBlockFieldContract<optional<list<R0.C_a37983f74334dd.
+        JsonValue> as xblock_saved_video_positionField
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.
         JsonValue>>,
         Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_76893aa87d9829 = F.XBlockFieldContract<optional<object<Text, R0.
-        C_a37983f74334dd.
+        OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.
         JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_b827c2a9991c83 = F.XBlockFieldContract<optional<R0.C_a37983f74334dd.Instant>,
+        OpenEdxDocuments.JsonValue> as xblock_transcriptsField
+    create
+        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
-        JsonValue>
-    instance Profile_0c86a1609fbed0 = F.XBlockFieldContract<R0.C_70f9ad7ad6d877.Duration, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_694079799ac9d5 = F.XBlockFieldContract<optional<list<R0.C_70f9ad7ad6d877.
+        JsonValue> as xblock_bumper_last_view_dateField
+    create
+        F.XBlockFieldContract<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.Duration, Documents.
+        OpenEdxDocuments.JsonValue> as xblock_saved_video_positionField2
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.
         JsonValue>>,
         Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_2c77be5425c9b3 = F.XBlockFieldContract<optional<object<Text, R0.
-        C_70f9ad7ad6d877.
+        OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField2
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.
         JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_ced8e706814fe2 = F.XBlockFieldContract<optional<R0.C_70f9ad7ad6d877.Instant>,
+        OpenEdxDocuments.JsonValue> as xblock_transcriptsField2
+    create
+        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.Instant>,
         Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_7a17d97768b0f7 = F.XBlockFieldContract<optional<object<Text, R0.
-        C_e1f07b08a0c8b4.
+        OpenEdxDocuments.JsonValue> as xblock_bumper_last_view_dateField2
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleWordCloudBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_546b84975ab169 = F.XBlockFieldContract<optional<list<R0.C_e1f07b08a0c8b4.
+        JsonValue> as xblock_xml_attributesField2
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleWordCloudBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_38d62c7193696b = F.XBlockFieldContract<optional<R0.C_8ab187ee1654b4.Instant>,
+        JsonValue> as xblock_tagsField2
+    create
+        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleWrapperBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
-        JsonValue>
-    instance Profile_4396135b56f996 = F.XBlockFieldContract<optional<object<Text, R0.
-        C_8ab187ee1654b4.
+        JsonValue> as xblock_dueField2
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleWrapperBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_dfaff0f68659dc = F.XBlockFieldContract<optional<list<R0.C_8ab187ee1654b4.
+        JsonValue> as xblock_xml_attributesField3
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleWrapperBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
-        JsonValue>
-    instance Profile_a747a125e967e2 = F.XBlockFieldContract<optional<list<R0.C_ab96048b311e9c.
+        JsonValue> as xblock_tagsField3
+    create
+        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+            OpenEdxEdxPlatformXmoduleXModuleOwner.
         JsonValue>>,
-        Documents.OpenEdxDocuments.JsonValue>
-    instance Profile_15801661e9621d = F.XBlockFieldContract<optional<object<Text, R0.
-        C_590ef12c176575.
+        Documents.OpenEdxDocuments.JsonValue> as xblock_tagsField4
+    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+        OpenEdxEdxPlatformXmoduleXmlBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue>
+        JsonValue> as xblock_xml_attributesField4
 }

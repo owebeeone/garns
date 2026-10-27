@@ -175,11 +175,11 @@ updated_at: optional<WireTime>
 }
 public record Failure { exception: Text; message: Text }
 public signature LegacyMigration {
-method migrate_user(value: LegacyForumUser) returns null throws Failure
-method migrate_thread(value: LegacyForumThread) returns null throws Failure
-method migrate_comment(value: LegacyForumComment) returns null throws Failure
-method migrate_subscription(value: LegacyForumSubscription) returns null throws Failure
-method cleanup_course(course_id: Text, dry_run: Boolean) returns null throws Failure
+function migrate_user(value: LegacyForumUser) : null throws Failure
+function migrate_thread(value: LegacyForumThread) : null throws Failure
+function migrate_comment(value: LegacyForumComment) : null throws Failure
+function migrate_subscription(value: LegacyForumSubscription) : null throws Failure
+function cleanup_course(course_id: Text, dry_run: Boolean) : null throws Failure
 }
 requires context migration: LegacyMigration
 }

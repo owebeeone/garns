@@ -1,4 +1,4 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoConfigModelsConfigModels {
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -8,16 +8,16 @@ export module OpenEdxDjangoConfigModelsConfigModels {
 
     public record ConfigurationModel {
         change_date: Instant assigned lifecycle_ConfigurationModel.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse configurationmodel_set
         enabled: Boolean default false
     }
     signature Lifecycle_ConfigurationModel {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_ConfigurationModel: Lifecycle_ConfigurationModel
 
 }
 
-instance C_dcb1c5b37fb271 = OpenEdxDjangoConfigModelsConfigModels
-export C_dcb1c5b37fb271
+create OpenEdxDjangoConfigModelsConfigModels as OpenEdxDjangoConfigModelsConfigModelsOwner
+export OpenEdxDjangoConfigModelsConfigModelsOwner

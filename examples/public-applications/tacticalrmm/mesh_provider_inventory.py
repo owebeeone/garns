@@ -69,7 +69,7 @@ def main():
                       "module": module, "declaration": record, "resource": name},
                       "fields": {}, "constraints": {}, "selection": {
                           "status": "optional-variant", "assembly": module + "Application",
-                          "world": module + "World", "instance": module + "Application.data",
+                          "world": module + "Application", "instance": module + "Application.data",
                           "resource": module + "Application.data." + name,
                           "reason": "Alternative MeshCentral SQL provider; separate from Tactical DB"}}
             output.append("    public record " + record + " {")
@@ -197,11 +197,11 @@ def main():
             inventory["models"].append(model)
             mapping["models"].append(mapped)
             resources.append(name)
-        output += ["}", "assembly " + module + "Application { instance data = " + module + " }",
-                   "world " + module + "World {", "    assembly " + module + "Application",
+        output += ["}", "world " + module + "World {", "    public create " + module + " as data",
                    "    durability durable", "    writers governed", "    publication local_atomic", "}",
+                   "export create " + module + "World as " + module + "Application",
                    "representation_catalogue " + module + "Providers { backend " + provider + " {} }",
-                   "deployment " + module + "Deployment {", "    world " + module + "World",
+                   "deployment " + module + "Deployment {", "    world " + module + "Application",
                    "    store database = " + provider,
                    "    authority database for " + module + "Application.data.*", "}"]
     (DIRECTORY / "mesh-providers.garns").write_text("\n".join(output) + "\n")

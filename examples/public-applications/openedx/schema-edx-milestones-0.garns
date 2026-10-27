@@ -1,5 +1,9 @@
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxMilestonesMilestones {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -12,9 +16,9 @@ export module OpenEdxEdxMilestonesMilestones {
 
     public record Milestone {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_Milestone.default_Milestone_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_Milestone.next_created() on create
-        modified: Instant default sourceDefaults_Milestone.default_Milestone_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_Milestone.next_modified() on create, change
         namespace: Valid_Milestone_namespace_Length
         column_name: Valid_Milestone_column_name_Length
@@ -29,19 +33,14 @@ export module OpenEdxEdxMilestonesMilestones {
     public intent Valid_Milestone_namespace_Length: Text requires length(value) <= 255
     public intent Valid_Milestone_column_name_Length: Text requires length(value) <= 255
     public intent Valid_Milestone_display_name_Length: Text requires length(value) <= 255
-    signature SourceDefaults_Milestone {
-        method default_Milestone_created() returns Instant
-        method default_Milestone_modified() returns Instant
-    }
-    requires context sourceDefaults_Milestone: SourceDefaults_Milestone
 
     public record MilestoneRelationshipType {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_MilestoneRelationshipType.default_MilestoneRelationshipType_created()
+            djangoDefaultClock.now()
             assigned lifecycle_MilestoneRelationshipType.next_created() on create
         modified: Instant default
-            sourceDefaults_MilestoneRelationshipType.default_MilestoneRelationshipType_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_MilestoneRelationshipType.next_modified() on create, change
         column_name: Valid_MilestoneRelationshipType_column_name_Length
         description: Text
@@ -53,24 +52,19 @@ export module OpenEdxEdxMilestonesMilestones {
     }
     public intent Valid_MilestoneRelationshipType_column_name_Length: Text requires length(value) <=
         25
-    signature SourceDefaults_MilestoneRelationshipType {
-        method default_MilestoneRelationshipType_created() returns Instant
-        method default_MilestoneRelationshipType_modified() returns Instant
-    }
-    requires context sourceDefaults_MilestoneRelationshipType:
-        SourceDefaults_MilestoneRelationshipType
 
     public record CourseMilestone {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_CourseMilestone.default_CourseMilestone_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseMilestone.next_created() on create
-        modified: Instant default sourceDefaults_CourseMilestone.default_CourseMilestone_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseMilestone.next_modified() on create, change
         course_id: Valid_CourseMilestone_course_id_Length
-        milestone: identity<C_7442e2e629aeff.MilestoneRows> deletion cascade inverse
+        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+            inverse
         coursemilestone_set
         milestone_relationship_type:
-            identity<C_7442e2e629aeff.MilestoneRelationshipTypeRows>
+            identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
         deletion cascade inverse coursemilestone_set
         active: Boolean default true
     }
@@ -79,26 +73,22 @@ export module OpenEdxEdxMilestonesMilestones {
         unique(course_id, milestone)
     }
     public intent Valid_CourseMilestone_course_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_CourseMilestone {
-        method default_CourseMilestone_created() returns Instant
-        method default_CourseMilestone_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseMilestone: SourceDefaults_CourseMilestone
 
     public record CourseContentMilestone {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseContentMilestone.default_CourseContentMilestone_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseContentMilestone.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseContentMilestone.default_CourseContentMilestone_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseContentMilestone.next_modified() on create, change
         course_id: Valid_CourseContentMilestone_course_id_Length
         content_id: Valid_CourseContentMilestone_content_id_Length
-        milestone: identity<C_7442e2e629aeff.MilestoneRows> deletion cascade inverse
+        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+            inverse
         coursecontentmilestone_set
         milestone_relationship_type:
-            identity<C_7442e2e629aeff.MilestoneRelationshipTypeRows>
+            identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
         deletion cascade inverse coursecontentmilestone_set
         requirements: optional<Valid_CourseContentMilestone_requirements_Length>
         active: Boolean default true
@@ -111,20 +101,16 @@ export module OpenEdxEdxMilestonesMilestones {
     public intent Valid_CourseContentMilestone_content_id_Length: Text requires length(value) <= 255
     public intent Valid_CourseContentMilestone_requirements_Length: Text requires length(value) <=
         255
-    signature SourceDefaults_CourseContentMilestone {
-        method default_CourseContentMilestone_created() returns Instant
-        method default_CourseContentMilestone_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseContentMilestone: SourceDefaults_CourseContentMilestone
 
     public record UserMilestone {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_UserMilestone.default_UserMilestone_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserMilestone.next_created() on create
-        modified: Instant default sourceDefaults_UserMilestone.default_UserMilestone_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserMilestone.next_modified() on create, change
         user_id: StoredMySQLIntegerField
-        milestone: identity<C_7442e2e629aeff.MilestoneRows> deletion cascade inverse
+        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+            inverse
         usermilestone_set
         column_source: Text
         collected: optional<Instant>
@@ -134,42 +120,38 @@ export module OpenEdxEdxMilestonesMilestones {
         identity(id) generated
         unique(user_id, milestone)
     }
-    signature SourceDefaults_UserMilestone {
-        method default_UserMilestone_created() returns Instant
-        method default_UserMilestone_modified() returns Instant
-    }
-    requires context sourceDefaults_UserMilestone: SourceDefaults_UserMilestone
+
     signature Lifecycle_Milestone {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_Milestone: Lifecycle_Milestone
 
     signature Lifecycle_MilestoneRelationshipType {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_MilestoneRelationshipType: Lifecycle_MilestoneRelationshipType
 
     signature Lifecycle_CourseMilestone {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseMilestone: Lifecycle_CourseMilestone
 
     signature Lifecycle_CourseContentMilestone {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseContentMilestone: Lifecycle_CourseContentMilestone
 
     signature Lifecycle_UserMilestone {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserMilestone: Lifecycle_UserMilestone
 
 }
 
-instance C_7442e2e629aeff = OpenEdxEdxMilestonesMilestones
-export C_7442e2e629aeff
+create OpenEdxEdxMilestonesMilestones as OpenEdxEdxMilestonesMilestonesOwner
+export OpenEdxEdxMilestonesMilestonesOwner

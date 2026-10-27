@@ -292,7 +292,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveUserUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -306,7 +306,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forUserUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:lastSignedIn": {
@@ -1439,7 +1439,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveWebhookUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -1453,7 +1453,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forWebhookUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:user": {
@@ -2022,7 +2022,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveSubscriptionUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -2036,7 +2036,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forSubscriptionUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:cancelAtPeriodEnd": {
@@ -2270,7 +2270,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveSubscriptionClaimUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -2284,7 +2284,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forSubscriptionClaimUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:locked": {
@@ -2514,7 +2514,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveOrganisationClaimUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -2528,7 +2528,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forOrganisationClaimUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:organisation": {
@@ -2689,7 +2689,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveOrganisationMonthlyStatUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -2703,7 +2703,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forOrganisationMonthlyStatUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:organisation": {
@@ -3103,7 +3103,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveSessionUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -3117,7 +3117,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forSessionUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:isEmbed": {
@@ -3475,7 +3475,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveFolderUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -3489,7 +3489,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forFolderUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:subfolders": {
@@ -3905,7 +3905,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveEnvelopeUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -3919,7 +3919,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forEnvelopeUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:status": {
@@ -4966,7 +4966,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveEnvelopeAttachmentUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -4980,7 +4980,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forEnvelopeAttachmentUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:envelope": {
@@ -6214,7 +6214,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveCscCredentialUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -6228,7 +6228,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forCscCredentialUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "domain:keyLenBits": {
@@ -6498,7 +6498,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveDocumentShareLinkUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -6512,7 +6512,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forDocumentShareLinkUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:envelope": {
@@ -6801,7 +6801,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveOrganisationUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -6815,7 +6815,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forOrganisationUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "unique:url": {
@@ -7222,7 +7222,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveOrganisationMemberUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -7236,7 +7236,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forOrganisationMemberUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:user": {
@@ -9485,7 +9485,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveBackgroundJobUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -9499,7 +9499,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forBackgroundJobUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:tasks": {
@@ -9624,7 +9624,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveBackgroundJobTaskUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -9638,7 +9638,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forBackgroundJobTaskUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:backgroundJob": {
@@ -9893,7 +9893,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveEmailDomainUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -9907,7 +9907,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forEmailDomainUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "default:status": {
@@ -10081,7 +10081,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveOrganisationEmailUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -10095,7 +10095,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forOrganisationEmailUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "unique:email": {
@@ -10281,7 +10281,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveEmailTransportUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -10295,7 +10295,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forEmailTransportUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:subscriptionClaims": {
@@ -10537,7 +10537,7 @@
             "module": "PersistedSchema",
             "declaration": "PrismaUpdatedAtPolicy",
             "clause": "method",
-            "member": "resolveEmbedSignatureUpdatedAt"
+            "member": "resolve"
           },
           "host_requirement": "Conditional Prisma @updatedAt host policy: supplied input wins; omitted create/nonempty-update timestamp uses a fresh current client write time; empty update retains prior value. Invoked per-field assignment resolves the actual write case; it does not unconditionally replace timestamps with a clock result. Host postconditions preserve supplied/prior values.",
           "input_cases": [
@@ -10551,7 +10551,7 @@
             "module": "PersistedSchema",
             "declaration": "UpdatedAtWriteCases",
             "clause": "method",
-            "member": "forEmbedSignatureUpdatedAt"
+            "member": "currentWrite"
           }
         },
         "relation:organisation": {

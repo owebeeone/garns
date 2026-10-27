@@ -3,17 +3,30 @@ import "persistence_types.garns" as Types
 import "persistence_shapes.garns" as Shapes
 import "framework.garns" as Framework
 
-module PlanePersistence {
+module PlanePersistence<component Django: Framework.DjangoPersistence> {
+    public intent TextAtMost10 : Text requires length(value) <= 10
+    public intent TextAtMost12 : Text requires length(value) <= 12
+    public intent TextAtMost20 : Text requires length(value) <= 20
+    public intent TextAtMost30 : Text requires length(value) <= 30
+    public intent TextAtMost48 : Text requires length(value) <= 48
+    public intent TextAtMost50 : Text requires length(value) <= 50
+    public intent TextAtMost64 : Text requires length(value) <= 64
+    public intent TextAtMost80 : Text requires length(value) <= 80
+    public intent TextAtMost100 : Text requires length(value) <= 100
+    public intent TextAtMost128 : Text requires length(value) <= 128
+    public intent TextAtMost200 : Text requires length(value) <= 200
+    public intent TextAtMost255 : Text requires length(value) <= 255
+    public intent TextAtMost300 : Text requires length(value) <= 300
+    public intent TextAtMost400 : Text requires length(value) <= 400
+    public intent TextAtMost500 : Text requires length(value) <= 500
+    public intent TextAtMost512 : Text requires length(value) <= 512
+    public intent TextAtMost800 : Text requires length(value) <= 800
+    public intent TextAtMost1000 : Text requires length(value) <= 1000
+    public intent TextAtMost1024 : Text requires length(value) <= 1024
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
     public derived Instance_FormExcludedFields : set<Text> = {"id"}
-    public intent Instance_instance_name_Value : Text requires length(value) <= 255
-    public intent Instance_instance_id_Value : Text requires length(value) <= 255
-    public intent Instance_current_version_Value : Text requires length(value) <= 255
-    public intent Instance_latest_version_Value : Text requires length(value) <= 255
-    public intent Instance_edition_Value : Text requires length(value) <= 255
-    public intent Instance_namespace_Value : Text requires length(value) <= 255
     public record InstanceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -22,15 +35,15 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse instance_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        instance_name: Instance_instance_name_Value
+        instance_name: TextAtMost255
         whitelist_emails: optional<Text>
-        instance_id: Instance_instance_id_Value
-        current_version: Instance_current_version_Value
-        latest_version: optional<Instance_latest_version_Value>
-        edition: Instance_edition_Value default "PLANE_COMMUNITY"
+        instance_id: TextAtMost255
+        current_version: TextAtMost255
+        latest_version: optional<TextAtMost255>
+        edition: TextAtMost255 default "PLANE_COMMUNITY"
         domain: Text
         last_checked_at: Types.PersistenceTypes.Timestamp
-        namespace: optional<Instance_namespace_Value>
+        namespace: optional<TextAtMost255>
         is_telemetry_enabled: Boolean default true
         is_support_required: Boolean default true
         is_setup_done: Boolean default false
@@ -70,7 +83,6 @@ module PlanePersistence {
     }
 
     public derived InstanceConfiguration_FormExcludedFields : set<Text> = {"id"}
-    public intent InstanceConfiguration_key_Value : Text requires length(value) <= 100
     public record InstanceConfigurationRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -81,7 +93,7 @@ module PlanePersistence {
         deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        key: InstanceConfiguration_key_Value
+        key: TextAtMost100
         value: optional<Text> default null
         category: Text
         is_encrypted: Boolean default false
@@ -93,8 +105,6 @@ module PlanePersistence {
     }
 
     public derived ChangeLog_FormExcludedFields : set<Text> = {"id"}
-    public intent ChangeLog_title_Value : Text requires length(value) <= 255
-    public intent ChangeLog_version_Value : Text requires length(value) <= 255
     public record ChangeLogRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -103,9 +113,9 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse changelog_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        title: ChangeLog_title_Value
+        title: TextAtMost255
         description: Text
-        version: ChangeLog_version_Value
+        version: TextAtMost255
         tags: Types.PersistenceTypes.Json default []
         release_date: optional<Types.PersistenceTypes.Timestamp>
         is_release_candidate: Boolean default false
@@ -142,7 +152,6 @@ module PlanePersistence {
     }
 
     public derived Intake_FormExcludedFields : set<Text> = {"id"}
-    public intent Intake_name_Value : Text requires length(value) <= 255
     public record IntakeRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -153,7 +162,7 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_intake deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_intake deletion cascade
-        name: Intake_name_Value
+        name: TextAtMost255
         description: Text
         is_default: Boolean default false
         view_props: Types.PersistenceTypes.Json default {}
@@ -168,9 +177,6 @@ module PlanePersistence {
 
     public derived IntakeIssue_FormExcludedFields : set<Text> = {"id"}
     public intent IntakeIssue_status_ValidatedInput : Integer requires value in {-2, -1, 0, 1, 2}
-    public intent IntakeIssue_source_Value : Text requires length(value) <= 255
-    public intent IntakeIssue_external_source_Value : Text requires length(value) <= 255
-    public intent IntakeIssue_external_id_Value : Text requires length(value) <= 255
     public intent Native_IntakeIssue_status : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record IntakeIssueRow {
@@ -188,10 +194,10 @@ module PlanePersistence {
         status: Native_IntakeIssue_status default -2
         snoozed_till: optional<Types.PersistenceTypes.Timestamp>
         duplicate_to: optional<identity<IssueTable>> inverse intake_duplicate deletion detach
-        source: optional<IntakeIssue_source_Value> default "IN_APP"
+        source: optional<TextAtMost255> default "IN_APP"
         source_email: optional<Text>
-        external_source: optional<IntakeIssue_external_source_Value>
-        external_id: optional<IntakeIssue_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         extra: Types.PersistenceTypes.Json default {}
     }
     public resource IntakeIssueTable of IntakeIssueRow {
@@ -200,13 +206,9 @@ module PlanePersistence {
     }
 
     public derived Cycle_FormExcludedFields : set<Text> = {"id"}
-    requires pure function Cycle_timezone_InputAccepted(policy: Text, value: Text) returns Boolean
+    requires pure function Cycle_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Cycle_timezone_PolicyValidatedInput : Text requires
         Cycle_timezone_InputAccepted(validationPolicy, value)
-    public intent Cycle_name_Value : Text requires length(value) <= 255
-    public intent Cycle_external_source_Value : Text requires length(value) <= 255
-    public intent Cycle_external_id_Value : Text requires length(value) <= 255
-    public intent Cycle_timezone_Value : Text requires length(value) <= 255
     public intent Native_Cycle_version : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record CycleRow {
@@ -219,19 +221,19 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_cycle deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_cycle deletion cascade
-        name: Cycle_name_Value
+        name: TextAtMost255
         description: Text
         start_date: optional<Types.PersistenceTypes.Timestamp>
         end_date: optional<Types.PersistenceTypes.Timestamp>
         owned_by: identity<UserTable> inverse owned_by_cycle deletion cascade
         view_props: Types.PersistenceTypes.Json default {}
         sort_order: Float64 default 65535
-        external_source: optional<Cycle_external_source_Value>
-        external_id: optional<Cycle_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         progress_snapshot: Types.PersistenceTypes.Json default {}
         archived_at: optional<Types.PersistenceTypes.Timestamp>
         logo_props: Types.PersistenceTypes.Json default {}
-        timezone: Cycle_timezone_Value default "UTC"
+        timezone: TextAtMost255 default "UTC"
         version: Native_Cycle_version default 1
     }
     public resource CycleTable of CycleRow {
@@ -298,48 +300,31 @@ module PlanePersistence {
     }
 
     public derived User_FormExcludedFields : set<Text> = {"id"}
-    requires pure function User_user_timezone_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function User_user_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent User_user_timezone_PolicyValidatedInput : Text requires
         User_user_timezone_InputAccepted(validationPolicy, value)
-    public intent User_password_Value : Text requires length(value) <= 128
-    public intent User_username_Value : Text requires length(value) <= 128
-    public intent User_mobile_number_Value : Text requires length(value) <= 255
-    public intent User_email_Value : Text requires length(value) <= 255
-    public intent User_display_name_Value : Text requires length(value) <= 255
-    public intent User_first_name_Value : Text requires length(value) <= 255
-    public intent User_last_name_Value : Text requires length(value) <= 255
-    public intent User_cover_image_Value : Text requires length(value) <= 800
-    public intent User_last_location_Value : Text requires length(value) <= 255
-    public intent User_created_location_Value : Text requires length(value) <= 255
-    public intent User_token_Value : Text requires length(value) <= 64
-    public intent User_last_login_ip_Value : Text requires length(value) <= 255
-    public intent User_last_logout_ip_Value : Text requires length(value) <= 255
-    public intent User_last_login_medium_Value : Text requires length(value) <= 20
-    public intent User_bot_type_Value : Text requires length(value) <= 30
-    public intent User_user_timezone_Value : Text requires length(value) <= 255
     public record UserRow {
-        password: User_password_Value
+        password: TextAtMost128
         last_login: optional<Types.PersistenceTypes.Timestamp>
         is_superuser: Boolean default false
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        username: User_username_Value
-        mobile_number: optional<User_mobile_number_Value>
-        email: optional<User_email_Value>
-        display_name: User_display_name_Value default ""
-        first_name: User_first_name_Value
-        last_name: User_last_name_Value
+        username: TextAtMost128
+        mobile_number: optional<TextAtMost255>
+        email: optional<TextAtMost255>
+        display_name: TextAtMost255 default ""
+        first_name: TextAtMost255
+        last_name: TextAtMost255
         avatar: Text
         avatar_asset: optional<identity<FileAssetTable>> inverse user_avatar deletion detach
-        cover_image: optional<User_cover_image_Value>
+        cover_image: optional<TextAtMost800>
         cover_image_asset: optional<identity<FileAssetTable>> inverse user_cover_image deletion
         detach
         date_joined: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
         update
-        last_location: User_last_location_Value
-        created_location: User_created_location_Value
+        last_location: TextAtMost255
+        created_location: TextAtMost255
         is_managed: Boolean default false
         is_password_expired: Boolean default false
         is_active: Boolean default true
@@ -347,18 +332,18 @@ module PlanePersistence {
         is_email_verified: Boolean default false
         is_password_autoset: Boolean default false
         is_password_reset_required: Boolean default false
-        token: User_token_Value
+        token: TextAtMost64
         last_active: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
         last_login_time: optional<Types.PersistenceTypes.Timestamp>
         last_logout_time: optional<Types.PersistenceTypes.Timestamp>
-        last_login_ip: User_last_login_ip_Value
-        last_logout_ip: User_last_logout_ip_Value
-        last_login_medium: User_last_login_medium_Value default "email"
+        last_login_ip: TextAtMost255
+        last_logout_ip: TextAtMost255
+        last_login_medium: TextAtMost20 default "email"
         last_login_uagent: Text
         token_updated_at: optional<Types.PersistenceTypes.Timestamp>
         is_bot: Boolean default false
-        bot_type: optional<User_bot_type_Value>
-        user_timezone: User_user_timezone_Value default "UTC"
+        bot_type: optional<TextAtMost30>
+        user_timezone: TextAtMost255 default "UTC"
         is_email_valid: Boolean default false
         masked_at: optional<Types.PersistenceTypes.Timestamp>
     }
@@ -370,19 +355,11 @@ module PlanePersistence {
     }
 
     public derived Profile_FormExcludedFields : set<Text> = {"id"}
-    public signature Profile_background_color_DefaultPort { method supply() returns Text }
-    requires context Profile_background_color_Default: Profile_background_color_DefaultPort
-    public intent Profile_role_Value : Text requires length(value) <= 300
-    public intent Profile_billing_address_country_Value : Text requires length(value) <= 255
-    public intent Profile_company_name_Value : Text requires length(value) <= 255
     public intent Profile_notification_view_mode_ValidatedInput : Text requires value in { "full"
         , "compact" }
-    public intent Profile_notification_view_mode_Value : Text requires length(value) <= 255
-    public intent Profile_language_Value : Text requires length(value) <= 255
     public intent Profile_start_of_the_week_ValidatedInput : Integer requires value in {0, 1, 2,
         3, 4, 5, 6}
     public intent Profile_start_of_the_week_Value : Integer requires value >= 0
-    public intent Profile_background_color_Value : Text requires length(value) <= 255
     public intent Native_Profile_start_of_the_week : Profile_start_of_the_week_Value requires
         value >= 0 and value <= 32767
     public record ProfileRow {
@@ -398,25 +375,25 @@ module PlanePersistence {
         Shapes.PersistenceShapes.Profile_onboarding_step_DefaultShape default {profile_complete =
         false, workspace_create = false, workspace_invite = false, workspace_join = false}
         use_case: optional<Text>
-        role: optional<Profile_role_Value>
+        role: optional<TextAtMost300>
         is_onboarded: Boolean default false
         last_workspace_id: optional<Types.PersistenceTypes.Uuid>
-        billing_address_country: Profile_billing_address_country_Value default "INDIA"
+        billing_address_country: TextAtMost255 default "INDIA"
         billing_address: optional<Types.PersistenceTypes.Json>
         has_billing_address: Boolean default false
-        company_name: Profile_company_name_Value
-        notification_view_mode: Profile_notification_view_mode_Value default "full"
+        company_name: TextAtMost255
+        notification_view_mode: TextAtMost255 default "full"
         is_smooth_cursor_enabled: Boolean default false
         is_mobile_onboarded: Boolean default false
         mobile_onboarding_step: Types.PersistenceTypes.Json |
         Shapes.PersistenceShapes.Profile_mobile_onboarding_step_DefaultShape default
         {profile_complete = false, workspace_create = false, workspace_join = false}
         mobile_timezone_auto_set: Boolean default false
-        language: Profile_language_Value default "en"
+        language: TextAtMost255 default "en"
         start_of_the_week: Native_Profile_start_of_the_week default 0
         goals: Types.PersistenceTypes.Json default {}
-        background_color: Profile_background_color_Value default
-        Profile_background_color_Default.supply()
+        background_color: TextAtMost255 default
+        lifecycle.randomColor()
         is_navigation_tour_completed: Boolean default false
         has_marketing_email_consent: Boolean default false
         is_subscribed_to_changelog: Boolean default false
@@ -431,7 +408,6 @@ module PlanePersistence {
     }
 
     public derived Account_FormExcludedFields : set<Text> = {"id"}
-    public intent Account_provider_account_id_Value : Text requires length(value) <= 255
     public intent Account_provider_ValidatedInput : Text requires value in { "google" , "github" ,
         "gitlab" }
     public record AccountRow {
@@ -440,7 +416,7 @@ module PlanePersistence {
         update
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         user: identity<UserTable> inverse accounts deletion cascade
-        provider_account_id: Account_provider_account_id_Value
+        provider_account_id: TextAtMost255
         provider: Text
         access_token: Text
         access_token_expired_at: optional<Types.PersistenceTypes.Timestamp>
@@ -504,10 +480,8 @@ module PlanePersistence {
 
     public derived Importer_FormExcludedFields : set<Text> = {"id"}
     public intent Importer_service_ValidatedInput : Text requires value in {"github", "jira"}
-    public intent Importer_service_Value : Text requires length(value) <= 50
     public intent Importer_status_ValidatedInput : Text requires value in { "queued" ,
         "processing" , "completed" , "failed" }
-    public intent Importer_status_Value : Text requires length(value) <= 50
     public record ImporterRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -518,8 +492,8 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_importer deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_importer deletion cascade
-        service: Importer_service_Value
-        status: Importer_status_Value default "queued"
+        service: TextAtMost50
+        status: TextAtMost50 default "queued"
         initiated_by: identity<UserTable> inverse imports deletion cascade
         metadata: Types.PersistenceTypes.Json default {}
         config: Types.PersistenceTypes.Json default {}
@@ -533,11 +507,6 @@ module PlanePersistence {
     }
 
     public derived FileAsset_FormExcludedFields : set<Text> = {"id"}
-    public intent FileAsset_asset_Value : Text requires length(value) <= 800
-    public intent FileAsset_entity_type_Value : Text requires length(value) <= 255
-    public intent FileAsset_entity_identifier_Value : Text requires length(value) <= 255
-    public intent FileAsset_external_id_Value : Text requires length(value) <= 255
-    public intent FileAsset_external_source_Value : Text requires length(value) <= 255
     public record FileAssetRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -547,7 +516,7 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         attributes: Types.PersistenceTypes.Json default {}
-        asset: FileAsset_asset_Value
+        asset: TextAtMost800
         user: optional<identity<UserTable>> inverse assets deletion cascade
         workspace: optional<identity<WorkspaceTable>> inverse assets deletion cascade
         draft_issue: optional<identity<DraftIssueTable>> inverse assets deletion cascade
@@ -555,12 +524,12 @@ module PlanePersistence {
         issue: optional<identity<IssueTable>> inverse assets deletion cascade
         comment: optional<identity<IssueCommentTable>> inverse assets deletion cascade
         page: optional<identity<PageTable>> inverse assets deletion cascade
-        entity_type: optional<FileAsset_entity_type_Value>
-        entity_identifier: optional<FileAsset_entity_identifier_Value>
+        entity_type: optional<TextAtMost255>
+        entity_identifier: optional<TextAtMost255>
         is_deleted: Boolean default false
         is_archived: Boolean default false
-        external_id: optional<FileAsset_external_id_Value>
-        external_source: optional<FileAsset_external_source_Value>
+        external_id: optional<TextAtMost255>
+        external_source: optional<TextAtMost255>
         size: Float64 default 0
         is_uploaded: Boolean default false
         storage_metadata: optional<Types.PersistenceTypes.Json> default {}
@@ -571,14 +540,9 @@ module PlanePersistence {
     }
 
     public derived Webhook_FormExcludedFields : set<Text> = {"id"}
-    requires pure function Webhook_url_InputAccepted(policy: Text, value: Text) returns Boolean
+    requires pure function Webhook_url_InputAccepted(policy: Text, value: Text): Boolean
     public intent Webhook_url_PolicyValidatedInput : Text requires
         Webhook_url_InputAccepted(validationPolicy, value)
-    public signature Webhook_secret_key_DefaultPort { method supply() returns Text }
-    requires context Webhook_secret_key_Default: Webhook_secret_key_DefaultPort
-    public intent Webhook_url_Value : Text requires length(value) <= 1024
-    public intent Webhook_secret_key_Value : Text requires length(value) <= 255
-    public intent Webhook_version_Value : Text requires length(value) <= 50
     public record WebhookRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -588,16 +552,16 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse workspace_webhooks deletion cascade
-        url: Webhook_url_Value
+        url: TextAtMost1024
         is_active: Boolean default true
-        secret_key: Webhook_secret_key_Value default Webhook_secret_key_Default.supply()
+        secret_key: TextAtMost255 default lifecycle.generateToken()
         project: Boolean default false
         issue: Boolean default false
         module: Boolean default false
         cycle: Boolean default false
         issue_comment: Boolean default false
         is_internal: Boolean default false
-        version: Webhook_version_Value default "v1"
+        version: TextAtMost50 default "v1"
     }
     public resource WebhookTable of WebhookRow {
         identity (id) generated
@@ -607,8 +571,6 @@ module PlanePersistence {
     }
 
     public derived WebhookLog_FormExcludedFields : set<Text> = {"id"}
-    public intent WebhookLog_event_type_Value : Text requires length(value) <= 255
-    public intent WebhookLog_request_method_Value : Text requires length(value) <= 10
     public intent WebhookLog_retry_count_Value : Integer requires value >= 0
     public intent Native_WebhookLog_retry_count : WebhookLog_retry_count_Value requires
         value >= 0 and value <= 32767
@@ -622,8 +584,8 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse webhook_logs deletion cascade
         webhook: Types.PersistenceTypes.Uuid
-        event_type: optional<WebhookLog_event_type_Value>
-        request_method: optional<WebhookLog_request_method_Value>
+        event_type: optional<TextAtMost255>
+        request_method: optional<TextAtMost10>
         request_headers: optional<Text>
         request_body: optional<Text>
         response_status: optional<Text>
@@ -659,11 +621,8 @@ module PlanePersistence {
     }
 
     public derived Device_FormExcludedFields : set<Text> = {"id"}
-    public intent Device_device_id_Value : Text requires length(value) <= 255
     public intent Device_device_type_ValidatedInput : Text requires value in { "ANDROID" , "IOS" ,
         "WEB" , "DESKTOP" }
-    public intent Device_device_type_Value : Text requires length(value) <= 255
-    public intent Device_push_token_Value : Text requires length(value) <= 255
     public record DeviceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -673,9 +632,9 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         user: identity<UserTable> inverse devices deletion cascade
-        device_id: optional<Device_device_id_Value>
-        device_type: Device_device_type_Value
-        push_token: optional<Device_push_token_Value>
+        device_id: optional<TextAtMost255>
+        device_type: TextAtMost255
+        push_token: optional<TextAtMost255>
         is_active: Boolean default true
     }
     public resource DeviceTable of DeviceRow {
@@ -684,7 +643,6 @@ module PlanePersistence {
     }
 
     public derived DeviceSession_FormExcludedFields : set<Text> = {"id"}
-    public intent DeviceSession_user_agent_Value : Text requires length(value) <= 255
     public record DeviceSessionRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -696,7 +654,7 @@ module PlanePersistence {
         device: identity<DeviceTable> inverse sessions deletion cascade
         session: identity<SessionTable> inverse device_sessions deletion cascade
         is_active: Boolean default true
-        user_agent: optional<DeviceSession_user_agent_Value>
+        user_agent: optional<TextAtMost255>
         ip_address: optional<Types.PersistenceTypes.InetAddress>
         start_time: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         end_time: optional<Types.PersistenceTypes.Timestamp>
@@ -707,8 +665,6 @@ module PlanePersistence {
     }
 
     public derived Notification_FormExcludedFields : set<Text> = {"id"}
-    public intent Notification_entity_name_Value : Text requires length(value) <= 255
-    public intent Notification_sender_Value : Text requires length(value) <= 255
     public record NotificationRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -721,12 +677,12 @@ module PlanePersistence {
         project: optional<identity<ProjectTable>> inverse notifications deletion cascade
         data: optional<Types.PersistenceTypes.Json>
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        entity_name: Notification_entity_name_Value
+        entity_name: TextAtMost255
         title: Text
         message: optional<Types.PersistenceTypes.Json>
         message_html: Text default "<p></p>"
         message_stripped: optional<Text>
-        sender: Notification_sender_Value
+        sender: TextAtMost255
         triggered_by: optional<identity<UserTable>> inverse triggered_notifications deletion
         detach
         receiver: identity<UserTable> inverse received_notifications deletion cascade
@@ -767,10 +723,6 @@ module PlanePersistence {
     }
 
     public derived EmailNotificationLog_FormExcludedFields : set<Text> = {"id"}
-    public intent EmailNotificationLog_entity_name_Value : Text requires length(value) <= 255
-    public intent EmailNotificationLog_entity_Value : Text requires length(value) <= 200
-    public intent EmailNotificationLog_old_value_Value : Text requires length(value) <= 300
-    public intent EmailNotificationLog_new_value_Value : Text requires length(value) <= 300
     public record EmailNotificationLogRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -784,13 +736,13 @@ module PlanePersistence {
         receiver: identity<UserTable> inverse email_notifications deletion cascade
         triggered_by: identity<UserTable> inverse triggered_emails deletion cascade
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        entity_name: EmailNotificationLog_entity_name_Value
+        entity_name: TextAtMost255
         data: optional<Types.PersistenceTypes.Json>
         processed_at: optional<Types.PersistenceTypes.Timestamp>
         sent_at: optional<Types.PersistenceTypes.Timestamp>
-        entity: EmailNotificationLog_entity_Value
-        old_value: optional<EmailNotificationLog_old_value_Value>
-        new_value: optional<EmailNotificationLog_new_value_Value>
+        entity: TextAtMost200
+        old_value: optional<TextAtMost300>
+        new_value: optional<TextAtMost300>
     }
     public resource EmailNotificationLogTable of EmailNotificationLogRow {
         identity (id) generated
@@ -798,20 +750,12 @@ module PlanePersistence {
     }
 
     public derived ExporterHistory_FormExcludedFields : set<Text> = {"id"}
-    public signature ExporterHistory_token_DefaultPort { method supply() returns Text }
-    requires context ExporterHistory_token_Default: ExporterHistory_token_DefaultPort
-    public intent ExporterHistory_name_Value : Text requires length(value) <= 255
     public intent ExporterHistory_type_ValidatedInput : Text requires value in { "issue_exports" ,
         "issue_worklogs" }
-    public intent ExporterHistory_type_Value : Text requires length(value) <= 50
     public intent ExporterHistory_provider_ValidatedInput : Text requires value in { "json" ,
         "csv" , "xlsx" }
-    public intent ExporterHistory_provider_Value : Text requires length(value) <= 50
     public intent ExporterHistory_status_ValidatedInput : Text requires value in { "queued" ,
         "processing" , "completed" , "failed" }
-    public intent ExporterHistory_status_Value : Text requires length(value) <= 50
-    public intent ExporterHistory_url_Value : Text requires length(value) <= 800
-    public intent ExporterHistory_token_Value : Text requires length(value) <= 255
     public value ExporterHistory_project_NonnullElementInput =
         optional<list<Types.PersistenceTypes.Uuid>>
     public record ExporterHistoryRow {
@@ -824,16 +768,16 @@ module PlanePersistence {
         detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        name: optional<ExporterHistory_name_Value>
-        type: ExporterHistory_type_Value default "issue_exports"
+        name: optional<TextAtMost255>
+        type: TextAtMost50 default "issue_exports"
         workspace: identity<WorkspaceTable> inverse workspace_exporters deletion cascade
         project: optional<list<optional<Types.PersistenceTypes.Uuid>>>
-        provider: ExporterHistory_provider_Value
-        status: ExporterHistory_status_Value default "queued"
+        provider: TextAtMost50
+        status: TextAtMost50 default "queued"
         reason: Text
         key: Text
-        url: optional<ExporterHistory_url_Value>
-        token: ExporterHistory_token_Value default ExporterHistory_token_Default.supply()
+        url: optional<TextAtMost800>
+        token: TextAtMost255 default lifecycle.generateToken()
         initiated_by: identity<UserTable> inverse workspace_exporters deletion cascade
         filters: optional<Types.PersistenceTypes.Json>
         rich_filters: optional<Types.PersistenceTypes.Json> default {}
@@ -844,14 +788,12 @@ module PlanePersistence {
         unique U1 (token)
     }
 
-    public intent Session_session_key_Value : Text requires length(value) <= 128
-    public intent Session_user_id_Value : Text requires length(value) <= 50
     public record SessionRow {
-        session_key: Session_session_key_Value key
+        session_key: TextAtMost128 key
         session_data: Text
         expire_date: Types.PersistenceTypes.Timestamp
         device_info: optional<Types.PersistenceTypes.Json> default null
-        user_id: optional<Session_user_id_Value>
+        user_id: optional<TextAtMost50>
     }
     public resource SessionTable of SessionRow {
         identity (session_key) supplied
@@ -860,9 +802,6 @@ module PlanePersistence {
     public derived Page_FormExcludedFields : set<Text> = {"id"}
     public intent Page_access_ValidatedInput : Integer requires value in {0, 1}
     public intent Page_access_Value : Integer requires value >= 0
-    public intent Page_color_Value : Text requires length(value) <= 255
-    public intent Page_external_id_Value : Text requires length(value) <= 255
-    public intent Page_external_source_Value : Text requires length(value) <= 255
     public derived Page_FormRequiredAssociations : set<Text> = {"projects"}
     public intent Native_Page_access : Page_access_Value requires
         value >= 0 and value <= 32767
@@ -882,7 +821,7 @@ module PlanePersistence {
         description_stripped: optional<Text>
         owned_by: identity<UserTable> inverse pages deletion cascade
         access: Native_Page_access default 0
-        color: Page_color_Value
+        color: TextAtMost255
         parent: optional<identity<PageTable>> inverse child_page deletion cascade
         archived_at: optional<Types.PersistenceTypes.CalendarDate>
         is_locked: Boolean default false
@@ -893,8 +832,8 @@ module PlanePersistence {
         moved_to_page: optional<Types.PersistenceTypes.Uuid>
         moved_to_project: optional<Types.PersistenceTypes.Uuid>
         sort_order: Float64 default 65535
-        external_id: optional<Page_external_id_Value>
-        external_source: optional<Page_external_source_Value>
+        external_id: optional<TextAtMost255>
+        external_source: optional<TextAtMost255>
     }
     public resource PageTable of PageRow {
         identity (id) generated
@@ -902,8 +841,6 @@ module PlanePersistence {
     }
 
     public derived PageLog_FormExcludedFields : set<Text> = {"id"}
-    public intent PageLog_entity_name_Value : Text requires length(value) <= 30
-    public intent PageLog_entity_type_Value : Text requires length(value) <= 30
     public record PageLogRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -915,8 +852,8 @@ module PlanePersistence {
         transaction: Types.PersistenceTypes.Uuid default lifecycle.uuid4()
         page: identity<PageTable> inverse page_log deletion cascade
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        entity_name: PageLog_entity_name_Value
-        entity_type: optional<PageLog_entity_type_Value>
+        entity_name: TextAtMost30
+        entity_type: optional<TextAtMost30>
         workspace: identity<WorkspaceTable> inverse workspace_page_log deletion cascade
     }
     public resource PageLogTable of PageLogRow {
@@ -988,8 +925,6 @@ module PlanePersistence {
     }
 
     public derived Sticky_FormExcludedFields : set<Text> = {"id"}
-    public intent Sticky_color_Value : Text requires length(value) <= 255
-    public intent Sticky_background_color_Value : Text requires length(value) <= 255
     public record StickyRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1004,8 +939,8 @@ module PlanePersistence {
         description_stripped: optional<Text>
         description_binary: optional<Bytes>
         logo_props: Types.PersistenceTypes.Json default {}
-        color: optional<Sticky_color_Value>
-        background_color: optional<Sticky_background_color_Value>
+        color: optional<TextAtMost255>
+        background_color: optional<TextAtMost255>
         workspace: identity<WorkspaceTable> inverse stickies deletion cascade
         owner: identity<UserTable> inverse stickies deletion cascade
         sort_order: Float64 default 65535
@@ -1016,7 +951,6 @@ module PlanePersistence {
     }
 
     public derived UserRecentVisit_FormExcludedFields : set<Text> = {"id"}
-    public intent UserRecentVisit_entity_name_Value : Text requires length(value) <= 30
     public record UserRecentVisitRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1030,7 +964,7 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_userrecentvisit deletion cascade
         project: optional<identity<ProjectTable>> inverse project_userrecentvisit deletion cascade
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        entity_name: UserRecentVisit_entity_name_Value
+        entity_name: TextAtMost30
         user: identity<UserTable> inverse user_recent_visit deletion cascade
         visited_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
         update
@@ -1041,12 +975,6 @@ module PlanePersistence {
     }
 
     public derived APIToken_FormExcludedFields : set<Text> = {"id"}
-    public signature APIToken_label_DefaultPort { method supply() returns Text }
-    requires context APIToken_label_Default: APIToken_label_DefaultPort
-    public signature APIToken_token_DefaultPort { method supply() returns Text }
-    requires context APIToken_token_Default: APIToken_token_DefaultPort
-    public intent APIToken_label_Value : Text requires length(value) <= 255
-    public intent APIToken_token_Value : Text requires length(value) <= 255
     public intent APIToken_user_type_ValidatedInput : Integer requires value in {0, 1}
     public intent APIToken_user_type_Value : Integer requires value >= 0
     public intent Native_APIToken_user_type : APIToken_user_type_Value requires
@@ -1059,11 +987,11 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse apitoken_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        label: APIToken_label_Value default APIToken_label_Default.supply()
+        label: TextAtMost255 default lifecycle.generateLabelToken()
         description: Text
         is_active: Boolean default true
         last_used: optional<Types.PersistenceTypes.Timestamp>
-        token: APIToken_token_Value default APIToken_token_Default.supply()
+        token: TextAtMost255 default lifecycle.generateToken()
         user: identity<UserTable> inverse bot_tokens deletion cascade
         user_type: Native_APIToken_user_type default 0
         workspace: optional<identity<WorkspaceTable>> inverse api_tokens deletion cascade
@@ -1076,11 +1004,7 @@ module PlanePersistence {
     }
 
     public derived APIActivityLog_FormExcludedFields : set<Text> = {"id"}
-    public intent APIActivityLog_token_identifier_Value : Text requires length(value) <= 255
-    public intent APIActivityLog_path_Value : Text requires length(value) <= 255
-    public intent APIActivityLog_method_Value : Text requires length(value) <= 10
     public intent APIActivityLog_response_code_Value : Integer requires value >= 0
-    public intent APIActivityLog_user_agent_Value : Text requires length(value) <= 512
     public intent Native_APIActivityLog_response_code : APIActivityLog_response_code_Value requires
         value >= 0 and value <= 2147483647
     public record APIActivityLogRow {
@@ -1093,16 +1017,16 @@ module PlanePersistence {
         detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        token_identifier: APIActivityLog_token_identifier_Value
-        path: APIActivityLog_path_Value
-        method: APIActivityLog_method_Value
+        token_identifier: TextAtMost255
+        path: TextAtMost255
+        method: TextAtMost10
         query_params: optional<Text>
         headers: optional<Text>
         body: optional<Text>
         response_code: Native_APIActivityLog_response_code
         response_body: optional<Text>
         ip_address: optional<Types.PersistenceTypes.InetAddress>
-        user_agent: optional<APIActivityLog_user_agent_Value>
+        user_agent: optional<TextAtMost512>
     }
     public resource APIActivityLogTable of APIActivityLogRow {
         identity (id) generated
@@ -1110,7 +1034,6 @@ module PlanePersistence {
     }
 
     public derived IssueView_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueView_name_Value : Text requires length(value) <= 255
     public intent IssueView_access_ValidatedInput : Integer requires value in {0, 1}
     public intent IssueView_access_Value : Integer requires value >= 0
     public intent Native_IssueView_access : IssueView_access_Value requires
@@ -1125,7 +1048,7 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse workspace_issueview deletion cascade
         project: optional<identity<ProjectTable>> inverse project_issueview deletion cascade
-        name: IssueView_name_Value
+        name: TextAtMost255
         description: Text
         query: Types.PersistenceTypes.Json
         filters: Types.PersistenceTypes.Json default {}
@@ -1152,8 +1075,6 @@ module PlanePersistence {
     }
 
     public derived UserFavorite_FormExcludedFields : set<Text> = {"id"}
-    public intent UserFavorite_entity_type_Value : Text requires length(value) <= 100
-    public intent UserFavorite_name_Value : Text requires length(value) <= 255
     public record UserFavoriteRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1165,9 +1086,9 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_userfavorite deletion cascade
         project: optional<identity<ProjectTable>> inverse project_userfavorite deletion cascade
         user: identity<UserTable> inverse favorites deletion cascade
-        entity_type: UserFavorite_entity_type_Value
+        entity_type: TextAtMost100
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        name: optional<UserFavorite_name_Value>
+        name: optional<TextAtMost255>
         is_folder: Boolean default false
         sequence: Float64 default 65535
         parent: optional<identity<UserFavoriteTable>> inverse parent_folder deletion cascade
@@ -1180,9 +1101,7 @@ module PlanePersistence {
     }
 
     public derived Estimate_FormExcludedFields : set<Text> = {"id"}
-    public intent Estimate_name_Value : Text requires length(value) <= 255
     public intent Estimate_type_ValidatedInput : Text requires value in {"categories", "points"}
-    public intent Estimate_type_Value : Text requires length(value) <= 255
     public record EstimateRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1193,9 +1112,9 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_estimate deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_estimate deletion cascade
-        name: Estimate_name_Value
+        name: TextAtMost255
         description: Text
-        type: Estimate_type_Value default "categories"
+        type: TextAtMost255 default "categories"
         last_used: Boolean default false
     }
     public resource EstimateTable of EstimateRow {
@@ -1208,7 +1127,6 @@ module PlanePersistence {
     public derived EstimatePoint_FormExcludedFields : set<Text> = {"id"}
     public intent EstimatePoint_key_ValidatedInput : Integer requires value >= 0
     public intent EstimatePoint_key_Value : Integer requires value >= 0
-    public intent EstimatePoint_value_Value : Text requires length(value) <= 255
     public intent Native_EstimatePoint_key : EstimatePoint_key_Value requires
         value >= -2147483648 and value <= 2147483647
     public record EstimatePointRow {
@@ -1224,7 +1142,7 @@ module PlanePersistence {
         estimate: identity<EstimateTable> inverse points deletion cascade
         key: Native_EstimatePoint_key default 0
         description: Text
-        value: EstimatePoint_value_Value
+        value: TextAtMost255
     }
     public resource EstimatePointTable of EstimatePointRow {
         identity (id) generated
@@ -1232,10 +1150,6 @@ module PlanePersistence {
     }
 
     public derived Label_FormExcludedFields : set<Text> = {"id"}
-    public intent Label_name_Value : Text requires length(value) <= 255
-    public intent Label_color_Value : Text requires length(value) <= 255
-    public intent Label_external_source_Value : Text requires length(value) <= 255
-    public intent Label_external_id_Value : Text requires length(value) <= 255
     public record LabelRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1247,12 +1161,12 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_label deletion cascade
         project: optional<identity<ProjectTable>> inverse project_label deletion cascade
         parent: optional<identity<LabelTable>> inverse parent_label deletion cascade
-        name: Label_name_Value
+        name: TextAtMost255
         description: Text
-        color: Label_color_Value
+        color: TextAtMost255
         sort_order: Float64 default 65535
-        external_source: optional<Label_external_source_Value>
-        external_id: optional<Label_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
     }
     public resource LabelTable of LabelRow {
         identity (id) generated
@@ -1262,9 +1176,6 @@ module PlanePersistence {
     }
 
     public derived IssueType_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueType_name_Value : Text requires length(value) <= 255
-    public intent IssueType_external_source_Value : Text requires length(value) <= 255
-    public intent IssueType_external_id_Value : Text requires length(value) <= 255
     public record IssueTypeRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1274,15 +1185,15 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse issue_types deletion cascade
-        name: IssueType_name_Value
+        name: TextAtMost255
         description: Text
         logo_props: Types.PersistenceTypes.Json default {}
         is_epic: Boolean default false
         is_default: Boolean default false
         is_active: Boolean default true
         level: Float64 default 0
-        external_source: optional<IssueType_external_source_Value>
-        external_id: optional<IssueType_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
     }
     public resource IssueTypeTable of IssueTypeRow {
         identity (id) generated
@@ -1317,12 +1228,8 @@ module PlanePersistence {
     }
 
     public derived Module_FormExcludedFields : set<Text> = {"id"}
-    public intent Module_name_Value : Text requires length(value) <= 255
     public intent Module_status_ValidatedInput : Text requires value in { "backlog" , "planned" ,
         "in-progress" , "paused" , "completed" , "cancelled" }
-    public intent Module_status_Value : Text requires length(value) <= 20
-    public intent Module_external_source_Value : Text requires length(value) <= 255
-    public intent Module_external_id_Value : Text requires length(value) <= 255
     public record ModuleRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1333,18 +1240,18 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_module deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_module deletion cascade
-        name: Module_name_Value
+        name: TextAtMost255
         description: Text
         description_text: optional<Types.PersistenceTypes.Json>
         description_html: optional<Types.PersistenceTypes.Json>
         start_date: optional<Types.PersistenceTypes.CalendarDate>
         target_date: optional<Types.PersistenceTypes.CalendarDate>
-        status: Module_status_Value default "planned"
+        status: TextAtMost20 default "planned"
         lead: optional<identity<UserTable>> inverse module_leads deletion detach
         view_props: Types.PersistenceTypes.Json default {}
         sort_order: Float64 default 65535
-        external_source: optional<Module_external_source_Value>
-        external_id: optional<Module_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         archived_at: optional<Types.PersistenceTypes.Timestamp>
         logo_props: Types.PersistenceTypes.Json default {}
     }
@@ -1398,8 +1305,6 @@ module PlanePersistence {
     }
 
     public derived ModuleLink_FormExcludedFields : set<Text> = {"id"}
-    public intent ModuleLink_title_Value : Text requires length(value) <= 255
-    public intent ModuleLink_url_Value : Text requires length(value) <= 200
     public record ModuleLinkRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1410,8 +1315,8 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_modulelink deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_modulelink deletion cascade
-        title: optional<ModuleLink_title_Value>
-        url: ModuleLink_url_Value
+        title: optional<TextAtMost255>
+        url: TextAtMost200
         module: identity<ModuleTable> inverse link_module deletion cascade
         metadata: Types.PersistenceTypes.Json default {}
     }
@@ -1459,20 +1364,12 @@ module PlanePersistence {
     }
 
     public derived Workspace_FormExcludedFields : set<Text> = {"id"}
-    requires pure function Workspace_slug_InputAccepted(policy: Text, value: Text) returns Boolean
+    requires pure function Workspace_slug_InputAccepted(policy: Text, value: Text): Boolean
     public intent Workspace_slug_PolicyValidatedInput : Text requires
         Workspace_slug_InputAccepted(validationPolicy, value)
-    requires pure function Workspace_timezone_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function Workspace_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Workspace_timezone_PolicyValidatedInput : Text requires
         Workspace_timezone_InputAccepted(validationPolicy, value)
-    public signature Workspace_background_color_DefaultPort { method supply() returns Text }
-    requires context Workspace_background_color_Default: Workspace_background_color_DefaultPort
-    public intent Workspace_name_Value : Text requires length(value) <= 80
-    public intent Workspace_slug_Value : Text requires length(value) <= 48
-    public intent Workspace_organization_size_Value : Text requires length(value) <= 20
-    public intent Workspace_timezone_Value : Text requires length(value) <= 255
-    public intent Workspace_background_color_Value : Text requires length(value) <= 255
     public record WorkspaceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1481,15 +1378,15 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse workspace_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        name: Workspace_name_Value
+        name: TextAtMost80
         logo: optional<Text>
         logo_asset: optional<identity<FileAssetTable>> inverse workspace_logo deletion detach
         owner: identity<UserTable> inverse owner_workspace deletion cascade
-        slug: Workspace_slug_Value
-        organization_size: optional<Workspace_organization_size_Value>
-        timezone: Workspace_timezone_Value default "UTC"
-        background_color: Workspace_background_color_Value default
-        Workspace_background_color_Default.supply()
+        slug: TextAtMost48
+        organization_size: optional<TextAtMost20>
+        timezone: TextAtMost255 default "UTC"
+        background_color: TextAtMost255 default
+        lifecycle.randomColor()
     }
     public resource WorkspaceTable of WorkspaceRow {
         identity (id) generated
@@ -1566,8 +1463,6 @@ module PlanePersistence {
     }
 
     public derived WorkspaceMemberInvite_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceMemberInvite_email_Value : Text requires length(value) <= 255
-    public intent WorkspaceMemberInvite_token_Value : Text requires length(value) <= 255
     public intent WorkspaceMemberInvite_role_ValidatedInput : Integer requires value in {20, 15,
         5}
     public intent WorkspaceMemberInvite_role_Value : Integer requires value >= 0
@@ -1584,9 +1479,9 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse workspace_member_invite deletion cascade
-        email: WorkspaceMemberInvite_email_Value
+        email: TextAtMost255
         accepted: Boolean default false
-        token: WorkspaceMemberInvite_token_Value
+        token: TextAtMost255
         message: optional<Text>
         responded_at: optional<Types.PersistenceTypes.Timestamp>
         role: Native_WorkspaceMemberInvite_role default 5
@@ -1599,7 +1494,6 @@ module PlanePersistence {
     }
 
     public derived Team_FormExcludedFields : set<Text> = {"id"}
-    public intent Team_name_Value : Text requires length(value) <= 255
     public record TeamRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1608,7 +1502,7 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse team_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        name: Team_name_Value
+        name: TextAtMost255
         description: Text
         workspace: identity<WorkspaceTable> inverse workspace_team deletion cascade
         logo_props: Types.PersistenceTypes.Json default {}
@@ -1621,7 +1515,6 @@ module PlanePersistence {
     }
 
     public derived WorkspaceTheme_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceTheme_name_Value : Text requires length(value) <= 300
     public record WorkspaceThemeRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1633,7 +1526,7 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse themes deletion cascade
-        name: WorkspaceTheme_name_Value
+        name: TextAtMost300
         actor: identity<UserTable> inverse themes deletion cascade
         colors: Types.PersistenceTypes.Json default {}
     }
@@ -1689,7 +1582,6 @@ module PlanePersistence {
     }
 
     public derived WorkspaceUserLink_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceUserLink_title_Value : Text requires length(value) <= 255
     public record WorkspaceUserLinkRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1703,7 +1595,7 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_workspaceuserlink deletion cascade
         project: optional<identity<ProjectTable>> inverse project_workspaceuserlink deletion
         cascade
-        title: optional<WorkspaceUserLink_title_Value>
+        title: optional<TextAtMost255>
         url: Text
         metadata: Types.PersistenceTypes.Json default {}
         owner: identity<UserTable> inverse owner_workspace_user_link deletion cascade
@@ -1714,7 +1606,6 @@ module PlanePersistence {
     }
 
     public derived WorkspaceHomePreference_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceHomePreference_key_Value : Text requires length(value) <= 255
     public record WorkspaceHomePreferenceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1728,7 +1619,7 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_user_home_preferences deletion
         cascade
         user: identity<UserTable> inverse workspace_user_home_preferences deletion cascade
-        key: WorkspaceHomePreference_key_Value
+        key: TextAtMost255
         is_enabled: Boolean default true
         config: Types.PersistenceTypes.Json default {}
         sort_order: Float64 default 65535
@@ -1741,7 +1632,6 @@ module PlanePersistence {
     }
 
     public derived WorkspaceUserPreference_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceUserPreference_key_Value : Text requires length(value) <= 255
     public record WorkspaceUserPreferenceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1754,7 +1644,7 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse workspace_user_preferences deletion cascade
         user: identity<UserTable> inverse workspace_user_preferences deletion cascade
-        key: WorkspaceUserPreference_key_Value
+        key: TextAtMost255
         is_pinned: Boolean default false
         sort_order: Float64 default 65535
     }
@@ -1768,12 +1658,8 @@ module PlanePersistence {
     public derived Issue_FormExcludedFields : set<Text> = {"id"}
     public intent Issue_point_ValidatedInput : Integer requires value <= 12
     public intent Issue_point_Value : Integer requires value >= 0
-    public intent Issue_name_Value : Text requires length(value) <= 255
     public intent Issue_priority_ValidatedInput : Text requires value in { "urgent" , "high" ,
         "medium" , "low" , "none" }
-    public intent Issue_priority_Value : Text requires length(value) <= 30
-    public intent Issue_external_source_Value : Text requires length(value) <= 255
-    public intent Issue_external_id_Value : Text requires length(value) <= 255
     public intent Native_Issue_point : Issue_point_Value requires
         value >= -2147483648 and value <= 2147483647
     public intent Native_Issue_sequence_id : Integer requires
@@ -1793,12 +1679,12 @@ module PlanePersistence {
         point: optional<Native_Issue_point>
         estimate_point: optional<identity<EstimatePointTable>> inverse issue_estimates deletion
         detach
-        name: Issue_name_Value
+        name: TextAtMost255
         description_json: Types.PersistenceTypes.Json default {}
         description_html: Text default "<p></p>"
         description_stripped: optional<Text>
         description_binary: optional<Bytes>
-        priority: Issue_priority_Value default "none"
+        priority: TextAtMost30 default "none"
         start_date: optional<Types.PersistenceTypes.CalendarDate>
         target_date: optional<Types.PersistenceTypes.CalendarDate>
         sequence_id: Native_Issue_sequence_id default 1
@@ -1806,8 +1692,8 @@ module PlanePersistence {
         completed_at: optional<Types.PersistenceTypes.Timestamp>
         archived_at: optional<Types.PersistenceTypes.CalendarDate>
         is_draft: Boolean default false
-        external_source: optional<Issue_external_source_Value>
-        external_id: optional<Issue_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         type: optional<identity<IssueTypeTable>> inverse issue_type deletion detach
     }
     public resource IssueTable of IssueRow {
@@ -1835,7 +1721,6 @@ module PlanePersistence {
     }
 
     public derived IssueRelation_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueRelation_relation_type_Value : Text requires length(value) <= 20
     public record IssueRelationRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1848,7 +1733,7 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_issuerelation deletion cascade
         issue: identity<IssueTable> inverse issue_relation deletion cascade
         related_issue: identity<IssueTable> inverse issue_related deletion cascade
-        relation_type: IssueRelation_relation_type_Value default "blocked_by"
+        relation_type: TextAtMost20 default "blocked_by"
     }
     public resource IssueRelationTable of IssueRelationRow {
         identity (id) generated
@@ -1900,7 +1785,6 @@ module PlanePersistence {
     }
 
     public derived IssueLink_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueLink_title_Value : Text requires length(value) <= 255
     public record IssueLinkRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1911,7 +1795,7 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_issuelink deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_issuelink deletion cascade
-        title: optional<IssueLink_title_Value>
+        title: optional<TextAtMost255>
         url: Text
         issue: identity<IssueTable> inverse issue_link deletion cascade
         metadata: Types.PersistenceTypes.Json default {}
@@ -1922,13 +1806,9 @@ module PlanePersistence {
     }
 
     public derived IssueAttachment_FormExcludedFields : set<Text> = {"id"}
-    requires pure function IssueAttachment_asset_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function IssueAttachment_asset_InputAccepted(policy: Text, value: Text): Boolean
     public intent IssueAttachment_asset_PolicyValidatedInput : Text requires
         IssueAttachment_asset_InputAccepted(validationPolicy, value)
-    public intent IssueAttachment_asset_Value : Text requires length(value) <= 100
-    public intent IssueAttachment_external_source_Value : Text requires length(value) <= 255
-    public intent IssueAttachment_external_id_Value : Text requires length(value) <= 255
     public record IssueAttachmentRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1942,10 +1822,10 @@ module PlanePersistence {
         project: identity<ProjectTable> inverse project_issueattachment deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_issueattachment deletion cascade
         attributes: Types.PersistenceTypes.Json default {}
-        asset: IssueAttachment_asset_Value
+        asset: TextAtMost100
         issue: identity<IssueTable> inverse issue_attachment deletion cascade
-        external_source: optional<IssueAttachment_external_source_Value>
-        external_id: optional<IssueAttachment_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
     }
     public resource IssueAttachmentTable of IssueAttachmentRow {
         identity (id) generated
@@ -1953,11 +1833,8 @@ module PlanePersistence {
     }
 
     public derived IssueActivity_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueActivity_verb_Value : Text requires length(value) <= 255
-    public intent IssueActivity_field_Value : Text requires length(value) <= 255
     public intent IssueActivity_attachments_ElementValue : Text requires length(value) <= 200
-    requires pure function IssueActivity_attachments_UrlAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function IssueActivity_attachments_UrlAccepted(policy: Text, value: Text): Boolean
     public intent IssueActivity_attachments_ElementValidatedInput :
         IssueActivity_attachments_ElementValue requires
         IssueActivity_attachments_UrlAccepted(validationPolicy, value)
@@ -1976,8 +1853,8 @@ module PlanePersistence {
         project: identity<ProjectTable> inverse project_issueactivity deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_issueactivity deletion cascade
         issue: optional<identity<IssueTable>> inverse issue_activity
-        verb: IssueActivity_verb_Value default "created"
-        field: optional<IssueActivity_field_Value>
+        verb: TextAtMost255 default "created"
+        field: optional<TextAtMost255>
         old_value: optional<Text>
         new_value: optional<Text>
         comment: Text
@@ -1995,8 +1872,7 @@ module PlanePersistence {
 
     public derived IssueComment_FormExcludedFields : set<Text> = {"id"}
     public intent IssueComment_attachments_ElementValue : Text requires length(value) <= 200
-    requires pure function IssueComment_attachments_UrlAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function IssueComment_attachments_UrlAccepted(policy: Text, value: Text): Boolean
     public intent IssueComment_attachments_ElementValidatedInput :
         IssueComment_attachments_ElementValue requires
         IssueComment_attachments_UrlAccepted(validationPolicy, value)
@@ -2006,9 +1882,6 @@ module PlanePersistence {
         10
     public intent IssueComment_access_ValidatedInput : Text requires value in { "INTERNAL" ,
         "EXTERNAL" }
-    public intent IssueComment_access_Value : Text requires length(value) <= 100
-    public intent IssueComment_external_source_Value : Text requires length(value) <= 255
-    public intent IssueComment_external_id_Value : Text requires length(value) <= 255
     public record IssueCommentRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2027,9 +1900,9 @@ module PlanePersistence {
         attachments: list<optional<IssueComment_attachments_ElementValue>> default []
         issue: identity<IssueTable> inverse issue_comments deletion cascade
         actor: optional<identity<UserTable>> inverse comments deletion cascade
-        access: IssueComment_access_Value default "INTERNAL"
-        external_source: optional<IssueComment_external_source_Value>
-        external_id: optional<IssueComment_external_id_Value>
+        access: TextAtMost100 default "INTERNAL"
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         edited_at: optional<Types.PersistenceTypes.Timestamp>
         parent: optional<identity<IssueCommentTable>> inverse parent_issue_comment deletion
         cascade
@@ -2177,12 +2050,8 @@ module PlanePersistence {
     }
 
     public derived IssueVersion_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueVersion_name_Value : Text requires length(value) <= 255
     public intent IssueVersion_priority_ValidatedInput : Text requires value in { "urgent" ,
         "high" , "medium" , "low" , "none" }
-    public intent IssueVersion_priority_Value : Text requires length(value) <= 30
-    public intent IssueVersion_external_source_Value : Text requires length(value) <= 255
-    public intent IssueVersion_external_id_Value : Text requires length(value) <= 255
     public intent Native_IssueVersion_sequence_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public value IssueVersion_assignees_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
@@ -2201,8 +2070,8 @@ module PlanePersistence {
         parent: optional<Types.PersistenceTypes.Uuid>
         state: optional<Types.PersistenceTypes.Uuid>
         estimate_point: optional<Types.PersistenceTypes.Uuid>
-        name: IssueVersion_name_Value
-        priority: IssueVersion_priority_Value default "none"
+        name: TextAtMost255
+        priority: TextAtMost30 default "none"
         start_date: optional<Types.PersistenceTypes.CalendarDate>
         target_date: optional<Types.PersistenceTypes.CalendarDate>
         assignees: list<optional<Types.PersistenceTypes.Uuid>> default []
@@ -2212,8 +2081,8 @@ module PlanePersistence {
         completed_at: optional<Types.PersistenceTypes.Timestamp>
         archived_at: optional<Types.PersistenceTypes.CalendarDate>
         is_draft: Boolean default false
-        external_source: optional<IssueVersion_external_source_Value>
-        external_id: optional<IssueVersion_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         type: optional<Types.PersistenceTypes.Uuid>
         cycle: optional<Types.PersistenceTypes.Uuid>
         modules: list<optional<Types.PersistenceTypes.Uuid>> default []
@@ -2257,7 +2126,6 @@ module PlanePersistence {
     }
 
     public derived AnalyticView_FormExcludedFields : set<Text> = {"id"}
-    public intent AnalyticView_name_Value : Text requires length(value) <= 255
     public record AnalyticViewRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2267,7 +2135,7 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         workspace: identity<WorkspaceTable> inverse analytics deletion cascade
-        name: AnalyticView_name_Value
+        name: TextAtMost255
         description: Text
         query: Types.PersistenceTypes.Json
         query_dict: Types.PersistenceTypes.Json default {}
@@ -2280,7 +2148,6 @@ module PlanePersistence {
     public derived SocialLoginConnection_FormExcludedFields : set<Text> = {"id"}
     public intent SocialLoginConnection_medium_ValidatedInput : Text requires value in { "Google"
         , "Github" , "GitLab" , "Jira" }
-    public intent SocialLoginConnection_medium_Value : Text requires length(value) <= 20
     public record SocialLoginConnectionRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2291,7 +2158,7 @@ module PlanePersistence {
         deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        medium: SocialLoginConnection_medium_Value default null
+        medium: TextAtMost20 default null
         last_login_at: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
         last_received_at: optional<Types.PersistenceTypes.Timestamp> default lifecycle.timestamp()
         user: identity<UserTable> inverse user_login_connections deletion cascade
@@ -2304,8 +2171,6 @@ module PlanePersistence {
     }
 
     public derived DeployBoard_FormExcludedFields : set<Text> = {"id"}
-    public intent DeployBoard_entity_name_Value : Text requires length(value) <= 30
-    public intent DeployBoard_anchor_Value : Text requires length(value) <= 255
     public record DeployBoardRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2317,8 +2182,8 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_deployboard deletion cascade
         project: optional<identity<ProjectTable>> inverse project_deployboard deletion cascade
         entity_identifier: optional<Types.PersistenceTypes.Uuid>
-        entity_name: optional<DeployBoard_entity_name_Value>
-        anchor: DeployBoard_anchor_Value default lifecycle.anchor()
+        entity_name: optional<TextAtMost30>
+        anchor: TextAtMost255 default lifecycle.anchor()
         is_comments_enabled: Boolean default false
         is_reactions_enabled: Boolean default false
         intake: optional<identity<IntakeTable>> inverse publish_intake deletion detach
@@ -2336,12 +2201,8 @@ module PlanePersistence {
     }
 
     public derived DraftIssue_FormExcludedFields : set<Text> = {"id"}
-    public intent DraftIssue_name_Value : Text requires length(value) <= 255
     public intent DraftIssue_priority_ValidatedInput : Text requires value in { "urgent" , "high"
         , "medium" , "low" , "none" }
-    public intent DraftIssue_priority_Value : Text requires length(value) <= 30
-    public intent DraftIssue_external_source_Value : Text requires length(value) <= 255
-    public intent DraftIssue_external_id_Value : Text requires length(value) <= 255
     public record DraftIssueRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2356,18 +2217,18 @@ module PlanePersistence {
         state: optional<identity<StateTable>> inverse state_draft_issue deletion cascade
         estimate_point: optional<identity<EstimatePointTable>> inverse draft_issue_estimates
         deletion detach
-        name: optional<DraftIssue_name_Value>
+        name: optional<TextAtMost255>
         description_json: Types.PersistenceTypes.Json default {}
         description_html: Text default "<p></p>"
         description_stripped: optional<Text>
         description_binary: optional<Bytes>
-        priority: DraftIssue_priority_Value default "none"
+        priority: TextAtMost30 default "none"
         start_date: optional<Types.PersistenceTypes.CalendarDate>
         target_date: optional<Types.PersistenceTypes.CalendarDate>
         sort_order: Float64 default 65535
         completed_at: optional<Types.PersistenceTypes.Timestamp>
-        external_source: optional<DraftIssue_external_source_Value>
-        external_id: optional<DraftIssue_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
         type: optional<identity<IssueTypeTable>> inverse draft_issue_type deletion detach
     }
     public resource DraftIssueTable of DraftIssueRow {
@@ -2479,22 +2340,15 @@ module PlanePersistence {
     }
 
     public derived Project_FormExcludedFields : set<Text> = {"id"}
-    requires pure function Project_timezone_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function Project_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Project_timezone_PolicyValidatedInput : Text requires
         Project_timezone_InputAccepted(validationPolicy, value)
-    public intent Project_name_Value : Text requires length(value) <= 255
     public intent Project_network_ValidatedInput : Integer requires value in {0, 2}
     public intent Project_network_Value : Integer requires value >= 0
-    public intent Project_identifier_Value : Text requires length(value) <= 12
-    public intent Project_emoji_Value : Text requires length(value) <= 255
     public intent Project_archive_in_ValidatedInput : Integer requires value <= 12
     public intent Project_archive_in_Value : Integer requires value >= 0
     public intent Project_close_in_ValidatedInput : Integer requires value <= 12
     public intent Project_close_in_Value : Integer requires value >= 0
-    public intent Project_timezone_Value : Text requires length(value) <= 255
-    public intent Project_external_source_Value : Text requires length(value) <= 255
-    public intent Project_external_id_Value : Text requires length(value) <= 255
     public intent Native_Project_network : Project_network_Value requires
         value >= 0 and value <= 32767
     public intent Native_Project_archive_in : Project_archive_in_Value requires
@@ -2509,16 +2363,16 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse project_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        name: Project_name_Value
+        name: TextAtMost255
         description: Text
         description_text: optional<Types.PersistenceTypes.Json>
         description_html: optional<Types.PersistenceTypes.Json>
         network: Native_Project_network default 2
         workspace: identity<WorkspaceTable> inverse workspace_project deletion cascade
-        identifier: Project_identifier_Value
+        identifier: TextAtMost12
         default_assignee: optional<identity<UserTable>> inverse default_assignee deletion cascade
         project_lead: optional<identity<UserTable>> inverse project_lead deletion cascade
-        emoji: optional<Project_emoji_Value>
+        emoji: optional<TextAtMost255>
         icon_prop: optional<Types.PersistenceTypes.Json>
         module_view: Boolean default false
         cycle_view: Boolean default false
@@ -2537,9 +2391,9 @@ module PlanePersistence {
         logo_props: Types.PersistenceTypes.Json default {}
         default_state: optional<identity<StateTable>> inverse default_state deletion detach
         archived_at: optional<Types.PersistenceTypes.Timestamp>
-        timezone: Project_timezone_Value default "UTC"
-        external_source: optional<Project_external_source_Value>
-        external_id: optional<Project_external_id_Value>
+        timezone: TextAtMost255 default "UTC"
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
     }
     public resource ProjectTable of ProjectRow {
         identity (id) generated
@@ -2566,8 +2420,6 @@ module PlanePersistence {
     }
 
     public derived ProjectMemberInvite_FormExcludedFields : set<Text> = {"id"}
-    public intent ProjectMemberInvite_email_Value : Text requires length(value) <= 255
-    public intent ProjectMemberInvite_token_Value : Text requires length(value) <= 255
     public intent ProjectMemberInvite_role_ValidatedInput : Integer requires value in {20, 15, 5}
     public intent ProjectMemberInvite_role_Value : Integer requires value >= 0
     public intent Native_ProjectMemberInvite_role : ProjectMemberInvite_role_Value requires
@@ -2584,9 +2436,9 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_projectmemberinvite deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_projectmemberinvite deletion cascade
-        email: ProjectMemberInvite_email_Value
+        email: TextAtMost255
         accepted: Boolean default false
-        token: ProjectMemberInvite_token_Value
+        token: TextAtMost255
         message: optional<Text>
         responded_at: optional<Types.PersistenceTypes.Timestamp>
         role: Native_ProjectMemberInvite_role default 5
@@ -2640,7 +2492,6 @@ module PlanePersistence {
         unique U2 (project, member) when row.deleted_at == null
     }
 
-    public intent ProjectIdentifier_name_Value : Text requires length(value) <= 12
     public intent Native_ProjectIdentifier_id : Integer requires
         value >= -9223372036854775808 and value <= 9223372036854775807
     public record ProjectIdentifierRow {
@@ -2655,7 +2506,7 @@ module PlanePersistence {
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         workspace: optional<identity<WorkspaceTable>> inverse project_identifiers deletion cascade
         project: identity<ProjectTable> inverse project_identifier deletion cascade
-        name: ProjectIdentifier_name_Value
+        name: TextAtMost12
     }
     public resource ProjectIdentifierTable of ProjectIdentifierRow {
         identity (id) generated
@@ -2665,7 +2516,6 @@ module PlanePersistence {
     }
 
     public derived ProjectDeployBoard_FormExcludedFields : set<Text> = {"id"}
-    public intent ProjectDeployBoard_anchor_Value : Text requires length(value) <= 255
     public record ProjectDeployBoardRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2678,7 +2528,7 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_projectdeployboard deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_projectdeployboard deletion cascade
-        anchor: ProjectDeployBoard_anchor_Value default lifecycle.anchor()
+        anchor: TextAtMost255 default lifecycle.anchor()
         comments: Boolean default false
         reactions: Boolean default false
         intake: optional<identity<IntakeTable>> inverse board_intake deletion detach
@@ -2758,14 +2608,8 @@ module PlanePersistence {
     }
 
     public derived State_FormExcludedFields : set<Text> = {"id"}
-    public intent State_name_Value : Text requires length(value) <= 255
-    public intent State_color_Value : Text requires length(value) <= 255
-    public intent State_slug_Value : Text requires length(value) <= 100
     public intent State_group_ValidatedInput : Text requires value in { "backlog" , "unstarted" ,
         "started" , "completed" , "cancelled" , "triage" }
-    public intent State_group_Value : Text requires length(value) <= 20
-    public intent State_external_source_Value : Text requires length(value) <= 255
-    public intent State_external_id_Value : Text requires length(value) <= 255
     public record StateRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2776,16 +2620,16 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_state deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_state deletion cascade
-        name: State_name_Value
+        name: TextAtMost255
         description: Text
-        color: State_color_Value
-        slug: State_slug_Value
+        color: TextAtMost255
+        slug: TextAtMost100
         sequence: Float64 default 65535
-        group: State_group_Value default "backlog"
+        group: TextAtMost20 default "backlog"
         is_triage: Boolean default false
         default: Boolean default false
-        external_source: optional<State_external_source_Value>
-        external_id: optional<State_external_id_Value>
+        external_source: optional<TextAtMost255>
+        external_id: optional<TextAtMost255>
     }
     public resource StateTable of StateRow {
         identity (id) generated
@@ -2795,9 +2639,6 @@ module PlanePersistence {
     }
 
     public derived GithubRepository_FormExcludedFields : set<Text> = {"id"}
-    public intent GithubRepository_name_Value : Text requires length(value) <= 500
-    public intent GithubRepository_url_Value : Text requires length(value) <= 200
-    public intent GithubRepository_owner_Value : Text requires length(value) <= 500
     public intent Native_GithubRepository_repository_id : Integer requires
         value >= -9223372036854775808 and value <= 9223372036854775807
     public record GithubRepositoryRow {
@@ -2812,11 +2653,11 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_githubrepository deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_githubrepository deletion cascade
-        name: GithubRepository_name_Value
-        url: optional<GithubRepository_url_Value>
+        name: TextAtMost500
+        url: optional<TextAtMost200>
         config: Types.PersistenceTypes.Json default {}
         repository_id: Native_GithubRepository_repository_id
-        owner: GithubRepository_owner_Value
+        owner: TextAtMost500
     }
     public resource GithubRepositoryTable of GithubRepositoryRow {
         identity (id) generated
@@ -2852,7 +2693,6 @@ module PlanePersistence {
     }
 
     public derived GithubIssueSync_FormExcludedFields : set<Text> = {"id"}
-    public intent GithubIssueSync_issue_url_Value : Text requires length(value) <= 200
     public intent Native_GithubIssueSync_repo_issue_id : Integer requires
         value >= -9223372036854775808 and value <= 9223372036854775807
     public intent Native_GithubIssueSync_github_issue_id : Integer requires
@@ -2871,7 +2711,7 @@ module PlanePersistence {
         workspace: identity<WorkspaceTable> inverse workspace_githubissuesync deletion cascade
         repo_issue_id: Native_GithubIssueSync_repo_issue_id
         github_issue_id: Native_GithubIssueSync_github_issue_id
-        issue_url: GithubIssueSync_issue_url_Value
+        issue_url: TextAtMost200
         issue: identity<IssueTable> inverse github_syncs deletion cascade
         repository_sync: identity<GithubRepositorySyncTable> inverse issue_syncs deletion cascade
     }
@@ -2907,11 +2747,8 @@ module PlanePersistence {
     }
 
     public derived Integration_FormExcludedFields : set<Text> = {"id"}
-    public intent Integration_title_Value : Text requires length(value) <= 400
-    public intent Integration_provider_Value : Text requires length(value) <= 400
     public intent Integration_network_ValidatedInput : Integer requires value in {1, 2}
     public intent Integration_network_Value : Integer requires value >= 0
-    public intent Integration_author_Value : Text requires length(value) <= 400
     public intent Native_Integration_network : Integration_network_Value requires
         value >= 0 and value <= 2147483647
     public record IntegrationRow {
@@ -2922,11 +2759,11 @@ module PlanePersistence {
         updated_by: optional<identity<UserTable>> inverse integration_updated_by deletion detach
         deleted_at: optional<Types.PersistenceTypes.Timestamp>
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
-        title: Integration_title_Value
-        provider: Integration_provider_Value
+        title: TextAtMost400
+        provider: TextAtMost400
         network: Native_Integration_network default 1
         description: Types.PersistenceTypes.Json default {}
-        author: Integration_author_Value
+        author: TextAtMost400
         webhook_url: Text
         webhook_secret: Text
         redirect_url: Text
@@ -2965,11 +2802,6 @@ module PlanePersistence {
     }
 
     public derived SlackProjectSync_FormExcludedFields : set<Text> = {"id"}
-    public intent SlackProjectSync_access_token_Value : Text requires length(value) <= 300
-    public intent SlackProjectSync_bot_user_id_Value : Text requires length(value) <= 50
-    public intent SlackProjectSync_webhook_url_Value : Text requires length(value) <= 1000
-    public intent SlackProjectSync_team_id_Value : Text requires length(value) <= 30
-    public intent SlackProjectSync_team_name_Value : Text requires length(value) <= 300
     public record SlackProjectSyncRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2982,13 +2814,13 @@ module PlanePersistence {
         id: Types.PersistenceTypes.Uuid key default lifecycle.uuid4()
         project: identity<ProjectTable> inverse project_slackprojectsync deletion cascade
         workspace: identity<WorkspaceTable> inverse workspace_slackprojectsync deletion cascade
-        access_token: SlackProjectSync_access_token_Value
+        access_token: TextAtMost300
         scopes: Text
-        bot_user_id: SlackProjectSync_bot_user_id_Value
-        webhook_url: SlackProjectSync_webhook_url_Value
+        bot_user_id: TextAtMost50
+        webhook_url: TextAtMost1000
         data: Types.PersistenceTypes.Json default {}
-        team_id: SlackProjectSync_team_id_Value
-        team_name: SlackProjectSync_team_name_Value
+        team_id: TextAtMost30
+        team_name: TextAtMost300
         workspace_integration: identity<WorkspaceIntegrationTable> inverse slack_syncs deletion
         cascade
     }
@@ -3003,7 +2835,7 @@ module PlanePersistence {
     public record User_groupsRow {
         id: Native_User_groups_id key
         user: identity<UserTable> deletion cascade
-        group: identity<Framework.CanonicalDjango.GroupTable> deletion cascade
+        group: identity<Django.GroupTable> deletion cascade
     }
     public resource User_groupsTable of User_groupsRow {
         identity (id) generated
@@ -3015,7 +2847,7 @@ module PlanePersistence {
     public record User_user_permissionsRow {
         id: Native_User_user_permissions_id key
         user: identity<UserTable> deletion cascade
-        permission: identity<Framework.CanonicalDjango.PermissionTable> deletion cascade
+        permission: identity<Django.PermissionTable> deletion cascade
     }
     public resource User_user_permissionsTable of User_user_permissionsRow {
         identity (id) generated
@@ -3302,5 +3134,4 @@ module PlanePersistence {
     }
 
 }
-instance CanonicalPlane = PlanePersistence
-export PlanePersistence, CanonicalPlane
+export PlanePersistence

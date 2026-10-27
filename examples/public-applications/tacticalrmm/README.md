@@ -47,24 +47,29 @@ from physical provider tables and collections.
 
 `persistence.garns` is the canonical ORM field graph, with physical association resources and
 read-only navigation queries over their authoritative through rows. `fleet.garns` inherits that
-same family for its fleet queries, policy/task mutations and host job roles. `application.garns`
-selects the inherited family in a durable world placed on PostgreSQL. A second independent instance
+same family for its fleet queries and host job contracts; policy/task mutation behavior remains an
+unimplemented obligation. `application.garns`
+creates and selects the inherited family in a durable world placed on PostgreSQL. A second independent instance
 cannot satisfy these identity references.
 
 `documents.garns` expresses known MeshCentral construction/projection structures. Recursive
 DocumentValue retains scalar, object and list structure and nominal BSON ID/binary/time carriers;
 these records do not invent separate collections for every node, command or report subtree.
+Construction shapes are named for their writer and discriminator, with distinguishing fields;
+identical rendered shapes share a declaration while source sites retain separate audit identities.
 `mesh-providers.garns` keeps the eight physical SQL tables in each MariaDB, SQLite and PostgreSQL
-alternative in separate modules, assemblies, worlds and deployments. Those 24 declarations are
+alternative in separate modules, selected worlds and deployments. Those 24 declarations are
 three alternatives, not 24 simultaneous MeshCentral tables, and are separate from Tactical SQL.
 
-Literal defaults are actual defaults. Per-row timestamp/default factories are invoked host context
-methods, not one fixed wall-clock value or a pure clock. Django choices, maximum lengths and
-validators have separate validation contracts; they are not blanket persisted-state invariants.
+Literal defaults include the Windows platform list and terminal shell choices. Clock and UUID
+contracts are shared across equivalent fields but evaluated at each declared create, update or
+default event. Task-name generation and framework request IDs remain separate host contracts. Django choices, maximum lengths and
+validators have separate validation contracts; scalar blank and known choice checks are predicates;
+time-zone lookups, framework format checks and array element validation remain host obligations; they are not blanket persisted-state invariants.
 Django deletion policies express managed ORM-collector behavior, not a claim that raw SQL foreign
 keys use ON DELETE CASCADE. Explicit SQL provider foreign-key actions retain their database locus.
-The original `after_commit` host handoff is an illustrative adaptation; source `.delay()` calls do
-not establish that upstream dispatch is transaction-on-commit.
+Task dispatch and policy updates are unimplemented host obligations; source `.delay()` calls do
+not establish transaction-on-commit dispatch.
 
 ## Remaining audit and gaps
 
@@ -107,9 +112,8 @@ python -m garns check examples/public-applications/tacticalrmm --json --require-
 python tools/check_public_inventory.py examples/public-applications/tacticalrmm --check-selections
 ```
 
-Strict frontend admission and inventory/selection accounting pass with zero diagnostics. Both
-frontend programs are complete under `--require-complete`. Admission checks
+Strict frontend admission and inventory/selection accounting pass with zero diagnostics. The
+frontend is complete under `--require-complete`. Admission checks
 names, identities, types, query dependencies, declared effects and selected-world reachability;
 it does not execute a database, RPC, Celery, MeshCentral or a connector, or establish source
-closure. No upstream script, installer or application was executed. GARNS lines are at most
-100 columns.
+closure. No upstream script, installer or application was executed.

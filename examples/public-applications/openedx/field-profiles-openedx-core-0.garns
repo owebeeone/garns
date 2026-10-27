@@ -1,112 +1,196 @@
-import "schema-openedx-core-0.garns" as R0
+import "schema-openedx-core-0.garns" as OpenedxCore0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_openedx_core_0 {
-    instance Profile_9032582940f00b = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_8b9bf4a9799e5e = F.DjangoFieldContract<Text, Text>
-    instance Profile_f8b007eaede826 = F.DjangoFieldContract<R0.C_0f3d6bc658369b.Instant, R0.
-        C_0f3d6bc658369b.Instant>
-    instance Profile_ff816002cacd0a = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_047c78e3fe8bd1 = F.DjangoFieldContract<Text, Text>
-    instance Profile_7b1a802443e9cc = F.DjangoFieldContract<R0.C_83b8412cae8927.Instant, R0.
-        C_83b8412cae8927.Instant>
-    instance Profile_040feb82c30543 = F.DjangoFieldContract<identity<R0.C_70af6c58f52db8.
-        PathwayCategoryRows>, identity<R0.C_70af6c58f52db8.PathwayCategoryRows>>
-    instance Profile_3d40aaa1a7363f = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_c84584a7252a00 = F.DjangoFieldContract<identity<R0.C_0f3d6bc658369b.
-        CatalogCourseRows>, identity<R0.C_0f3d6bc658369b.CatalogCourseRows>>
-    instance Profile_a37b290d53253d = F.DjangoFieldContract<R0.C_896941c1f80c31.Instant, R0.
-        C_896941c1f80c31.Instant>
-    instance Profile_f467cf800da6d7 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_2d5dd148b7e68d = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_7f2e1bbfd9df1f = F.DjangoFieldContract<identity<R0.C_83b8412cae8927.
-        CatalogPathwayRows>, identity<R0.C_83b8412cae8927.CatalogPathwayRows>>
-    instance Profile_49e1b5e4add90b = F.DjangoFieldContract<R0.C_eb9793f2503845.Instant, R0.
-        C_eb9793f2503845.Instant>
-    instance Profile_fdb8589d68ec4b = F.DjangoFieldContract<identity<R0.C_c09da2d79a089c.
-        LearningPackageRows>, identity<R0.C_c09da2d79a089c.
-        LearningPackageRows>>
-    instance Profile_ac99fe8c4a0010 = F.DjangoFieldContract<R0.C_68d30235736219.Instant, R0.
-        C_68d30235736219.Instant>
-    instance Profile_6f0f2bfe796d81 = F.DjangoFieldContract<identity<R0.C_68d30235736219.
-        CollectionRows>, identity<R0.C_68d30235736219.CollectionRows>>
-    instance Profile_7174e6882ac1db = F.DjangoFieldContract<identity<R0.C_947a1075d09ee3.
-        PublishableEntityRows>, identity<R0.C_947a1075d09ee3.
-        PublishableEntityRows>>
-    instance Profile_28a869fb25f949 = F.DjangoFieldContract<identity<R0.C_947a1075d09ee3.
-        PublishableEntityRows>, identity<R0.C_947a1075d09ee3.
-        PublishableEntityRows>>
-    instance Profile_dc985141ca10a5 = F.DjangoFieldContract<identity<R0.C_9bcb86446f1753.
-        ComponentTypeRows>, identity<R0.C_9bcb86446f1753.ComponentTypeRows>>
-    instance Profile_449ca3e70f40ec = F.DjangoFieldContract<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>, identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>
-    instance Profile_49b2ae9823e209 = F.DjangoFieldContract<identity<R0.C_9bcb86446f1753.
-        ComponentRows>, identity<R0.C_9bcb86446f1753.ComponentRows>>
-    instance Profile_0c80969aa98d31 = F.DjangoFieldContract<identity<R0.C_9bcb86446f1753.
+
+
+
+
+
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxCatalogPathwayCategoryOwner.
+        PathwayCategoryRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogPathwayCategoryOwner.
+                PathwayCategoryRows>> as CatalogPathway_categoryField
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxCatalogCatalogCourseOwner.
+        CatalogCourseRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCatalogCourseOwner.
+                CatalogCourseRows>> as CourseRun_catalog_courseField
+
+
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxCatalogCatalogPathwayOwner.
+        CatalogPathwayRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCatalogPathwayOwner.
+                CatalogPathwayRows>> as PathwayEnrollment_catalog_pathwayField
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows>> as Collection_learning_packageField
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.
+        CollectionRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.
+                CollectionRows>> as CollectionPublishableEntity_collectionField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows>> as CollectionPublishableEntity_entityField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows>> as Component_publishable_entityField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+        ComponentTypeRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+                ComponentTypeRows>> as Component_component_typeField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>> as ComponentVersion_publishable_entity_versionField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+        ComponentRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+                ComponentRows>> as ComponentVersion_componentField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
         ComponentVersionRows>,
-        identity<R0.C_9bcb86446f1753.
-        ComponentVersionRows>>
-    instance Profile_6902a6ee07add1 = F.DjangoFieldContract<identity<R0.C_f48f011014fd08.MediaRows>,
-        identity<R0.C_f48f011014fd08.MediaRows>>
-    instance Profile_a8089e978c9175 = F.DjangoFieldContract<Text, Text>
-    instance Profile_e8019915805832 = F.DjangoFieldContract<identity<R0.C_f5008b891d5970.
-        EntityListRows>, identity<R0.C_f5008b891d5970.EntityListRows>>
-    instance Profile_b63a92538daaf7 = F.DjangoFieldContract<optional<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>, optional<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>>
-    instance Profile_76aaeaed99af87 = F.DjangoFieldContract<identity<R0.C_f5008b891d5970.
-        ContainerTypeRows>, identity<R0.C_f5008b891d5970.ContainerTypeRows>>
-    instance Profile_470d27a7b381f4 = F.DjangoFieldContract<identity<R0.C_f5008b891d5970.
-        ContainerRows>, identity<R0.C_f5008b891d5970.ContainerRows>>
-    instance Profile_669fc2cc22788e = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_1b97eae70c3572 = F.DjangoFieldContract<identity<R0.C_f48f011014fd08.
-        MediaTypeRows>, identity<R0.C_f48f011014fd08.MediaTypeRows>>
-    instance Profile_71b8d3efbf29e7 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_83cf9f34b68178 = F.DjangoFieldContract<Text, Text>
-    instance Profile_4a55c38f111dcf = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_867535a394b6b0 = F.DjangoFieldContract<R0.C_f48f011014fd08.Instant, R0.
-        C_f48f011014fd08.Instant>
-    instance Profile_6d43eea2acc757 = F.DjangoFieldContract<optional<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>, optional<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>>
-    instance Profile_37869e21710b10 = F.DjangoFieldContract<optional<identity<R0.C_2b0f8f6475248f.
-        DraftChangeLogRecordRows>>, optional<identity<R0.C_2b0f8f6475248f.
-        DraftChangeLogRecordRows>>>
-    instance Profile_a8b28758e34c55 = F.DjangoFieldContract<Text, Text>
-    instance Profile_2d579cd220ccbf = F.DjangoFieldContract<R0.C_2b0f8f6475248f.Instant, R0.
-        C_2b0f8f6475248f.Instant>
-    instance Profile_eecdb1bd2c384f = F.DjangoFieldContract<identity<R0.C_2b0f8f6475248f.
+        identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+        ComponentVersionRows>> as ComponentVersionMedia_component_versionField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaRows>,
+        identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaRows>> as
+            ComponentVersionMedia_mediaField
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        EntityListRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+                EntityListRows>> as EntityListRow_entity_listField
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>>,
+            optional<identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>>> as EntityListRow_entity_versionField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerTypeRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+                ContainerTypeRows>> as Container_container_typeField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+                ContainerRows>> as ContainerVersion_containerField
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.
+        MediaTypeRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.
+                MediaTypeRows>> as Media_media_typeField
+
+
+    create F.DjangoFieldContract<optional<Text>, optional<Text>> as Media_textField
+
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>>,
+            optional<identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>>> as Draft_versionField
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows>>,
+            optional<identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows>>> as Draft_draft_log_recordField
+
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
         DraftChangeLogRows>,
-        identity<R0.C_2b0f8f6475248f.
-        DraftChangeLogRows>>
-    instance Profile_6a0d711254aaa8 = F.DjangoFieldContract<identity<R0.C_2b0f8f6475248f.
-        DraftChangeLogRecordRows>, identity<R0.C_2b0f8f6475248f.
-        DraftChangeLogRecordRows>>
-    instance Profile_61f6269bad3407 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_fec2ad19a02f8c = F.DjangoFieldContract<R0.C_c09da2d79a089c.Instant, R0.
-        C_c09da2d79a089c.Instant>
-    instance Profile_d86500c228e23e = F.DjangoFieldContract<R0.C_cb296ab8ba3c08.Instant, R0.
-        C_cb296ab8ba3c08.Instant>
-    instance Profile_0c66f259cfb877 = F.DjangoFieldContract<identity<R0.C_cb296ab8ba3c08.
+        identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRows>> as DraftChangeLogRecord_draft_change_logField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows>> as DraftSideEffect_causeField
+
+
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
         PublishLogRows>,
-        identity<R0.C_cb296ab8ba3c08.
-        PublishLogRows>>
-    instance Profile_8db60c2b2895be = F.DjangoFieldContract<identity<R0.C_cb296ab8ba3c08.
+        identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRows>> as PublishLogRecord_publish_logField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
         PublishLogRecordRows>,
-        identity<R0.C_cb296ab8ba3c08.
-        PublishLogRecordRows>>
-    instance Profile_aae854b3ef04ce = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_1527d27860d0d5 = F.DjangoFieldContract<R0.C_947a1075d09ee3.Instant, R0.
-        C_947a1075d09ee3.Instant>
-    instance Profile_e5ad6524c73332 = F.DjangoFieldContract<identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>, identity<R0.C_947a1075d09ee3.
-        PublishableEntityVersionRows>>
-    instance Profile_80a1930b55ca48 = F.DjangoFieldContract<identity<R0.C_f5008b891d5970.
-        ContainerRows>, identity<R0.C_f5008b891d5970.ContainerRows>>
-    instance Profile_8fe4a519551c63 = F.DjangoFieldContract<identity<R0.C_f5008b891d5970.
+        identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRecordRows>> as Published_publish_log_recordField
+
+
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>,
+            identity<OpenedxCore0Schema.
+                OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows>> as PublishableEntityVersionDependency_referring_versionField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerRows>,
+            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+                ContainerRows>> as Section_containerField
+    create
+        F.DjangoFieldContract<identity<OpenedxCore0Schema.
+            OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
         ContainerVersionRows>,
-        identity<R0.C_f5008b891d5970.
-        ContainerVersionRows>>
+        identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerVersionRows>> as SectionVersion_container_versionField
 }

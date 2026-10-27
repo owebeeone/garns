@@ -21,8 +21,8 @@ No private schema/data, fixtures, course exports, snapshots or repository histor
 
 `inventory.json` separates source model/field/constraint facts from query, mutation, job and
 provider contracts. `mapping.json` accounts for every inventoried field and constraint. Original
-GARNS files group declarations by source ownership. `catalogue.garns` selects all 614 canonical
-resources in coherent SQL and Mongo worlds; cross-module foreign keys use the selected canonical
+GARNS files group declarations by source ownership. `catalogue.garns` selects the canonical
+resources in separate SQL and Mongo worlds; cross-module foreign keys use the selected canonical
 instances. Abstract, proxy, XBlock and external migration projections are explicitly identified.
 
 The schema retains supported keys, logical uniqueness, checks, native stored VARCHAR bounds,
@@ -38,9 +38,10 @@ XBlock scores and scoped extensible payloads have distinct definitions and codec
 `forum-shapes.garns` adds the legacy forum migration input projections and lazy API views; external
 legacy Mongo users/contents/subscriptions remain migration/cleanup inputs, not default forum tables.
 
-The remaining 1,558 explicit language gaps are physical index declarations (1,385 accounting
+The 1,558 physical-schema language gaps are physical index declarations (1,385 accounting
 entries, some containing composite index lists) and physical vendor collation declarations (173).
-Their owning models and fields remain modeled. There are no pending authoring gaps or field gaps.
+Their owning models and fields remain modeled. The rewrite also records 1,134 field-provider binding gaps where the baseline mapping
+named a profile with no declaration; source hook evidence remains in the inventory.
 The selected MySQL profile binds 882 fixed-width integer field domains. No backend execution,
 deployment configuration or cross-store transaction guarantee is asserted.
 
@@ -54,5 +55,10 @@ Run the supported semantic frontend from the `garns` member root:
 python -m garns check examples/public-applications/openedx --json --require-complete
 ```
 
-`AUDIT.md` records the final checks, discovery boundary, exact gaps and source behavior findings.
+`AUDIT.md` records the discovery boundary, exact gaps and source behavior findings. Historical check results there predate the syntax rewrite.
 The earlier `evidence.json` documents the retained learning slice, not the expanded corpus check.
+
+The selected owners are named for their source modules; field provider instances with mapped
+receivers use model and field names. See `REWRITE_FINDINGS.md` for unresolved provider bindings. The contract retains its Native and Stored arguments and
+receiver-specific obligations. The learning slice describes source-backed reads and host operations;
+its host contracts do not implement execution or add transaction guarantees.

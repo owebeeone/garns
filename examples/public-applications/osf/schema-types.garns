@@ -24,17 +24,17 @@ export module OsfTypes {
     public record EncodedTime { type: Text default "encoded_time" value: Text }
     public record EncodedDecimal { type: Text default "encoded_decimal" value: Text }
     public signature RichJsonCodec {
-        method encode(value: RichJson) returns JsonValue
-        method decode(value: JsonValue) returns RichJson
+        function encode(value: RichJson): JsonValue
+        function decode(value: JsonValue): RichJson
     }
     requires context richJsonCodec: RichJsonCodec
     public signature TextCodec {
-        method encode(value: Text) returns Text
-        method decode(value: Text) returns Text
+        function encode(value: Text): Text
+        function decode(value: Text): Text
     }
     public signature JsonCodec {
-        method encode(value: JsonValue) returns JsonValue
-        method decode(value: JsonValue) returns JsonValue
+        function encode(value: JsonValue): JsonValue
+        function decode(value: JsonValue): JsonValue
     }
     requires context textEncryptionCodec: TextCodec
     requires context documentEncryptionCodec: JsonCodec
@@ -48,7 +48,7 @@ export module OsfTypes {
         unique_text_keys preserve_unknown missing_distinct_from_null canonical richJsonCodec
     }
     public signature DecimalStateHost {
-        method valid(value: ExactNumber, precision: Integer, scale: Integer) returns Boolean
+        function valid(value: ExactNumber, precision: Integer, scale: Integer): Boolean
     }
     requires context decimalState: DecimalStateHost
     public intent BoundedLowercaseEmailText254: LowercaseEmailText requires length(value) <= 254
@@ -101,9 +101,9 @@ export module OsfTypes {
         9223372036854775807
     // One shared ObjectId factory contract for the application and its addons.
     public signature ObjectIdentifiers {
-        method generate_object_id() returns BoundedText24
+        function generate_object_id(): BoundedText24
     }
     public signature TimestampValidation {
-        method timestamp_has_offset(value: Timestamp) returns Boolean
+        function timestamp_has_offset(value: Timestamp): Boolean
     }
 }

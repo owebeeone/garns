@@ -34,8 +34,7 @@ Supported int32/int64 bounds, JPA String length255, identity,
 backend authority, inverse navigation and concrete creation paths are authored in GARNS.
 
 Clock authority and lifetime are host-bound: create_cart/create_order/create_reservation invoke
-ClockProvider.now() through required context inside each effect. AddReservation does likewise for
-creation/renewal. now is a non-pure signature method, not a public timestamp argument or stored
+ClockProvider.now() through required context inside each effect. Reservation renewal is documented as a source obligation. now is a non-pure signature method, not a public timestamp argument or stored
 module timestamp. The source Java Date.from(Instant.now()) server construction/renewal locus is
 preserved; the host must bind the context, while callers supply only source business parameters.
 
@@ -73,25 +72,18 @@ review upstream. No upstream implementation is authorized by this finding.
 
 Confirmed semantic distinction: CartService.saveCart updates content without renewing creationDate;
 Reservation.updateUnits does renew creationDate. Impact: one shared renewal rule would misstate
-cart lifetime. The source-shaped model/contracts retain the distinction; the retained Expiring
-examples demonstrate type-family selection, not a provider implementation.
+cart lifetime. The source contract descriptions retain the distinction.
 
 ## Verification
 
-Canonical source-program strict invocation:
-`python -m garns check examples/public-applications/t2/persistence.garns --json --require-complete`.
-It exits0, passed=true, complete=true, with zero diagnostics and dependent obligations.
-NativeStoreModels.Data's four resources all resolve to T2SourceWorld. Whole-application admission
-below additionally includes the retained original generic interpretation and specialization demos.
+Using the pinned cached Lark and bytecode disabled, `python3 -m garns check
+examples/public-applications/t2 --json --require-complete --cache-dir
+/tmp/garns-rewrite-t2-cache` exits 0, passed and complete, with zero diagnostics or
+obligations. `python3 tools/check_public_inventory.py examples/public-applications/t2 --json
+--check-selections --cache-dir /tmp/garns-rewrite-t2-cache` passes: 15 models, 53 fields,
+42 constraints, nine recorded provider gaps, four selected resources and one canonical identity
+reference. The original generic teaching files and their obligations were removed.
 
-Supported ordinary check: exit0, passed=true, zero diagnostics. Strict check: exit3,
-passed=true, complete=false, three open generic module-equality obligations inherited from Carts
-and Orders. Source-shaped resources and concrete instances add no unresolved obligation.
-
-Selection trace: StoreBundle.Expiration selects the primary Expiring body; the declaration-family
-session/instant instance selects the full body; the numeric-reservation/instant instance selects
-the partial body. Both selected specialized bodies remain in source and actually appear in the
-frontend trace. All GARNS lines satisfy 100 columns.
-
-Checks use the existing cached Lark1.3.1 site-packages path. No application or framework runtime
-was executed, and compiler admission is not integration, codec or provider validation.
+No application or framework runtime was executed. Frontend admission is not integration,
+codec or provider validation. The old workflow's stronger safeguards are a separate proposed
+improvement and do not block the source model.

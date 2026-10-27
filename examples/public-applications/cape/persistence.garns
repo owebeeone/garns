@@ -15,31 +15,42 @@ export module CapePersistence {
     // Recursive JSON retains native scalar, list and object structure.
     public value Json = null | Boolean | ExactNumber | Text
         | list<Json> | object<Text, Json>
+    // Calls are evaluated independently at each declared default or write event.
     public signature ApplicationDefaults {
-        method initial_AbstractUser_date_joined() returns ZonedTimestamp
-        method initial_User_date_joined() returns ZonedTimestamp
-        method initial_LogEntry_action_time() returns ZonedTimestamp
-        method initial_EmailConfirmation_created() returns ZonedTimestamp
-        method initial_SocialAccount_last_login() returns ZonedTimestamp
-        method initial_SocialAccount_date_joined() returns ZonedTimestamp
-        method initial_Token_created() returns ZonedTimestamp
-        method initial_TokenProxy_created() returns ZonedTimestamp
-        method initial_TestSession_added_on() returns NaiveTimestamp
-        method initial_GuacSession_created_at() returns NaiveTimestamp
-        method initial_Guest_started_on() returns NaiveTimestamp
-        method initial_Task_clock() returns NaiveTimestamp
-        method initial_Task_added_on() returns NaiveTimestamp
-        method initial_Task_status() returns Text
-        method initial_DistributedTask_clock() returns NaiveTimestamp
-        method initial_ApiKey_created_at() returns ZonedTimestamp
-        method initial_Tenant_created_at() returns ZonedTimestamp
+        function djangoNow(): ZonedTimestamp
+        function utcNowNaive(): NaiveTimestamp
+        function localNowNaive(): NaiveTimestamp
     }
     requires context applicationDefaults: ApplicationDefaults
     // Host codec follows the inventoried source transform; no inverse law is assumed.
-    requires pure function encode_DistributedMachine_tags(value: optional list<Text>) returns
-            optional Text
-    requires pure function decode_DistributedMachine_tags(wire: optional Text) returns optional
+    requires pure function encode_DistributedMachine_tags(value: optional list<Text>): optional Text
+    requires pure function decode_DistributedMachine_tags(wire: optional Text): optional
             list<Text>
+
+    // Django field validation runs when requested; these predicates do not constrain stored rows.
+    public predicate validateNonblankText(value: Text) = value != ""
+    public predicate validateTextLength8(value: Text) = length(value) <= 8
+    public predicate validateTextLength16(value: Text) = length(value) <= 16
+    public predicate validateTextLength30(value: Text) = length(value) <= 30
+    public predicate validateTextLength32(value: Text) = length(value) <= 32
+    public predicate validateTextLength36(value: Text) = length(value) <= 36
+    public predicate validateTextLength40(value: Text) = length(value) <= 40
+    public predicate validateTextLength48(value: Text) = length(value) <= 48
+    public predicate validateTextLength50(value: Text) = length(value) <= 50
+    public predicate validateTextLength64(value: Text) = length(value) <= 64
+    public predicate validateTextLength100(value: Text) = length(value) <= 100
+    public predicate validateTextLength128(value: Text) = length(value) <= 128
+    public predicate validateTextLength150(value: Text) = length(value) <= 150
+    public predicate validateTextLength191(value: Text) = length(value) <= 191
+    public predicate validateTextLength200(value: Text) = length(value) <= 200
+    public predicate validateTextLength254(value: Text) = length(value) <= 254
+    public predicate validateTextLength255(value: Text) = length(value) <= 255
+    public predicate validateTextLength512(value: Text) = length(value) <= 512
+    public predicate validateTextLength1024(value: Text) = length(value) <= 1024
+
+    requires pure function validateDjangoUsername(value: Text): Boolean
+
+    requires pure function validateDjangoEmail(value: Text): Boolean
 
     // django: Permission
     public record PermissionRow {
@@ -48,13 +59,6 @@ export module CapePersistence {
         identity content_type: identity<ContentType> { inverse permission_set }
         codename: Text
     }
-    requires pure function validate_blank_validation_Permission_name(value: Text) returns Boolean
-    public predicate validate_length_Permission_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Permission_content_type(value:
-            identity<ContentType>) returns Boolean
-    requires pure function validate_blank_validation_Permission_codename(value: Text) returns
-            Boolean
-    public predicate validate_length_Permission_codename(value: Text) = length(value) <= 100
     public resource Permission of PermissionRow {
         identity(id) generated
         unique(content_type, codename)
@@ -65,8 +69,6 @@ export module CapePersistence {
         id: Integer
         name: Text
     }
-    requires pure function validate_blank_validation_Group_name(value: Text) returns Boolean
-    public predicate validate_length_Group_name(value: Text) = length(value) <= 150
     public query navigate_Group_permissions(owner: identity<Group>) {
         select { Permission as target
             where exists Group_permissions edge where edge.group == owner and edge.permission ==
@@ -83,8 +85,6 @@ export module CapePersistence {
         identity groups: set<identity<Group>> { inverse user_set }
         identity user_permissions: set<identity<Permission>> { inverse user_set }
     }
-    requires pure function validate_blank_validation_PermissionsMixin_is_superuser(value:
-            Boolean) returns Boolean
 
     // django: AbstractUser
     public record AbstractUserRow {
@@ -99,28 +99,8 @@ export module CapePersistence {
         email: Text
         is_staff: Boolean default false
         is_active: Boolean default true
-        date_joined: ZonedTimestamp default applicationDefaults.initial_AbstractUser_date_joined()
+        date_joined: ZonedTimestamp default applicationDefaults.djangoNow()
     }
-    requires pure function validate_blank_validation_AbstractUser_password(value: Text) returns
-            Boolean
-    public predicate validate_length_AbstractUser_password(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_AbstractUser_is_superuser(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_username(value: Text) returns
-            Boolean
-    public predicate validate_length_AbstractUser_username(value: Text) = length(value) <= 150
-    requires pure function validate_AbstractUser_username_0(value: Text) returns Boolean
-    public predicate validate_length_AbstractUser_first_name(value: Text) = length(value) <= 150
-    public predicate validate_length_AbstractUser_last_name(value: Text) = length(value) <= 150
-    requires pure function validate_builtin_validation_AbstractUser_email(value: Text) returns
-            Boolean
-    public predicate validate_length_AbstractUser_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_AbstractUser_is_staff(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_is_active(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_date_joined(value:
-            ZonedTimestamp) returns Boolean
 
     // django: User
     public record UserRow {
@@ -134,12 +114,8 @@ export module CapePersistence {
         email: Text
         is_staff: Boolean default false
         is_active: Boolean default true
-        date_joined: ZonedTimestamp default applicationDefaults.initial_User_date_joined()
+        date_joined: ZonedTimestamp default applicationDefaults.djangoNow()
     }
-    requires pure function validate_blank_validation_User_password(value: Text) returns Boolean
-    public predicate validate_length_User_password(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_User_is_superuser(value: Boolean) returns
-            Boolean
     public query navigate_User_groups(owner: identity<User>) {
         select { Group as target
             where exists User_groups edge where edge.user == owner and edge.group == target }
@@ -149,17 +125,6 @@ export module CapePersistence {
             where exists User_user_permissions edge where edge.user == owner and edge.permission
             == target }
     }
-    requires pure function validate_blank_validation_User_username(value: Text) returns Boolean
-    public predicate validate_length_User_username(value: Text) = length(value) <= 150
-    requires pure function validate_User_username_0(value: Text) returns Boolean
-    public predicate validate_length_User_first_name(value: Text) = length(value) <= 150
-    public predicate validate_length_User_last_name(value: Text) = length(value) <= 150
-    requires pure function validate_builtin_validation_User_email(value: Text) returns Boolean
-    public predicate validate_length_User_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_User_is_staff(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_User_is_active(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_User_date_joined(value: ZonedTimestamp)
-            returns Boolean
     public resource User of UserRow {
         identity(id) generated
         unique(username)
@@ -170,9 +135,6 @@ export module CapePersistence {
         password: Text
         last_login: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_AbstractBaseUser_password(value: Text)
-            returns Boolean
-    public predicate validate_length_AbstractBaseUser_password(value: Text) = length(value) <= 128
 
     // django: ContentType
     public record ContentTypeRow {
@@ -180,11 +142,6 @@ export module CapePersistence {
         app_label: Text
         model: Text
     }
-    requires pure function validate_blank_validation_ContentType_app_label(value: Text) returns
-            Boolean
-    public predicate validate_length_ContentType_app_label(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_ContentType_model(value: Text) returns Boolean
-    public predicate validate_length_ContentType_model(value: Text) = length(value) <= 100
     public resource ContentType of ContentTypeRow {
         identity(id) generated
         unique(app_label, model)
@@ -196,13 +153,6 @@ export module CapePersistence {
         session_data: Text
         expire_date: ZonedTimestamp
     }
-    requires pure function validate_blank_validation_Session_session_key(value: Text) returns
-            Boolean
-    public predicate validate_length_Session_session_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_Session_session_data(value: Text) returns
-            Boolean
-    requires pure function validate_blank_validation_Session_expire_date(value: ZonedTimestamp)
-            returns Boolean
     public resource Session of SessionRow {
         identity(session_key) supplied
     }
@@ -213,14 +163,6 @@ export module CapePersistence {
         session_data: Text
         expire_date: ZonedTimestamp
     }
-    requires pure function validate_blank_validation_AbstractBaseSession_session_key(value:
-            Text) returns Boolean
-    public predicate validate_length_AbstractBaseSession_session_key(value: Text) =
-            length(value) <= 40
-    requires pure function validate_blank_validation_AbstractBaseSession_session_data(value:
-            Text) returns Boolean
-    requires pure function validate_blank_validation_AbstractBaseSession_expire_date(value:
-            ZonedTimestamp) returns Boolean
 
     // django: Site
     public record SiteRow {
@@ -228,11 +170,7 @@ export module CapePersistence {
         domain: Text
         name: Text
     }
-    requires pure function validate_blank_validation_Site_domain(value: Text) returns Boolean
-    public predicate validate_length_Site_domain(value: Text) = length(value) <= 100
-    requires pure function validate_Site_domain_0(value: Text) returns Boolean
-    requires pure function validate_blank_validation_Site_name(value: Text) returns Boolean
-    public predicate validate_length_Site_name(value: Text) = length(value) <= 50
+    requires pure function validate_Site_domain_0(value: Text): Boolean
     public resource Site of SiteRow {
         identity(id) generated
         unique(domain)
@@ -241,7 +179,7 @@ export module CapePersistence {
     // django: LogEntry
     public record LogEntryRow {
         id: Integer
-        action_time: ZonedTimestamp default applicationDefaults.initial_LogEntry_action_time()
+        action_time: ZonedTimestamp default applicationDefaults.djangoNow()
         identity user: identity<User> { inverse logentry_set }
         identity content_type: optional identity<ContentType> { inverse logentry_set }
         object_id: optional Text
@@ -250,16 +188,7 @@ export module CapePersistence {
         rule: action_flag >= 0
         change_message: Text
     }
-    requires pure function validate_blank_validation_LogEntry_action_time(value: ZonedTimestamp)
-            returns Boolean
-    requires pure function validate_blank_validation_LogEntry_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_LogEntry_object_repr(value: Text) returns
-            Boolean
-    public predicate validate_length_LogEntry_object_repr(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_LogEntry_action_flag(value: Integer)
-            returns Boolean
-    requires pure function validate_choices_LogEntry_action_flag(value: Integer) returns Boolean
+    public predicate validate_choices_LogEntry_action_flag(value: Integer) = value in {1, 2, 3}
     public resource LogEntry of LogEntryRow {
         identity(id) generated
     }
@@ -272,16 +201,6 @@ export module CapePersistence {
         verified: Boolean default false
         primary: Boolean default false
     }
-    requires pure function validate_blank_validation_EmailAddress_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_EmailAddress_email(value: Text) returns Boolean
-    requires pure function validate_builtin_validation_EmailAddress_email(value: Text) returns
-            Boolean
-    public predicate validate_length_EmailAddress_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_EmailAddress_verified(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_EmailAddress_primary(value: Boolean)
-            returns Boolean
     public resource EmailAddress of EmailAddressRow {
         identity(id) generated
         unique(user, email)
@@ -294,19 +213,12 @@ export module CapePersistence {
         id: Integer
         identity email_address: identity<EmailAddress> { inverse emailconfirmation_set deletion
             cascade }
-        created: ZonedTimestamp default applicationDefaults.initial_EmailConfirmation_created()
+        created: ZonedTimestamp default applicationDefaults.djangoNow()
         sent: optional ZonedTimestamp
         key: Text
     }
-    requires pure function validate_blank_validation_EmailConfirmation_email_address(value:
-            identity<EmailAddress>) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_created(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_sent(value: optional
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_key(value: Text) returns
-            Boolean
-    public predicate validate_length_EmailConfirmation_key(value: Text) = length(value) <= 64
+    public predicate validate_blank_validation_EmailConfirmation_sent(
+        value: optional ZonedTimestamp) = value != null
     public resource EmailConfirmation of EmailConfirmationRow {
         identity(id) generated
         unique(key)
@@ -323,16 +235,6 @@ export module CapePersistence {
         key: Text
         settings: Json default {}
     }
-    requires pure function validate_blank_validation_SocialApp_provider(value: Text) returns Boolean
-    public predicate validate_length_SocialApp_provider(value: Text) = length(value) <= 30
-    public predicate validate_length_SocialApp_provider_id(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_SocialApp_name(value: Text) returns Boolean
-    public predicate validate_length_SocialApp_name(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_SocialApp_client_id(value: Text) returns
-            Boolean
-    public predicate validate_length_SocialApp_client_id(value: Text) = length(value) <= 191
-    public predicate validate_length_SocialApp_secret(value: Text) = length(value) <= 191
-    public predicate validate_length_SocialApp_key(value: Text) = length(value) <= 191
     public query navigate_SocialApp_sites(owner: identity<SocialApp>) {
         select { Site as target
             where exists SocialApp_sites edge where edge.socialapp == owner and edge.site ==
@@ -349,23 +251,12 @@ export module CapePersistence {
         provider: Text
         uid: Text
         last_login: ZonedTimestamp assigned
-            applicationDefaults.initial_SocialAccount_last_login() on create, update
+            applicationDefaults.djangoNow() on create, update
         date_joined: ZonedTimestamp assigned
-            applicationDefaults.initial_SocialAccount_date_joined() on create
+            applicationDefaults.djangoNow() on create
         extra_data: Json default {}
     }
-    requires pure function validate_blank_validation_SocialAccount_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_provider(value: Text) returns
-            Boolean
-    public predicate validate_length_SocialAccount_provider(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_SocialAccount_uid(value: Text) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_last_login(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_date_joined(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_extra_data(value: Json)
-            returns Boolean
+    requires pure function validate_blank_validation_SocialAccount_extra_data(value: Json): Boolean
     public resource SocialAccount of SocialAccountRow {
         identity(id) generated
         unique(provider, uid)
@@ -380,9 +271,6 @@ export module CapePersistence {
         token_secret: Text
         expires_at: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_SocialToken_account(value:
-            identity<SocialAccount>) returns Boolean
-    requires pure function validate_blank_validation_SocialToken_token(value: Text) returns Boolean
     public resource SocialToken of SocialTokenRow {
         identity(id) generated
         unique(app, account)
@@ -392,14 +280,8 @@ export module CapePersistence {
     public record TokenRow {
         key: Text
         identity user: identity<User> { inverse auth_token deletion cascade }
-        created: ZonedTimestamp assigned applicationDefaults.initial_Token_created() on create
+        created: ZonedTimestamp assigned applicationDefaults.djangoNow() on create
     }
-    requires pure function validate_blank_validation_Token_key(value: Text) returns Boolean
-    public predicate validate_length_Token_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_Token_user(value: identity<User>) returns
-            Boolean
-    requires pure function validate_blank_validation_Token_created(value: ZonedTimestamp)
-            returns Boolean
     public resource Token of TokenRow {
         identity(key) supplied
         unique(user)
@@ -409,19 +291,13 @@ export module CapePersistence {
     public record TokenProxyRow {
         key: Text
         identity user: identity<User> { inverse auth_token deletion cascade }
-        created: ZonedTimestamp assigned applicationDefaults.initial_TokenProxy_created() on create
+        created: ZonedTimestamp assigned applicationDefaults.djangoNow() on create
     }
-    requires pure function validate_blank_validation_TokenProxy_key(value: Text) returns Boolean
-    public predicate validate_length_TokenProxy_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_TokenProxy_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_TokenProxy_created(value: ZonedTimestamp)
-            returns Boolean
 
     // CAPEv2: TestSession
     public record TestSessionRow {
         id: Integer
-        added_on: NaiveTimestamp default applicationDefaults.initial_TestSession_added_on()
+        added_on: NaiveTimestamp default applicationDefaults.utcNowNaive()
     }
     public resource TestSession of TestSessionRow {
         identity(id) generated
@@ -443,8 +319,6 @@ export module CapePersistence {
         task_config: Json
         is_active: Boolean default true
     }
-    public predicate validate_length_AvailableTest_name(value: Text) = length(value) <= 255
-    public predicate validate_length_AvailableTest_package(value: Text) = length(value) <= 64
     public query navigate_AvailableTest_objective_templates(owner: identity<AvailableTest>) {
         select { TestObjectiveTemplate as target
             where exists test_template_association edge where edge.test_id == owner and
@@ -463,9 +337,6 @@ export module CapePersistence {
         requirement: optional Text
         identity parent_id: optional identity<TestObjectiveTemplate> { inverse children }
     }
-    public predicate validate_length_TestObjectiveTemplate_full_name(value: Text) =
-            length(value) <= 512
-    public predicate validate_length_TestObjectiveTemplate_name(value: Text) = length(value) <= 255
     public resource TestObjectiveTemplate of TestObjectiveTemplateRow {
         identity(id) generated
         unique(full_name)
@@ -496,7 +367,6 @@ export module CapePersistence {
         logs: optional Text
         raw_results: optional Json
     }
-    public predicate validate_length_TestRun_status(value: Text) = length(value) <= 50
     public resource TestRun of TestRunRow {
         identity(id) generated
     }
@@ -526,7 +396,6 @@ export module CapePersistence {
         message: Text
         identity task_id: identity<Task> { inverse errors deletion cascade }
     }
-    public predicate validate_length_Error_message(value: Text) = length(value) <= 1024
     public resource Error of ErrorRow {
         identity(id) generated
     }
@@ -538,10 +407,8 @@ export module CapePersistence {
         task_id: Integer
         vm_label: Text
         guest_ip: optional Text
-        created_at: NaiveTimestamp default applicationDefaults.initial_GuacSession_created_at()
+        created_at: NaiveTimestamp default applicationDefaults.utcNowNaive()
     }
-    public predicate validate_length_GuacSession_token(value: Text) = length(value) <= 36
-    public predicate validate_length_GuacSession_vm_label(value: Text) = length(value) <= 128
     public predicate validate_length_GuacSession_guest_ip(value: optional Text) = value == null
             or length(value) <= 128
     public resource GuacSession of GuacSessionRow {
@@ -557,7 +424,7 @@ export module CapePersistence {
         label: Text
         platform: Text
         manager: Text
-        started_on: NaiveTimestamp default applicationDefaults.initial_Guest_started_on()
+        started_on: NaiveTimestamp default applicationDefaults.utcNowNaive()
         shutdown_on: optional NaiveTimestamp
         identity task_id: identity<Task> { inverse guest deletion cascade }
     }
@@ -585,11 +452,6 @@ export module CapePersistence {
         reserved: Boolean default false
         attributes: optional Json default {}
     }
-    public predicate validate_length_Machine_name(value: Text) = length(value) <= 255
-    public predicate validate_length_Machine_label(value: Text) = length(value) <= 255
-    public predicate validate_length_Machine_arch(value: Text) = length(value) <= 255
-    public predicate validate_length_Machine_ip(value: Text) = length(value) <= 255
-    public predicate validate_length_Machine_platform(value: Text) = length(value) <= 255
     public query navigate_Machine_tags(owner: identity<Machine>) {
         select { Tag as target
             where exists machines_tags edge where edge.machine_id == owner and edge.tag_id ==
@@ -601,8 +463,6 @@ export module CapePersistence {
             length(value) <= 255
     public predicate validate_length_Machine_status(value: optional Text) = value == null or
             length(value) <= 255
-    public predicate validate_length_Machine_resultserver_ip(value: Text) = length(value) <= 255
-    public predicate validate_length_Machine_resultserver_port(value: Text) = length(value) <= 255
     public resource Machine of MachineRow {
         identity(id) generated
         unique(name)
@@ -632,11 +492,6 @@ export module CapePersistence {
         ssdeep: optional Text
         source_url: optional Text
     }
-    public predicate validate_length_Sample_md5(value: Text) = length(value) <= 32
-    public predicate validate_length_Sample_crc32(value: Text) = length(value) <= 8
-    public predicate validate_length_Sample_sha1(value: Text) = length(value) <= 40
-    public predicate validate_length_Sample_sha256(value: Text) = length(value) <= 64
-    public predicate validate_length_Sample_sha512(value: Text) = length(value) <= 128
     public predicate validate_length_Sample_ssdeep(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_Sample_source_url(value: optional Text) = value == null or
@@ -663,11 +518,11 @@ export module CapePersistence {
         platform: optional Text
         memory: Boolean default false
         enforce_timeout: Boolean default false
-        clock: NaiveTimestamp default applicationDefaults.initial_Task_clock()
-        added_on: NaiveTimestamp default applicationDefaults.initial_Task_added_on()
+        clock: NaiveTimestamp default applicationDefaults.utcNowNaive()
+        added_on: NaiveTimestamp default applicationDefaults.utcNowNaive()
         started_on: optional NaiveTimestamp
         completed_on: optional NaiveTimestamp
-        status: Text default applicationDefaults.initial_Task_status()
+        status: Text default "pending"
         dropped_files: optional Integer
         running_processes: optional Integer
         api_calls: optional Integer
@@ -695,7 +550,6 @@ export module CapePersistence {
         visibility: Text default "private"
         attributes: optional Json default {}
     }
-    public predicate validate_length_Task_category(value: Text) = length(value) <= 255
     public predicate validate_length_Task_cape(value: optional Text) = value == null or
             length(value) <= 2048
     public predicate validate_length_Task_custom(value: optional Text) = value == null or
@@ -719,7 +573,6 @@ export module CapePersistence {
             "failed_processing", "failed_reporting"}
     public predicate validate_length_Task_tlp(value: optional Text) = value == null or
             length(value) <= 255
-    public predicate validate_length_Task_visibility(value: Text) = length(value) <= 16
     public resource Task of TaskRow {
         identity(id) generated
     }
@@ -728,7 +581,6 @@ export module CapePersistence {
     public record AlembicVersionRow {
         version_num: Text
     }
-    public predicate validate_length_AlembicVersion_version_num(value: Text) = length(value) <= 32
     public resource AlembicVersion of AlembicVersionRow {
         identity(version_num) supplied
     }
@@ -738,7 +590,6 @@ export module CapePersistence {
         id: Integer
         name: Text
     }
-    public predicate validate_length_ExitNodes_name(value: Text) = length(value) <= 255
     public query navigate_ExitNodes_nodes(owner: identity<ExitNodes>) {
         select { Node as target
             where exists worker_exitnodes edge where edge.exit_id == owner and edge.node_id ==
@@ -758,7 +609,6 @@ export module CapePersistence {
         apikey: Text
         last_check: optional NaiveTimestamp
     }
-    public predicate validate_length_Node_apikey(value: Text) = length(value) <= 255
     public query navigate_Node_exitnodes(owner: identity<Node>) {
         select { ExitNodes as target
             where exists worker_exitnodes edge where edge.node_id == owner and edge.exit_id ==
@@ -795,7 +645,7 @@ export module CapePersistence {
         tags: optional Text
         custom: optional Text
         memory: optional Text
-        clock: NaiveTimestamp default applicationDefaults.initial_DistributedTask_clock()
+        clock: NaiveTimestamp default applicationDefaults.localNowNaive()
         enforce_timeout: optional Text
         tlp: optional Text
         identity node_id: optional identity<Node>
@@ -850,19 +700,11 @@ export module CapePersistence {
         identity user: identity<User> { inverse api_keys deletion cascade }
         name: Text
         key: Text
-        created_at: ZonedTimestamp assigned applicationDefaults.initial_ApiKey_created_at() on
+        created_at: ZonedTimestamp assigned applicationDefaults.djangoNow() on
             create
         last_used_at: optional ZonedTimestamp
         revoked_at: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_ApiKey_user(value: identity<User>) returns
-            Boolean
-    requires pure function validate_blank_validation_ApiKey_name(value: Text) returns Boolean
-    public predicate validate_length_ApiKey_name(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_ApiKey_key(value: Text) returns Boolean
-    public predicate validate_length_ApiKey_key(value: Text) = length(value) <= 64
-    requires pure function validate_blank_validation_ApiKey_created_at(value: ZonedTimestamp)
-            returns Boolean
     public resource ApiKey of ApiKeyRow {
         identity(id) generated
         unique(key)
@@ -876,17 +718,10 @@ export module CapePersistence {
         idp_groups: Json default []
         admin_idp_groups: Json default []
         active: Boolean default true
-        created_at: ZonedTimestamp assigned applicationDefaults.initial_Tenant_created_at() on
+        created_at: ZonedTimestamp assigned applicationDefaults.djangoNow() on
             create
     }
-    requires pure function validate_blank_validation_Tenant_slug(value: Text) returns Boolean
-    requires pure function validate_builtin_validation_Tenant_slug(value: Text) returns Boolean
-    public predicate validate_length_Tenant_slug(value: Text) = length(value) <= 48
-    requires pure function validate_blank_validation_Tenant_name(value: Text) returns Boolean
-    public predicate validate_length_Tenant_name(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_Tenant_active(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_Tenant_created_at(value: ZonedTimestamp)
-            returns Boolean
+    requires pure function validate_builtin_validation_Tenant_slug(value: Text): Boolean
     public resource Tenant of TenantRow {
         identity(id) generated
         unique(slug)
@@ -901,15 +736,6 @@ export module CapePersistence {
         identity tenant: optional identity<Tenant> { inverse members deletion detach }
         is_tenant_admin: Boolean default false
     }
-    requires pure function validate_blank_validation_UserProfile_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_UserProfile_subscription(value: Text)
-            returns Boolean
-    public predicate validate_length_UserProfile_subscription(value: Text) = length(value) <= 50
-    requires pure function validate_blank_validation_UserProfile_reports(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_UserProfile_is_tenant_admin(value: Boolean)
-            returns Boolean
     public resource UserProfile of UserProfileRow {
         identity(id) generated
         unique(user)

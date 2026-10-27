@@ -1,11 +1,11 @@
 // Effective Company alternatives: current metadata with one shipped migration applied.
 import "postgres.garns" as SQL select { OutreachPostgres }
 
-export module OutreachAuthorityMigrationState<module Current: OutreachPostgres.Surface> {
+export module OutreachAuthorityMigrationState<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
     record CompanyAuthorityOverlayRow {
         id: Integer
@@ -43,17 +43,17 @@ export module OutreachAuthorityMigrationState<module Current: OutreachPostgres.S
     // Source ORM hooks are host lifecycle duties, not database FK cascades.
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
-        method onUpdateCompanyAuthorityOverlayUpdatedAt(
-            row: identity<CompanyAuthorityOverlay>, explicitlyAssigned: Boolean) returns Unit
+        function onUpdateCompanyAuthorityOverlayUpdatedAt(
+            row: identity<CompanyAuthorityOverlay>, explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }
 
-export module OutreachRelevanceMigrationState<module Current: OutreachPostgres.Surface> {
+export module OutreachRelevanceMigrationState<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
     record CompanyRelevanceOverlayRow {
         id: Integer
@@ -91,8 +91,8 @@ export module OutreachRelevanceMigrationState<module Current: OutreachPostgres.S
     // Source ORM hooks are host lifecycle duties, not database FK cascades.
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
-        method onUpdateCompanyRelevanceOverlayUpdatedAt(
-            row: identity<CompanyRelevanceOverlay>, explicitlyAssigned: Boolean) returns Unit
+        function onUpdateCompanyRelevanceOverlayUpdatedAt(
+            row: identity<CompanyRelevanceOverlay>, explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }

@@ -1,7 +1,11 @@
-import "schema-django-0.garns" as S0
-import "schema-edx-enterprise-1.garns" as S9
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -16,7 +20,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DegreedGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse degreedglobalconfiguration_set
         enabled: Boolean default false
         completion_status_api_path:
@@ -37,16 +41,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
     public record DegreedEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_DegreedEnterpriseCustomerConfiguration.
-        default_DegreedEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_DegreedEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_DegreedEnterpriseCustomerConfiguration.
-        default_DegreedEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_DegreedEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_DegreedEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse degreedenterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_DegreedEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -102,22 +104,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         requires length(value) <= 255
     public intent Valid_DegreedEnterpriseCustomerConfiguration_provider_id_Length: Text requires
         length(value) <= 100
-    signature SourceDefaults_DegreedEnterpriseCustomerConfiguration {
-        method default_DegreedEnterpriseCustomerConfiguration_created() returns Instant
-        method default_DegreedEnterpriseCustomerConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_DegreedEnterpriseCustomerConfiguration:
-        SourceDefaults_DegreedEnterpriseCustomerConfiguration
 
     public record DegreedLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_DegreedLearnerDataTransmissionAudit.
-        default_DegreedLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_DegreedLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_DegreedLearnerDataTransmissionAudit.
-        default_DegreedLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_DegreedLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_DegreedLearnerDataTransmissionAudit_user_email_Length>
@@ -141,7 +135,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         optional<VarcharBound_3c7ff451a36db6> default
         null
         api_record:
-            optional<identity<C_c1c1ecb17378d6.
+            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse degreedlearnerdatatransmissionaudit
         degreed_user_email: Valid_DegreedLearnerDataTransmissionAudit_degreed_user_email_Length
         degreed_completed_timestamp:
@@ -173,28 +167,23 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         length(value) <= 255
     public intent VarcharBound_23a710879bc960: Text
         requires length(value) <= 10
-    signature SourceDefaults_DegreedLearnerDataTransmissionAudit {
-        method default_DegreedLearnerDataTransmissionAudit_created() returns Instant
-        method default_DegreedLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_DegreedLearnerDataTransmissionAudit:
-        SourceDefaults_DegreedLearnerDataTransmissionAudit
+
     signature Lifecycle_DegreedGlobalConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_DegreedGlobalConfiguration: Lifecycle_DegreedGlobalConfiguration
 
     signature Lifecycle_DegreedEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_DegreedEnterpriseCustomerConfiguration:
         Lifecycle_DegreedEnterpriseCustomerConfiguration
 
     signature Lifecycle_DegreedLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_DegreedLearnerDataTransmissionAudit:
         Lifecycle_DegreedLearnerDataTransmissionAudit
@@ -206,6 +195,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -219,16 +212,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
     public record Degreed2EnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_Degreed2EnterpriseCustomerConfiguration.
-        default_Degreed2EnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_Degreed2EnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_Degreed2EnterpriseCustomerConfiguration.
-        default_Degreed2EnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_Degreed2EnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_Degreed2EnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse degreed2enterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_Degreed2EnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -273,22 +264,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         requires length(value) <= 255
     public intent VarcharBound_8909f41f9382be:
         Text requires length(value) <= 255
-    signature SourceDefaults_Degreed2EnterpriseCustomerConfiguration {
-        method default_Degreed2EnterpriseCustomerConfiguration_created() returns Instant
-        method default_Degreed2EnterpriseCustomerConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_Degreed2EnterpriseCustomerConfiguration:
-        SourceDefaults_Degreed2EnterpriseCustomerConfiguration
 
     public record Degreed2LearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_Degreed2LearnerDataTransmissionAudit.
-        default_Degreed2LearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_Degreed2LearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_Degreed2LearnerDataTransmissionAudit.
-        default_Degreed2LearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_Degreed2LearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_Degreed2LearnerDataTransmissionAudit_user_email_Length>
@@ -312,7 +295,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         optional<VarcharBound_012017cbcb3b7b> default
         null
         api_record:
-            optional<identity<C_c1c1ecb17378d6.
+            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse degreed2learnerdatatransmissionaudit
         degreed_user_email: Valid_Degreed2LearnerDataTransmissionAudit_degreed_user_email_Length
         degreed_completed_timestamp:
@@ -346,23 +329,18 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         requires length(value) <= 255
     public intent VarcharBound_4ecee1dc3a0125:
         Text requires length(value) <= 19
-    signature SourceDefaults_Degreed2LearnerDataTransmissionAudit {
-        method default_Degreed2LearnerDataTransmissionAudit_created() returns Instant
-        method default_Degreed2LearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_Degreed2LearnerDataTransmissionAudit:
-        SourceDefaults_Degreed2LearnerDataTransmissionAudit
+
     signature Lifecycle_Degreed2EnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_Degreed2EnterpriseCustomerConfiguration:
         Lifecycle_Degreed2EnterpriseCustomerConfiguration
 
     signature Lifecycle_Degreed2LearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_Degreed2LearnerDataTransmissionAudit:
         Lifecycle_Degreed2LearnerDataTransmissionAudit
@@ -374,6 +352,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -388,31 +370,24 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
 
     public record SoftDeletionModel {
         created: Instant default
-            sourceDefaults_SoftDeletionModel.default_SoftDeletionModel_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_SoftDeletionModel.next_created() on create
         modified: Instant default
-            sourceDefaults_SoftDeletionModel.default_SoftDeletionModel_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_SoftDeletionModel.next_modified() on create, change
         deleted_at: optional<Instant>
     }
-    signature SourceDefaults_SoftDeletionModel {
-        method default_SoftDeletionModel_created() returns Instant
-        method default_SoftDeletionModel_modified() returns Instant
-    }
-    requires context sourceDefaults_SoftDeletionModel: SourceDefaults_SoftDeletionModel
 
     public record EnterpriseCustomerPluginConfiguration {
         created: Instant default
-            sourceDefaults_EnterpriseCustomerPluginConfiguration.
-        default_EnterpriseCustomerPluginConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerPluginConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_EnterpriseCustomerPluginConfiguration.
-        default_EnterpriseCustomerPluginConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerPluginConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_EnterpriseCustomerPluginConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprisecustomerpluginconfiguration_set deletion cascade
         idp_id: Valid_EnterpriseCustomerPluginConfiguration_idp_id_Length default ""
         active: Boolean
@@ -439,27 +414,19 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         length(value) <= 255
     public intent VarcharBound_9a7f3e8d5cc756: Text
         requires length(value) <= 255
-    signature SourceDefaults_EnterpriseCustomerPluginConfiguration {
-        method default_EnterpriseCustomerPluginConfiguration_created() returns Instant
-        method default_EnterpriseCustomerPluginConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_EnterpriseCustomerPluginConfiguration:
-        SourceDefaults_EnterpriseCustomerPluginConfiguration
 
     public record GenericEnterpriseCustomerPluginConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_GenericEnterpriseCustomerPluginConfiguration.
-        default_GenericEnterpriseCustomerPluginConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_GenericEnterpriseCustomerPluginConfiguration.
-        default_GenericEnterpriseCustomerPluginConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_GenericEnterpriseCustomerPluginConfiguration_display_name_Length default
         ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse genericenterprisecustomerpluginconfiguration_set deletion
         cascade
         idp_id: Valid_GenericEnterpriseCustomerPluginConfiguration_idp_id_Length default ""
@@ -491,20 +458,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         length(value) <= 255
     public intent VarcharBound_5713227d534781:
         Text requires length(value) <= 255
-    signature SourceDefaults_GenericEnterpriseCustomerPluginConfiguration {
-        method default_GenericEnterpriseCustomerPluginConfiguration_created() returns Instant
-        method default_GenericEnterpriseCustomerPluginConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_GenericEnterpriseCustomerPluginConfiguration:
-        SourceDefaults_GenericEnterpriseCustomerPluginConfiguration
 
     public record ApiResponseRecord {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ApiResponseRecord.default_ApiResponseRecord_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_ApiResponseRecord.next_created() on create
         modified: Instant default
-            sourceDefaults_ApiResponseRecord.default_ApiResponseRecord_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_ApiResponseRecord.next_modified() on create, change
         status_code: optional<StoredMySQLPositiveIntegerField>
         body: optional<Text>
@@ -512,20 +473,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
     public resource ApiResponseRecordRows of ApiResponseRecord {
         identity(id) generated
     }
-    signature SourceDefaults_ApiResponseRecord {
-        method default_ApiResponseRecord_created() returns Instant
-        method default_ApiResponseRecord_modified() returns Instant
-    }
-    requires context sourceDefaults_ApiResponseRecord: SourceDefaults_ApiResponseRecord
 
     public record LearnerDataTransmissionAudit {
         created: Instant default
-            sourceDefaults_LearnerDataTransmissionAudit.
-        default_LearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_LearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_LearnerDataTransmissionAudit.
-        default_LearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_LearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_LearnerDataTransmissionAudit_user_email_Length>
@@ -548,7 +502,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         friendly_status_message:
         optional<Valid_LearnerDataTransmissionAudit_friendly_status_message_Length> default null
         api_record:
-            optional<identity<C_c1c1ecb17378d6.
+            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse learnerdatatransmissionaudit
     }
     public intent Valid_LearnerDataTransmissionAudit_user_email_Length: Text requires length(value)
@@ -569,22 +523,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         length(value) <= 100
     public intent Valid_LearnerDataTransmissionAudit_friendly_status_message_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_LearnerDataTransmissionAudit {
-        method default_LearnerDataTransmissionAudit_created() returns Instant
-        method default_LearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_LearnerDataTransmissionAudit:
-        SourceDefaults_LearnerDataTransmissionAudit
 
     public record GenericLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_GenericLearnerDataTransmissionAudit.
-        default_GenericLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_GenericLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_GenericLearnerDataTransmissionAudit.
-        default_GenericLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_GenericLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_GenericLearnerDataTransmissionAudit_user_email_Length>
@@ -608,7 +554,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         optional<VarcharBound_02d1f44b883db0> default
         null
         api_record:
-            optional<identity<C_c1c1ecb17378d6.
+            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse genericlearnerdatatransmissionaudit
     }
     public resource GenericLearnerDataTransmissionAuditRows of GenericLearnerDataTransmissionAudit {
@@ -633,24 +579,16 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         length(value) <= 100
     public intent VarcharBound_02d1f44b883db0: Text
         requires length(value) <= 255
-    signature SourceDefaults_GenericLearnerDataTransmissionAudit {
-        method default_GenericLearnerDataTransmissionAudit_created() returns Instant
-        method default_GenericLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_GenericLearnerDataTransmissionAudit:
-        SourceDefaults_GenericLearnerDataTransmissionAudit
 
     public record ContentMetadataItemTransmission {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ContentMetadataItemTransmission.
-        default_ContentMetadataItemTransmission_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ContentMetadataItemTransmission.next_created() on create
         modified: Instant default
-            sourceDefaults_ContentMetadataItemTransmission.
-        default_ContentMetadataItemTransmission_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ContentMetadataItemTransmission.next_modified() on create, change
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse contentmetadataitemtransmission_set
         integrated_channel_code:
@@ -671,7 +609,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         optional<Valid_ContentMetadataItemTransmission_friendly_status_message_Length> default null
         marked_for: optional<Valid_ContentMetadataItemTransmission_marked_for_Length>
         api_record:
-            optional<identity<C_c1c1ecb17378d6.
+            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse contentmetadataitemtransmission
     }
     public resource ContentMetadataItemTransmissionRows of ContentMetadataItemTransmission {
@@ -689,28 +627,20 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         requires length(value) <= 255
     public intent Valid_ContentMetadataItemTransmission_marked_for_Length: Text requires
         length(value) <= 32
-    signature SourceDefaults_ContentMetadataItemTransmission {
-        method default_ContentMetadataItemTransmission_created() returns Instant
-        method default_ContentMetadataItemTransmission_modified() returns Instant
-    }
-    requires context sourceDefaults_ContentMetadataItemTransmission:
-        SourceDefaults_ContentMetadataItemTransmission
 
     public record OrphanedContentTransmissions {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_OrphanedContentTransmissions.
-        default_OrphanedContentTransmissions_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_OrphanedContentTransmissions.next_created() on create
         modified: Instant default
-            sourceDefaults_OrphanedContentTransmissions.
-        default_OrphanedContentTransmissions_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_OrphanedContentTransmissions.next_modified() on create, change
         integrated_channel_code: Valid_OrphanedContentTransmissions_integrated_channel_code_Length
         plugin_configuration_id: StoredMySQLPositiveIntegerField
         content_id: Valid_OrphanedContentTransmissions_content_id_Length
         transmission:
-            identity<C_c1c1ecb17378d6.
+            identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ContentMetadataItemTransmissionRows> deletion cascade inverse orphaned_record
         resolved: Boolean default false
     }
@@ -721,24 +651,16 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         length(value) <= 30
     public intent Valid_OrphanedContentTransmissions_content_id_Length: Text requires length(value)
         <= 255
-    signature SourceDefaults_OrphanedContentTransmissions {
-        method default_OrphanedContentTransmissions_created() returns Instant
-        method default_OrphanedContentTransmissions_modified() returns Instant
-    }
-    requires context sourceDefaults_OrphanedContentTransmissions:
-        SourceDefaults_OrphanedContentTransmissions
 
     public record IntegratedChannelAPIRequestLogs {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_IntegratedChannelAPIRequestLogs.
-        default_IntegratedChannelAPIRequestLogs_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_IntegratedChannelAPIRequestLogs.next_created() on create
         modified: Instant default
-            sourceDefaults_IntegratedChannelAPIRequestLogs.
-        default_IntegratedChannelAPIRequestLogs_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_IntegratedChannelAPIRequestLogs.next_modified() on create, change
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse integratedchannelapirequestlogs_set
         enterprise_customer_configuration_id: StoredMySQLIntegerField
@@ -754,69 +676,64 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
     }
     public intent Valid_IntegratedChannelAPIRequestLogs_endpoint_Length: Text requires length(value)
         <= 255
-    signature SourceDefaults_IntegratedChannelAPIRequestLogs {
-        method default_IntegratedChannelAPIRequestLogs_created() returns Instant
-        method default_IntegratedChannelAPIRequestLogs_modified() returns Instant
-    }
-    requires context sourceDefaults_IntegratedChannelAPIRequestLogs:
-        SourceDefaults_IntegratedChannelAPIRequestLogs
+
     signature Lifecycle_SoftDeletionModel {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SoftDeletionModel: Lifecycle_SoftDeletionModel
 
     signature Lifecycle_EnterpriseCustomerPluginConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_EnterpriseCustomerPluginConfiguration:
         Lifecycle_EnterpriseCustomerPluginConfiguration
 
     signature Lifecycle_GenericEnterpriseCustomerPluginConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_GenericEnterpriseCustomerPluginConfiguration:
         Lifecycle_GenericEnterpriseCustomerPluginConfiguration
 
     signature Lifecycle_ApiResponseRecord {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ApiResponseRecord: Lifecycle_ApiResponseRecord
 
     signature Lifecycle_LearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_LearnerDataTransmissionAudit: Lifecycle_LearnerDataTransmissionAudit
 
     signature Lifecycle_GenericLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_GenericLearnerDataTransmissionAudit:
         Lifecycle_GenericLearnerDataTransmissionAudit
 
     signature Lifecycle_ContentMetadataItemTransmission {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ContentMetadataItemTransmission:
         Lifecycle_ContentMetadataItemTransmission
 
     signature Lifecycle_OrphanedContentTransmissions {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_OrphanedContentTransmissions: Lifecycle_OrphanedContentTransmissions
 
     signature Lifecycle_IntegratedChannelAPIRequestLogs {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_IntegratedChannelAPIRequestLogs:
         Lifecycle_IntegratedChannelAPIRequestLogs
@@ -834,14 +751,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
 
 }
 
-instance C_5ff974b2af5db3 =
-        OpenEdxEdxEnterpriseIntegratedChannelsDegreed
-export C_5ff974b2af5db3
+create OpenEdxEdxEnterpriseIntegratedChannelsDegreed as
+    OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner
 
-instance C_afb293211b8ef0 =
-        OpenEdxEdxEnterpriseIntegratedChannelsDegreed2
-export C_afb293211b8ef0
+create OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 as
+    OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner
+export OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner
 
-instance C_c1c1ecb17378d6 =
-        OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel
-export C_c1c1ecb17378d6
+create OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel as
+    OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner

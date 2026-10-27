@@ -3,10 +3,9 @@
 Pinned public source: [TenantMind-AI](https://github.com/vishwajitvm/TenantMind-AI),
 revision `a9a135165b02074e3b6c5e2770a5eebf6797b33e`. Inspected on 2026-10-26.
 
-The primary factual model is [persistence.garns](persistence.garns), supported by
-[inventory.json](inventory.json) and [mapping.json](mapping.json). The older
-`domain.garns` remains a secondary synthetic exemplar; its invented fields, guards,
-sequence uniqueness and workflow choices are not evidence about the source schema.
+The source-backed model is [persistence.garns](persistence.garns), supported by
+[inventory.json](inventory.json) and [mapping.json](mapping.json). The former
+synthetic exemplar has been removed from this application.
 
 Scope permits changes only within this application directory. Source checkouts,
 frameworks, frontend, grammar, compiler, runtime and dependencies remain reference-only.
@@ -76,7 +75,7 @@ required Lark dependency available:
 python -m garns check examples/public-applications/tenantmind --json --require-complete
 ```
 
-Both factual and secondary synthetic files pass together: exit 0, zero diagnostics,
+The source model passes: exit 0, zero diagnostics,
 `passed: true`, `complete: true`, zero dependent obligations. An independent structural
 audit matches every inventory field/constraint key to its mapping and every target
 record/field to authored GARNS. Literal defaults, nominal domains, generated keys and
@@ -87,7 +86,7 @@ separately accounted; static declarations do not establish executable provider b
 Tenant resources are selected through `TenantMindSource.Data.Tenant` in the exported
 source world; central organizations are selected through `TenantMindSource.Platform`.
 Every resource mapping records its actual selected path. Synthetic resources are not
-part of this source assembly.
+part of this selected source world.
 
 Fresh ObjectId, UUID and timestamp generation uses typed host methods invoked at each
 source create/update boundary. These are independent calls, rather than module-lifetime

@@ -1,20 +1,11 @@
-// Canonical current persisted schema. Shared aliases preserve selected resource identities.
+// One selected family of Plane, Django and scheduler resource identities.
 import "persistence.garns" as Plane
 import "framework.garns" as Framework
 import "scheduler.garns" as Scheduler
 
-module CompletePlaneBundle {
-    public shared inherit Plane.PlanePersistence as Domain using Plane.CanonicalPlane
-    public shared inherit Framework.DjangoPersistence as Django using Framework.CanonicalDjango
-    public shared inherit Scheduler.SchedulerPersistence as Scheduling
-        using Scheduler.CanonicalScheduler
+world CompletePlaneWorld {
+    public create Framework.DjangoPersistence as Django
+    public create Plane.PlanePersistence<Django> as Domain
+    public create Scheduler.SchedulerPersistence as Scheduling
 }
-assembly CompletePlaneExample {
-    instance Schema = CompletePlaneBundle
-}
-export world CompletePlaneWorld {
-    assembly CompletePlaneExample
-    durability durable
-    writers governed
-    publication strong
-}
+export create CompletePlaneWorld as CompletePlaneSource

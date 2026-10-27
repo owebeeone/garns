@@ -97,7 +97,9 @@ def writable(r, ref, scope, node):
         return
     if ref.role_owner:
         writable(r, ref.role_owner, scope, node)
+    ref = r.dereference(ref, scope, node)
     ref = value_type(r, ref, scope, node) or ref
+    ref = r.dereference(ref, scope, node)
     if ref.symbol.kind in {'source', 'view'}:
         r.error('E_COLLECTION_READ_ONLY', 'source/view relations cannot be mutation targets',
                 node, scope, [ref])

@@ -1,7 +1,7 @@
 // Shared schema carriers; no provider/runtime implementation is implied.
 module PersistenceTypes {
     public intent Uuid : Bytes requires length(value) == 16 { existence external }
-    requires pure function isPostgresInet(value: Text) returns Boolean
+    requires pure function isPostgresInet(value: Text): Boolean
     public intent InetAddress : Text requires isPostgresInet(value)
     public primitive Timestamp { epoch unix unit microsecond zone utc }
     public primitive CalendarDate { unit day }
@@ -10,12 +10,15 @@ module PersistenceTypes {
     public value Json = null | Boolean | ExactNumber | Text | list<Json> | object<Text, Json>
     public intent UnresolvedExternalReference : Text { existence external }
     public signature ObjectPaths {
-        method allocate(workspace: optional<Uuid>, filename: Text) returns Text
+        function allocate(workspace: optional<Uuid>, filename: Text): Text
     }
     public signature LifecycleInputs {
-        method uuid4() returns Uuid
-        method timestamp() returns Timestamp
-        method anchor() returns Text
+        function uuid4(): Uuid
+        function timestamp(): Timestamp
+        function anchor(): Text
+        function randomColor(): Text
+        function generateToken(): Text
+        function generateLabelToken(): Text
     }
 }
 export PersistenceTypes

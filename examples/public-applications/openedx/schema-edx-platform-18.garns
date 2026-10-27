@@ -10,7 +10,7 @@ export module OpenEdxEdxPlatformXmoduleVerticalBlock {
             sourceDefaults_VerticalFields.default_VerticalFields_discussion_enabled()
     }
     signature SourceDefaults_VerticalFields {
-        method default_VerticalFields_discussion_enabled() returns Boolean
+        function default_VerticalFields_discussion_enabled() : Boolean
     }
     requires context sourceDefaults_VerticalFields: SourceDefaults_VerticalFields
 
@@ -29,7 +29,7 @@ export module OpenEdxEdxPlatformXmoduleVerticalBlock {
         parent: optional<Text> default null
     }
     signature SourceDefaults_VerticalBlock {
-        method default_VerticalBlock_discussion_enabled() returns Boolean
+        function default_VerticalBlock_discussion_enabled() : Boolean
     }
     requires context sourceDefaults_VerticalBlock: SourceDefaults_VerticalBlock
 }
@@ -80,9 +80,9 @@ export module OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock {
         license: optional<Text> default null
     }
     signature SourceDefaults__BuiltInVideoBlock {
-        method default__BuiltInVideoBlock_saved_video_position() returns Duration
-        method default__BuiltInVideoBlock_start_time() returns Duration
-        method default__BuiltInVideoBlock_end_time() returns Duration
+        function default__BuiltInVideoBlock_saved_video_position() : Duration
+        function default__BuiltInVideoBlock_start_time() : Duration
+        function default__BuiltInVideoBlock_end_time() : Duration
     }
     requires context sourceDefaults__BuiltInVideoBlock: SourceDefaults__BuiltInVideoBlock
 }
@@ -125,9 +125,9 @@ export module OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields {
         thumbnail: optional<Text> default ""
     }
     signature SourceDefaults_VideoFields {
-        method default_VideoFields_saved_video_position() returns Duration
-        method default_VideoFields_start_time() returns Duration
-        method default_VideoFields_end_time() returns Duration
+        function default_VideoFields_saved_video_position() : Duration
+        function default_VideoFields_start_time() : Duration
+        function default_VideoFields_end_time() : Duration
     }
     requires context sourceDefaults_VideoFields: SourceDefaults_VideoFields
 }
@@ -177,7 +177,7 @@ export module OpenEdxEdxPlatformXmoduleWrapperBlock {
         parent: optional<Text> default null
     }
     signature SourceDefaults_WrapperBlock {
-        method default_WrapperBlock_discussion_enabled() returns Boolean
+        function default_WrapperBlock_discussion_enabled() : Boolean
     }
     requires context sourceDefaults_WrapperBlock: SourceDefaults_WrapperBlock
 }
@@ -211,25 +211,25 @@ export module OpenEdxEdxPlatformXmoduleXmlBlock {
     }
 }
 
-instance C_8a53d015fda731 = OpenEdxEdxPlatformXmoduleVerticalBlock
-export C_8a53d015fda731
+create OpenEdxEdxPlatformXmoduleVerticalBlock as OpenEdxEdxPlatformXmoduleVerticalBlockOwner
+export OpenEdxEdxPlatformXmoduleVerticalBlockOwner
 
-instance C_a37983f74334dd =
-        OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock
-export C_a37983f74334dd
+create OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock as
+    OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner
+export OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner
 
-instance C_70f9ad7ad6d877 =
-        OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields
-export C_70f9ad7ad6d877
+create OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields as
+    OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner
+export OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner
 
-instance C_e1f07b08a0c8b4 = OpenEdxEdxPlatformXmoduleWordCloudBlock
-export C_e1f07b08a0c8b4
+create OpenEdxEdxPlatformXmoduleWordCloudBlock as OpenEdxEdxPlatformXmoduleWordCloudBlockOwner
+export OpenEdxEdxPlatformXmoduleWordCloudBlockOwner
 
-instance C_8ab187ee1654b4 = OpenEdxEdxPlatformXmoduleWrapperBlock
-export C_8ab187ee1654b4
+create OpenEdxEdxPlatformXmoduleWrapperBlock as OpenEdxEdxPlatformXmoduleWrapperBlockOwner
+export OpenEdxEdxPlatformXmoduleWrapperBlockOwner
 
-instance C_ab96048b311e9c = OpenEdxEdxPlatformXmoduleXModule
-export C_ab96048b311e9c
+create OpenEdxEdxPlatformXmoduleXModule as OpenEdxEdxPlatformXmoduleXModuleOwner
+export OpenEdxEdxPlatformXmoduleXModuleOwner
 
-instance C_590ef12c176575 = OpenEdxEdxPlatformXmoduleXmlBlock
-export C_590ef12c176575
+create OpenEdxEdxPlatformXmoduleXmlBlock as OpenEdxEdxPlatformXmoduleXmlBlockOwner
+export OpenEdxEdxPlatformXmoduleXmlBlockOwner

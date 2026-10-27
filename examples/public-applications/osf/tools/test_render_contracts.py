@@ -84,6 +84,17 @@ class RenderContractsTests(unittest.TestCase):
         self.assertEqual(result['status'], 'gap')
         self.assertIn('textual choice', result['reason'])
 
+    def test_generated_composition_and_relation_names_are_readable(self):
+        application = (renderer.HERE / 'application.garns').read_text()
+        self.assertIn('world OsfPersistence {', application)
+        self.assertIn('public create CorePackage.OsfCore as core', application)
+        self.assertIn('export create OsfPersistence as OsfApplication', application)
+        for path in renderer.HERE.glob('schema-*.garns'):
+            text = path.read_text()
+            self.assertNotRegex(text, r"\b(?:abstract|generic|resolve)_[0-9a-f]{10}\b", path.name)
+            self.assertNotRegex(text, r"\bdecode[0-9]+\b", path.name)
+            self.assertNotRegex(text, r"\bmethod\s+\w+", path.name)
+
     def test_no_hashed_default_or_validation_callback_remains(self):
         for path in renderer.HERE.glob('schema-*.garns'):
             text = path.read_text()

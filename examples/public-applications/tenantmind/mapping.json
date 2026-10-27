@@ -12,7 +12,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Platform",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Platform.OrganizationRows"
         },
         "partition": {
@@ -124,7 +124,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.UserRows"
         },
         "partition": {
@@ -282,7 +282,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.DocumentRows"
         },
         "partition": {
@@ -444,7 +444,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.ChatRows"
         },
         "partition": {
@@ -643,7 +643,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.LlmMetricRows"
         },
         "partition": {
@@ -759,7 +759,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.McpApprovalRows"
         },
         "partition": {
@@ -957,7 +957,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.Message"
         },
         "partition": {
@@ -993,7 +993,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.DocumentMetadata"
         },
         "partition": {
@@ -1039,7 +1039,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.McpVerification"
         },
         "partition": {
@@ -1085,7 +1085,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.VectorPayload"
         },
         "partition": {
@@ -1166,7 +1166,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.VectorPointRows"
         },
         "partition": {
@@ -1246,7 +1246,7 @@
         "selected": {
           "assembly": "TenantMindSource",
           "instance": "Data.Tenant",
-          "world": "TenantMindSourceWorld",
+          "world": "TenantMindSource",
           "path": "TenantMindSource.Data.Tenant.MinioObjectRows"
         },
         "partition": {
@@ -1381,7 +1381,7 @@
       "diagnostics": 0,
       "dependent_obligations": 0
     },
-    "world": "TenantMindSourceWorld"
+    "world": "TenantMindSource"
   },
   "logical_codecs": {
     "ChatBsonWire": {
@@ -1395,7 +1395,7 @@
       "presence_predicates": "Declared pure functions return whether the logical value is Present, rather than collapsing absence and null.",
       "native_binding": {
         "declaration": "TenantMindChatBsonStorage",
-        "world": "TenantMindSourceWorld",
+        "world": "TenantMindSource",
         "store": "TenantDocuments",
         "authority": "TenantMindSource.Data.Tenant.ChatRows",
         "document_codec": "TenantMindSource.Data.Tenant.ChatBsonWire",

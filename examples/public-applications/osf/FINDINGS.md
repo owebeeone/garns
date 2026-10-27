@@ -3,45 +3,12 @@
 These findings do not authorize changes to OSF, dependencies or the frontend. The corpus remains
 inside the OSF example directory; all referenced implementations are read-only.
 
-## Nested assembly module-argument identity (confirmed frontend IR limitation)
+## Historical nested assembly identity limitation
 
-The supported strict checker admits the following synthetic pattern:
-
-```garns
-module Core {
-    record Row { id: Integer }
-    resource Rows of Row { identity(id) supplied }
-}
-module Dependent<module C: Core> {
-    record Link { id: Integer identity owner: identity<C.Rows> }
-    resource Links of Link { identity(id) supplied }
-}
-assembly Program {
-    instance core = Core
-    instance dependent = Dependent<core>
-}
-instance outer = Program
-world Selected { assembly outer }
-```
-
-Resolving `outer.core.Rows` yields the instance path `(outer, core)`. Resolving the identity target
-of `outer.dependent.Links.owner` yields `(core)`, with the same resource declaration and empty
-resource environment. The module actual was captured relative to the assembly declaration and
-did not acquire the enclosing instance prefix. This is observable in `Ref.identity()` and the
-stronger source-accounting selected-reference audit; it is not merely a different unused binding
-in the environment. The OSF composition initially reproduced 53 such addon reference mismatches.
-
-The canonical corpus uses the admitted finite workaround: select `OsfApplication` directly in the
-world, without a redundant `instance app = OsfApplication`. Mapping paths are consequently
-`OsfApplication.core...` and `OsfApplication.addon...`. Sibling actuals and selected resources now
-refer to the same instance path. Explicit global canonical instances exposed by `public shared
-inherit ... using ...` were also probed successfully, but that additional structure is unnecessary
-for this single assembly.
-
-A separate frontend follow-up should inspect assembly-instantiation rebasing of module actuals,
-while preserving intentionally global shared references. That improvement is outside corpus scope
-and does not block this corpus. No compiler or grammar code was changed. This limitation is
-separate from physical-index/ORM-layout gaps in `mapping.json`.
+The earlier assembly-based composition exposed a frontend identity-rebasing limitation for
+nested module arguments. The rewritten selected world creates the core and its dependents
+in one composition body, preserving the same core component for all references. The old
+assembly-specific reproducer is historical evidence, not a claim about this new syntax.
 
 ## Source validation behavior
 

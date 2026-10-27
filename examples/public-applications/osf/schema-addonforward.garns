@@ -1,7 +1,7 @@
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
 import "schema-core.garns" as CorePackage
 
-export module OsfAddonForward<module Core: CorePackage.OsfCore> {
+export module OsfAddonForward<component Core: CorePackage.OsfCore> {
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.
     requires value now: T.Timestamp
     requires context identities: T.ObjectIdentifiers
@@ -9,9 +9,9 @@ export module OsfAddonForward<module Core: CorePackage.OsfCore> {
     // Invoke at the source validation boundary, after required/blank handling.
     public signature ApplicationValidation {
         // Check the timestamp representation includes its required timezone offset.
-        method timestamp_has_offset(value: T.Timestamp) returns Boolean
+        function timestamp_has_offset(value: T.Timestamp): Boolean
         // Application input check: validate_no_html.
-        method validate_no_html(value: Text) returns Boolean
+        function validate_no_html(value: Text): Boolean
     }
     requires context validation: ApplicationValidation
     // addons/forward/models.py:11 model

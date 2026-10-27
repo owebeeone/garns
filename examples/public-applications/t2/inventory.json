@@ -3090,7 +3090,7 @@
   "canonical_program": {
     "entrypoint": "persistence.garns",
     "assembly": "NativeStoreModels",
-    "world": "T2SourceWorld",
+    "world": "NativeStoreModels",
     "resources": [
       "NativeStoreModels.Data.InventoryItems",
       "NativeStoreModels.Data.Reservations",
@@ -3116,12 +3116,12 @@
     "whole_application": {
       "entrypoint": ".",
       "command": "python -m garns check examples/public-applications/t2 --json --require-complete",
-      "exit": 3,
+      "exit": 0,
       "passed": true,
-      "complete": false,
+      "complete": true,
       "diagnostics": 0,
-      "dependent_obligations": 3,
-      "note": "T2 whole-app count includes retained original generic Carts/Orders module-equality obligations; canonical source program is strict-complete."
+      "dependent_obligations": 0,
+      "note": "The selected source world is strict-complete."
     }
   },
   "coverage_summary": {

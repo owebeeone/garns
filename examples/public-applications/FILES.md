@@ -1,12 +1,12 @@
 # GARNS file index
 
-The 200 original GARNS files below belong to the declared profiles documented in
-each linked assessment. Entry counts are not table counts; nested shapes and provider
-variants are intentionally separate. Artifact hashes are in [coverage.json](coverage.json).
+These 188 source-backed files belong to the profiles in their linked assessments.
+Counts include records, embedded values and provider contracts; they are not table counts.
+Artifact hashes and exact accounting are in [coverage.json](coverage.json).
 
-## KoBoToolbox (12 files)
+## KoBoToolbox (11 files)
 
-[Assessment](kobo/README.md) · [Schema entrypoint](kobo/worlds.garns)
+[Assessment](kobo/README.md) · [Entrypoint](kobo/worlds.garns)
 
 - [billing.garns](kobo/billing.garns)
 - [choice_domains.garns](kobo/choice_domains.garns)
@@ -17,13 +17,12 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [reports.garns](kobo/reports.garns)
 - [schema_documents.garns](kobo/schema_documents.garns)
 - [structured_values.garns](kobo/structured_values.garns)
-- [survey.garns](kobo/survey.garns)
 - [values.garns](kobo/values.garns)
 - [worlds.garns](kobo/worlds.garns)
 
 ## Tactical RMM (5 files)
 
-[Assessment](tacticalrmm/README.md) · [Schema entrypoint](tacticalrmm/application.garns)
+[Assessment](tacticalrmm/README.md) · [Entrypoint](tacticalrmm/application.garns)
 
 - [application.garns](tacticalrmm/application.garns)
 - [documents.garns](tacticalrmm/documents.garns)
@@ -31,20 +30,19 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [mesh-providers.garns](tacticalrmm/mesh-providers.garns)
 - [persistence.garns](tacticalrmm/persistence.garns)
 
-## KubeRiva OMS (6 files)
+## KubeRiva OMS (5 files)
 
-[Assessment](kuberiva-oms/README.md) · [Schema entrypoint](kuberiva-oms/deployment.garns)
+[Assessment](kuberiva-oms/README.md) · [Entrypoint](kuberiva-oms/deployment.garns)
 
 - [carriers.garns](kuberiva-oms/carriers.garns)
 - [deployment.garns](kuberiva-oms/deployment.garns)
 - [documents.garns](kuberiva-oms/documents.garns)
-- [domain.garns](kuberiva-oms/domain.garns)
 - [providers.garns](kuberiva-oms/providers.garns)
 - [relational.garns](kuberiva-oms/relational.garns)
 
 ## CAPEv2 (4 files)
 
-[Assessment](cape/README.md) · [Schema entrypoint](cape/application.garns)
+[Assessment](cape/README.md) · [Entrypoint](cape/application.garns)
 
 - [analysis.garns](cape/analysis.garns)
 - [application.garns](cape/application.garns)
@@ -53,7 +51,7 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 
 ## EOSC OMS Jira adapter (5 files)
 
-[Assessment](oms-adapter-jira/README.md) · [Schema entrypoint](oms-adapter-jira/program.garns)
+[Assessment](oms-adapter-jira/README.md) · [Entrypoint](oms-adapter-jira/program.garns)
 
 - [documents.garns](oms-adapter-jira/documents.garns)
 - [mappings.garns](oms-adapter-jira/mappings.garns)
@@ -61,13 +59,12 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [providers.garns](oms-adapter-jira/providers.garns)
 - [wire.garns](oms-adapter-jira/wire.garns)
 
-## B2B Lead Gen and Outreach (14 files)
+## B2B Lead Gen and Outreach (13 files)
 
-[Assessment](b2b-outreach/README.md) · [Schema entrypoint](b2b-outreach/assemblies.garns)
+[Assessment](b2b-outreach/README.md) · [Entrypoint](b2b-outreach/assemblies.garns)
 
 - [assemblies.garns](b2b-outreach/assemblies.garns)
 - [contracts.garns](b2b-outreach/contracts.garns)
-- [domain.garns](b2b-outreach/domain.garns)
 - [legacy-mongo.garns](b2b-outreach/legacy-mongo.garns)
 - [migration-overlays.garns](b2b-outreach/migration-overlays.garns)
 - [migration-profiles.garns](b2b-outreach/migration-profiles.garns)
@@ -80,16 +77,15 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [postgres.garns](b2b-outreach/postgres.garns)
 - [storage-shapes.garns](b2b-outreach/storage-shapes.garns)
 
-## TenantMind AI (2 files)
+## TenantMind AI (1 files)
 
-[Assessment](tenantmind/README.md) · [Schema entrypoint](tenantmind/persistence.garns)
+[Assessment](tenantmind/README.md) · [Entrypoint](tenantmind/persistence.garns)
 
-- [domain.garns](tenantmind/domain.garns)
 - [persistence.garns](tenantmind/persistence.garns)
 
 ## Open edX (106 files)
 
-[Assessment](openedx/README.md) · [Schema entrypoint](openedx/catalogue.garns)
+[Assessment](openedx/README.md) · [Entrypoint](openedx/catalogue.garns)
 
 - [catalogue.garns](openedx/catalogue.garns)
 - [documents.garns](openedx/documents.garns)
@@ -198,12 +194,11 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [schema-xblock-0.garns](openedx/schema-xblock-0.garns)
 - [schema-xblocks-contrib-0.garns](openedx/schema-xblocks-contrib-0.garns)
 
-## Open Science Framework (26 files)
+## Open Science Framework (25 files)
 
-[Assessment](osf/README.md) · [Schema entrypoint](osf/application.garns)
+[Assessment](osf/README.md) · [Entrypoint](osf/application.garns)
 
 - [application.garns](osf/application.garns)
-- [research.garns](osf/research.garns)
 - [schema-addonbitbucket.garns](osf/schema-addonbitbucket.garns)
 - [schema-addonboa.garns](osf/schema-addonboa.garns)
 - [schema-addonbox.garns](osf/schema-addonbox.garns)
@@ -229,42 +224,35 @@ variants are intentionally separate. Artifact hashes are in [coverage.json](cove
 - [schema-structures.garns](osf/schema-structures.garns)
 - [schema-types.garns](osf/schema-types.garns)
 
-## Veo312 Web (2 files)
+## Veo312 Web (1 files)
 
-[Assessment](veo312/README.md) · [Schema entrypoint](veo312/persistence.garns)
+[Assessment](veo312/README.md) · [Entrypoint](veo312/persistence.garns)
 
-- [domain.garns](veo312/domain.garns)
 - [persistence.garns](veo312/persistence.garns)
 
-## Plane (8 files)
+## Plane (6 files)
 
-[Assessment](plane/README.md) · [Schema entrypoint](plane/complete.garns)
+[Assessment](plane/README.md) · [Entrypoint](plane/complete.garns)
 
 - [complete.garns](plane/complete.garns)
-- [domain.garns](plane/domain.garns)
 - [framework.garns](plane/framework.garns)
-- [operations.garns](plane/operations.garns)
 - [persistence.garns](plane/persistence.garns)
 - [persistence_shapes.garns](plane/persistence_shapes.garns)
 - [persistence_types.garns](plane/persistence_types.garns)
 - [scheduler.garns](plane/scheduler.garns)
 
-## Documenso (7 files)
+## Documenso (5 files)
 
-[Assessment](documenso/README.md) · [Schema entrypoint](documenso/persisted-audit.garns)
+[Assessment](documenso/README.md) · [Entrypoint](documenso/persisted-audit.garns)
 
-- [domain.garns](documenso/domain.garns)
-- [operations.garns](documenso/operations.garns)
 - [persisted-audit.garns](documenso/persisted-audit.garns)
 - [persisted-contract-values.garns](documenso/persisted-contract-values.garns)
 - [persisted-schema.garns](documenso/persisted-schema.garns)
 - [persisted-shapes.garns](documenso/persisted-shapes.garns)
 - [persisted-values.garns](documenso/persisted-values.garns)
 
-## T2 modulith (3 files)
+## T2 modulith (1 files)
 
-[Assessment](t2/README.md) · [Schema entrypoint](t2/persistence.garns)
+[Assessment](t2/README.md) · [Entrypoint](t2/persistence.garns)
 
-- [domain.garns](t2/domain.garns)
-- [operations.garns](t2/operations.garns)
 - [persistence.garns](t2/persistence.garns)

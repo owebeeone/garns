@@ -52,6 +52,14 @@ def type_paths(node):
     return list(dict.fromkeys(paths))
 
 
+def module_subtrees(node):
+    """Inspect one module body without attributing a nested module's members to it."""
+    for part in node.children:
+        if isinstance(part, Tree) and part.data != "module_decl":
+            yield part
+            yield from module_subtrees(part)
+
+
 def declarations(directory):
     """Find authored declaration/field names with the canonical syntax parser."""
     parser = make_parser()
@@ -63,12 +71,12 @@ def declarations(directory):
             body = child(module, "module_body")
             if body is None:
                 continue
-            for definition in body.iter_subtrees():
+            for definition in module_subtrees(body):
                 if definition.data not in {
                     "record_decl", "resource_decl", "enum_decl", "value_decl",
                     "alias_decl", "primitive_decl", "source_decl", "view_decl", "intent_decl",
                     "format_decl", "predicate_decl", "query_decl", "signature_decl",
-                    "trait_decl",
+                    "trait_decl", "create_decl",
                 }:
                     continue
                 declaration = name(definition)
@@ -152,7 +160,7 @@ def declarations(directory):
                         name(member) for member in definition.find_data("signature_member")
                         if {"method", "function"}.intersection(str(token) for token in member.scan_values(
                             lambda value: isinstance(value, Token)))}
-        for kind in ["assembly_decl", "world_decl", "deployment_decl"]:
+        for kind in ["module_decl", "world_decl", "deployment_decl"]:
             for definition in tree.find_data(kind):
                 features = set(str(token) for token in definition.scan_values(
                     lambda value: isinstance(value, Token) and value.type.startswith("KW_")))
@@ -502,8 +510,15 @@ def check_selections(directory, inventory, mapping, cache=None):
         for scope in resolver.files.values():
             if parts[0] in scope.names:
                 try:
-                    return resolver.dereference(
-                        resolver.resolve_path(parts, scope, {}, probe), scope, probe), scope
+                    ref = resolver.lookup(parts[0], scope, {}, probe)
+                    for part in parts[1:]:
+                        ref = resolver.dereference(ref, scope, probe)
+                        # Inventory reflection checks private implementation facts too;
+                        # it does not grant those members to application consumers.
+                        author = (ref.symbol.members if ref.symbol.kind != "world"
+                                  else scope)
+                        ref = resolver.member(ref, part, author or scope, probe)
+                    return resolver.dereference(ref, scope, probe), scope
                 except StopResolution:
                     continue
         return None, None
@@ -534,29 +549,24 @@ def check_selections(directory, inventory, mapping, cache=None):
                 try:
                     # Resolve on the selected derived instance, retaining overrides
                     # and selected-instance identity rather than collecting base rows.
-                    member = resolver.member(ref, member_name, scope, probe)
+                    author = ref.symbol.members if ref.symbol.kind != "world" else scope
+                    member = resolver.member(ref, member_name, author or scope, probe)
                     if member.symbol.kind in {"instance", "shared", "target", "source", "view"}:
                         pending.append(member)
                 except StopResolution:
                     continue
         return resources
 
-    for symbol in resolver.symbols:
-        if symbol.kind != "world":
+    symbols = {symbol.uid: symbol for symbol in resolver.symbols}
+    for root in list(resolver.components.values()):
+        if root.symbol.kind != "world":
             continue
-        scope = resolver.files[symbol.file]
-        body = first(symbol.node, "module_body") or symbol.node
-        for property_node in children(body, "world_property"):
-            if not tokens(property_node) or tokens(property_node)[0] != "assembly":
-                continue
-            path_node = first(property_node, "path")
-            if path_node is None:
-                continue
-            try:
-                assembly = resolver.resolve_path(tokens(path_node)[::2], scope, {}, property_node)
-                worlds[symbol.name] = reachable(assembly, scope)
-            except (StopResolution, ValueError) as exc:
-                diagnostics.append({"code": "E_WORLD_SELECTION", "message": str(exc)})
+        scope = resolver.files[root.symbol.file]
+        name = ".".join(symbols[uid].name for uid in root.instance if uid in symbols)
+        try:
+            worlds[name] = reachable(root, scope)
+        except (StopResolution, ValueError) as exc:
+            diagnostics.append({"code": "E_WORLD_SELECTION", "message": str(exc)})
     selected, selected_refs = [], []
     source_models = {model["id"]: model for model in inventory.get("models", [])}
     for entry in mapping.get("models", []):
@@ -615,7 +625,7 @@ def check_selections(directory, inventory, mapping, cache=None):
                     field_names.update(definition.symbol.members.names)
                 definitions.extend(resolver.bases(definition, scope, probe))
             for field_name in field_names:
-                field = resolver.member(resource, field_name, scope, probe)
+                field = resolver.member(resource, field_name, row.symbol.members or scope, probe)
                 if field.symbol.kind != "field":
                     continue
                 typed = resolver.value_type(field, scope, probe)
@@ -734,6 +744,22 @@ def audit(directory, semantic_selections=False, cache=None):
                 if not isinstance(entry, dict) or entry.get("status") not in {"modeled", "gap"}:
                     error("E_MAPPING_STATUS", f"{identity} {kind} {feature}")
                     continue
+                if kind == "field" and "field_provider" in entry:
+                    provider = entry["field_provider"]
+                    label = f"{identity} {feature}"
+                    if not isinstance(provider, dict) or provider.get("status") not in {"modeled", "gap"}:
+                        error("E_FIELD_PROVIDER_STATUS", label)
+                    elif provider["status"] == "gap":
+                        if not provider.get("reason"):
+                            error("E_FIELD_PROVIDER_REASON", label)
+                    else:
+                        provider_file = provider.get("file")
+                        provider_path = (directory / provider_file).resolve() if isinstance(provider_file, str) else directory
+                        provider_key = (provider_path, provider.get("module"), provider.get("instance"))
+                        declared = authored.get(provider_key)
+                        if (not provider_path.is_relative_to(directory) or declared is None
+                                or declared["kind"] != "create_decl"):
+                            error("E_FIELD_PROVIDER_TARGET", f"{label}: {provider_key[1:]}")
                 gaps = mapping_gaps(entry)
                 if gaps:
                     counts[kind + "s_with_gaps"] += 1

@@ -1,6 +1,10 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoOauthToolkitOauth2Provider {
+    // UUID4 is generated each time a field default is needed.
+    signature UuidModuleFactory { function next() : Text }
+    requires context uuidModuleFactory: UuidModuleFactory
+
     public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
         <= 9223372036854775807
 
@@ -13,7 +17,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         id: Integer key
         client_id: Valid_AbstractApplication_client_id_Length default
             sourceDefaults_AbstractApplication.default_AbstractApplication_client_id()
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_abstractapplication
         redirect_uris: Text
         client_type: Valid_AbstractApplication_client_type_Length
@@ -24,8 +29,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         skip_authorization: Boolean default false
         created: Instant assigned lifecycle_AbstractApplication.next_created() on create
         updated: Instant assigned lifecycle_AbstractApplication.next_updated() on create, change
-        algorithm: Valid_AbstractApplication_algorithm_Length default
-            sourceDefaults_AbstractApplication.default_AbstractApplication_algorithm()
+        algorithm: Valid_AbstractApplication_algorithm_Length default ""
     }
     public intent Valid_AbstractApplication_client_id_Length: Text requires length(value) <= 100
     public intent Valid_AbstractApplication_client_type_Length: Text requires length(value) <= 32
@@ -35,9 +39,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent Valid_AbstractApplication_column_name_Length: Text requires length(value) <= 255
     public intent Valid_AbstractApplication_algorithm_Length: Text requires length(value) <= 5
     signature SourceDefaults_AbstractApplication {
-        method default_AbstractApplication_client_id() returns Text
-        method default_AbstractApplication_client_secret() returns Text
-        method default_AbstractApplication_algorithm() returns Text
+        function default_AbstractApplication_client_id() : Text
+        function default_AbstractApplication_client_secret() : Text
     }
     requires context sourceDefaults_AbstractApplication: SourceDefaults_AbstractApplication
 
@@ -45,7 +48,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         id: StoredMySQLBigAutoField key
         client_id: Valid_Application_client_id_Length default sourceDefaults_Application.
         default_Application_client_id()
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_application
         redirect_uris: Text
         client_type: Valid_Application_client_type_Length
@@ -56,8 +60,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         skip_authorization: Boolean default false
         created: Instant assigned lifecycle_Application.next_created() on create
         updated: Instant assigned lifecycle_Application.next_updated() on create, change
-        algorithm: Valid_Application_algorithm_Length default sourceDefaults_Application.
-        default_Application_algorithm()
+        algorithm: Valid_Application_algorithm_Length default ""
     }
     public resource ApplicationRows of Application {
         identity(id) generated
@@ -71,15 +74,15 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent Valid_Application_column_name_Length: Text requires length(value) <= 255
     public intent Valid_Application_algorithm_Length: Text requires length(value) <= 5
     signature SourceDefaults_Application {
-        method default_Application_client_id() returns Text
-        method default_Application_client_secret() returns Text
-        method default_Application_algorithm() returns Text
+        function default_Application_client_id() : Text
+        function default_Application_client_secret() : Text
     }
     requires context sourceDefaults_Application: SourceDefaults_Application
 
     public record AbstractGrant {
         id: Integer key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         oauth2_provider_abstractgrant
         code: Valid_AbstractGrant_code_Length
         application: Integer deletion cascade inverse abstractgrant_set
@@ -101,7 +104,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record Grant {
         id: StoredMySQLBigAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse oauth2_provider_grant
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse oauth2_provider_grant
         code: Valid_Grant_code_Length
         application: Integer deletion cascade inverse grant_set
         expires: Instant
@@ -125,7 +129,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractAccessToken {
         id: Integer key
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_abstractaccesstoken
         source_refresh_token: optional<Integer> deletion detach inverse refreshed_access_token
         token: Valid_AbstractAccessToken_token_Length
@@ -140,7 +145,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AccessToken {
         id: StoredMySQLBigAutoField key
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_accesstoken
         source_refresh_token: optional<Integer> deletion detach inverse refreshed_access_token
         token: Valid_AccessToken_token_Length
@@ -161,7 +167,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractRefreshToken {
         id: Integer key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         oauth2_provider_abstractrefreshtoken
         token: Valid_AbstractRefreshToken_token_Length
         application: Integer deletion cascade inverse abstractrefreshtoken_set
@@ -174,7 +181,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record RefreshToken {
         id: StoredMySQLBigAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         oauth2_provider_refreshtoken
         token: Valid_RefreshToken_token_Length
         application: Integer deletion cascade inverse refreshtoken_set
@@ -192,25 +200,23 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractIDToken {
         id: Integer key
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_abstractidtoken
-        jti: Text default sourceDefaults_AbstractIDToken.default_AbstractIDToken_jti()
+        jti: Text default uuidModuleFactory.next()
         application: optional<Integer> deletion cascade inverse abstractidtoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AbstractIDToken.next_created() on create
         updated: Instant assigned lifecycle_AbstractIDToken.next_updated() on create, change
     }
-    signature SourceDefaults_AbstractIDToken {
-        method default_AbstractIDToken_jti() returns Text
-    }
-    requires context sourceDefaults_AbstractIDToken: SourceDefaults_AbstractIDToken
 
     public record IDToken {
         id: StoredMySQLBigAutoField key
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse oauth2_provider_idtoken
-        jti: Text default sourceDefaults_IDToken.default_IDToken_jti()
+        jti: Text default uuidModuleFactory.next()
         application: optional<Integer> deletion cascade inverse idtoken_set
         expires: Instant
         scope: Text
@@ -221,67 +227,64 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         identity(id) generated
         unique(jti)
     }
-    signature SourceDefaults_IDToken {
-        method default_IDToken_jti() returns Text
-    }
-    requires context sourceDefaults_IDToken: SourceDefaults_IDToken
+
     signature Lifecycle_AbstractApplication {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AbstractApplication: Lifecycle_AbstractApplication
 
     signature Lifecycle_Application {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_Application: Lifecycle_Application
 
     signature Lifecycle_AbstractGrant {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AbstractGrant: Lifecycle_AbstractGrant
 
     signature Lifecycle_Grant {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_Grant: Lifecycle_Grant
 
     signature Lifecycle_AbstractAccessToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AbstractAccessToken: Lifecycle_AbstractAccessToken
 
     signature Lifecycle_AccessToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AccessToken: Lifecycle_AccessToken
 
     signature Lifecycle_AbstractRefreshToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AbstractRefreshToken: Lifecycle_AbstractRefreshToken
 
     signature Lifecycle_RefreshToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_RefreshToken: Lifecycle_RefreshToken
 
     signature Lifecycle_AbstractIDToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_AbstractIDToken: Lifecycle_AbstractIDToken
 
     signature Lifecycle_IDToken {
-        method next_created() returns Instant
-        method next_updated() returns Instant
+        function next_created() : Instant
+        function next_updated() : Instant
     }
     requires context lifecycle_IDToken: Lifecycle_IDToken
 
@@ -295,14 +298,14 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_AbstractApplication_algorithm_choices: Text requires value in {"",
         "RS256", "HS256"}
 
-    signature Choices_Application_client_type { method values() returns list<Text> }
+    signature Choices_Application_client_type { function values() : list<Text> }
 
     requires context choices_Application_client_type: Choices_Application_client_type
 
     public intent SourceValidated_Application_client_type_choices: Text requires value in
         choices_Application_client_type.values()
 
-    signature Choices_Application_authorization_grant_type { method values() returns list<Text> }
+    signature Choices_Application_authorization_grant_type { function values() : list<Text> }
 
     requires context choices_Application_authorization_grant_type:
         Choices_Application_authorization_grant_type
@@ -310,7 +313,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_Application_authorization_grant_type_choices: Text requires value
         in choices_Application_authorization_grant_type.values()
 
-    signature Choices_Application_algorithm { method values() returns list<Text> }
+    signature Choices_Application_algorithm { function values() : list<Text> }
 
     requires context choices_Application_algorithm: Choices_Application_algorithm
 
@@ -320,7 +323,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_AbstractGrant_code_challenge_method_choices: Text requires value
         in {"plain", "S256"}
 
-    signature Choices_Grant_code_challenge_method { method values() returns list<Text> }
+    signature Choices_Grant_code_challenge_method { function values() : list<Text> }
 
     requires context choices_Grant_code_challenge_method: Choices_Grant_code_challenge_method
 
@@ -333,5 +336,5 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
 }
 
-instance C_4f29f66f7f5343 = OpenEdxDjangoOauthToolkitOauth2Provider
-export C_4f29f66f7f5343
+create OpenEdxDjangoOauthToolkitOauth2Provider as OpenEdxDjangoOauthToolkitOauth2ProviderOwner
+export OpenEdxDjangoOauthToolkitOauth2ProviderOwner

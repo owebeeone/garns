@@ -1,6 +1,10 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxProctoringEdxProctoring {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -13,9 +17,9 @@ export module OpenEdxEdxProctoringEdxProctoring {
 
     public record ProctoredExam {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_ProctoredExam.default_ProctoredExam_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_ProctoredExam.next_created() on create
-        modified: Instant default sourceDefaults_ProctoredExam.default_ProctoredExam_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_ProctoredExam.next_modified() on create, change
         course_id: Valid_ProctoredExam_course_id_Length
         content_id: Valid_ProctoredExam_content_id_Length
@@ -37,22 +41,17 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public intent Valid_ProctoredExam_content_id_Length: Text requires length(value) <= 255
     public intent Valid_ProctoredExam_external_id_Length: Text requires length(value) <= 255
     public intent Valid_ProctoredExam_backend_Length: Text requires length(value) <= 255
-    signature SourceDefaults_ProctoredExam {
-        method default_ProctoredExam_created() returns Instant
-        method default_ProctoredExam_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExam: SourceDefaults_ProctoredExam
 
     public record ProctoredExamReviewPolicy {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamReviewPolicy.default_ProctoredExamReviewPolicy_created()
+            djangoDefaultClock.now()
             assigned lifecycle_ProctoredExamReviewPolicy.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamReviewPolicy.default_ProctoredExamReviewPolicy_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_ProctoredExamReviewPolicy.next_modified() on create, change
         set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicy_set
-        proctored_exam: identity<C_aaa48ba5411fef.ProctoredExamRows>
+        proctored_exam: identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
         deletion
             cascade inverse proctoredexamreviewpolicy_set
         review_policy: Text default ""
@@ -60,26 +59,18 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public resource ProctoredExamReviewPolicyRows of ProctoredExamReviewPolicy {
         identity(id) generated
     }
-    signature SourceDefaults_ProctoredExamReviewPolicy {
-        method default_ProctoredExamReviewPolicy_created() returns Instant
-        method default_ProctoredExamReviewPolicy_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamReviewPolicy:
-        SourceDefaults_ProctoredExamReviewPolicy
 
     public record ProctoredExamReviewPolicyHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamReviewPolicyHistory.
-        default_ProctoredExamReviewPolicyHistory_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamReviewPolicyHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamReviewPolicyHistory.
-        default_ProctoredExamReviewPolicyHistory_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamReviewPolicyHistory.next_modified() on create, change
         original_id: StoredMySQLIntegerField
         set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicyhistory_set
-        proctored_exam: identity<C_aaa48ba5411fef.ProctoredExamRows>
+        proctored_exam: identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
         deletion
             cascade inverse proctoredexamreviewpolicyhistory_set
         review_policy: Text
@@ -87,24 +78,17 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public resource ProctoredExamReviewPolicyHistoryRows of ProctoredExamReviewPolicyHistory {
         identity(id) generated
     }
-    signature SourceDefaults_ProctoredExamReviewPolicyHistory {
-        method default_ProctoredExamReviewPolicyHistory_created() returns Instant
-        method default_ProctoredExamReviewPolicyHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamReviewPolicyHistory:
-        SourceDefaults_ProctoredExamReviewPolicyHistory
 
     public record ProctoredExamStudentAttempt {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamStudentAttempt.default_ProctoredExamStudentAttempt_created()
+            djangoDefaultClock.now()
             assigned lifecycle_ProctoredExamStudentAttempt.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamStudentAttempt.
-        default_ProctoredExamStudentAttempt_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAttempt.next_modified() on create, change
         user: Integer deletion cascade inverse proctoredexamstudentattempt_set
-        proctored_exam: identity<C_aaa48ba5411fef.ProctoredExamRows>
+        proctored_exam: identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
         deletion
             cascade inverse proctoredexamstudentattempt_set
         started_at: optional<Instant>
@@ -131,25 +115,17 @@ export module OpenEdxEdxProctoringEdxProctoring {
         <= 255
     public intent Valid_ProctoredExamStudentAttempt_column_status_Length: Text requires
         length(value) <= 64
-    signature SourceDefaults_ProctoredExamStudentAttempt {
-        method default_ProctoredExamStudentAttempt_created() returns Instant
-        method default_ProctoredExamStudentAttempt_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamStudentAttempt:
-        SourceDefaults_ProctoredExamStudentAttempt
 
     public record ProctoredExamStudentAllowance {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamStudentAllowance.
-        default_ProctoredExamStudentAllowance_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowance.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamStudentAllowance.
-        default_ProctoredExamStudentAllowance_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowance.next_modified() on create, change
         user: Integer deletion cascade inverse proctoredexamstudentallowance_set
-        proctored_exam: identity<C_aaa48ba5411fef.ProctoredExamRows>
+        proctored_exam: identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
         deletion
             cascade inverse proctoredexamstudentallowance_set
         column_key: Valid_ProctoredExamStudentAllowance_column_key_Length
@@ -163,26 +139,18 @@ export module OpenEdxEdxProctoringEdxProctoring {
         <= 255
     public intent Valid_ProctoredExamStudentAllowance_column_value_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_ProctoredExamStudentAllowance {
-        method default_ProctoredExamStudentAllowance_created() returns Instant
-        method default_ProctoredExamStudentAllowance_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamStudentAllowance:
-        SourceDefaults_ProctoredExamStudentAllowance
 
     public record ProctoredExamStudentAllowanceHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamStudentAllowanceHistory.
-        default_ProctoredExamStudentAllowanceHistory_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowanceHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamStudentAllowanceHistory.
-        default_ProctoredExamStudentAllowanceHistory_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowanceHistory.next_modified() on create, change
         allowance_id: StoredMySQLIntegerField
         user: Integer deletion cascade inverse proctoredexamstudentallowancehistory_set
-        proctored_exam: identity<C_aaa48ba5411fef.ProctoredExamRows>
+        proctored_exam: identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
         deletion
             cascade inverse proctoredexamstudentallowancehistory_set
         column_key: Valid_ProctoredExamStudentAllowanceHistory_column_key_Length
@@ -196,22 +164,14 @@ export module OpenEdxEdxProctoringEdxProctoring {
         length(value) <= 255
     public intent Valid_ProctoredExamStudentAllowanceHistory_column_value_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_ProctoredExamStudentAllowanceHistory {
-        method default_ProctoredExamStudentAllowanceHistory_created() returns Instant
-        method default_ProctoredExamStudentAllowanceHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamStudentAllowanceHistory:
-        SourceDefaults_ProctoredExamStudentAllowanceHistory
 
     public record ProctoredExamSoftwareSecureReview {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureReview.
-        default_ProctoredExamSoftwareSecureReview_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureReview.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureReview.
-        default_ProctoredExamSoftwareSecureReview_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureReview.next_modified() on create, change
         attempt_code: Valid_ProctoredExamSoftwareSecureReview_attempt_code_Length
         is_attempt_active: Boolean default true
@@ -220,7 +180,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         encrypted_video_url: optional<Bytes>
         reviewed_by: optional<Integer> deletion cascade
         student: optional<Integer> deletion cascade
-        exam: optional<identity<C_aaa48ba5411fef.ProctoredExamRows>>
+        exam: optional<identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>>
         deletion
             cascade inverse proctoredexamsoftwaresecurereview_set
     }
@@ -232,22 +192,14 @@ export module OpenEdxEdxProctoringEdxProctoring {
         length(value) <= 255
     public intent Valid_ProctoredExamSoftwareSecureReview_review_status_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_ProctoredExamSoftwareSecureReview {
-        method default_ProctoredExamSoftwareSecureReview_created() returns Instant
-        method default_ProctoredExamSoftwareSecureReview_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamSoftwareSecureReview:
-        SourceDefaults_ProctoredExamSoftwareSecureReview
 
     public record ProctoredExamSoftwareSecureReviewHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureReviewHistory.
-        default_ProctoredExamSoftwareSecureReviewHistory_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureReviewHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureReviewHistory.
-        default_ProctoredExamSoftwareSecureReviewHistory_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureReviewHistory.next_modified() on create, change
         attempt_code: Valid_ProctoredExamSoftwareSecureReviewHistory_attempt_code_Length
         is_attempt_active: Boolean default true
@@ -256,7 +208,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         encrypted_video_url: optional<Bytes>
         reviewed_by: optional<Integer> deletion cascade
         student: optional<Integer> deletion cascade
-        exam: optional<identity<C_aaa48ba5411fef.ProctoredExamRows>>
+        exam: optional<identity<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>>
         deletion
             cascade inverse proctoredexamsoftwaresecurereviewhistory_set
     }
@@ -268,24 +220,16 @@ export module OpenEdxEdxProctoringEdxProctoring {
         length(value) <= 255
     public intent Valid_ProctoredExamSoftwareSecureReviewHistory_review_status_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_ProctoredExamSoftwareSecureReviewHistory {
-        method default_ProctoredExamSoftwareSecureReviewHistory_created() returns Instant
-        method default_ProctoredExamSoftwareSecureReviewHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamSoftwareSecureReviewHistory:
-        SourceDefaults_ProctoredExamSoftwareSecureReviewHistory
 
     public record ProctoredExamSoftwareSecureComment {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureComment.
-        default_ProctoredExamSoftwareSecureComment_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureComment.next_created() on create
         modified: Instant default
-            sourceDefaults_ProctoredExamSoftwareSecureComment.
-        default_ProctoredExamSoftwareSecureComment_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureComment.next_modified() on create, change
-        review: identity<C_aaa48ba5411fef.
+        review: identity<OpenEdxEdxProctoringEdxProctoringOwner.
         ProctoredExamSoftwareSecureReviewRows>
             deletion cascade inverse proctoredexamsoftwaresecurecomment_set
         start_time: StoredMySQLIntegerField
@@ -299,19 +243,13 @@ export module OpenEdxEdxProctoringEdxProctoring {
     }
     public intent Valid_ProctoredExamSoftwareSecureComment_column_status_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_ProctoredExamSoftwareSecureComment {
-        method default_ProctoredExamSoftwareSecureComment_created() returns Instant
-        method default_ProctoredExamSoftwareSecureComment_modified() returns Instant
-    }
-    requires context sourceDefaults_ProctoredExamSoftwareSecureComment:
-        SourceDefaults_ProctoredExamSoftwareSecureComment
 
     public record HistoricalProctoredExam {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalProctoredExam.default_HistoricalProctoredExam_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalProctoredExam.default_HistoricalProctoredExam_modified()
+            djangoDefaultClock.now()
         course_id: Valid_HistoricalProctoredExam_course_id_ConstructorLength
         content_id: Valid_HistoricalProctoredExam_content_id_ConstructorLength
         external_id: optional<Valid_HistoricalProctoredExam_external_id_ConstructorLength>
@@ -328,7 +266,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         history_change_reason:
         optional<Valid_HistoricalProctoredExam_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProctoredExamRows of HistoricalProctoredExam {
@@ -342,20 +280,13 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public intent Valid_HistoricalProctoredExam_backend_Length: Text requires length(value) <= 255
     public intent Valid_HistoricalProctoredExam_history_type_Choice: Text requires value in {"+",
         "~", "-"}
-    signature SourceDefaults_HistoricalProctoredExam {
-        method default_HistoricalProctoredExam_created() returns Instant
-        method default_HistoricalProctoredExam_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalProctoredExam: SourceDefaults_HistoricalProctoredExam
 
     public record HistoricalProctoredExamStudentAttempt {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalProctoredExamStudentAttempt.
-        default_HistoricalProctoredExamStudentAttempt_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalProctoredExamStudentAttempt.
-        default_HistoricalProctoredExamStudentAttempt_modified()
+            djangoDefaultClock.now()
         user: optional<Integer>
         proctored_exam: optional<StoredMySQLAutoField>
         started_at: optional<Instant>
@@ -376,7 +307,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_6f26bd9266c3eb>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProctoredExamStudentAttemptRows of
@@ -391,81 +322,76 @@ export module OpenEdxEdxProctoringEdxProctoring {
         length(value) <= 64
     public intent Valid_HistoricalProctoredExamStudentAttempt_history_type_Choice: Text requires
         value in {"+", "~", "-"}
-    signature SourceDefaults_HistoricalProctoredExamStudentAttempt {
-        method default_HistoricalProctoredExamStudentAttempt_created() returns Instant
-        method default_HistoricalProctoredExamStudentAttempt_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalProctoredExamStudentAttempt:
-        SourceDefaults_HistoricalProctoredExamStudentAttempt
+
     signature Lifecycle_ProctoredExam {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExam: Lifecycle_ProctoredExam
 
     signature Lifecycle_ProctoredExamReviewPolicy {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamReviewPolicy: Lifecycle_ProctoredExamReviewPolicy
 
     signature Lifecycle_ProctoredExamReviewPolicyHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamReviewPolicyHistory:
         Lifecycle_ProctoredExamReviewPolicyHistory
 
     signature Lifecycle_ProctoredExamStudentAttempt {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamStudentAttempt: Lifecycle_ProctoredExamStudentAttempt
 
     signature Lifecycle_ProctoredExamStudentAllowance {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamStudentAllowance:
         Lifecycle_ProctoredExamStudentAllowance
 
     signature Lifecycle_ProctoredExamStudentAllowanceHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamStudentAllowanceHistory:
         Lifecycle_ProctoredExamStudentAllowanceHistory
 
     signature Lifecycle_ProctoredExamSoftwareSecureReview {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamSoftwareSecureReview:
         Lifecycle_ProctoredExamSoftwareSecureReview
 
     signature Lifecycle_ProctoredExamSoftwareSecureReviewHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamSoftwareSecureReviewHistory:
         Lifecycle_ProctoredExamSoftwareSecureReviewHistory
 
     signature Lifecycle_ProctoredExamSoftwareSecureComment {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProctoredExamSoftwareSecureComment:
         Lifecycle_ProctoredExamSoftwareSecureComment
 
     signature Lifecycle_HistoricalProctoredExam {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalProctoredExam: Lifecycle_HistoricalProctoredExam
 
     signature Lifecycle_HistoricalProctoredExamStudentAttempt {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalProctoredExamStudentAttempt:
         Lifecycle_HistoricalProctoredExamStudentAttempt
@@ -500,5 +426,5 @@ export module OpenEdxEdxProctoringEdxProctoring {
 
 }
 
-instance C_aaa48ba5411fef = OpenEdxEdxProctoringEdxProctoring
-export C_aaa48ba5411fef
+create OpenEdxEdxProctoringEdxProctoring as OpenEdxEdxProctoringEdxProctoringOwner
+export OpenEdxEdxProctoringEdxProctoringOwner

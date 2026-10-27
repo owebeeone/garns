@@ -1,671 +1,742 @@
 import "schema-forum.garns" as Forum
 import "schema-celery-failures.garns" as CeleryFailures
-import "schema-django-0.garns" as P0
-import "schema-django-celery-results-0.garns" as P1
-import "schema-django-config-models-0.garns" as P2
-import "schema-django-model-utils-0.garns" as P3
-import "schema-django-oauth-toolkit-0.garns" as P4
-import "schema-django-user-tasks-0.garns" as P5
-import "schema-django-waffle-0.garns" as P6
-import "schema-edx-completion-0.garns" as P7
-import "schema-edx-enterprise-0.garns" as P8
-import "schema-edx-enterprise-1.garns" as P9
-import "schema-edx-enterprise-2.garns" as P10
-import "schema-edx-enterprise-3.garns" as P11
-import "schema-edx-enterprise-4.garns" as P12
-import "schema-edx-milestones-0.garns" as P13
-import "schema-edx-organizations-0.garns" as P14
-import "schema-edx-platform-0.garns" as P15
-import "schema-edx-platform-1.garns" as P16
-import "schema-edx-platform-10.garns" as P17
-import "schema-edx-platform-11.garns" as P18
-import "schema-edx-platform-12.garns" as P19
-import "schema-edx-platform-13.garns" as P20
-import "schema-edx-platform-14.garns" as P21
-import "schema-edx-platform-15.garns" as P22
-import "schema-edx-platform-16.garns" as P23
-import "schema-edx-platform-17.garns" as P24
-import "schema-edx-platform-18.garns" as P25
-import "schema-edx-platform-2.garns" as P26
-import "schema-edx-platform-3.garns" as P27
-import "schema-edx-platform-4.garns" as P28
-import "schema-edx-platform-5.garns" as P29
-import "schema-edx-platform-6.garns" as P30
-import "schema-edx-platform-7.garns" as P31
-import "schema-edx-platform-8.garns" as P32
-import "schema-edx-platform-9.garns" as P33
-import "schema-edx-proctoring-0.garns" as P34
-import "schema-edx-rbac-0.garns" as P35
-import "schema-edx-submissions-0.garns" as P36
-import "schema-edx-when-0.garns" as P37
-import "schema-lti-consumer-xblock-0.garns" as P38
-import "schema-openedx-authz-0.garns" as P39
-import "schema-openedx-core-0.garns" as P40
-import "schema-openedx-core-1.garns" as P41
-import "schema-openedx-django-wiki-0.garns" as P42
-import "schema-ora2-0.garns" as P43
-import "schema-ora2-1.garns" as P44
-import "schema-pylti1p3-0.garns" as P45
-import "schema-social-auth-app-django-0.garns" as P46
-import "schema-sorl-thumbnail-0.garns" as P47
-import "schema-xblock-0.garns" as P48
-import "schema-xblocks-contrib-0.garns" as P49
+import "schema-django-0.garns" as Django0Schema
+import "schema-django-celery-results-0.garns" as DjangoCeleryResults0Schema
+import "schema-django-config-models-0.garns" as DjangoConfigModels0Schema
+import "schema-django-model-utils-0.garns" as DjangoModelUtils0Schema
+import "schema-django-oauth-toolkit-0.garns" as DjangoOauthToolkit0Schema
+import "schema-django-user-tasks-0.garns" as DjangoUserTasks0Schema
+import "schema-django-waffle-0.garns" as DjangoWaffle0Schema
+import "schema-edx-completion-0.garns" as EdxCompletion0Schema
+import "schema-edx-enterprise-0.garns" as EdxEnterprise0Schema
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
+import "schema-edx-enterprise-2.garns" as EdxEnterprise2Schema
+import "schema-edx-enterprise-3.garns" as EdxEnterprise3Schema
+import "schema-edx-enterprise-4.garns" as EdxEnterprise4Schema
+import "schema-edx-milestones-0.garns" as EdxMilestones0Schema
+import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
+import "schema-edx-platform-0.garns" as EdxPlatform0Schema
+import "schema-edx-platform-1.garns" as EdxPlatform1Schema
+import "schema-edx-platform-10.garns" as EdxPlatform10Schema
+import "schema-edx-platform-11.garns" as EdxPlatform11Schema
+import "schema-edx-platform-12.garns" as EdxPlatform12Schema
+import "schema-edx-platform-13.garns" as EdxPlatform13Schema
+import "schema-edx-platform-14.garns" as EdxPlatform14Schema
+import "schema-edx-platform-15.garns" as EdxPlatform15Schema
+import "schema-edx-platform-16.garns" as EdxPlatform16Schema
+import "schema-edx-platform-17.garns" as EdxPlatform17Schema
+import "schema-edx-platform-18.garns" as EdxPlatform18Schema
+import "schema-edx-platform-2.garns" as EdxPlatform2Schema
+import "schema-edx-platform-3.garns" as EdxPlatform3Schema
+import "schema-edx-platform-4.garns" as EdxPlatform4Schema
+import "schema-edx-platform-5.garns" as EdxPlatform5Schema
+import "schema-edx-platform-6.garns" as EdxPlatform6Schema
+import "schema-edx-platform-7.garns" as EdxPlatform7Schema
+import "schema-edx-platform-8.garns" as EdxPlatform8Schema
+import "schema-edx-platform-9.garns" as EdxPlatform9Schema
+import "schema-edx-proctoring-0.garns" as EdxProctoring0Schema
+import "schema-edx-rbac-0.garns" as EdxRbac0Schema
+import "schema-edx-submissions-0.garns" as EdxSubmissions0Schema
+import "schema-edx-when-0.garns" as EdxWhen0Schema
+import "schema-lti-consumer-xblock-0.garns" as LtiConsumerXblock0Schema
+import "schema-openedx-authz-0.garns" as OpenedxAuthz0Schema
+import "schema-openedx-core-0.garns" as OpenedxCore0Schema
+import "schema-openedx-core-1.garns" as OpenedxCore1Schema
+import "schema-openedx-django-wiki-0.garns" as OpenedxDjangoWiki0Schema
+import "schema-ora2-0.garns" as Ora20Schema
+import "schema-ora2-1.garns" as Ora21Schema
+import "schema-pylti1p3-0.garns" as Pylti1p30Schema
+import "schema-social-auth-app-django-0.garns" as SocialAuthAppDjango0Schema
+import "schema-sorl-thumbnail-0.garns" as SorlThumbnail0Schema
+import "schema-xblock-0.garns" as Xblock0Schema
+import "schema-xblocks-contrib-0.garns" as XblocksContrib0Schema
 import "documents.garns" as DocumentSources
 
 // Logical catalogue selection. Deployment and cross-store transactions are not asserted.
 module OpenEdxSQLBundle {
-public shared inherit Forum.OpenEdxForum as unit_OpenEdxForum using Forum.C_8be7d16d0a43a6
+public shared inherit Forum.OpenEdxForumOwner as unit_OpenEdxForum
 
-    public shared inherit CeleryFailures.OpenEdxCeleryFailedTasks as unit_OpenEdxCeleryFailedTasks
-        using CeleryFailures.C_018282c2838312
 
-    public shared inherit P0.OpenEdxDjangoDjangoContribAdmin as unit_OpenEdxDjangoDjangoContribAdmin
-        using P0.C_eaf815105369de
-    public shared inherit P0.OpenEdxDjangoDjangoContribAuth as unit_OpenEdxDjangoDjangoContribAuth
-        using P0.C_defb84e7dd9f5f
-    public shared inherit P0.OpenEdxDjangoDjangoContribContenttypes as
-        unit_OpenEdxDjangoDjangoContribContenttypes using P0.
-        C_d787ade0fa89ab
-    public shared inherit P0.OpenEdxDjangoDjangoContribRedirects as
-        unit_OpenEdxDjangoDjangoContribRedirects using P0.
-        C_a5808081ea0411
-    public shared inherit P0.OpenEdxDjangoDjangoContribSessionsBaseSession as
-        unit_OpenEdxDjangoDjangoContribSessionsBaseSession using P0.
-        C_a4c039a8df524d
-    public shared inherit P0.OpenEdxDjangoDjangoContribSessions as
-        unit_OpenEdxDjangoDjangoContribSessions using P0.
-        C_50ec098018d4cc
-    public shared inherit P0.OpenEdxDjangoDjangoContribSites as unit_OpenEdxDjangoDjangoContribSites
-        using P0.C_31c01178f4181f
-    public shared inherit P1.OpenEdxDjangoCeleryResultsDjangoCeleryResults as
-        unit_OpenEdxDjangoCeleryResultsDjangoCeleryResults using P1.
-        C_96dba1bd11d07e
-    public shared inherit P2.OpenEdxDjangoConfigModelsConfigModels as
-        unit_OpenEdxDjangoConfigModelsConfigModels using P2.
-        C_dcb1c5b37fb271
-    public shared inherit P3.OpenEdxDjangoModelUtilsModelUtils as
-        unit_OpenEdxDjangoModelUtilsModelUtils using P3.C_a491867a24c6cd
-    public shared inherit P4.OpenEdxDjangoOauthToolkitOauth2Provider as
-        unit_OpenEdxDjangoOauthToolkitOauth2Provider using P4.
-        C_4f29f66f7f5343
-    public shared inherit P5.OpenEdxDjangoUserTasksUserTasks as unit_OpenEdxDjangoUserTasksUserTasks
-        using P5.C_26dc092e9e16bb
-    public shared inherit P6.OpenEdxDjangoWaffleWaffle as unit_OpenEdxDjangoWaffleWaffle using P6.
-        C_11b7a816a886ee
-    public shared inherit P7.OpenEdxEdxCompletionCompletion as unit_OpenEdxEdxCompletionCompletion
-        using P7.C_6f38c396d4dd36
-    public shared inherit P8.OpenEdxEdxEnterpriseConsent as unit_OpenEdxEdxEnterpriseConsent using
-        P8.C_18dd49bc0457a2
-    public shared inherit P8.OpenEdxEdxEnterpriseEnterpriseConfig as
-        unit_OpenEdxEdxEnterpriseEnterpriseConfig using P8.
-        C_4386963f8b1b28
-    public shared inherit P9.OpenEdxEdxEnterpriseEnterprise as unit_OpenEdxEdxEnterpriseEnterprise
-        using P9.C_56caec6136267f
-    public shared inherit P10.OpenEdxEdxEnterpriseIntegratedChannelsBlackboard as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsBlackboard using P10.
-        C_7eddafc4817a3c
-    public shared inherit P10.OpenEdxEdxEnterpriseIntegratedChannelsCanvas as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsCanvas using P10.
-        C_7e71ba7686a062
-    public shared inherit P10.OpenEdxEdxEnterpriseIntegratedChannelsCornerstone as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsCornerstone using P10.
-        C_606a533580e74a
-    public shared inherit P11.OpenEdxEdxEnterpriseIntegratedChannelsDegreed as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsDegreed using P11.
-        C_5ff974b2af5db3
-    public shared inherit P11.OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 using P11.
-        C_afb293211b8ef0
-    public shared inherit P11.OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel using P11.
-        C_c1c1ecb17378d6
-    public shared inherit P12.OpenEdxEdxEnterpriseIntegratedChannelsMoodle as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsMoodle using P12.
-        C_0523754a6f3b62
-    public shared inherit P12.OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors using P12.
-        C_5de3e0b21c9fa1
-    public shared inherit P12.OpenEdxEdxEnterpriseIntegratedChannelsXapi as
-        unit_OpenEdxEdxEnterpriseIntegratedChannelsXapi using P12.
-        C_941b52907ca9af
-    public shared inherit P13.OpenEdxEdxMilestonesMilestones as unit_OpenEdxEdxMilestonesMilestones
-        using P13.C_7442e2e629aeff
-    public shared inherit P14.OpenEdxEdxOrganizationsOrganizations as
-        unit_OpenEdxEdxOrganizationsOrganizations using P14.
-        C_0a49f382a04bc1
-    public shared inherit P15.OpenEdxEdxPlatformCmsContentstore as
-        unit_OpenEdxEdxPlatformCmsContentstore using P15.C_b047b5471c252f
-    public shared inherit P15.OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate as
-        unit_OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate using P15.
-        C_970457302f9c5b
-    public shared inherit P15.OpenEdxEdxPlatformCmsCourseCreators as
-        unit_OpenEdxEdxPlatformCmsCourseCreators using P15.
-        C_3397c850a91578
-    public shared inherit P15.OpenEdxEdxPlatformCmsModulestoreMigrator as
-        unit_OpenEdxEdxPlatformCmsModulestoreMigrator using P15.
-        C_6f269fe7c102f1
-    public shared inherit P15.OpenEdxEdxPlatformCmsXblockConfig as
-        unit_OpenEdxEdxPlatformCmsXblockConfig using P15.C_5839dd7adc2a1b
-    public shared inherit P15.OpenEdxEdxPlatformCmsLibXblockAuthoringMixin as
-        unit_OpenEdxEdxPlatformCmsLibXblockAuthoringMixin using P15.
-        C_33a469784f79b3
-    public shared inherit P15.OpenEdxEdxPlatformCmsLibXblockTagging as
-        unit_OpenEdxEdxPlatformCmsLibXblockTagging using P15.
-        C_c61188ecaec03d
-    public shared inherit P15.OpenEdxEdxPlatformCmsLibXblockTaggingTagging as
-        unit_OpenEdxEdxPlatformCmsLibXblockTaggingTagging using P15.
-        C_1e3d4b48234087
-    public shared inherit P15.OpenEdxEdxPlatformCmsLibXblockUpstreamSync as
-        unit_OpenEdxEdxPlatformCmsLibXblockUpstreamSync using P15.
-        C_55f9bb1897a3df
-    public shared inherit P15.OpenEdxEdxPlatformCommonCourseActionState as
-        unit_OpenEdxEdxPlatformCommonCourseActionState using P15.
-        C_553a6fd054e528
-    public shared inherit P16.OpenEdxEdxPlatformCommonCourseModes as
-        unit_OpenEdxEdxPlatformCommonCourseModes using P16.
-        C_fde9d9786e5fdd
-    public shared inherit P16.OpenEdxEdxPlatformCommonEntitlements as
-        unit_OpenEdxEdxPlatformCommonEntitlements using P16.
-        C_723e14c76a98f4
-    public shared inherit P16.OpenEdxEdxPlatformCommonSplitModulestoreDjango as
-        unit_OpenEdxEdxPlatformCommonSplitModulestoreDjango using P16.
-        C_0dd29a00512cc7
-    public shared inherit P16.OpenEdxEdxPlatformCommonStaticReplace as
-        unit_OpenEdxEdxPlatformCommonStaticReplace using P16.
-        C_b30691730bb6cb
-    public shared inherit P16.OpenEdxEdxPlatformCommonStatus as unit_OpenEdxEdxPlatformCommonStatus
-        using P16.C_b1af554c768771
-    public shared inherit P17.OpenEdxEdxPlatformOpenedxCoreContentBlockStructure as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentBlockStructure using P17.
-        C_9643121681dd7c
-    public shared inherit P17.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews using P17.
-        C_0a68f44fa071a8
-    public shared inherit P17.OpenEdxEdxPlatformOpenedxCoreContentLearningSequences as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentLearningSequences using P17.
-        C_c840f5ed298049
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreContentSearch as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentSearch using P18.
-        C_4dabf30b776357
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreContentLibraries as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentLibraries using P18.
-        C_f6284787ee2813
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreContentStaging as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentStaging using P18.
-        C_ff4524c4df7215
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreContentTaggingBase as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentTaggingBase using P18.
-        C_44b83c9ece49cc
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreContentserver as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentserver using P18.
-        C_dd5947c39775c6
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCorsCsrf as
-        unit_OpenEdxEdxPlatformOpenedxCoreCorsCsrf using P18.
-        C_7194cb66f44caa
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCourseApps as
-        unit_OpenEdxEdxPlatformOpenedxCoreCourseApps using P18.
-        C_d68f3a63ada73c
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCourseDateSignals as
-        unit_OpenEdxEdxPlatformOpenedxCoreCourseDateSignals using P18.
-        C_c8e9067c1e218d
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCourseGroups as
-        unit_OpenEdxEdxPlatformOpenedxCoreCourseGroups using P18.
-        C_d9268de76384cf
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCourseLive as
-        unit_OpenEdxEdxPlatformOpenedxCoreCourseLive using P18.
-        C_626319e7dc61af
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCrawlers as
-        unit_OpenEdxEdxPlatformOpenedxCoreCrawlers using P18.
-        C_2a9eb2db782605
-    public shared inherit P18.OpenEdxEdxPlatformOpenedxCoreCredentials as
-        unit_OpenEdxEdxPlatformOpenedxCoreCredentials using P18.
-        C_9ecae9839247f8
-    public shared inherit P19.OpenEdxEdxPlatformOpenedxCoreEmbargo as
-        unit_OpenEdxEdxPlatformOpenedxCoreEmbargo using P19.
-        C_5400bef8b33715
-    public shared inherit P19.OpenEdxEdxPlatformOpenedxCoreCredit as
-        unit_OpenEdxEdxPlatformOpenedxCoreCredit using P19.
-        C_593db1f4b164b5
-    public shared inherit P19.OpenEdxEdxPlatformOpenedxCoreDarkLang as
-        unit_OpenEdxEdxPlatformOpenedxCoreDarkLang using P19.
-        C_15cb67148c10c0
-    public shared inherit P19.OpenEdxEdxPlatformOpenedxCoreDiscussions as
-        unit_OpenEdxEdxPlatformOpenedxCoreDiscussions using P19.
-        C_b1f4429ca068eb
-    public shared inherit P19.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon as
-        unit_OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon using P19.
-        C_77ec41de3d8d6c
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreExternalUserIds as
-        unit_OpenEdxEdxPlatformOpenedxCoreExternalUserIds using P20.
-        C_dee00089783a7b
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreNotifications as
-        unit_OpenEdxEdxPlatformOpenedxCoreNotifications using P20.
-        C_f5dcd2d54c3d35
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreOauthDispatch as
-        unit_OpenEdxEdxPlatformOpenedxCoreOauthDispatch using P20.
-        C_c2070b4ba0d2e2
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCorePrograms as
-        unit_OpenEdxEdxPlatformOpenedxCorePrograms using P20.
-        C_9df72fa9424c42
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreSchedules as
-        unit_OpenEdxEdxPlatformOpenedxCoreSchedules using P20.
-        C_25d90f93760c72
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreSiteConfiguration as
-        unit_OpenEdxEdxPlatformOpenedxCoreSiteConfiguration using P20.
-        C_37bbc5339fab44
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreSystemWideRoles as
-        unit_OpenEdxEdxPlatformOpenedxCoreSystemWideRoles using P20.
-        C_452fff76c493d1
-    public shared inherit P20.OpenEdxEdxPlatformOpenedxCoreTheming as
-        unit_OpenEdxEdxPlatformOpenedxCoreTheming using P20.
-        C_044eb1edec913f
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxCoreUserApi as
-        unit_OpenEdxEdxPlatformOpenedxCoreUserApi using P21.
-        C_994c529cab07bb
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxCoreVideoConfig as
-        unit_OpenEdxEdxPlatformOpenedxCoreVideoConfig using P21.
-        C_66bc3ddaa9dafb
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxCoreVideoPipeline as
-        unit_OpenEdxEdxPlatformOpenedxCoreVideoPipeline using P21.
-        C_95465c4ae56b14
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxCoreWaffleUtils as
-        unit_OpenEdxEdxPlatformOpenedxCoreWaffleUtils using P21.
-        C_5c28ac74f14e95
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxCoreLibLicenseMixin as
-        unit_OpenEdxEdxPlatformOpenedxCoreLibLicenseMixin using P21.
-        C_b780e7c237a661
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxFeaturesCalendarSync as
-        unit_OpenEdxEdxPlatformOpenedxFeaturesCalendarSync using P21.
-        C_da8ea7b941198e
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating as
-        unit_OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating using P21.
-        C_ff0de9c936685b
-    public shared inherit P21.OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits as
-        unit_OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits using P21.
-        C_3d649ff01e2ade
-    public shared inherit P22.OpenEdxEdxPlatformOpenedxFeaturesDiscounts as
-        unit_OpenEdxEdxPlatformOpenedxFeaturesDiscounts using P22.
-        C_31a89b5b12c6b5
-    public shared inherit P22.OpenEdxEdxPlatformOpenedxFeaturesSurveyReport as
-        unit_OpenEdxEdxPlatformOpenedxFeaturesSurveyReport using P22.
-        C_421571f26541b6
-    public shared inherit P22.OpenEdxEdxPlatformXmoduleAnnotatableBlock as
-        unit_OpenEdxEdxPlatformXmoduleAnnotatableBlock using P22.
-        C_236f3835092dee
-    public shared inherit P22.OpenEdxEdxPlatformXmoduleCapaBlock as
-        unit_OpenEdxEdxPlatformXmoduleCapaBlock using P22.
-        C_7048b58c6f647d
-    public shared inherit P22.OpenEdxEdxPlatformXmoduleConditionalBlock as
-        unit_OpenEdxEdxPlatformXmoduleConditionalBlock using P22.
-        C_27c6a67cdf6cbc
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleCourseBlock as
-        unit_OpenEdxEdxPlatformXmoduleCourseBlock using P23.
-        C_933dc8e450ac73
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleDiscussionBlock as
-        unit_OpenEdxEdxPlatformXmoduleDiscussionBlock using P23.
-        C_036294dc4305b1
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleEditingBlock as
-        unit_OpenEdxEdxPlatformXmoduleEditingBlock using P23.
-        C_1a5fc2e3ef62bb
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleErrorBlock as
-        unit_OpenEdxEdxPlatformXmoduleErrorBlock using P23.
-        C_e8bf0859ddf46e
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleHiddenBlock as
-        unit_OpenEdxEdxPlatformXmoduleHiddenBlock using P23.
-        C_f5b220b137e8f1
-    public shared inherit P23.OpenEdxEdxPlatformXmoduleHtmlBlock as
-        unit_OpenEdxEdxPlatformXmoduleHtmlBlock using P23.
-        C_798ecf9c61b216
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleItemBankBlock as
-        unit_OpenEdxEdxPlatformXmoduleItemBankBlock using P24.
-        C_061bce40982e0e
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleLibraryContentBlock as
-        unit_OpenEdxEdxPlatformXmoduleLibraryContentBlock using P24.
-        C_bec4b4b811ec2f
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleLibraryRootXblock as
-        unit_OpenEdxEdxPlatformXmoduleLibraryRootXblock using P24.
-        C_82fd4818cc464f
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleLtiBlock as
-        unit_OpenEdxEdxPlatformXmoduleLtiBlock using P24.C_3b21195148232f
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleModulestoreInheritance as
-        unit_OpenEdxEdxPlatformXmoduleModulestoreInheritance using P24.
-        C_5d7fbae259d85e
-    public shared inherit P24.OpenEdxEdxPlatformXmodulePollBlock as
-        unit_OpenEdxEdxPlatformXmodulePollBlock using P24.
-        C_aacd3cd48308a0
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleRandomizeBlock as
-        unit_OpenEdxEdxPlatformXmoduleRandomizeBlock using P24.
-        C_330e7701aa0b22
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleRawBlock as
-        unit_OpenEdxEdxPlatformXmoduleRawBlock using P24.C_3cdd6c116bf664
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleSeqBlock as
-        unit_OpenEdxEdxPlatformXmoduleSeqBlock using P24.C_4440b3c2c898e8
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleSplitTestBlock as
-        unit_OpenEdxEdxPlatformXmoduleSplitTestBlock using P24.
-        C_ba4078af473745
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleTemplateBlock as
-        unit_OpenEdxEdxPlatformXmoduleTemplateBlock using P24.
-        C_f6678df8ec7143
-    public shared inherit P24.OpenEdxEdxPlatformXmoduleUnitBlock as
-        unit_OpenEdxEdxPlatformXmoduleUnitBlock using P24.
-        C_88f5d52d629eb1
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleVerticalBlock as
-        unit_OpenEdxEdxPlatformXmoduleVerticalBlock using P25.
-        C_8a53d015fda731
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock as
-        unit_OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock using P25.
-        C_a37983f74334dd
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields as
-        unit_OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields using P25.
-        C_70f9ad7ad6d877
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleWordCloudBlock as
-        unit_OpenEdxEdxPlatformXmoduleWordCloudBlock using P25.
-        C_e1f07b08a0c8b4
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleWrapperBlock as
-        unit_OpenEdxEdxPlatformXmoduleWrapperBlock using P25.
-        C_8ab187ee1654b4
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleXModule as
-        unit_OpenEdxEdxPlatformXmoduleXModule using P25.C_ab96048b311e9c
-    public shared inherit P25.OpenEdxEdxPlatformXmoduleXmlBlock as
-        unit_OpenEdxEdxPlatformXmoduleXmlBlock using P25.C_590ef12c176575
-    public shared inherit P26.OpenEdxEdxPlatformCommonStudentCourseEnrollment as
-        unit_OpenEdxEdxPlatformCommonStudentCourseEnrollment using P26.
-        C_893d9a8c5c065b
-    public shared inherit P27.OpenEdxEdxPlatformCommonStudentUser as
-        unit_OpenEdxEdxPlatformCommonStudentUser using P27.
-        C_afcc7d1064d464
-    public shared inherit P28.OpenEdxEdxPlatformCommonThirdPartyAuth as
-        unit_OpenEdxEdxPlatformCommonThirdPartyAuth using P28.
-        C_348a2a910a2e8b
-    public shared inherit P28.OpenEdxEdxPlatformCommonUtil as unit_OpenEdxEdxPlatformCommonUtil
-        using P28.C_c9ed9615694f51
-    public shared inherit P28.OpenEdxEdxPlatformCommonXblockDjango as
-        unit_OpenEdxEdxPlatformCommonXblockDjango using P28.
-        C_3c418598e84977
-    public shared inherit P28.OpenEdxEdxPlatformLmsBranding as unit_OpenEdxEdxPlatformLmsBranding
-        using P28.C_4a1b90a053cdf2
-    public shared inherit P29.OpenEdxEdxPlatformLmsBulkEmail as unit_OpenEdxEdxPlatformLmsBulkEmail
-        using P29.C_2a1b1b6f44c308
-    public shared inherit P29.OpenEdxEdxPlatformLmsCcx as unit_OpenEdxEdxPlatformLmsCcx using P29.
-        C_d3b02ff4325c06
-    public shared inherit P30.OpenEdxEdxPlatformLmsCertificates as
-        unit_OpenEdxEdxPlatformLmsCertificates using P30.C_521128ff55e350
-    public shared inherit P30.OpenEdxEdxPlatformLmsCommerce as unit_OpenEdxEdxPlatformLmsCommerce
-        using P30.C_2673103d5bf3c3
-    public shared inherit P30.OpenEdxEdxPlatformLmsCourseGoals as
-        unit_OpenEdxEdxPlatformLmsCourseGoals using P30.C_f9d30a0a6c1ad4
-    public shared inherit P31.OpenEdxEdxPlatformLmsCourseHomeApi as
-        unit_OpenEdxEdxPlatformLmsCourseHomeApi using P31.
-        C_6f08aa098f4da8
-    public shared inherit P31.OpenEdxEdxPlatformLmsCourseware as
-        unit_OpenEdxEdxPlatformLmsCourseware using P31.C_11df34e24e2716
-    public shared inherit P31.OpenEdxEdxPlatformLmsCoursewarehistoryextended as
-        unit_OpenEdxEdxPlatformLmsCoursewarehistoryextended using P31.
-        C_86c366128df3e6
-    public shared inherit P31.OpenEdxEdxPlatformLmsExperiments as
-        unit_OpenEdxEdxPlatformLmsExperiments using P31.C_0ed8df7bb61ad2
-    public shared inherit P31.OpenEdxEdxPlatformLmsGradesConfig as
-        unit_OpenEdxEdxPlatformLmsGradesConfig using P31.C_73fdd5d6a491c4
-    public shared inherit P31.OpenEdxEdxPlatformLmsGrades as unit_OpenEdxEdxPlatformLmsGrades using
-        P31.C_ef9431f4b6e939
-    public shared inherit P32.OpenEdxEdxPlatformLmsInstructorTaskConfig as
-        unit_OpenEdxEdxPlatformLmsInstructorTaskConfig using P32.
-        C_938088bdcbfb4b
-    public shared inherit P32.OpenEdxEdxPlatformLmsInstructorTask as
-        unit_OpenEdxEdxPlatformLmsInstructorTask using P32.
-        C_7dc612fc3e2953
-    public shared inherit P32.OpenEdxEdxPlatformLmsLmsXblockMixin as
-        unit_OpenEdxEdxPlatformLmsLmsXblockMixin using P32.
-        C_421a730531e42a
-    public shared inherit P32.OpenEdxEdxPlatformLmsLmsXblock as unit_OpenEdxEdxPlatformLmsLmsXblock
-        using P32.C_ae2b12f68d3939
-    public shared inherit P32.OpenEdxEdxPlatformLmsLtiProvider as
-        unit_OpenEdxEdxPlatformLmsLtiProvider using P32.C_980ec5bb696dc9
-    public shared inherit P32.OpenEdxEdxPlatformLmsMobileApi as unit_OpenEdxEdxPlatformLmsMobileApi
-        using P32.C_8dd32412eb13bd
-    public shared inherit P32.OpenEdxEdxPlatformLmsProgramEnrollments as
-        unit_OpenEdxEdxPlatformLmsProgramEnrollments using P32.
-        C_9d5a03eb919bb5
-    public shared inherit P32.OpenEdxEdxPlatformLmsRssProxy as unit_OpenEdxEdxPlatformLmsRssProxy
-        using P32.C_c9980a48fc50ff
-    public shared inherit P32.OpenEdxEdxPlatformLmsSupport as unit_OpenEdxEdxPlatformLmsSupport
-        using P32.C_22e1bc50518adc
-    public shared inherit P32.OpenEdxEdxPlatformLmsSurvey as unit_OpenEdxEdxPlatformLmsSurvey using
-        P32.C_860871fc534a95
-    public shared inherit P32.OpenEdxEdxPlatformLmsTeams as unit_OpenEdxEdxPlatformLmsTeams using
-        P32.C_a0bc1f24e27510
-    public shared inherit P33.OpenEdxEdxPlatformLmsUserTours as unit_OpenEdxEdxPlatformLmsUserTours
-        using P33.C_a9af6e57a15ee2
-    public shared inherit P33.OpenEdxEdxPlatformLmsVerifyStudent as
-        unit_OpenEdxEdxPlatformLmsVerifyStudent using P33.
-        C_fc8805497ee7e2
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreAgreements as
-        unit_OpenEdxEdxPlatformOpenedxCoreAgreements using P33.
-        C_60308f3da8f648
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreApiAdmin as
-        unit_OpenEdxEdxPlatformOpenedxCoreApiAdmin using P33.
-        C_582a2b58f23326
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreBookmarks as
-        unit_OpenEdxEdxPlatformOpenedxCoreBookmarks using P33.
-        C_21b9ce9e9ecedc
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreCatalog as
-        unit_OpenEdxEdxPlatformOpenedxCoreCatalog using P33.
-        C_73465d7e3f877a
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreCcxcon as
-        unit_OpenEdxEdxPlatformOpenedxCoreCcxcon using P33.
-        C_c5efa17c64878f
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreConfigModelUtils as
-        unit_OpenEdxEdxPlatformOpenedxCoreConfigModelUtils using P33.
-        C_fcf22efce9468b
-    public shared inherit P33.OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig as
-        unit_OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig using P33.
-        C_10f7538388f201
-    public shared inherit P34.OpenEdxEdxProctoringEdxProctoring as
-        unit_OpenEdxEdxProctoringEdxProctoring using P34.C_aaa48ba5411fef
-    public shared inherit P35.OpenEdxEdxRbacEdxRbac as unit_OpenEdxEdxRbacEdxRbac using P35.
-        C_31ac510fad06f1
-    public shared inherit P36.OpenEdxEdxSubmissionsSubmissions as
-        unit_OpenEdxEdxSubmissionsSubmissions using P36.C_633264783802dc
-    public shared inherit P37.OpenEdxEdxWhenEdxWhen as unit_OpenEdxEdxWhenEdxWhen using P37.
-        C_63fe7609f6cd24
-    public shared inherit P38.OpenEdxLtiConsumerXblockLtiConsumerLtiXblock as
-        unit_OpenEdxLtiConsumerXblockLtiConsumerLtiXblock using P38.
-        C_6b035a59d14f3a
-    public shared inherit P38.OpenEdxLtiConsumerXblockLtiConsumer as
-        unit_OpenEdxLtiConsumerXblockLtiConsumer using P38.
-        C_209e2aa5d26d6c
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration using P39.
-        C_1f8b8163ac94ef
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzBase as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzBase using P39.
-        C_1cdc4917e25552
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzCore as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzCore using P39.
-        C_436524304b69b1
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzEngine as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzEngine using P39.
-        C_86d9489a3d03f4
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzSchema as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzSchema using P39.
-        C_34e231d9c44b4f
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzScopes as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzScopes using P39.
-        C_dc6656633cfdba
-    public shared inherit P39.OpenEdxOpenedxAuthzOpenedxAuthzSubjects as
-        unit_OpenEdxOpenedxAuthzOpenedxAuthzSubjects using P39.
-        C_657f212e6ccfa7
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse as
-        unit_OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse using P40.
-        C_0f3d6bc658369b
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway as
-        unit_OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway using P40.
-        C_83b8412cae8927
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxCatalogCourseRun as
-        unit_OpenEdxOpenedxCoreOpenedxCatalogCourseRun using P40.
-        C_896941c1f80c31
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory as
-        unit_OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory using P40.
-        C_70af6c58f52db8
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment as
-        unit_OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment using P40.
-        C_eb9793f2503845
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsCollections as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsCollections using P40.
-        C_68d30235736219
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsComponents as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsComponents using P40.
-        C_9bcb86446f1753
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsContainers as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsContainers using P40.
-        C_f5008b891d5970
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsMedia as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsMedia using P40.
-        C_f48f011014fd08
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog using P40.
-        C_2b0f8f6475248f
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage using P40.
-        C_c09da2d79a089c
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog using P40.
-        C_cb296ab8ba3c08
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity using P40.
-        C_947a1075d09ee3
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsSections as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsSections using P40.
-        C_8761bf7c06f969
-    public shared inherit P40.OpenEdxOpenedxCoreOpenedxContentAppletsSubsections as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsSubsections using P40.
-        C_50ef98ed804422
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxContentAppletsUnits as
-        unit_OpenEdxOpenedxCoreOpenedxContentAppletsUnits using P41.
-        C_980821fc08b9f2
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxContentBackcompatCollections as
-        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatCollections using P41.
-        C_5fd27baf73c362
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxContentBackcompatComponents as
-        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatComponents using P41.
-        C_6bf9143630e6bb
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing as
-        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing using P41.
-        C_50b40a4d99276a
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy as
-        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy using P41.
-        C_20384cb4c827b8
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria as
-        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria using P41.
-        C_cda547dcb19a21
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus as
-        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus using P41.
-        C_0efd633caf48eb
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxTaggingBase as
-        unit_OpenEdxOpenedxCoreOpenedxTaggingBase using P41.
-        C_b19d9a7d9b2f30
-    public shared inherit P41.OpenEdxOpenedxCoreOpenedxTaggingImportExport as
-        unit_OpenEdxOpenedxCoreOpenedxTaggingImportExport using P41.
-        C_a4853dc80f13c9
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiDjangoNotify as
-        unit_OpenEdxOpenedxDjangoWikiDjangoNotify using P42.
-        C_633bf93762c8fd
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiArticle as
-        unit_OpenEdxOpenedxDjangoWikiWikiArticle using P42.
-        C_45e380525c1f95
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiPluginbase as
-        unit_OpenEdxOpenedxDjangoWikiWikiPluginbase using P42.
-        C_04e5308a92c51d
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiUrlpath as
-        unit_OpenEdxOpenedxDjangoWikiWikiUrlpath using P42.
-        C_b71ec841e4cd53
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiPluginsAttachments as
-        unit_OpenEdxOpenedxDjangoWikiWikiPluginsAttachments using P42.
-        C_e24962d35a2a78
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiPluginsImages as
-        unit_OpenEdxOpenedxDjangoWikiWikiPluginsImages using P42.
-        C_33ff411c86e4a9
-    public shared inherit P42.OpenEdxOpenedxDjangoWikiWikiPluginsNotifications as
-        unit_OpenEdxOpenedxDjangoWikiWikiPluginsNotifications using P42.
-        C_04b51e814eb8d9
-    public shared inherit P43.OpenEdxOra2OpenassessmentAssessmentBase as
-        unit_OpenEdxOra2OpenassessmentAssessmentBase using P43.
-        C_f1b8e597819794
-    public shared inherit P43.OpenEdxOra2OpenassessmentAssessmentPeer as
-        unit_OpenEdxOra2OpenassessmentAssessmentPeer using P43.
-        C_1498708c42417b
-    public shared inherit P43.OpenEdxOra2OpenassessmentAssessmentStaff as
-        unit_OpenEdxOra2OpenassessmentAssessmentStaff using P43.
-        C_49a777dabd0555
-    public shared inherit P43.OpenEdxOra2OpenassessmentAssessmentStudentTraining as
-        unit_OpenEdxOra2OpenassessmentAssessmentStudentTraining using P43.
-        C_000bfde13e2f42
-    public shared inherit P43.OpenEdxOra2OpenassessmentAssessmentTraining as
-        unit_OpenEdxOra2OpenassessmentAssessmentTraining using P43.
-        C_70b947429a2404
-    public shared inherit P43.OpenEdxOra2OpenassessmentStaffgraderSubmissionLock as
-        unit_OpenEdxOra2OpenassessmentStaffgraderSubmissionLock using P43.
-        C_d1796d88584fe3
-    public shared inherit P43.OpenEdxOra2OpenassessmentWorkflow as
-        unit_OpenEdxOra2OpenassessmentWorkflow using P43.C_e23d45d9db0582
-    public shared inherit P43.OpenEdxOra2OpenassessmentXblockLmsMixin as
-        unit_OpenEdxOra2OpenassessmentXblockLmsMixin using P43.
-        C_6e5dd3f411c05e
-    public shared inherit P44.OpenEdxOra2OpenassessmentXblockOpenassessmentblock as
-        unit_OpenEdxOra2OpenassessmentXblockOpenassessmentblock using P44.
-        C_b65aa80d6f8202
-    public shared inherit P44.OpenEdxOra2OpenassessmentXblockStudioMixin as
-        unit_OpenEdxOra2OpenassessmentXblockStudioMixin using P44.
-        C_bb9796a082d863
-    public shared inherit P45.OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig as
-        unit_OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig using P45.
-        C_99c9ef513a3b3f
-    public shared inherit P46.OpenEdxSocialAuthAppDjangoSocialDjango as
-        unit_OpenEdxSocialAuthAppDjangoSocialDjango using P46.
-        C_f53fe82022ef51
-    public shared inherit P47.OpenEdxSorlThumbnailSorlThumbnail as
-        unit_OpenEdxSorlThumbnailSorlThumbnail using P47.C_12b111839a6dda
-    public shared inherit P48.OpenEdxXblockXblockCore as unit_OpenEdxXblockXblockCore using P48.
-        C_3b936f39160dd7
-    public shared inherit P49.OpenEdxXblocksContribXblockPdfPdf as
-        unit_OpenEdxXblocksContribXblockPdfPdf using P49.C_43674102eaa74d
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable as
-        unit_OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable using P49.
-        C_20fd632193d686
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribDiscussionDiscussion as
-        unit_OpenEdxXblocksContribXblocksContribDiscussionDiscussion using P49.
-        C_5eede0e29647cc
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribHtmlHtml as
-        unit_OpenEdxXblocksContribXblocksContribHtmlHtml using P49.
-        C_363c01ec8925f0
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils as
-        unit_OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils using P49.
-        C_2732c7ad7dda62
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribLtiLti as
-        unit_OpenEdxXblocksContribXblocksContribLtiLti using P49.
-        C_653c4b87193dc5
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribPollPoll as
-        unit_OpenEdxXblocksContribXblocksContribPollPoll using P49.
-        C_d04bdecf5df72f
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribProblemCapaBlock as
-        unit_OpenEdxXblocksContribXblocksContribProblemCapaBlock using P49.
-        C_8a03614a0ec4b0
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribVideoMixin as
-        unit_OpenEdxXblocksContribXblocksContribVideoMixin using P49.
-        C_d746b77c612126
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribVideoVideo as
-        unit_OpenEdxXblocksContribXblocksContribVideoVideo using P49.
-        C_281a956f4810df
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribVideoVideoXfields as
-        unit_OpenEdxXblocksContribXblocksContribVideoVideoXfields using P49.
-        C_9ff6461813ec1b
-    public shared inherit P49.OpenEdxXblocksContribXblocksContribWordCloudWordCloud as
-        unit_OpenEdxXblocksContribXblocksContribWordCloudWordCloud using P49.
-        C_c9ac5138c5aafc
+    public shared inherit CeleryFailures.OpenEdxCeleryFailedTasksOwner as
+        unit_OpenEdxCeleryFailedTasks
+
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribAdminOwner as
+        unit_OpenEdxDjangoDjangoContribAdmin
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribAuthOwner as
+        unit_OpenEdxDjangoDjangoContribAuth
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner as
+        unit_OpenEdxDjangoDjangoContribContenttypes
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribRedirectsOwner as
+        unit_OpenEdxDjangoDjangoContribRedirects
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribSessionsBaseSessionOwner as
+        unit_OpenEdxDjangoDjangoContribSessionsBaseSession
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribSessionsOwner as
+        unit_OpenEdxDjangoDjangoContribSessions
+
+    public shared inherit Django0Schema.OpenEdxDjangoDjangoContribSitesOwner as
+        unit_OpenEdxDjangoDjangoContribSites
+
+    public shared inherit
+        DjangoCeleryResults0Schema.OpenEdxDjangoCeleryResultsDjangoCeleryResultsOwner as
+        unit_OpenEdxDjangoCeleryResultsDjangoCeleryResults
+
+    public shared inherit DjangoConfigModels0Schema.OpenEdxDjangoConfigModelsConfigModelsOwner as
+        unit_OpenEdxDjangoConfigModelsConfigModels
+
+    public shared inherit DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner as
+        unit_OpenEdxDjangoModelUtilsModelUtils
+
+    public shared inherit DjangoOauthToolkit0Schema.OpenEdxDjangoOauthToolkitOauth2ProviderOwner as
+        unit_OpenEdxDjangoOauthToolkitOauth2Provider
+
+    public shared inherit DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner as
+        unit_OpenEdxDjangoUserTasksUserTasks
+
+    public shared inherit DjangoWaffle0Schema.OpenEdxDjangoWaffleWaffleOwner as
+        unit_OpenEdxDjangoWaffleWaffle
+
+    public shared inherit EdxCompletion0Schema.OpenEdxEdxCompletionCompletionOwner as
+        unit_OpenEdxEdxCompletionCompletion
+
+    public shared inherit EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner as
+        unit_OpenEdxEdxEnterpriseConsent
+
+    public shared inherit EdxEnterprise0Schema.OpenEdxEdxEnterpriseEnterpriseConfigOwner as
+        unit_OpenEdxEdxEnterpriseEnterpriseConfig
+
+    public shared inherit EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner as
+        unit_OpenEdxEdxEnterpriseEnterprise
+
+    public shared inherit EdxEnterprise2Schema.OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner
+        as unit_OpenEdxEdxEnterpriseIntegratedChannelsBlackboard
+
+    public shared inherit EdxEnterprise2Schema.OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsCanvas
+
+    public shared inherit
+        EdxEnterprise2Schema.OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsCornerstone
+
+    public shared inherit EdxEnterprise3Schema.OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsDegreed
+
+    public shared inherit EdxEnterprise3Schema.OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner
+        as unit_OpenEdxEdxEnterpriseIntegratedChannelsDegreed2
+
+    public shared inherit
+        EdxEnterprise3Schema.OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel
+
+    public shared inherit EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsMoodle
+
+    public shared inherit
+        EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors
+
+    public shared inherit EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner as
+        unit_OpenEdxEdxEnterpriseIntegratedChannelsXapi
+
+    public shared inherit EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner as
+        unit_OpenEdxEdxMilestonesMilestones
+
+    public shared inherit EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner as
+        unit_OpenEdxEdxOrganizationsOrganizations
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsContentstoreOwner as
+        unit_OpenEdxEdxPlatformCmsContentstore
+
+    public shared inherit
+        EdxPlatform0Schema.OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner as
+        unit_OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner as
+        unit_OpenEdxEdxPlatformCmsCourseCreators
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner as
+        unit_OpenEdxEdxPlatformCmsModulestoreMigrator
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsXblockConfigOwner as
+        unit_OpenEdxEdxPlatformCmsXblockConfig
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockAuthoringMixinOwner as
+        unit_OpenEdxEdxPlatformCmsLibXblockAuthoringMixin
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockTaggingOwner as
+        unit_OpenEdxEdxPlatformCmsLibXblockTagging
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockTaggingTaggingOwner as
+        unit_OpenEdxEdxPlatformCmsLibXblockTaggingTagging
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockUpstreamSyncOwner as
+        unit_OpenEdxEdxPlatformCmsLibXblockUpstreamSync
+
+    public shared inherit EdxPlatform0Schema.OpenEdxEdxPlatformCommonCourseActionStateOwner as
+        unit_OpenEdxEdxPlatformCommonCourseActionState
+
+    public shared inherit EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner as
+        unit_OpenEdxEdxPlatformCommonCourseModes
+
+    public shared inherit EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner as
+        unit_OpenEdxEdxPlatformCommonEntitlements
+
+    public shared inherit EdxPlatform1Schema.OpenEdxEdxPlatformCommonSplitModulestoreDjangoOwner as
+        unit_OpenEdxEdxPlatformCommonSplitModulestoreDjango
+
+    public shared inherit EdxPlatform1Schema.OpenEdxEdxPlatformCommonStaticReplaceOwner as
+        unit_OpenEdxEdxPlatformCommonStaticReplace
+
+    public shared inherit EdxPlatform1Schema.OpenEdxEdxPlatformCommonStatusOwner as
+        unit_OpenEdxEdxPlatformCommonStatus
+
+    public shared inherit
+        EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentBlockStructure
+
+    public shared inherit
+        EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews
+
+    public shared inherit
+        EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentLearningSequences
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentSearchOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentSearch
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentLibraries
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentStaging
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentTaggingBaseOwner
+        as unit_OpenEdxEdxPlatformOpenedxCoreContentTaggingBase
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentserverOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentserver
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCorsCsrfOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCorsCsrf
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCourseApps
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseDateSignalsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCourseDateSignals
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCourseGroups
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCourseLive
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCrawlersOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCrawlers
+
+    public shared inherit EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCredentialsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCredentials
+
+    public shared inherit EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreEmbargoOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreEmbargo
+
+    public shared inherit EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCredit
+
+    public shared inherit EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDarkLangOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreDarkLang
+
+    public shared inherit EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreDiscussions
+
+    public shared inherit EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner
+        as unit_OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreExternalUserIds
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreNotifications
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreOauthDispatchOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreOauthDispatch
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreProgramsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCorePrograms
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreSchedules
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreSiteConfiguration
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreSystemWideRoles
+
+    public shared inherit EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreThemingOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreTheming
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreUserApi
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreVideoConfig
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoPipelineOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreVideoPipeline
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreWaffleUtilsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreWaffleUtils
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreLibLicenseMixinOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreLibLicenseMixin
+
+    public shared inherit EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxFeaturesCalendarSyncOwner as
+        unit_OpenEdxEdxPlatformOpenedxFeaturesCalendarSync
+
+    public shared inherit
+        EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxFeaturesContentTypeGatingOwner as
+        unit_OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating
+
+    public shared inherit
+        EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimitsOwner as
+        unit_OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits
+
+    public shared inherit EdxPlatform15Schema.OpenEdxEdxPlatformOpenedxFeaturesDiscountsOwner as
+        unit_OpenEdxEdxPlatformOpenedxFeaturesDiscounts
+
+    public shared inherit EdxPlatform15Schema.OpenEdxEdxPlatformOpenedxFeaturesSurveyReportOwner as
+        unit_OpenEdxEdxPlatformOpenedxFeaturesSurveyReport
+
+    public shared inherit EdxPlatform15Schema.OpenEdxEdxPlatformXmoduleAnnotatableBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleAnnotatableBlock
+
+    public shared inherit EdxPlatform15Schema.OpenEdxEdxPlatformXmoduleCapaBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleCapaBlock
+
+    public shared inherit EdxPlatform15Schema.OpenEdxEdxPlatformXmoduleConditionalBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleConditionalBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleCourseBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleCourseBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleDiscussionBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleDiscussionBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleEditingBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleEditingBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleErrorBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleErrorBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleHiddenBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleHiddenBlock
+
+    public shared inherit EdxPlatform16Schema.OpenEdxEdxPlatformXmoduleHtmlBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleHtmlBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleItemBankBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleItemBankBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleLibraryContentBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleLibraryContentBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleLibraryRootXblockOwner as
+        unit_OpenEdxEdxPlatformXmoduleLibraryRootXblock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleLtiBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleLtiBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner
+        as unit_OpenEdxEdxPlatformXmoduleModulestoreInheritance
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmodulePollBlockOwner as
+        unit_OpenEdxEdxPlatformXmodulePollBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleRandomizeBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleRandomizeBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleRawBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleRawBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleSeqBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleSeqBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleSplitTestBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleSplitTestBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleTemplateBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleTemplateBlock
+
+    public shared inherit EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleUnitBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleUnitBlock
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleVerticalBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleVerticalBlock
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner
+        as unit_OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleWordCloudBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleWordCloudBlock
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleWrapperBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleWrapperBlock
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleXModuleOwner as
+        unit_OpenEdxEdxPlatformXmoduleXModule
+
+    public shared inherit EdxPlatform18Schema.OpenEdxEdxPlatformXmoduleXmlBlockOwner as
+        unit_OpenEdxEdxPlatformXmoduleXmlBlock
+
+    public shared inherit EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner as
+        unit_OpenEdxEdxPlatformCommonStudentCourseEnrollment
+
+    public shared inherit EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner as
+        unit_OpenEdxEdxPlatformCommonStudentUser
+
+    public shared inherit EdxPlatform4Schema.OpenEdxEdxPlatformCommonThirdPartyAuthOwner as
+        unit_OpenEdxEdxPlatformCommonThirdPartyAuth
+
+    public shared inherit EdxPlatform4Schema.OpenEdxEdxPlatformCommonUtilOwner as
+        unit_OpenEdxEdxPlatformCommonUtil
+
+    public shared inherit EdxPlatform4Schema.OpenEdxEdxPlatformCommonXblockDjangoOwner as
+        unit_OpenEdxEdxPlatformCommonXblockDjango
+
+    public shared inherit EdxPlatform4Schema.OpenEdxEdxPlatformLmsBrandingOwner as
+        unit_OpenEdxEdxPlatformLmsBranding
+
+    public shared inherit EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner as
+        unit_OpenEdxEdxPlatformLmsBulkEmail
+
+    public shared inherit EdxPlatform5Schema.OpenEdxEdxPlatformLmsCcxOwner as
+        unit_OpenEdxEdxPlatformLmsCcx
+
+    public shared inherit EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner as
+        unit_OpenEdxEdxPlatformLmsCertificates
+
+    public shared inherit EdxPlatform6Schema.OpenEdxEdxPlatformLmsCommerceOwner as
+        unit_OpenEdxEdxPlatformLmsCommerce
+
+    public shared inherit EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner as
+        unit_OpenEdxEdxPlatformLmsCourseGoals
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsCourseHomeApiOwner as
+        unit_OpenEdxEdxPlatformLmsCourseHomeApi
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewareOwner as
+        unit_OpenEdxEdxPlatformLmsCourseware
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewarehistoryextendedOwner as
+        unit_OpenEdxEdxPlatformLmsCoursewarehistoryextended
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsExperimentsOwner as
+        unit_OpenEdxEdxPlatformLmsExperiments
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesConfigOwner as
+        unit_OpenEdxEdxPlatformLmsGradesConfig
+
+    public shared inherit EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner as
+        unit_OpenEdxEdxPlatformLmsGrades
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskConfigOwner as
+        unit_OpenEdxEdxPlatformLmsInstructorTaskConfig
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner as
+        unit_OpenEdxEdxPlatformLmsInstructorTask
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsLmsXblockMixinOwner as
+        unit_OpenEdxEdxPlatformLmsLmsXblockMixin
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsLmsXblockOwner as
+        unit_OpenEdxEdxPlatformLmsLmsXblock
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner as
+        unit_OpenEdxEdxPlatformLmsLtiProvider
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsMobileApiOwner as
+        unit_OpenEdxEdxPlatformLmsMobileApi
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner as
+        unit_OpenEdxEdxPlatformLmsProgramEnrollments
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsRssProxyOwner as
+        unit_OpenEdxEdxPlatformLmsRssProxy
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner as
+        unit_OpenEdxEdxPlatformLmsSupport
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner as
+        unit_OpenEdxEdxPlatformLmsSurvey
+
+    public shared inherit EdxPlatform8Schema.OpenEdxEdxPlatformLmsTeamsOwner as
+        unit_OpenEdxEdxPlatformLmsTeams
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformLmsUserToursOwner as
+        unit_OpenEdxEdxPlatformLmsUserTours
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformLmsVerifyStudentOwner as
+        unit_OpenEdxEdxPlatformLmsVerifyStudent
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreAgreementsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreAgreements
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreApiAdminOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreApiAdmin
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreBookmarksOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreBookmarks
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreCatalogOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCatalog
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreCcxconOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreCcxcon
+
+    public shared inherit EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreConfigModelUtilsOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreConfigModelUtils
+
+    public shared inherit
+        EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfigOwner as
+        unit_OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig
+
+    public shared inherit EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner as
+        unit_OpenEdxEdxProctoringEdxProctoring
+
+    public shared inherit EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner as unit_OpenEdxEdxRbacEdxRbac
+
+    public shared inherit EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner as
+        unit_OpenEdxEdxSubmissionsSubmissions
+
+    public shared inherit EdxWhen0Schema.OpenEdxEdxWhenEdxWhenOwner as unit_OpenEdxEdxWhenEdxWhen
+
+    public shared inherit LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerLtiXblockOwner
+        as unit_OpenEdxLtiConsumerXblockLtiConsumerLtiXblock
+
+    public shared inherit LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner as
+        unit_OpenEdxLtiConsumerXblockLtiConsumer
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzBaseOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzBase
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzCore
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzEngineOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzEngine
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzSchema
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzScopesOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzScopes
+
+    public shared inherit OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSubjectsOwner as
+        unit_OpenEdxOpenedxAuthzOpenedxAuthzSubjects
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCatalogCourseOwner as
+        unit_OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCatalogPathwayOwner as
+        unit_OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner as
+        unit_OpenEdxOpenedxCoreOpenedxCatalogCourseRun
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogPathwayCategoryOwner as
+        unit_OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollmentOwner
+        as unit_OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner
+        as unit_OpenEdxOpenedxCoreOpenedxContentAppletsCollections
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner
+        as unit_OpenEdxOpenedxCoreOpenedxContentAppletsComponents
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner
+        as unit_OpenEdxOpenedxCoreOpenedxContentAppletsContainers
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsMedia
+
+    public shared inherit
+        OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog
+
+    public shared inherit
+        OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage
+
+    public shared inherit
+        OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog
+
+    public shared inherit
+        OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner
+        as unit_OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsSectionsOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsSections
+
+    public shared inherit OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsSubsectionsOwner
+        as unit_OpenEdxOpenedxCoreOpenedxContentAppletsSubsections
+
+    public shared inherit OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentAppletsUnitsOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentAppletsUnits
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentBackcompatCollectionsOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatCollections
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentBackcompatComponentsOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatComponents
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner as
+        unit_OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner as
+        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner as
+        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria
+
+    public shared inherit
+        OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner as
+        unit_OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus
+
+    public shared inherit OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner as
+        unit_OpenEdxOpenedxCoreOpenedxTaggingBase
+
+    public shared inherit OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingImportExportOwner as
+        unit_OpenEdxOpenedxCoreOpenedxTaggingImportExport
+
+    public shared inherit OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner as
+        unit_OpenEdxOpenedxDjangoWikiDjangoNotify
+
+    public shared inherit OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiArticle
+
+    public shared inherit OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiPluginbase
+
+    public shared inherit OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiUrlpathOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiUrlpath
+
+    public shared inherit
+        OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiPluginsAttachments
+
+    public shared inherit OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginsImagesOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiPluginsImages
+
+    public shared inherit
+        OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginsNotificationsOwner as
+        unit_OpenEdxOpenedxDjangoWikiWikiPluginsNotifications
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner as
+        unit_OpenEdxOra2OpenassessmentAssessmentBase
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner as
+        unit_OpenEdxOra2OpenassessmentAssessmentPeer
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStaffOwner as
+        unit_OpenEdxOra2OpenassessmentAssessmentStaff
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner as
+        unit_OpenEdxOra2OpenassessmentAssessmentStudentTraining
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner as
+        unit_OpenEdxOra2OpenassessmentAssessmentTraining
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentStaffgraderSubmissionLockOwner as
+        unit_OpenEdxOra2OpenassessmentStaffgraderSubmissionLock
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner as
+        unit_OpenEdxOra2OpenassessmentWorkflow
+
+    public shared inherit Ora20Schema.OpenEdxOra2OpenassessmentXblockLmsMixinOwner as
+        unit_OpenEdxOra2OpenassessmentXblockLmsMixin
+
+    public shared inherit Ora21Schema.OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner as
+        unit_OpenEdxOra2OpenassessmentXblockOpenassessmentblock
+
+    public shared inherit Ora21Schema.OpenEdxOra2OpenassessmentXblockStudioMixinOwner as
+        unit_OpenEdxOra2OpenassessmentXblockStudioMixin
+
+    public shared inherit Pylti1p30Schema.OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner
+        as unit_OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig
+
+    public shared inherit SocialAuthAppDjango0Schema.OpenEdxSocialAuthAppDjangoSocialDjangoOwner as
+        unit_OpenEdxSocialAuthAppDjangoSocialDjango
+
+    public shared inherit SorlThumbnail0Schema.OpenEdxSorlThumbnailSorlThumbnailOwner as
+        unit_OpenEdxSorlThumbnailSorlThumbnail
+
+    public shared inherit Xblock0Schema.OpenEdxXblockXblockCoreOwner as unit_OpenEdxXblockXblockCore
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblockPdfPdfOwner as
+        unit_OpenEdxXblocksContribXblockPdfPdf
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribAnnotatableAnnotatableOwner as
+        unit_OpenEdxXblocksContribXblocksContribAnnotatableAnnotatable
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribDiscussionDiscussionOwner as
+        unit_OpenEdxXblocksContribXblocksContribDiscussionDiscussion
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribHtmlHtmlOwner as
+        unit_OpenEdxXblocksContribXblocksContribHtmlHtml
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtilsOwner as
+        unit_OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtils
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribLtiLtiOwner as
+        unit_OpenEdxXblocksContribXblocksContribLtiLti
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribPollPollOwner as
+        unit_OpenEdxXblocksContribXblocksContribPollPoll
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner as
+        unit_OpenEdxXblocksContribXblocksContribProblemCapaBlock
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribVideoMixinOwner
+        as unit_OpenEdxXblocksContribXblocksContribVideoMixin
+
+    public shared inherit XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribVideoVideoOwner
+        as unit_OpenEdxXblocksContribXblocksContribVideoVideo
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner as
+        unit_OpenEdxXblocksContribXblocksContribVideoVideoXfields
+
+    public shared inherit
+        XblocksContrib0Schema.OpenEdxXblocksContribXblocksContribWordCloudWordCloudOwner as
+        unit_OpenEdxXblocksContribXblocksContribWordCloudWordCloud
+
 }
-assembly OpenEdxSQLCatalogue { instance Schema = OpenEdxSQLBundle }
-export world OpenEdxSQLWorld { assembly OpenEdxSQLCatalogue }
-assembly OpenEdxMongoCatalogue {
-    instance Documents = DocumentSources.OpenEdxDocuments
-}
-export world OpenEdxMongoWorld { assembly OpenEdxMongoCatalogue }
+world OpenEdxSQLWorldDefinition { public create OpenEdxSQLBundle as Schema }
+export create OpenEdxSQLWorldDefinition as OpenEdxSQLWorld
+world OpenEdxMongoWorldDefinition { public create DocumentSources.OpenEdxDocuments as Documents }
+export create OpenEdxMongoWorldDefinition as OpenEdxMongoWorld

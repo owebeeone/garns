@@ -318,10 +318,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveUserUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forUserUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveUserUpdatedAt(updatedAtWriteCases.forUserUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -914,10 +914,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveUserUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forUserUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveUserUpdatedAt(updatedAtWriteCases.forUserUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -3439,10 +3439,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveWebhookUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forWebhookUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveWebhookUpdatedAt(updatedAtWriteCases.forWebhookUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -3681,10 +3681,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveWebhookUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forWebhookUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveWebhookUpdatedAt(updatedAtWriteCases.forWebhookUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -4867,10 +4867,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSubscriptionUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSubscriptionUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSubscriptionUpdatedAt(updatedAtWriteCases.forSubscriptionUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -5071,10 +5071,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSubscriptionUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSubscriptionUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSubscriptionUpdatedAt(updatedAtWriteCases.forSubscriptionUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -5288,10 +5288,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSubscriptionClaimUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSubscriptionClaimUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSubscriptionClaimUpdatedAt(updatedAtWriteCases.forSubscriptionClaimUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -5662,10 +5662,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSubscriptionClaimUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSubscriptionClaimUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSubscriptionClaimUpdatedAt(updatedAtWriteCases.forSubscriptionClaimUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -5927,10 +5927,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationClaimUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationClaimUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationClaimUpdatedAt(updatedAtWriteCases.forOrganisationClaimUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -6283,10 +6283,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationClaimUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationClaimUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationClaimUpdatedAt(updatedAtWriteCases.forOrganisationClaimUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -6549,10 +6549,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationMonthlyStatUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationMonthlyStatUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationMonthlyStatUpdatedAt(updatedAtWriteCases.forOrganisationMonthlyStatUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -6769,10 +6769,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationMonthlyStatUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationMonthlyStatUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationMonthlyStatUpdatedAt(updatedAtWriteCases.forOrganisationMonthlyStatUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -7772,10 +7772,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSessionUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSessionUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSessionUpdatedAt(updatedAtWriteCases.forSessionUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -7918,10 +7918,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveSessionUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forSessionUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveSessionUpdatedAt(updatedAtWriteCases.forSessionUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -8529,10 +8529,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveFolderUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forFolderUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveFolderUpdatedAt(updatedAtWriteCases.forFolderUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -8812,10 +8812,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveFolderUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forFolderUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveFolderUpdatedAt(updatedAtWriteCases.forFolderUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -9148,10 +9148,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEnvelopeUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEnvelopeUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEnvelopeUpdatedAt(updatedAtWriteCases.forEnvelopeUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -9921,10 +9921,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEnvelopeUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEnvelopeUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEnvelopeUpdatedAt(updatedAtWriteCases.forEnvelopeUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -12299,10 +12299,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEnvelopeAttachmentUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEnvelopeAttachmentUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEnvelopeAttachmentUpdatedAt(updatedAtWriteCases.forEnvelopeAttachmentUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -12431,10 +12431,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEnvelopeAttachmentUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEnvelopeAttachmentUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEnvelopeAttachmentUpdatedAt(updatedAtWriteCases.forEnvelopeAttachmentUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -15324,10 +15324,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveCscCredentialUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forCscCredentialUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveCscCredentialUpdatedAt(updatedAtWriteCases.forCscCredentialUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -15446,10 +15446,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveCscCredentialUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forCscCredentialUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveCscCredentialUpdatedAt(updatedAtWriteCases.forCscCredentialUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -15997,10 +15997,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveDocumentShareLinkUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forDocumentShareLinkUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveDocumentShareLinkUpdatedAt(updatedAtWriteCases.forDocumentShareLinkUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -16121,10 +16121,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveDocumentShareLinkUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forDocumentShareLinkUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveDocumentShareLinkUpdatedAt(updatedAtWriteCases.forDocumentShareLinkUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -16296,10 +16296,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationUpdatedAt(updatedAtWriteCases.forOrganisationUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -16888,10 +16888,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationUpdatedAt(updatedAtWriteCases.forOrganisationUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -17496,10 +17496,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationMemberUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationMemberUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationMemberUpdatedAt(updatedAtWriteCases.forOrganisationMemberUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -17684,10 +17684,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationMemberUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationMemberUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationMemberUpdatedAt(updatedAtWriteCases.forOrganisationMemberUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -22993,10 +22993,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveBackgroundJobUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forBackgroundJobUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveBackgroundJobUpdatedAt(updatedAtWriteCases.forBackgroundJobUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -23185,10 +23185,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveBackgroundJobUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forBackgroundJobUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveBackgroundJobUpdatedAt(updatedAtWriteCases.forBackgroundJobUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -23444,10 +23444,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveBackgroundJobTaskUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forBackgroundJobTaskUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveBackgroundJobTaskUpdatedAt(updatedAtWriteCases.forBackgroundJobTaskUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -23630,10 +23630,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveBackgroundJobTaskUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forBackgroundJobTaskUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveBackgroundJobTaskUpdatedAt(updatedAtWriteCases.forBackgroundJobTaskUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -24024,10 +24024,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmailDomainUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmailDomainUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmailDomainUpdatedAt(updatedAtWriteCases.forEmailDomainUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -24272,10 +24272,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmailDomainUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmailDomainUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmailDomainUpdatedAt(updatedAtWriteCases.forEmailDomainUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -24479,10 +24479,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationEmailUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationEmailUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationEmailUpdatedAt(updatedAtWriteCases.forOrganisationEmailUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -24725,10 +24725,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveOrganisationEmailUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forOrganisationEmailUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveOrganisationEmailUpdatedAt(updatedAtWriteCases.forOrganisationEmailUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -24963,10 +24963,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmailTransportUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmailTransportUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmailTransportUpdatedAt(updatedAtWriteCases.forEmailTransportUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -25164,10 +25164,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmailTransportUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmailTransportUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmailTransportUpdatedAt(updatedAtWriteCases.forEmailTransportUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -25798,10 +25798,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmbedSignatureUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmbedSignatureUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmbedSignatureUpdatedAt(updatedAtWriteCases.forEmbedSignatureUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "garns_type": "V.Instant",
@@ -25948,10 +25948,10 @@
             "host_contract": {
               "context": "prismaUpdatedAtPolicy",
               "signature": "PrismaUpdatedAtPolicy",
-              "method": "resolveEmbedSignatureUpdatedAt",
+              "method": "resolve",
               "input": "UpdatedAtWrite",
-              "case_supplier": "forEmbedSignatureUpdatedAt",
-              "field_binding": "assigned prismaUpdatedAtPolicy.resolveEmbedSignatureUpdatedAt(updatedAtWriteCases.forEmbedSignatureUpdatedAt()) on create, update"
+              "case_supplier": "currentWrite",
+              "field_binding": "assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update"
             }
           },
           "evidence": [
@@ -74599,7 +74599,7 @@
     "nonempty_update": "UpdatedAtChange: preserve supplied timestamp; if absent, invoke the current Prisma client write clock for this nonempty update.",
     "empty_update": "UpdatedAtNoChange: retain previous timestamp; do not invoke a clock or assign a replacement.",
     "database_default": "A source @default(now()) remains a separate PostgreSQL omission default, including direct database writes; this is not a client overwrite rule.",
-    "realization": "Each field has assigned prismaUpdatedAtPolicy.resolve<Model>UpdatedAt(updatedAtWriteCases.for<Model>UpdatedAt()) on create, update. The case supplier is invoked per evaluated write and must describe the actual owning field supplied input/prior/operation. The resolver postconditions preserve supplied/prior values; only omitted create/nonempty-update timestamps obtain current client time. Native checking proves the typed field binding, not host method postconditions.",
+    "realization": "Each field has assigned prismaUpdatedAtPolicy.resolve(updatedAtWriteCases.currentWrite()) on create, update. The case supplier is invoked per evaluated write and must describe the actual owning field supplied input/prior/operation. The resolver postconditions preserve supplied/prior values; only omitted create/nonempty-update timestamps obtain current client time. Native checking proves the typed field binding, not host method postconditions.",
     "documentation": "https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference#updatedat",
     "application_evidence": {
       "repository": "documenso",
@@ -74610,7 +74610,7 @@
       {
         "model": "User",
         "field": "updatedAt",
-        "method": "resolveUserUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74618,12 +74618,12 @@
             "line": 48
           }
         ],
-        "case_supplier": "forUserUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Webhook",
         "field": "updatedAt",
-        "method": "resolveWebhookUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74631,12 +74631,12 @@
             "line": 191
           }
         ],
-        "case_supplier": "forWebhookUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Subscription",
         "field": "updatedAt",
-        "method": "resolveSubscriptionUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74644,12 +74644,12 @@
             "line": 249
           }
         ],
-        "case_supplier": "forSubscriptionUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "SubscriptionClaim",
         "field": "updatedAt",
-        "method": "resolveSubscriptionClaimUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74657,12 +74657,12 @@
             "line": 264
           }
         ],
-        "case_supplier": "forSubscriptionClaimUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "OrganisationClaim",
         "field": "updatedAt",
-        "method": "resolveOrganisationClaimUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74670,12 +74670,12 @@
             "line": 293
           }
         ],
-        "case_supplier": "forOrganisationClaimUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "OrganisationMonthlyStat",
         "field": "updatedAt",
-        "method": "resolveOrganisationMonthlyStatUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74683,12 +74683,12 @@
             "line": 321
           }
         ],
-        "case_supplier": "forOrganisationMonthlyStatUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Session",
         "field": "updatedAt",
-        "method": "resolveSessionUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74696,12 +74696,12 @@
             "line": 373
           }
         ],
-        "case_supplier": "forSessionUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Folder",
         "field": "updatedAt",
-        "method": "resolveFolderUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74709,12 +74709,12 @@
             "line": 432
           }
         ],
-        "case_supplier": "forFolderUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Envelope",
         "field": "updatedAt",
-        "method": "resolveEnvelopeUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74722,12 +74722,12 @@
             "line": 457
           }
         ],
-        "case_supplier": "forEnvelopeUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "EnvelopeAttachment",
         "field": "updatedAt",
-        "method": "resolveEnvelopeAttachmentUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74735,12 +74735,12 @@
             "line": 613
           }
         ],
-        "case_supplier": "forEnvelopeAttachmentUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "CscCredential",
         "field": "updatedAt",
-        "method": "resolveCscCredentialUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74748,12 +74748,12 @@
             "line": 772
           }
         ],
-        "case_supplier": "forCscCredentialUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "DocumentShareLink",
         "field": "updatedAt",
-        "method": "resolveDocumentShareLinkUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74761,12 +74761,12 @@
             "line": 814
           }
         ],
-        "case_supplier": "forDocumentShareLinkUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "Organisation",
         "field": "updatedAt",
-        "method": "resolveOrganisationUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74774,12 +74774,12 @@
             "line": 829
           }
         ],
-        "case_supplier": "forOrganisationUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "OrganisationMember",
         "field": "updatedAt",
-        "method": "resolveOrganisationMemberUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74787,12 +74787,12 @@
             "line": 873
           }
         ],
-        "case_supplier": "forOrganisationMemberUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "BackgroundJob",
         "field": "updatedAt",
-        "method": "resolveBackgroundJobUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74800,12 +74800,12 @@
             "line": 1153
           }
         ],
-        "case_supplier": "forBackgroundJobUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "BackgroundJobTask",
         "field": "updatedAt",
-        "method": "resolveBackgroundJobTaskUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74813,12 +74813,12 @@
             "line": 1176
           }
         ],
-        "case_supplier": "forBackgroundJobTaskUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "EmailDomain",
         "field": "updatedAt",
-        "method": "resolveEmailDomainUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74826,12 +74826,12 @@
             "line": 1200
           }
         ],
-        "case_supplier": "forEmailDomainUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "OrganisationEmail",
         "field": "updatedAt",
-        "method": "resolveOrganisationEmailUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74839,12 +74839,12 @@
             "line": 1219
           }
         ],
-        "case_supplier": "forOrganisationEmailUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "EmailTransport",
         "field": "updatedAt",
-        "method": "resolveEmailTransportUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74852,12 +74852,12 @@
             "line": 1245
           }
         ],
-        "case_supplier": "forEmailTransportUpdatedAt"
+        "case_supplier": "currentWrite"
       },
       {
         "model": "EmbedSignature",
         "field": "updatedAt",
-        "method": "resolveEmbedSignatureUpdatedAt",
+        "method": "resolve",
         "evidence": [
           {
             "repository": "documenso",
@@ -74865,7 +74865,7 @@
             "line": 1287
           }
         ],
-        "case_supplier": "forEmbedSignatureUpdatedAt"
+        "case_supplier": "currentWrite"
       }
     ]
   },

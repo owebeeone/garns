@@ -834,5 +834,5 @@
     "all_source_pins_rechecked": true
   },
   "safety_scope": "Public source only; no upstream implementation code, fixtures, app data, generated output or old history imported.",
-  "artifact_sha256": "bd994215a80288427459aaae4be91869095ac9e1e4f1274c5cd207949c6b5923"
+  "artifact_sha256": "3196a6f0d22fa939c3501f52fb2a8864337298e02a91ac84ec9679019e2c119c"
 }

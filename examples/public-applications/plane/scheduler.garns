@@ -4,13 +4,19 @@ import "persistence_shapes.garns" as Shapes
 import "framework.garns" as Framework
 
 module SchedulerPersistence {
+    public intent TextAtMost24 : Text requires length(value) <= 24
+    public intent TextAtMost63 : Text requires length(value) <= 63
+    public intent TextAtMost64 : Text requires length(value) <= 64
+    public intent TextAtMost96 : Text requires length(value) <= 96
+    public intent TextAtMost124 : Text requires length(value) <= 124
+    public intent TextAtMost200 : Text requires length(value) <= 200
+    public intent TextAtMost240 : Text requires length(value) <= 240
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
     public intent SolarSchedule_event_ValidatedInput : Text requires value in {
         "dawn_astronomical" , "dawn_civil" , "dawn_nautical" , "dusk_astronomical" , "dusk_civil"
         , "dusk_nautical" , "solar_noon" , "sunrise" , "sunset" }
-    public intent SolarSchedule_event_Value : Text requires length(value) <= 24
     public intent SolarSchedule_latitude_ValidatedInput : ExactNumber requires value * 1000000 % 1
         == 0 and value > -1000 and value < 1000 and value >= -90 and value <= 90
     public intent SolarSchedule_longitude_ValidatedInput : ExactNumber requires value * 1000000 %
@@ -23,7 +29,7 @@ module SchedulerPersistence {
         value >= -2147483648 and value <= 2147483647
     public record SolarScheduleRow {
         id: Native_SolarSchedule_id key
-        event: SolarSchedule_event_Value
+        event: TextAtMost24
         latitude: SolarSchedule_latitude_StoredValue
         longitude: SolarSchedule_longitude_StoredValue
     }
@@ -35,7 +41,6 @@ module SchedulerPersistence {
     public intent IntervalSchedule_every_ValidatedInput : Integer requires value >= 1
     public intent IntervalSchedule_period_ValidatedInput : Text requires value in { "days" ,
         "hours" , "minutes" , "seconds" , "microseconds" }
-    public intent IntervalSchedule_period_Value : Text requires length(value) <= 24
     public intent Native_IntervalSchedule_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public intent Native_IntervalSchedule_every : Integer requires
@@ -43,7 +48,7 @@ module SchedulerPersistence {
     public record IntervalScheduleRow {
         id: Native_IntervalSchedule_id key
         every: Native_IntervalSchedule_every
-        period: IntervalSchedule_period_Value
+        period: TextAtMost24
     }
     public resource IntervalScheduleTable of IntervalScheduleRow {
         identity (id) generated
@@ -59,44 +64,36 @@ module SchedulerPersistence {
         identity (id) generated
     }
 
-    requires pure function CrontabSchedule_minute_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function CrontabSchedule_minute_InputAccepted(policy: Text, value: Text): Boolean
     public intent CrontabSchedule_minute_PolicyValidatedInput : Text requires
         CrontabSchedule_minute_InputAccepted(validationPolicy, value)
-    requires pure function CrontabSchedule_hour_InputAccepted(policy: Text, value: Text) returns
-        Boolean
+    requires pure function CrontabSchedule_hour_InputAccepted(policy: Text, value: Text): Boolean
     public intent CrontabSchedule_hour_PolicyValidatedInput : Text requires
         CrontabSchedule_hour_InputAccepted(validationPolicy, value)
-    requires pure function CrontabSchedule_day_of_month_InputAccepted(policy: Text, value: Text)
-        returns Boolean
+    requires pure function CrontabSchedule_day_of_month_InputAccepted(
+        policy: Text, value: Text): Boolean
     public intent CrontabSchedule_day_of_month_PolicyValidatedInput : Text requires
         CrontabSchedule_day_of_month_InputAccepted(validationPolicy, value)
-    requires pure function CrontabSchedule_month_of_year_InputAccepted(policy: Text, value: Text)
-        returns Boolean
+    requires pure function CrontabSchedule_month_of_year_InputAccepted(
+        policy: Text, value: Text): Boolean
     public intent CrontabSchedule_month_of_year_PolicyValidatedInput : Text requires
         CrontabSchedule_month_of_year_InputAccepted(validationPolicy, value)
-    requires pure function CrontabSchedule_day_of_week_InputAccepted(policy: Text, value: Text)
-        returns Boolean
+    requires pure function CrontabSchedule_day_of_week_InputAccepted(
+        policy: Text, value: Text): Boolean
     public intent CrontabSchedule_day_of_week_PolicyValidatedInput : Text requires
         CrontabSchedule_day_of_week_InputAccepted(validationPolicy, value)
-    public signature CrontabSchedule_timezone_DefaultPort { method supply() returns Text }
-    requires context CrontabSchedule_timezone_Default: CrontabSchedule_timezone_DefaultPort
-    public intent CrontabSchedule_minute_Value : Text requires length(value) <= 240
-    public intent CrontabSchedule_hour_Value : Text requires length(value) <= 96
-    public intent CrontabSchedule_day_of_month_Value : Text requires length(value) <= 124
-    public intent CrontabSchedule_month_of_year_Value : Text requires length(value) <= 64
-    public intent CrontabSchedule_day_of_week_Value : Text requires length(value) <= 64
-    public intent CrontabSchedule_timezone_Value : Text requires length(value) <= 63
+    public signature CeleryTimezoneDefault { function supply(): Text }
+    requires context celeryTimezone: CeleryTimezoneDefault
     public intent Native_CrontabSchedule_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record CrontabScheduleRow {
         id: Native_CrontabSchedule_id key
-        minute: CrontabSchedule_minute_Value default "*"
-        hour: CrontabSchedule_hour_Value default "*"
-        day_of_month: CrontabSchedule_day_of_month_Value default "*"
-        month_of_year: CrontabSchedule_month_of_year_Value default "*"
-        day_of_week: CrontabSchedule_day_of_week_Value default "*"
-        timezone: CrontabSchedule_timezone_Value default CrontabSchedule_timezone_Default.supply()
+        minute: TextAtMost240 default "*"
+        hour: TextAtMost96 default "*"
+        day_of_month: TextAtMost124 default "*"
+        month_of_year: TextAtMost64 default "*"
+        day_of_week: TextAtMost64 default "*"
+        timezone: TextAtMost63 default celeryTimezone.supply()
     }
     public resource CrontabScheduleTable of CrontabScheduleRow {
         identity (id) generated
@@ -115,11 +112,6 @@ module SchedulerPersistence {
 
     public derived PeriodicTask_FormExcludedFields : set<Text> = { "last_run_at" ,
         "total_run_count" }
-    public intent PeriodicTask_name_Value : Text requires length(value) <= 200
-    public intent PeriodicTask_task_Value : Text requires length(value) <= 200
-    public intent PeriodicTask_queue_Value : Text requires length(value) <= 200
-    public intent PeriodicTask_exchange_Value : Text requires length(value) <= 200
-    public intent PeriodicTask_routing_key_Value : Text requires length(value) <= 200
     public intent PeriodicTask_priority_ValidatedInput : Integer requires value <= 255
     public intent PeriodicTask_priority_Value : Integer requires value >= 0
     public intent PeriodicTask_expire_seconds_Value : Integer requires value >= 0
@@ -134,8 +126,8 @@ module SchedulerPersistence {
         value >= 0 and value <= 2147483647
     public record PeriodicTaskRow {
         id: Native_PeriodicTask_id key
-        name: PeriodicTask_name_Value
-        task: PeriodicTask_task_Value
+        name: TextAtMost200
+        task: TextAtMost200
         interval: optional<identity<IntervalScheduleTable>> inverse periodictask_set deletion
         cascade
         crontab: optional<identity<CrontabScheduleTable>> inverse periodictask_set deletion
@@ -145,9 +137,9 @@ module SchedulerPersistence {
         cascade
         args: Text default "[]"
         kwargs: Text default "{}"
-        queue: optional<PeriodicTask_queue_Value> default null
-        exchange: optional<PeriodicTask_exchange_Value> default null
-        routing_key: optional<PeriodicTask_routing_key_Value> default null
+        queue: optional<TextAtMost200> default null
+        exchange: optional<TextAtMost200> default null
+        routing_key: optional<TextAtMost200> default null
         headers: Text default "{}"
         priority: optional<Native_PeriodicTask_priority> default null
         expires: optional<Types.PersistenceTypes.Timestamp>
@@ -167,5 +159,4 @@ module SchedulerPersistence {
     }
 
 }
-instance CanonicalScheduler = SchedulerPersistence
-export SchedulerPersistence, CanonicalScheduler
+export SchedulerPersistence

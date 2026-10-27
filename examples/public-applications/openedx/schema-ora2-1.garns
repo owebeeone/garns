@@ -58,15 +58,15 @@ export module OpenEdxOra2OpenassessmentXblockOpenassessmentblock {
         white_listed_file_types: optional<list<JsonValue>> default []
     }
     signature SourceDefaults_OpenAssessmentBlock {
-        method default_OpenAssessmentBlock_editor_assessments_order() returns list<JsonValue>
-        method default_OpenAssessmentBlock_date_config_type() returns Text
-        method default_OpenAssessmentBlock_prompt() returns Text
-        method default_OpenAssessmentBlock_rubric_criteria() returns list<JsonValue>
-        method default_OpenAssessmentBlock_rubric_feedback_prompt() returns Text
-        method default_OpenAssessmentBlock_rubric_feedback_default_text() returns Text
-        method default_OpenAssessmentBlock_rubric_assessments() returns list<JsonValue>
-        method default_OpenAssessmentBlock_submission_due() returns Text
-        method default_OpenAssessmentBlock_submission_start() returns Text
+        function default_OpenAssessmentBlock_editor_assessments_order() : list<JsonValue>
+        function default_OpenAssessmentBlock_date_config_type() : Text
+        function default_OpenAssessmentBlock_prompt() : Text
+        function default_OpenAssessmentBlock_rubric_criteria() : list<JsonValue>
+        function default_OpenAssessmentBlock_rubric_feedback_prompt() : Text
+        function default_OpenAssessmentBlock_rubric_feedback_default_text() : Text
+        function default_OpenAssessmentBlock_rubric_assessments() : list<JsonValue>
+        function default_OpenAssessmentBlock_submission_due() : Text
+        function default_OpenAssessmentBlock_submission_start() : Text
     }
     requires context sourceDefaults_OpenAssessmentBlock: SourceDefaults_OpenAssessmentBlock
 }
@@ -82,15 +82,14 @@ export module OpenEdxOra2OpenassessmentXblockStudioMixin {
             sourceDefaults_StudioMixin.default_StudioMixin_editor_assessments_order()
     }
     signature SourceDefaults_StudioMixin {
-        method default_StudioMixin_editor_assessments_order() returns list<JsonValue>
+        function default_StudioMixin_editor_assessments_order() : list<JsonValue>
     }
     requires context sourceDefaults_StudioMixin: SourceDefaults_StudioMixin
 }
 
-instance C_b65aa80d6f8202 =
-        OpenEdxOra2OpenassessmentXblockOpenassessmentblock
-export C_b65aa80d6f8202
+create OpenEdxOra2OpenassessmentXblockOpenassessmentblock as
+    OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner
+export OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner
 
-instance C_bb9796a082d863 =
-        OpenEdxOra2OpenassessmentXblockStudioMixin
-export C_bb9796a082d863
+create OpenEdxOra2OpenassessmentXblockStudioMixin as OpenEdxOra2OpenassessmentXblockStudioMixinOwner
+export OpenEdxOra2OpenassessmentXblockStudioMixinOwner

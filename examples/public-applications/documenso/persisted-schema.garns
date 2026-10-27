@@ -3,11 +3,11 @@ import "persisted-shapes.garns" as Shapes
 import "persisted-contract-values.garns" as Contracts
 
 module PersistedSchema {
-    instance V = Values.PersistedValues
-    instance H = Shapes.PersistedShapes
-    instance C = Contracts.PersistedContractValues
+    create Values.PersistedValues as V
+    create Shapes.PersistedShapes as H
+    create Contracts.PersistedContractValues as C
     public signature WriteClocks {
-        method databaseTransactionTime() returns V.Instant
+        function databaseTransactionTime(): V.Instant
     }
     requires context clocks: WriteClocks
 
@@ -23,89 +23,52 @@ module PersistedSchema {
     }
     public value UpdatedAtWrite = UpdatedAtCreate | UpdatedAtChange | UpdatedAtNoChange
     public signature UpdatedAtWriteCases {
-        method forUserUpdatedAt() returns UpdatedAtWrite
-        method forWebhookUpdatedAt() returns UpdatedAtWrite
-        method forSubscriptionUpdatedAt() returns UpdatedAtWrite
-        method forSubscriptionClaimUpdatedAt() returns UpdatedAtWrite
-        method forOrganisationClaimUpdatedAt() returns UpdatedAtWrite
-        method forOrganisationMonthlyStatUpdatedAt() returns UpdatedAtWrite
-        method forSessionUpdatedAt() returns UpdatedAtWrite
-        method forFolderUpdatedAt() returns UpdatedAtWrite
-        method forEnvelopeUpdatedAt() returns UpdatedAtWrite
-        method forEnvelopeAttachmentUpdatedAt() returns UpdatedAtWrite
-        method forCscCredentialUpdatedAt() returns UpdatedAtWrite
-        method forDocumentShareLinkUpdatedAt() returns UpdatedAtWrite
-        method forOrganisationUpdatedAt() returns UpdatedAtWrite
-        method forOrganisationMemberUpdatedAt() returns UpdatedAtWrite
-        method forBackgroundJobUpdatedAt() returns UpdatedAtWrite
-        method forBackgroundJobTaskUpdatedAt() returns UpdatedAtWrite
-        method forEmailDomainUpdatedAt() returns UpdatedAtWrite
-        method forOrganisationEmailUpdatedAt() returns UpdatedAtWrite
-        method forEmailTransportUpdatedAt() returns UpdatedAtWrite
-        method forEmbedSignatureUpdatedAt() returns UpdatedAtWrite
+        function currentWrite(): UpdatedAtWrite
     }
     requires context updatedAtWriteCases: UpdatedAtWriteCases
 
+    // The host evaluates this policy for each field at the actual write boundary.
     public signature PrismaUpdatedAtPolicy {
-        method resolveUserUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveWebhookUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveSubscriptionUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveSubscriptionClaimUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveOrganisationClaimUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveOrganisationMonthlyStatUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveSessionUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveFolderUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveEnvelopeUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveEnvelopeAttachmentUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveCscCredentialUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveDocumentShareLinkUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveOrganisationUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveOrganisationMemberUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveBackgroundJobUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveBackgroundJobTaskUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveEmailDomainUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveOrganisationEmailUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveEmailTransportUpdatedAt(input: UpdatedAtWrite) returns V.Instant
-        method resolveEmbedSignatureUpdatedAt(input: UpdatedAtWrite) returns V.Instant
+        function resolve(input: UpdatedAtWrite): V.Instant
     }
     requires context prismaUpdatedAtPolicy: PrismaUpdatedAtPolicy
 
     public signature PrismaCuidDefaults {
-        method newTeamProfileId() returns V.TeamProfileId
-        method newPasskeyId() returns V.PasskeyId
-        method newAnonymousVerificationTokenId() returns V.AnonymousVerificationTokenId
-        method newVerificationTokenSecondaryId() returns Text
-        method newWebhookId() returns V.WebhookId
-        method newWebhookCallId() returns V.WebhookCallId
-        method newSubscriptionClaimId() returns V.SubscriptionClaimId
-        method newAccountId() returns V.AccountId
-        method newSessionId() returns V.SessionId
-        method newFolderId() returns V.FolderId
-        method newDocumentAuditLogId() returns V.DocumentAuditLogId
-        method newDocumentDataId() returns V.DocumentDataId
-        method newDocumentMetaId() returns V.DocumentMetaId
-        method newEnvelopeAttachmentId() returns V.EnvelopeAttachmentId
-        method newFieldSecondaryId() returns Text
-        method newCscCredentialId() returns V.CscCredentialId
-        method newCscSessionId() returns V.CscSessionId
-        method newTemplateDirectLinkId() returns V.TemplateDirectLinkId
-        method newBackgroundJobId() returns V.BackgroundJobId
-        method newAvatarImageId() returns V.AvatarImageId
+        function newTeamProfileId(): V.TeamProfileId
+        function newPasskeyId(): V.PasskeyId
+        function newAnonymousVerificationTokenId(): V.AnonymousVerificationTokenId
+        function newVerificationTokenSecondaryId(): Text
+        function newWebhookId(): V.WebhookId
+        function newWebhookCallId(): V.WebhookCallId
+        function newSubscriptionClaimId(): V.SubscriptionClaimId
+        function newAccountId(): V.AccountId
+        function newSessionId(): V.SessionId
+        function newFolderId(): V.FolderId
+        function newDocumentAuditLogId(): V.DocumentAuditLogId
+        function newDocumentDataId(): V.DocumentDataId
+        function newDocumentMetaId(): V.DocumentMetaId
+        function newEnvelopeAttachmentId(): V.EnvelopeAttachmentId
+        function newFieldSecondaryId(): Text
+        function newCscCredentialId(): V.CscCredentialId
+        function newCscSessionId(): V.CscSessionId
+        function newTemplateDirectLinkId(): V.TemplateDirectLinkId
+        function newBackgroundJobId(): V.BackgroundJobId
+        function newAvatarImageId(): V.AvatarImageId
     }
     requires context prismaCuidDefaults: PrismaCuidDefaults
 
     public signature PostgresSequenceDefaults {
-        method nextUserId() returns V.UserId
-        method nextUserSecurityAuditLogId() returns V.UserSecurityAuditLogId
-        method nextPasswordResetTokenId() returns V.PasswordResetTokenId
-        method nextVerificationTokenId() returns V.VerificationTokenId
-        method nextApiTokenId() returns V.ApiTokenId
-        method nextSubscriptionId() returns V.SubscriptionId
-        method nextRecipientId() returns V.RecipientId
-        method nextFieldId() returns V.FieldId
-        method nextSignatureId() returns V.SignatureId
-        method nextDocumentShareLinkId() returns V.DocumentShareLinkId
-        method nextTeamId() returns V.TeamId
+        function nextUserId(): V.UserId
+        function nextUserSecurityAuditLogId(): V.UserSecurityAuditLogId
+        function nextPasswordResetTokenId(): V.PasswordResetTokenId
+        function nextVerificationTokenId(): V.VerificationTokenId
+        function nextApiTokenId(): V.ApiTokenId
+        function nextSubscriptionId(): V.SubscriptionId
+        function nextRecipientId(): V.RecipientId
+        function nextFieldId(): V.FieldId
+        function nextSignatureId(): V.SignatureId
+        function nextDocumentShareLinkId(): V.DocumentShareLinkId
+        function nextTeamId(): V.TeamId
     }
     requires context postgresSequenceDefaults: PostgresSequenceDefaults
 
@@ -119,8 +82,8 @@ module PersistedSchema {
         signature: optional Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime() assigned
-        prismaUpdatedAtPolicy.resolveUserUpdatedAt(
-            updatedAtWriteCases.forUserUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         lastSignedIn: V.Instant default clocks.databaseTransactionTime()
         roles: list<V.Role> default [V.Role.USER]
         identityProvider: V.IdentityProvider default V.IdentityProvider.DOCUMENSO
@@ -232,8 +195,8 @@ module PersistedSchema {
         enabled: Boolean default true
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime() assigned
-        prismaUpdatedAtPolicy.resolveWebhookUpdatedAt(
-            updatedAtWriteCases.forWebhookUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         userId: identity<UserRows> inverse webhooks deletion cascade
         teamId: identity<TeamRows> inverse webhooks deletion cascade
     }
@@ -283,8 +246,8 @@ module PersistedSchema {
         periodEnd: optional V.Instant
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveSubscriptionUpdatedAt(
-            updatedAtWriteCases.forSubscriptionUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         cancelAtPeriodEnd: Boolean default false
         customerId: Text
         organisationId: identity<OrganisationRows> inverse subscription deletion cascade
@@ -300,8 +263,8 @@ module PersistedSchema {
         id: V.SubscriptionClaimId key default prismaCuidDefaults.newSubscriptionClaimId()
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveSubscriptionClaimUpdatedAt(
-            updatedAtWriteCases.forSubscriptionClaimUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         name: Text
         locked: Boolean default false
         teamCount: Integer
@@ -334,8 +297,8 @@ module PersistedSchema {
         id: V.OrganisationClaimId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveOrganisationClaimUpdatedAt(
-            updatedAtWriteCases.forOrganisationClaimUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         originalSubscriptionClaimId: optional Text
         teamCount: Integer
         memberCount: Integer
@@ -367,8 +330,8 @@ module PersistedSchema {
         id: V.OrganisationMonthlyStatId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveOrganisationMonthlyStatUpdatedAt(
-            updatedAtWriteCases.forOrganisationMonthlyStatUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         organisationId: identity<OrganisationRows> inverse monthlyStats deletion cascade
         period: Text
         documentCount: Integer default 0
@@ -421,8 +384,8 @@ module PersistedSchema {
         expiresAt: V.Instant
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveSessionUpdatedAt(
-            updatedAtWriteCases.forSessionUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         isEmbed: Boolean default false
     }
     public resource SessionRows of Session {
@@ -450,8 +413,8 @@ module PersistedSchema {
         parentId: optional identity<FolderRows> inverse subfolders deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime() assigned
-        prismaUpdatedAtPolicy.resolveFolderUpdatedAt(
-            updatedAtWriteCases.forFolderUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         visibility: V.DocumentVisibility default V.DocumentVisibility.EVERYONE
         type: V.FolderType
     }
@@ -466,8 +429,8 @@ module PersistedSchema {
         type: V.EnvelopeType
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveEnvelopeUpdatedAt(
-            updatedAtWriteCases.forEnvelopeUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         completedAt: optional V.Instant
         deletedAt: optional V.Instant
         title: Text
@@ -568,8 +531,8 @@ module PersistedSchema {
         data: Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveEnvelopeAttachmentUpdatedAt(
-            updatedAtWriteCases.forEnvelopeAttachmentUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         envelopeId: identity<EnvelopeRows> inverse envelopeAttachments deletion cascade
     }
     public resource EnvelopeAttachmentRows of EnvelopeAttachment {
@@ -673,8 +636,8 @@ module PersistedSchema {
         recipientId: identity<RecipientRows> inverse cscCredential deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveCscCredentialUpdatedAt(
-            updatedAtWriteCases.forCscCredentialUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         rule { keyLenBits == null or (keyLenBits >= -2147483648 and keyLenBits <= 2147483647) }
     }
     public resource CscCredentialRows of CscCredential {
@@ -704,8 +667,8 @@ module PersistedSchema {
         envelopeId: identity<EnvelopeRows> inverse shareLinks deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveDocumentShareLinkUpdatedAt(
-            updatedAtWriteCases.forDocumentShareLinkUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource DocumentShareLinkRows of DocumentShareLink {
@@ -718,8 +681,8 @@ module PersistedSchema {
         id: V.OrganisationId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveOrganisationUpdatedAt(
-            updatedAtWriteCases.forOrganisationUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         type: V.OrganisationType
         name: Text
         url: Text
@@ -745,8 +708,8 @@ module PersistedSchema {
         id: V.OrganisationMemberId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveOrganisationMemberUpdatedAt(
-            updatedAtWriteCases.forOrganisationMemberUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         userId: identity<UserRows> inverse organisationMember deletion cascade
         organisationId: identity<OrganisationRows> inverse members deletion cascade
     }
@@ -947,8 +910,8 @@ module PersistedSchema {
         version: Text
         submittedAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveBackgroundJobUpdatedAt(
-            updatedAtWriteCases.forBackgroundJobUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         completedAt: optional V.Instant
         lastRetriedAt: optional V.Instant
         rule { retried >= -2147483648 and retried <= 2147483647 }
@@ -967,8 +930,8 @@ module PersistedSchema {
         maxRetries: Integer default 3
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveBackgroundJobTaskUpdatedAt(
-            updatedAtWriteCases.forBackgroundJobTaskUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         completedAt: optional V.Instant
         jobId: identity<BackgroundJobRows> inverse tasks deletion cascade
         rule { retried >= -2147483648 and retried <= 2147483647 }
@@ -990,8 +953,8 @@ module PersistedSchema {
         id: V.EmailDomainId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveEmailDomainUpdatedAt(
-            updatedAtWriteCases.forEmailDomainUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         status: V.EmailDomainStatus default V.EmailDomainStatus.PENDING
         selector: Text
         domain: Text
@@ -1010,8 +973,8 @@ module PersistedSchema {
         id: V.OrganisationEmailId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveOrganisationEmailUpdatedAt(
-            updatedAtWriteCases.forOrganisationEmailUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         email: Text
         emailName: Text
         emailDomainId: identity<EmailDomainRows> inverse emails deletion cascade
@@ -1026,8 +989,8 @@ module PersistedSchema {
         id: V.EmailTransportId key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveEmailTransportUpdatedAt(
-            updatedAtWriteCases.forEmailTransportUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         name: Text
         type: V.EmailTransportType
         fromName: Text
@@ -1066,8 +1029,8 @@ module PersistedSchema {
         key: V.EmbedSignatureKey key
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
-        prismaUpdatedAtPolicy.resolveEmbedSignatureUpdatedAt(
-            updatedAtWriteCases.forEmbedSignatureUpdatedAt()) on create, update
+        prismaUpdatedAtPolicy.resolve(
+            updatedAtWriteCases.currentWrite()) on create, update
         organisationId: identity<OrganisationRows> inverse embedSignatures deletion cascade
         recipientId: Integer
         signature: Text
@@ -1563,34 +1526,34 @@ module PersistedSchema {
         reason: Text
     }
     public signature DecoderProjections {
-        method loadVerificationToken(row: identity<VerificationTokenRows>) returns
-        DecodedVerificationToken throws DecoderFailure
-        method loadWebhookCall(row: identity<WebhookCallRows>) returns DecodedWebhookCall throws
+        function loadVerificationToken(row: identity<VerificationTokenRows>):
+            DecodedVerificationToken throws DecoderFailure
+        function loadWebhookCall(row: identity<WebhookCallRows>): DecodedWebhookCall throws
         DecoderFailure
-        method loadSubscriptionClaim(row: identity<SubscriptionClaimRows>) returns
-        DecodedSubscriptionClaim throws DecoderFailure
-        method loadOrganisationClaim(row: identity<OrganisationClaimRows>) returns
-        DecodedOrganisationClaim throws DecoderFailure
-        method loadEnvelope(row: identity<EnvelopeRows>) returns DecodedEnvelope throws
+        function loadSubscriptionClaim(row: identity<SubscriptionClaimRows>):
+            DecodedSubscriptionClaim throws DecoderFailure
+        function loadOrganisationClaim(row: identity<OrganisationClaimRows>):
+            DecodedOrganisationClaim throws DecoderFailure
+        function loadEnvelope(row: identity<EnvelopeRows>): DecodedEnvelope throws
         DecoderFailure
-        method loadDocumentAuditLog(row: identity<DocumentAuditLogRows>) returns
-        DecodedDocumentAuditLog throws DecoderFailure
-        method loadDocumentMeta(row: identity<DocumentMetaRows>) returns DecodedDocumentMeta throws
+        function loadDocumentAuditLog(row: identity<DocumentAuditLogRows>):
+            DecodedDocumentAuditLog throws DecoderFailure
+        function loadDocumentMeta(row: identity<DocumentMetaRows>): DecodedDocumentMeta throws
         DecoderFailure
-        method loadEnvelopeAttachment(row: identity<EnvelopeAttachmentRows>) returns
-        DecodedEnvelopeAttachment throws DecoderFailure
-        method loadRecipient(row: identity<RecipientRows>) returns DecodedRecipient throws
+        function loadEnvelopeAttachment(row: identity<EnvelopeAttachmentRows>):
+            DecodedEnvelopeAttachment throws DecoderFailure
+        function loadRecipient(row: identity<RecipientRows>): DecodedRecipient throws
         DecoderFailure
-        method loadField(row: identity<FieldRows>) returns DecodedField throws DecoderFailure
-        method loadCscSession(row: identity<CscSessionRows>) returns DecodedCscSession throws
+        function loadField(row: identity<FieldRows>): DecodedField throws DecoderFailure
+        function loadCscSession(row: identity<CscSessionRows>): DecodedCscSession throws
         DecoderFailure
-        method loadOrganisationGlobalSettings(row: identity<OrganisationGlobalSettingsRows>) returns
-        DecodedOrganisationGlobalSettings throws DecoderFailure
-        method loadTeamGlobalSettings(row: identity<TeamGlobalSettingsRows>) returns
-        DecodedTeamGlobalSettings throws DecoderFailure
-        method loadSiteSettings(row: identity<SiteSettingsRows>) returns DecodedSiteSettings throws
+        function loadOrganisationGlobalSettings(row: identity<OrganisationGlobalSettingsRows>):
+            DecodedOrganisationGlobalSettings throws DecoderFailure
+        function loadTeamGlobalSettings(row: identity<TeamGlobalSettingsRows>):
+            DecodedTeamGlobalSettings throws DecoderFailure
+        function loadSiteSettings(row: identity<SiteSettingsRows>): DecodedSiteSettings throws
         DecoderFailure
-        method loadBackgroundJob(row: identity<BackgroundJobRows>) returns DecodedBackgroundJob
+        function loadBackgroundJob(row: identity<BackgroundJobRows>): DecodedBackgroundJob
         throws DecoderFailure
     }
     requires context decoderProjections: DecoderProjections

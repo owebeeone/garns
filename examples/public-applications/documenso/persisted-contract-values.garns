@@ -2,8 +2,8 @@ import "persisted-values.garns" as Values
 import "persisted-shapes.garns" as Shapes
 
 module PersistedContractValues {
-    instance V = Values.PersistedValues
-    instance H = Shapes.PersistedShapes
+    create Values.PersistedValues as V
+    create Shapes.PersistedShapes as H
 
     public record SendDocumentDeletedEmailsJobDefinitionSchemaMeta {
         emailId: optional Text

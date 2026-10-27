@@ -1,10 +1,7 @@
-import "schema-django-oauth-toolkit-0.garns" as R0
+import "schema-django-oauth-toolkit-0.garns" as DjangoOauthToolkit0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_django_oauth_toolkit_0 {
-    instance Profile_d120c42accaaa3 = F.DjangoFieldContract<R0.C_4f29f66f7f5343.Instant, R0.
-        C_4f29f66f7f5343.Instant>
-    instance Profile_07ff39ce9da9f2 = F.DjangoFieldContract<optional<R0.C_4f29f66f7f5343.Instant>,
-        optional<R0.C_4f29f66f7f5343.Instant>>
+
+
 }

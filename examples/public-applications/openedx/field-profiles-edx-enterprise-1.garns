@@ -1,101 +1,168 @@
-import "schema-edx-enterprise-1.garns" as R0
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_enterprise_1 {
-    instance Profile_c22c32578a3d2f = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
-        C_56caec6136267f.Instant>
-    instance Profile_0d0ce9eb4cae20 = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
-        C_56caec6136267f.Instant>
-    instance Profile_049577fad678c7 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerTypeRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerTypeRows>>
-    instance Profile_824b651ba72d60 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_b1fa51ec1eb1b7 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>
-    instance Profile_472f061396554d = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+    create F.DjangoFieldContract<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.Instant,
+        EdxEnterprise1Schema.
+        OpenEdxEdxEnterpriseEnterpriseOwner.Instant> as EnterpriseCustomerType_createdField
+    create F.DjangoFieldContract<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.Instant,
+        EdxEnterprise1Schema.
+        OpenEdxEdxEnterpriseEnterpriseOwner.Instant> as EnterpriseCustomerType_modifiedField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerTypeRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerTypeRows>> as EnterpriseCustomer_customer_typeField
+
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>> as EnterpriseCustomerUser_enterprise_customerField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerInviteKeyRows>>,
-        optional<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerInviteKeyRows>>>
-    instance Profile_2b259b78c62d12 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        PendingEnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.
-        PendingEnterpriseCustomerUserRows>>
-    instance Profile_f1bfafacc026f1 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerInviteKeyRows>>> as EnterpriseCustomerUser_invite_keyField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        PendingEnterpriseCustomerUserRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        PendingEnterpriseCustomerUserRows>> as PendingEnrollment_userField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseEnrollmentSourceRows>>,
-        optional<identity<R0.C_56caec6136267f.
-        EnterpriseEnrollmentSourceRows>>>
-    instance Profile_f77f1b4ddcdb0f = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>
-    instance Profile_40d4a089ad4e11 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_c9461225479d68 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerUserRows>>
-    instance Profile_cf65b4a7ca6ac0 = F.DjangoFieldContract<optional<R0.C_56caec6136267f.Instant>,
-        optional<R0.C_56caec6136267f.Instant>>
-    instance Profile_f881edd4730b6a = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseEnrollmentSourceRows>>> as PendingEnrollment_sourceField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>> as
+                EnterpriseCustomerBrandingConfiguration_enterprise_customerField
+    create F.DjangoFieldContract<optional<Text>, optional<Text>> as
+        EnterpriseCustomerBrandingConfiguration_logoField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerUserRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerUserRows>> as
+                EnterpriseCourseEntitlement_enterprise_customer_userField
+
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEntitlementRows>>,
-        optional<identity<R0.C_56caec6136267f.
-        EnterpriseCourseEntitlementRows>>>
-    instance Profile_105b9a2c2bcc8e = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCourseEntitlementRows>>> as
+            EnterpriseFulfillmentSource_enterprise_course_entitlementField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEnrollmentRows>>,
-        optional<identity<R0.C_56caec6136267f.
-        EnterpriseCourseEnrollmentRows>>>
-    instance Profile_dc49d016cca2b1 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCourseEnrollmentRows>>> as
+            EnterpriseFulfillmentSource_enterprise_course_enrollmentField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         DefaultEnterpriseEnrollmentIntentionRows>,
-        identity<R0.C_56caec6136267f.
-        DefaultEnterpriseEnrollmentIntentionRows>>
-    instance Profile_7fd2fa1909ee47 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCourseEnrollmentRows>, identity<R0.C_56caec6136267f.
-        EnterpriseCourseEnrollmentRows>>
-    instance Profile_85b4d30d8ec993 = F.DjangoFieldContract<optional<object<Text, R0.
-        C_56caec6136267f.JsonValue>>, optional<Text>>
-    instance Profile_77c10cf2a379cd = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
-        C_56caec6136267f.Instant>
-    instance Profile_94cd9139f8bf45 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
-        EnterpriseCatalogQueryRows>>, optional<identity<R0.C_56caec6136267f.
-        EnterpriseCatalogQueryRows>>>
-    instance Profile_eaf7b1219ca2f3 = F.DjangoFieldContract<list<Text>, Text>
-    instance Profile_829f5d9a3b3bc3 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerRows>>, optional<identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>>
-    instance Profile_5cd529047c700a = F.DjangoFieldContract<list<Text>, Text>
-    instance Profile_b0273f7e0b5aad = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
-    instance Profile_5488a703683cb4 = F.DjangoFieldContract<optional<Text>, F.OpenEdxFieldHooks.
-        Binary>
-    instance Profile_44e2e8f74b7291 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        SystemWideEnterpriseRoleRows>, identity<R0.C_56caec6136267f.SystemWideEnterpriseRoleRows>>
-    instance Profile_ae1e3d6f3b937e = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerRows>>, optional<identity<R0.C_56caec6136267f.EnterpriseCustomerRows>>>
-    instance Profile_3c702f9aa51619 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseFeatureRoleRows>, identity<R0.C_56caec6136267f.EnterpriseFeatureRoleRows>>
-    instance Profile_cf71f1ababa4fa = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
-        C_56caec6136267f.Instant>
-    instance Profile_95bbcfecdcf92b = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        AdminNotificationRows>, identity<R0.C_56caec6136267f.AdminNotificationRows>>
-    instance Profile_09c8e7cd9d3979 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseGroupRows>, identity<R0.C_56caec6136267f.EnterpriseGroupRows>>
-    instance Profile_bc5a0550a25833 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerUserRows>>, optional<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerUserRows>>>
-    instance Profile_2a1ead6e01ffc5 = F.DjangoFieldContract<optional<identity<R0.C_56caec6136267f.
+        identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        DefaultEnterpriseEnrollmentIntentionRows>> as
+            DefaultEnterpriseEnrollmentRealization_intended_enrollmentField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCourseEnrollmentRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCourseEnrollmentRows>> as
+            DefaultEnterpriseEnrollmentRealization_realized_enrollmentField
+    create F.DjangoFieldContract<optional<object<Text, EdxEnterprise1Schema.
+        OpenEdxEdxEnterpriseEnterpriseOwner.JsonValue>>, optional<Text>> as
+            EnterpriseCatalogQuery_content_filterField
+
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCatalogQueryRows>>,
+            optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCatalogQueryRows>>> as EnterpriseCustomerCatalog_enterprise_catalog_queryField
+    create F.DjangoFieldContract<list<Text>, Text> as
+        EnterpriseCustomerCatalog_enabled_course_modesField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>>,
+            optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>>> as
+                EnrollmentNotificationEmailTemplate_enterprise_customerField
+    create F.DjangoFieldContract<list<Text>, Text> as
+        EnterpriseCustomerReportingConfiguration_emailField
+
+
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        SystemWideEnterpriseRoleRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                SystemWideEnterpriseRoleRows>> as SystemWideEnterpriseUserRoleAssignment_roleField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>>,
+            optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>>> as
+                SystemWideEnterpriseUserRoleAssignment_enterprise_customerField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseFeatureRoleRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseFeatureRoleRows>> as EnterpriseFeatureUserRoleAssignment_roleField
+
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        AdminNotificationRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
+                > as AdminNotificationRead_admin_notificationField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseGroupRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseGroupRows>>
+            as EnterpriseGroupMembership_groupField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerUserRows>>,
+            optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerUserRows>>> as EnterpriseGroupMembership_enterprise_customer_userField
+    create
+        F.DjangoFieldContract<optional<identity<EdxEnterprise1Schema.
+            OpenEdxEdxEnterpriseEnterpriseOwner.
         PendingEnterpriseCustomerUserRows>>,
-        optional<identity<R0.C_56caec6136267f.
-        PendingEnterpriseCustomerUserRows>>>
-    instance Profile_2371dbf595fe8a = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerUserRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerUserRows>>
-    instance Profile_2bd0bd24704bfb = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
+        optional<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        PendingEnterpriseCustomerUserRows>>> as
+            EnterpriseGroupMembership_pending_enterprise_customer_userField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerUserRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerUserRows>> as
+                EnterpriseCustomerAdmin_enterprise_customer_userField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerReportingConfigurationRows>,
-        identity<R0.C_56caec6136267f.
-        EnterpriseCustomerReportingConfigurationRows>>
-    instance Profile_3ff69a151301c5 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerCatalogRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerCatalogRows>>
-    instance Profile_8bb5631acdb1c9 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        AdminNotificationRows>, identity<R0.C_56caec6136267f.AdminNotificationRows>>
-    instance Profile_98f66e93cd5dd2 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        AdminNotificationFilterRows>, identity<R0.C_56caec6136267f.AdminNotificationFilterRows>>
-    instance Profile_247de4bd62dc0a = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        EnterpriseCustomerAdminRows>, identity<R0.C_56caec6136267f.EnterpriseCustomerAdminRows>>
-    instance Profile_e13ad700f33349 = F.DjangoFieldContract<identity<R0.C_56caec6136267f.
-        OnboardingFlowRows>, identity<R0.C_56caec6136267f.OnboardingFlowRows>>
-    instance Profile_c630bb489c2021 = F.DjangoFieldContract<R0.C_56caec6136267f.Instant, R0.
-        C_56caec6136267f.Instant>
-    instance Profile_112f122417cb3f = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_86ee9bbba49540 = F.DjangoFieldContract<optional<Integer>, optional<Integer>>
+        identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerReportingConfigurationRows>> as
+            enterprise_customer_catalogs_enterprisecustomerreportingconfigurationField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerCatalogRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerCatalogRows>> as
+                enterprise_customer_catalogs_enterprisecustomercatalogField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        AdminNotificationRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
+                > as admin_notification_filter_adminnotificationField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        AdminNotificationFilterRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                AdminNotificationFilterRows>> as
+                admin_notification_filter_adminnotificationfilterField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerAdminRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerAdminRows>> as completed_tour_flows_enterprisecustomeradminField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        OnboardingFlowRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.OnboardingFlowRows>>
+            as completed_tour_flows_onboardingflowField
+
+    create F.DjangoFieldContract<optional<Text>, optional<Text>> as history_enterprise_customerField
+
 }

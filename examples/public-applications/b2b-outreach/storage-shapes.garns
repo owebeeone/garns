@@ -1,17 +1,17 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 export module OutreachStorageShapes {
-    requires pure function validEmail(value: Text) returns Boolean
+    requires pure function validEmail(value: Text) : Boolean
     intent EmailAddress: Text requires validEmail(value)
-    requires pure function normalizeEmail(value: Text) returns EmailAddress
+    requires pure function normalizeEmail(value: Text) : EmailAddress
 
     primitive Timestamp { }
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
-    signature PythonDefaultClock { method now() returns Timestamp }
+    signature PythonDefaultClock { function now() : Timestamp }
     requires context pythonDefaultClock: PythonDefaultClock
-    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    requires pure function encodeTimestamp(value: Timestamp) : Text
     primitive ObjectId { }
-    requires pure function encodeObjectId(value: ObjectId) returns Text
+    requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
 
@@ -243,10 +243,10 @@ export module OutreachStorageShapes {
     enum MailImapSecurity { starttls, ssl }
 
     enum JobType { DISCOVERY, CRAWLING, EXTRACTION, ENRICHMENT, EMAIL_GENERATION, RAG_EMBEDDING }
-    requires pure function encodeJobType(value: JobType) returns Text
+    requires pure function encodeJobType(value: JobType) : Text
 
     enum JobStatus { QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED }
-    requires pure function encodeJobStatus(value: JobStatus) returns Text
+    requires pure function encodeJobStatus(value: JobStatus) : Text
 
     enum WebSocketEventType {
         JOB_STARTED,
@@ -261,10 +261,10 @@ export module OutreachStorageShapes {
         CAMPAIGN_UPDATED,
         EMAIL_DRAFT_UPDATED
     }
-    requires pure function encodeWebSocketEventType(value: WebSocketEventType) returns Text
+    requires pure function encodeWebSocketEventType(value: WebSocketEventType) : Text
 
     enum FetchDecision { ACCEPT, FALLBACK, STOP, SKIP }
-    requires pure function encodeFetchDecision(value: FetchDecision) returns Text
+    requires pure function encodeFetchDecision(value: FetchDecision) : Text
 
     record CrawlBackupPageRow {
         url: Text
@@ -285,20 +285,20 @@ export module OutreachStorageShapes {
         smykm_notes: optional list<Text>
         vetting_details: optional JsonDocument
     }
-    requires pure function encodeCompanyPayloads(value: CompanyDecodedPayloadsRow) returns Text
+    requires pure function encodeCompanyPayloads(value: CompanyDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of Contact; storage remains Text in postgres.garns.
     record ContactDecodedPayloadsRow {
         extra_metadata: optional object<Text, JsonDocument>
     }
-    requires pure function encodeContactPayloads(value: ContactDecodedPayloadsRow) returns Text
+    requires pure function encodeContactPayloads(value: ContactDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of Product; storage remains Text in postgres.garns.
     record ProductDecodedPayloadsRow {
         specs: optional object<Text, JsonDocument>
         reviews: optional list<Text | object<Text, JsonDocument>>
     }
-    requires pure function encodeProductPayloads(value: ProductDecodedPayloadsRow) returns Text
+    requires pure function encodeProductPayloads(value: ProductDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of EmailVerification; storage remains Text in postgres.garns.
     record EmailVerificationDecodedPayloadsRow {
@@ -307,27 +307,27 @@ export module OutreachStorageShapes {
     }
     requires pure function encodeEmailVerificationPayloads(
         value: EmailVerificationDecodedPayloadsRow)
-        returns Text
+        : Text
 
     // Decoded JSON-in-Text columns of Blacklist; storage remains Text in postgres.garns.
     record BlacklistDecodedPayloadsRow {
         extra_metadata: optional object<Text, JsonDocument>
     }
-    requires pure function encodeBlacklistPayloads(value: BlacklistDecodedPayloadsRow) returns Text
+    requires pure function encodeBlacklistPayloads(value: BlacklistDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of EmailDraft; storage remains Text in postgres.garns.
     record EmailDraftDecodedPayloadsRow {
         subject_lines: optional list<Text>
     }
     requires pure function encodeEmailDraftPayloads(value: EmailDraftDecodedPayloadsRow)
-        returns Text
+        : Text
 
     // Decoded JSON-in-Text columns of Job; storage remains Text in postgres.garns.
     record JobDecodedPayloadsRow {
         config: optional JsonDocument
         result: optional JsonDocument
     }
-    requires pure function encodeJobPayloads(value: JobDecodedPayloadsRow) returns Text
+    requires pure function encodeJobPayloads(value: JobDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of EnrichmentHistory; storage remains Text in postgres.garns.
     record EnrichmentHistoryDecodedPayloadsRow {
@@ -335,7 +335,7 @@ export module OutreachStorageShapes {
     }
     requires pure function encodeEnrichmentHistoryPayloads(
         value: EnrichmentHistoryDecodedPayloadsRow)
-        returns Text
+        : Text
 
     // backend/celery_app/tasks.py:769; MongoDB extraction_cache; unique index cache_key at line770.
     record ExtractionCacheDocumentRow {
@@ -470,9 +470,9 @@ export module OutreachStorageShapes {
     }
 
     signature EnrichmentDefaults {
-        method foundAtWhenFalsey(supplied: optional Text) returns Text
-        method metadataWhenFalsey(supplied: optional object<Text, JsonDocument>)
-            returns object<Text, JsonDocument>
+        function foundAtWhenFalsey(supplied: optional Text) : Text
+        function metadataWhenFalsey(supplied: optional object<Text, JsonDocument>)
+            : object<Text, JsonDocument>
     }
     requires context enrichmentDefaults: EnrichmentDefaults
 

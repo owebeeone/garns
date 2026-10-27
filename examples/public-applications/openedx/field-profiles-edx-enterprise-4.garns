@@ -1,26 +1,41 @@
-import "schema-edx-enterprise-4.garns" as R0
+import "schema-edx-enterprise-4.garns" as EdxEnterprise4Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_enterprise_4 {
-    instance Profile_de69e83856404d = F.DjangoFieldContract<R0.C_0523754a6f3b62.Instant, R0.
-        C_0523754a6f3b62.Instant>
-    instance Profile_a9b87d40d6b814 = F.DjangoFieldContract<R0.C_0523754a6f3b62.Instant, R0.
-        C_0523754a6f3b62.Instant>
-    instance Profile_6c103a4a27d500 = F.DjangoFieldContract<optional<R0.C_0523754a6f3b62.Instant>,
-        optional<R0.C_0523754a6f3b62.Instant>>
-    instance Profile_b5f701e36a1576 = F.DjangoFieldContract<R0.C_5de3e0b21c9fa1.Instant, R0.
-        C_5de3e0b21c9fa1.Instant>
-    instance Profile_a90010c5f2790d = F.DjangoFieldContract<R0.C_5de3e0b21c9fa1.Instant, R0.
-        C_5de3e0b21c9fa1.Instant>
-    instance Profile_82eed879939b79 = F.DjangoFieldContract<R0.C_5de3e0b21c9fa1.Instant, R0.
-        C_5de3e0b21c9fa1.Instant>
-    instance Profile_c246337367aad9 = F.DjangoFieldContract<optional<R0.C_5de3e0b21c9fa1.Instant>,
-        optional<R0.C_5de3e0b21c9fa1.Instant>>
-    instance Profile_63a03742dfa9ae = F.DjangoFieldContract<R0.C_941b52907ca9af.Instant, R0.
-        C_941b52907ca9af.Instant>
-    instance Profile_ce76d87da99eb7 = F.DjangoFieldContract<R0.C_941b52907ca9af.Instant, R0.
-        C_941b52907ca9af.Instant>
-    instance Profile_72fe739f9dbbcc = F.DjangoFieldContract<optional<R0.C_941b52907ca9af.Instant>,
-        optional<R0.C_941b52907ca9af.Instant>>
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant, EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant> as
+            MoodleEnterpriseCustomerConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant, EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant> as
+            MoodleEnterpriseCustomerConfiguration_modifiedField
+
+
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant,
+            EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant> as
+            SAPSuccessFactorsEnterpriseCustomerConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.
+            OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant,
+            EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant> as
+            SAPSuccessFactorsEnterpriseCustomerConfiguration_modifiedField
+
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.
+            Instant, EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant> as
+            XAPILRSConfiguration_createdField
+    create
+        F.DjangoFieldContract<EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.
+            Instant, EdxEnterprise4Schema.
+        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant> as
+            XAPILRSConfiguration_modifiedField
+
 }

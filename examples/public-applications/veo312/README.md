@@ -4,9 +4,8 @@ Pinned public source: [veo312-web](https://github.com/Chojikun/veo312-web),
 revision `4ad153b2e1b2ff8a09255e500466a6ee5001d48e`. Inspected on 2026-10-26.
 
 The primary factual model is [persistence.garns](persistence.garns), supported by
-[inventory.json](inventory.json) and [mapping.json](mapping.json). The older
-`domain.garns` remains a secondary synthetic exemplar; its invented fields, guards,
-sequence uniqueness and workflow choices are not evidence about the source schema.
+[inventory.json](inventory.json) and [mapping.json](mapping.json). The invented teaching-only `domain.garns` has been removed. The GARNS file begins
+with application data and then records Django contributions and query boundaries.
 
 Scope permits changes only within this application directory. Source checkouts,
 frameworks, frontend, grammar, compiler, runtime and dependencies remain reference-only.
@@ -66,7 +65,9 @@ are `generated_videos/{project.id}_video.mp4`; image upload keys are
 `video_images/{project.id}_{project.image.name}`. GCP uploads make blobs public and save
 the public output URL/path. The provider contract includes deletion by object path;
 no model-deletion hook invokes it. GARNS queries preserve owner filtering and log order;
-the generation task is an explicit host requirement, not an invented retry protocol.
+the generation task is an explicit host requirement. Submission and provider behavior
+are documented source obligations, not implemented GARNS operation bodies; their
+comments do not establish executable behavior or atomic database/queue publication.
 
 Confirmed limitations, outside implementation scope: prompt enhancement is a deterministic
 placeholder rather than implemented Vertex inference; database inserts and Celery dispatch
@@ -83,21 +84,11 @@ required Lark dependency available:
 python -m garns check examples/public-applications/veo312 --json --require-complete
 ```
 
-Both factual and secondary synthetic files pass together: exit 0, zero diagnostics,
-`passed: true`, `complete: true`, zero dependent obligations. An independent structural
-audit matches every inventory field/constraint key to its mapping and every target
-record/field or read-only membership query to authored GARNS. This proves static admission and
-audit coverage only;
-Literal defaults, nominal domains, generated keys and invoked host timestamp/UUID factory
-contracts are
-expressed in GARNS. Django lengths/choices, declared host validators and deletion policies
-are modeled where supported. Index DDL, migration authority, file storage and object-key
-absence distinctions are separately accounted; static declarations are not runtime proofs.
-
-Canonical resources are selected once through `VeoSource.Data` in the exported
-source world. Every mapping includes this selected path; all foreign-key references
-therefore use the same module-instance identity family. Synthetic resources are not
-part of this source assembly.
+The rewritten source has one selected world, `VeoSource`, with the `Data`
+component retaining the `VeoSource.Data.*` identity paths. The strict check passed with zero diagnostics and zero dependent obligations. The
+local inventory audit passed for 17 models, 88 fields and 89 constraints, including
+16 recorded constraint annotations. These checks do not prove provider or runtime
+behavior.
 
 Django choices and URL/email/username validators are separate optional validation
 predicates. They do not narrow stored rows: `save()` and bulk SQL need not call
@@ -105,13 +96,13 @@ predicates. They do not narrow stored rows: `save()` and bulk SQL need not call
 range checks retain their database locus. Each validation mapping records this locus.
 
 Fresh generation uses typed host methods invoked at each declared create/update/save
-boundary. Object IDs, UUIDs and timestamps are not module-lifetime scalar requirements.
+boundary. Timestamps are not module-lifetime scalar requirements.
 Callable Django defaults invoke the clock separately on each default evaluation.
 
-The latest common inventory audit also passes with `--check-selections`: every
-canonical resource resolves to an instantiated identity reachable from its exported
-source world, with zero dependent obligations. Source-field policy coverage and
-strict per-application compilation both pass after the factory-lifetime repairs.
+The selected-world inventory audit passed with no diagnostics: every mapped resource
+is reachable from `VeoSource`, with 17 models, 88 fields, 89 constraints and 16
+recorded constraint gaps. This is source accounting and selection evidence, not a
+runtime guarantee.
 
 Remaining annotation categories (mapping entries, not counts of missing grammar features):
 
@@ -136,5 +127,4 @@ grammar-wide impossibility findings.
 Many-to-many navigation is implemented only by read-only membership queries over
 GroupPermissionsRows, UserGroupsRows and UserPermissionsRows. Owner records and abstract
 shapes carry no duplicate stored permissions/groups lists. Empty membership means no
-through rows, rather than a second stored-list default. Mapping metadata records the
-canonical strict/audit commands and latest successful results.
+through rows, rather than a second stored-list default. Mapping metadata records the strict and local accounting commands.

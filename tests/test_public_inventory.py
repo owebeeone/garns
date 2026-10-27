@@ -47,6 +47,41 @@ class PublicInventoryTests(unittest.TestCase):
             self.assertTrue(result["passed"], result["diagnostics"])
             self.assertEqual(result["counts"]["fields"], 2)
 
+    def test_provider_accounting_requires_actual_creation_or_explicit_gap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inventory, mapping = self.case(root)
+            field = mapping["models"][0]["fields"]["label"]
+            field["field_provider"] = {
+                "status": "modeled", "file": "schema.garns",
+                "module": "Example", "instance": "missing",
+            }
+            self.write(root, inventory, mapping)
+            self.assertIn("E_FIELD_PROVIDER_TARGET", {
+                item["code"] for item in audit(root)["diagnostics"]})
+            with (root / "schema.garns").open("a") as output:
+                output.write(" module Factory {} module Providers {create Factory as textField}")
+            field["field_provider"].update(module="Providers", instance="textField")
+            self.write(root, inventory, mapping)
+            self.assertTrue(audit(root)["passed"])
+            with (root / "schema.garns").open("a") as output:
+                output.write(" module Outer {module Nested {create Factory as nestedField}}")
+            field["field_provider"].update(module="Outer", instance="nestedField")
+            self.write(root, inventory, mapping)
+            self.assertFalse(audit(root)["passed"])
+            field["field_provider"]["module"] = "WrongModule"
+            self.write(root, inventory, mapping)
+            self.assertFalse(audit(root)["passed"])
+            field["field_provider"] = {"status": "gap", "reason": "Source provider unavailable"}
+            self.write(root, inventory, mapping)
+            report = audit(root)
+            self.assertTrue(report["passed"], report["diagnostics"])
+            self.assertEqual(report["counts"]["fields_with_gaps"], 1)
+            del field["field_provider"]["reason"]
+            self.write(root, inventory, mapping)
+            self.assertIn("E_FIELD_PROVIDER_REASON", {
+                item["code"] for item in audit(root)["diagnostics"]})
+
     def test_missing_source_field_and_bogus_qualified_target_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -158,12 +193,7 @@ class PublicInventoryTests(unittest.TestCase):
             root = Path(directory)
             inventory, mapping = self.case(root)
             (root / "schema.garns").write_text(
-                "module Example {public record Entry {id:Integer label:Text} "
-                "public resource Entries of Entry {identity(id) supplied}} "
-                "module Derived inherits Example {} "
-                "instance Stray = Derived "
-                "assembly Live {instance Data = Derived} "
-                "export world PublicWorld {assembly Live}"
+                'module Example {public record Entry {id:Integer label:Text} public resource Entries of Entry {identity(id) supplied}} module Derived inherits Example {} create Derived as Stray world PublicWorld {public create Derived as Data} export create PublicWorld as Live'
             )
             target = mapping["models"][0]["target"]
             target["selected"] = {"path": "Stray.Entries"}
@@ -174,7 +204,7 @@ class PublicInventoryTests(unittest.TestCase):
             self.write(root, inventory, mapping)
             result = audit(root, True)
             self.assertTrue(result["passed"], result["diagnostics"])
-            self.assertEqual(result["selections"]["resources"][0]["worlds"], ["PublicWorld"])
+            self.assertEqual(result["selections"]["resources"][0]["worlds"], ["Live"])
 
     def test_many_to_many_navigation_is_not_an_extra_stored_owner_field(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -208,8 +238,7 @@ class PublicInventoryTests(unittest.TestCase):
             root = Path(directory)
             inventory, mapping = self.case(root)
             with (root / "schema.garns").open("a") as stream:
-                stream.write(" module Construction {signature Factory {"
-                             "method newEntry() returns Integer}}")
+                stream.write(' module Construction {signature Factory {function newEntry() : Integer}}')
             inventory["models"][0]["constraints"].append({
                 "id": "constructor", "kind": "constructor", "fields": []})
             contract = {"module": "Construction", "declaration": "Factory",
@@ -257,17 +286,17 @@ class PublicInventoryTests(unittest.TestCase):
                 "fields": {key: {"status": "modeled", "target": key}
                            for key in ["id", "owner"]}, "constraints": {}})
             self.write(root, inventory, mapping)
-            for owner, passed in [("Example", False), ("Canonical", True)]:
+            for owner, passed in [("Stray", False), ("Canonical", True)]:
                 (root / "schema.garns").write_text(
                     "module Example {public record Entry {id:Integer label:Text} "
                     "public resource Entries of Entry {identity(id) supplied}} "
-                    "instance Canonical = Example "
+                    "create Example as Canonical create Example as Stray "
                     f"module Links {{public type OwnerId=identity<{owner}.Entries> "
                     "public record Link {id:Integer owner:OwnerId} "
                     "public resource Links of Link {identity(id) supplied}} "
-                    "module Bundle {public shared inherit Example as Owners using Canonical "
-                    "instance Child = Links} "
-                    "assembly Live {instance Data = Bundle} export world W {assembly Live}"
+                    "module Bundle {public shared inherit Canonical as Owners "
+                    "public create Links as Child} "
+                    "world W {public create Bundle as Data} export create W as Live"
                 )
                 result = audit(root, True)
                 self.assertEqual(result["passed"], passed, result["diagnostics"])

@@ -22,85 +22,11 @@ export module TacticalPersistence {
     public intent PgVarchar254: Text requires length(value) <= 254
     public intent PgVarchar255: Text requires length(value) <= 255
     public signature ApplicationDefaults {
-        method initial_AbstractUser_date_joined() returns ZonedTimestamp
-        method initial_FrameworkUser_date_joined() returns ZonedTimestamp
-        method initial_LogEntry_action_time() returns ZonedTimestamp
-        method initial_EmailConfirmation_created() returns ZonedTimestamp
-        method initial_SocialAccount_last_login() returns ZonedTimestamp
-        method initial_SocialAccount_date_joined() returns ZonedTimestamp
-        method initial_Token_created() returns ZonedTimestamp
-        method initial_TokenProxy_created() returns ZonedTimestamp
-        method initial_AuthToken_created() returns ZonedTimestamp
-        method initial_Request_id() returns Text
-        method initial_Request_start_time() returns ZonedTimestamp
-        method initial_Response_id() returns Text
-        method initial_SQLQuery_start_time() returns ZonedTimestamp
-        method initial_BaseProfile_start_time() returns ZonedTimestamp
-        method initial_Profile_start_time() returns ZonedTimestamp
-        method initial_User_date_joined() returns ZonedTimestamp
-        method initial_User_created_time() returns ZonedTimestamp
-        method initial_User_modified_time() returns ZonedTimestamp
-        method initial_Role_created_time() returns ZonedTimestamp
-        method initial_Role_modified_time() returns ZonedTimestamp
-        method initial_APIKey_created_time() returns ZonedTimestamp
-        method initial_APIKey_modified_time() returns ZonedTimestamp
-        method initial_Agent_created_time() returns ZonedTimestamp
-        method initial_Agent_modified_time() returns ZonedTimestamp
-        method initial_Note_entry_time() returns ZonedTimestamp
-        method initial_AgentHistory_time() returns ZonedTimestamp
-        method initial_FileTransferSession_session_id() returns UUID
-        method initial_FileTransferSession_created_at() returns ZonedTimestamp
-        method initial_FileTransferSession_updated_at() returns ZonedTimestamp
-        method initial_Alert_alert_time() returns ZonedTimestamp
-        method initial_AlertTemplate_created_time() returns ZonedTimestamp
-        method initial_AlertTemplate_modified_time() returns ZonedTimestamp
-        method initial_Policy_created_time() returns ZonedTimestamp
-        method initial_Policy_modified_time() returns ZonedTimestamp
-        method initial_AutomatedTask_created_time() returns ZonedTimestamp
-        method initial_AutomatedTask_modified_time() returns ZonedTimestamp
-        method initial_AutomatedTask_win_task_name() returns Text
-        method initial_AutomatedTask_task_supported_platforms() returns list<optional PgVarchar30>
-        method initial_Check_created_time() returns ZonedTimestamp
-        method initial_Check_modified_time() returns ZonedTimestamp
-        method initial_CheckHistory_x() returns ZonedTimestamp
-        method initial_Client_created_time() returns ZonedTimestamp
-        method initial_Client_modified_time() returns ZonedTimestamp
-        method initial_Site_created_time() returns ZonedTimestamp
-        method initial_Site_modified_time() returns ZonedTimestamp
-        method initial_Deployment_uid() returns UUID
-        method initial_Deployment_created() returns ZonedTimestamp
-        method initial_CoreSettings_created_time() returns ZonedTimestamp
-        method initial_CoreSettings_modified_time() returns ZonedTimestamp
-        method initial_CustomField_created_time() returns ZonedTimestamp
-        method initial_CustomField_modified_time() returns ZonedTimestamp
-        method initial_GlobalKVStore_created_time() returns ZonedTimestamp
-        method initial_GlobalKVStore_modified_time() returns ZonedTimestamp
-        method initial_URLAction_created_time() returns ZonedTimestamp
-        method initial_URLAction_modified_time() returns ZonedTimestamp
-        method initial_Schedule_created_time() returns ZonedTimestamp
-        method initial_Schedule_modified_time() returns ZonedTimestamp
-        method initial_ReportTemplate_created_time() returns ZonedTimestamp
-        method initial_ReportTemplate_modified_time() returns ZonedTimestamp
-        method initial_ReportHTMLTemplate_created_time() returns ZonedTimestamp
-        method initial_ReportHTMLTemplate_modified_time() returns ZonedTimestamp
-        method initial_ReportAsset_id() returns UUID
-        method initial_ReportDataQuery_created_time() returns ZonedTimestamp
-        method initial_ReportDataQuery_modified_time() returns ZonedTimestamp
-        method initial_ReportSchedule_created_time() returns ZonedTimestamp
-        method initial_ReportSchedule_modified_time() returns ZonedTimestamp
-        method initial_ReportHistory_created_time() returns ZonedTimestamp
-        method initial_ReportHistory_modified_time() returns ZonedTimestamp
-        method initial_ReportHistory_date_created() returns ZonedTimestamp
-        method initial_AuditLog_entry_time() returns ZonedTimestamp
-        method initial_DebugLog_entry_time() returns ZonedTimestamp
-        method initial_PendingAction_entry_time() returns ZonedTimestamp
-        method initial_BaseAuditModel_created_time() returns ZonedTimestamp
-        method initial_BaseAuditModel_modified_time() returns ZonedTimestamp
-        method initial_Script_created_time() returns ZonedTimestamp
-        method initial_Script_modified_time() returns ZonedTimestamp
-        method initial_ChocoSoftware_added() returns ZonedTimestamp
-        method initial_WinUpdatePolicy_created_time() returns ZonedTimestamp
-        method initial_WinUpdatePolicy_modified_time() returns ZonedTimestamp
+        function newUuid(): UUID
+        function currentTime(): ZonedTimestamp
+        function initial_Request_id(): Text
+        function initial_Response_id(): Text
+        function initial_AutomatedTask_win_task_name(): Text
     }
     requires context applicationDefaults: ApplicationDefaults
 
@@ -111,12 +37,11 @@ export module TacticalPersistence {
         identity content_type: identity<ContentType> { inverse permission_set }
         codename: Text
     }
-    requires pure function validate_blank_validation_Permission_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Permission_name(value: Text) = value != ""
     public predicate validate_length_Permission_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Permission_content_type(value:
-            identity<ContentType>) returns Boolean
-    requires pure function validate_blank_validation_Permission_codename(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Permission_content_type(value: identity<ContentType>)
+    = true
+    public predicate validate_blank_validation_Permission_codename(value: Text) = value != ""
     public predicate validate_length_Permission_codename(value: Text) = length(value) <= 100
     public resource Permission of PermissionRow {
         identity(id) generated
@@ -128,7 +53,7 @@ export module TacticalPersistence {
         id: Integer
         name: Text
     }
-    requires pure function validate_blank_validation_Group_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Group_name(value: Text) = value != ""
     public predicate validate_length_Group_name(value: Text) = length(value) <= 150
     public query navigate_Group_permissions(owner: identity<Group>) {
         select { Permission as target
@@ -146,8 +71,7 @@ export module TacticalPersistence {
         identity groups: set<identity<Group>> { inverse user_set }
         identity user_permissions: set<identity<Permission>> { inverse user_set }
     }
-    requires pure function validate_blank_validation_PermissionsMixin_is_superuser(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_PermissionsMixin_is_superuser(value: Boolean) = true
 
     // django: AbstractUser
     public record AbstractUserRow {
@@ -162,28 +86,22 @@ export module TacticalPersistence {
         email: Text
         is_staff: Boolean default false
         is_active: Boolean default true
-        date_joined: ZonedTimestamp default applicationDefaults.initial_AbstractUser_date_joined()
+        date_joined: ZonedTimestamp default applicationDefaults.currentTime()
     }
-    requires pure function validate_blank_validation_AbstractUser_password(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_AbstractUser_password(value: Text) = value != ""
     public predicate validate_length_AbstractUser_password(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_AbstractUser_is_superuser(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_username(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_AbstractUser_is_superuser(value: Boolean) = true
+    public predicate validate_blank_validation_AbstractUser_username(value: Text) = value != ""
     public predicate validate_length_AbstractUser_username(value: Text) = length(value) <= 150
-    requires pure function validate_AbstractUser_username_0(value: Text) returns Boolean
+    requires pure function validate_AbstractUser_username_0(value: Text): Boolean
     public predicate validate_length_AbstractUser_first_name(value: Text) = length(value) <= 150
     public predicate validate_length_AbstractUser_last_name(value: Text) = length(value) <= 150
-    requires pure function validate_builtin_validation_AbstractUser_email(value: Text) returns
-            Boolean
+    requires pure function validate_builtin_validation_AbstractUser_email(value: Text): Boolean
     public predicate validate_length_AbstractUser_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_AbstractUser_is_staff(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_is_active(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AbstractUser_date_joined(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_AbstractUser_is_staff(value: Boolean) = true
+    public predicate validate_blank_validation_AbstractUser_is_active(value: Boolean) = true
+    public predicate validate_blank_validation_AbstractUser_date_joined(value: ZonedTimestamp) =
+    true
 
     // django: User
     public record FrameworkUserRow {
@@ -199,36 +117,29 @@ export module TacticalPersistence {
         email: Text
         is_staff: Boolean default false
         is_active: Boolean default true
-        date_joined: ZonedTimestamp default applicationDefaults.initial_FrameworkUser_date_joined()
+        date_joined: ZonedTimestamp default applicationDefaults.currentTime()
     }
-    requires pure function validate_blank_validation_FrameworkUser_password(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_FrameworkUser_password(value: Text) = value != ""
     public predicate validate_length_FrameworkUser_password(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_FrameworkUser_is_superuser(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_FrameworkUser_username(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_FrameworkUser_is_superuser(value: Boolean) = true
+    public predicate validate_blank_validation_FrameworkUser_username(value: Text) = value != ""
     public predicate validate_length_FrameworkUser_username(value: Text) = length(value) <= 150
-    requires pure function validate_FrameworkUser_username_0(value: Text) returns Boolean
+    requires pure function validate_FrameworkUser_username_0(value: Text): Boolean
     public predicate validate_length_FrameworkUser_first_name(value: Text) = length(value) <= 150
     public predicate validate_length_FrameworkUser_last_name(value: Text) = length(value) <= 150
-    requires pure function validate_builtin_validation_FrameworkUser_email(value: Text) returns
-            Boolean
+    requires pure function validate_builtin_validation_FrameworkUser_email(value: Text): Boolean
     public predicate validate_length_FrameworkUser_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_FrameworkUser_is_staff(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_FrameworkUser_is_active(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_FrameworkUser_date_joined(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_FrameworkUser_is_staff(value: Boolean) = true
+    public predicate validate_blank_validation_FrameworkUser_is_active(value: Boolean) = true
+    public predicate validate_blank_validation_FrameworkUser_date_joined(value: ZonedTimestamp) =
+    true
 
     // django: AbstractBaseUser
     public record AbstractBaseUserRow {
         password: Text
         last_login: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_AbstractBaseUser_password(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_AbstractBaseUser_password(value: Text) = value != ""
     public predicate validate_length_AbstractBaseUser_password(value: Text) = length(value) <= 128
 
     // django: ContentType
@@ -237,10 +148,9 @@ export module TacticalPersistence {
         app_label: Text
         model: Text
     }
-    requires pure function validate_blank_validation_ContentType_app_label(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ContentType_app_label(value: Text) = value != ""
     public predicate validate_length_ContentType_app_label(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_ContentType_model(value: Text) returns Boolean
+    public predicate validate_blank_validation_ContentType_model(value: Text) = value != ""
     public predicate validate_length_ContentType_model(value: Text) = length(value) <= 100
     public resource ContentType of ContentTypeRow {
         identity(id) generated
@@ -253,13 +163,10 @@ export module TacticalPersistence {
         session_data: Text
         expire_date: ZonedTimestamp
     }
-    requires pure function validate_blank_validation_Session_session_key(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Session_session_key(value: Text) = value != ""
     public predicate validate_length_Session_session_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_Session_session_data(value: Text) returns
-            Boolean
-    requires pure function validate_blank_validation_Session_expire_date(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_Session_session_data(value: Text) = value != ""
+    public predicate validate_blank_validation_Session_expire_date(value: ZonedTimestamp) = true
     public resource Session of SessionRow {
         identity(session_key) supplied
     }
@@ -270,14 +177,14 @@ export module TacticalPersistence {
         session_data: Text
         expire_date: ZonedTimestamp
     }
-    requires pure function validate_blank_validation_AbstractBaseSession_session_key(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_AbstractBaseSession_session_key(value: Text) = value
+    != ""
     public predicate validate_length_AbstractBaseSession_session_key(value: Text) =
             length(value) <= 40
-    requires pure function validate_blank_validation_AbstractBaseSession_session_data(value:
-            Text) returns Boolean
-    requires pure function validate_blank_validation_AbstractBaseSession_expire_date(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_AbstractBaseSession_session_data(value: Text) = value
+    != ""
+    public predicate validate_blank_validation_AbstractBaseSession_expire_date(value:
+    ZonedTimestamp) = true
 
     // django: Site
     public record FrameworkSiteRow {
@@ -285,17 +192,16 @@ export module TacticalPersistence {
         domain: Text
         name: Text
     }
-    requires pure function validate_blank_validation_FrameworkSite_domain(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_FrameworkSite_domain(value: Text) = value != ""
     public predicate validate_length_FrameworkSite_domain(value: Text) = length(value) <= 100
-    requires pure function validate_FrameworkSite_domain_0(value: Text) returns Boolean
-    requires pure function validate_blank_validation_FrameworkSite_name(value: Text) returns Boolean
+    requires pure function validate_FrameworkSite_domain_0(value: Text): Boolean
+    public predicate validate_blank_validation_FrameworkSite_name(value: Text) = value != ""
     public predicate validate_length_FrameworkSite_name(value: Text) = length(value) <= 50
 
     // django: LogEntry
     public record LogEntryRow {
         id: Integer
-        action_time: ZonedTimestamp default applicationDefaults.initial_LogEntry_action_time()
+        action_time: ZonedTimestamp default applicationDefaults.currentTime()
         identity user: identity<User> { inverse logentry_set }
         identity content_type: optional identity<ContentType> { inverse logentry_set }
         object_id: optional Text
@@ -304,16 +210,12 @@ export module TacticalPersistence {
         rule: action_flag >= 0
         change_message: Text
     }
-    requires pure function validate_blank_validation_LogEntry_action_time(value: ZonedTimestamp)
-            returns Boolean
-    requires pure function validate_blank_validation_LogEntry_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_LogEntry_object_repr(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_LogEntry_action_time(value: ZonedTimestamp) = true
+    public predicate validate_blank_validation_LogEntry_user(value: identity<User>) = true
+    public predicate validate_blank_validation_LogEntry_object_repr(value: Text) = value != ""
     public predicate validate_length_LogEntry_object_repr(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_LogEntry_action_flag(value: Integer)
-            returns Boolean
-    requires pure function validate_choices_LogEntry_action_flag(value: Integer) returns Boolean
+    public predicate validate_blank_validation_LogEntry_action_flag(value: Integer) = true
+    public predicate validate_choices_LogEntry_action_flag(value: Integer) = value in {1, 2, 3}
 
     // allauth: EmailAddress
     public record EmailAddressRow {
@@ -323,16 +225,12 @@ export module TacticalPersistence {
         verified: Boolean default false
         primary: Boolean default false
     }
-    requires pure function validate_blank_validation_EmailAddress_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_EmailAddress_email(value: Text) returns Boolean
-    requires pure function validate_builtin_validation_EmailAddress_email(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_EmailAddress_user(value: identity<User>) = true
+    public predicate validate_blank_validation_EmailAddress_email(value: Text) = value != ""
+    requires pure function validate_builtin_validation_EmailAddress_email(value: Text): Boolean
     public predicate validate_length_EmailAddress_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_EmailAddress_verified(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_EmailAddress_primary(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_EmailAddress_verified(value: Boolean) = true
+    public predicate validate_blank_validation_EmailAddress_primary(value: Boolean) = true
     public resource EmailAddress of EmailAddressRow {
         identity(id) generated
         unique(user, email)
@@ -345,18 +243,17 @@ export module TacticalPersistence {
         id: Integer
         identity email_address: identity<EmailAddress> { inverse emailconfirmation_set deletion
             cascade }
-        created: ZonedTimestamp default applicationDefaults.initial_EmailConfirmation_created()
+        created: ZonedTimestamp default applicationDefaults.currentTime()
         sent: optional ZonedTimestamp
         key: Text
     }
-    requires pure function validate_blank_validation_EmailConfirmation_email_address(value:
-            identity<EmailAddress>) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_created(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_sent(value: optional
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_EmailConfirmation_key(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_EmailConfirmation_email_address(value:
+    identity<EmailAddress>) = true
+    public predicate validate_blank_validation_EmailConfirmation_created(value: ZonedTimestamp) =
+    true
+    public predicate validate_blank_validation_EmailConfirmation_sent(value: optional
+    ZonedTimestamp) = value != null
+    public predicate validate_blank_validation_EmailConfirmation_key(value: Text) = value != ""
     public predicate validate_length_EmailConfirmation_key(value: Text) = length(value) <= 64
     public resource EmailConfirmation of EmailConfirmationRow {
         identity(id) generated
@@ -374,13 +271,12 @@ export module TacticalPersistence {
         key: Text
         settings: Json default {}
     }
-    requires pure function validate_blank_validation_SocialApp_provider(value: Text) returns Boolean
+    public predicate validate_blank_validation_SocialApp_provider(value: Text) = value != ""
     public predicate validate_length_SocialApp_provider(value: Text) = length(value) <= 30
     public predicate validate_length_SocialApp_provider_id(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_SocialApp_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_SocialApp_name(value: Text) = value != ""
     public predicate validate_length_SocialApp_name(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_SocialApp_client_id(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_SocialApp_client_id(value: Text) = value != ""
     public predicate validate_length_SocialApp_client_id(value: Text) = length(value) <= 191
     public predicate validate_length_SocialApp_secret(value: Text) = length(value) <= 191
     public predicate validate_length_SocialApp_key(value: Text) = length(value) <= 191
@@ -395,23 +291,20 @@ export module TacticalPersistence {
         provider: Text
         uid: Text
         last_login: ZonedTimestamp assigned
-            applicationDefaults.initial_SocialAccount_last_login() on create, update
+            applicationDefaults.currentTime() on create, update
         date_joined: ZonedTimestamp assigned
-            applicationDefaults.initial_SocialAccount_date_joined() on create
+            applicationDefaults.currentTime() on create
         extra_data: Json default {}
     }
-    requires pure function validate_blank_validation_SocialAccount_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_provider(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_SocialAccount_user(value: identity<User>) = true
+    public predicate validate_blank_validation_SocialAccount_provider(value: Text) = value != ""
     public predicate validate_length_SocialAccount_provider(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_SocialAccount_uid(value: Text) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_last_login(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_date_joined(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_SocialAccount_extra_data(value: Json)
-            returns Boolean
+    public predicate validate_blank_validation_SocialAccount_uid(value: Text) = value != ""
+    public predicate validate_blank_validation_SocialAccount_last_login(value: ZonedTimestamp) =
+    true
+    public predicate validate_blank_validation_SocialAccount_date_joined(value: ZonedTimestamp) =
+    true
+    requires pure function validate_blank_validation_SocialAccount_extra_data(value: Json): Boolean
     public resource SocialAccount of SocialAccountRow {
         identity(id) generated
         unique(provider, uid)
@@ -426,9 +319,9 @@ export module TacticalPersistence {
         token_secret: Text
         expires_at: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_SocialToken_account(value:
-            identity<SocialAccount>) returns Boolean
-    requires pure function validate_blank_validation_SocialToken_token(value: Text) returns Boolean
+    public predicate validate_blank_validation_SocialToken_account(value: identity<SocialAccount>) =
+    true
+    public predicate validate_blank_validation_SocialToken_token(value: Text) = value != ""
     public resource SocialToken of SocialTokenRow {
         identity(id) generated
         unique(app, account)
@@ -438,14 +331,12 @@ export module TacticalPersistence {
     public record TokenRow {
         key: Text
         identity user: identity<User> { inverse auth_token deletion cascade }
-        created: ZonedTimestamp assigned applicationDefaults.initial_Token_created() on create
+        created: ZonedTimestamp assigned applicationDefaults.currentTime() on create
     }
-    requires pure function validate_blank_validation_Token_key(value: Text) returns Boolean
+    public predicate validate_blank_validation_Token_key(value: Text) = value != ""
     public predicate validate_length_Token_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_Token_user(value: identity<User>) returns
-            Boolean
-    requires pure function validate_blank_validation_Token_created(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_Token_user(value: identity<User>) = true
+    public predicate validate_blank_validation_Token_created(value: ZonedTimestamp) = true
     public resource Token of TokenRow {
         identity(key) supplied
         unique(user)
@@ -455,32 +346,27 @@ export module TacticalPersistence {
     public record TokenProxyRow {
         key: Text
         identity user: identity<User> { inverse auth_token deletion cascade }
-        created: ZonedTimestamp assigned applicationDefaults.initial_TokenProxy_created() on create
+        created: ZonedTimestamp assigned applicationDefaults.currentTime() on create
     }
-    requires pure function validate_blank_validation_TokenProxy_key(value: Text) returns Boolean
+    public predicate validate_blank_validation_TokenProxy_key(value: Text) = value != ""
     public predicate validate_length_TokenProxy_key(value: Text) = length(value) <= 40
-    requires pure function validate_blank_validation_TokenProxy_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_TokenProxy_created(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_TokenProxy_user(value: identity<User>) = true
+    public predicate validate_blank_validation_TokenProxy_created(value: ZonedTimestamp) = true
 
     // knox: AuthToken
     public record AuthTokenRow {
         digest: Text
         token_key: Text
         identity user: identity<User> { inverse auth_token_set deletion cascade }
-        created: ZonedTimestamp assigned applicationDefaults.initial_AuthToken_created() on create
+        created: ZonedTimestamp assigned applicationDefaults.currentTime() on create
         expiry: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_AuthToken_digest(value: Text) returns Boolean
+    public predicate validate_blank_validation_AuthToken_digest(value: Text) = value != ""
     public predicate validate_length_AuthToken_digest(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_AuthToken_token_key(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_AuthToken_token_key(value: Text) = value != ""
     public predicate validate_length_AuthToken_token_key(value: Text) = length(value) <= 8
-    requires pure function validate_blank_validation_AuthToken_user(value: identity<User>)
-            returns Boolean
-    requires pure function validate_blank_validation_AuthToken_created(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_AuthToken_user(value: identity<User>) = true
+    public predicate validate_blank_validation_AuthToken_created(value: ZonedTimestamp) = true
     public resource AuthToken of AuthTokenRow {
         identity(digest) supplied
     }
@@ -493,7 +379,7 @@ export module TacticalPersistence {
         raw_body: Text default ""
         body: Text default ""
         method: Text
-        start_time: ZonedTimestamp default applicationDefaults.initial_Request_start_time()
+        start_time: ZonedTimestamp default applicationDefaults.currentTime()
         view_name: optional Text default ""
         end_time: optional ZonedTimestamp
         time_taken: optional Float64
@@ -505,19 +391,17 @@ export module TacticalPersistence {
         prof_file: Text
         num_sql_queries: Integer default 0
     }
-    requires pure function validate_blank_validation_Request_id(value: Text) returns Boolean
+    public predicate validate_blank_validation_Request_id(value: Text) = value != ""
     public predicate validate_length_Request_id(value: Text) = length(value) <= 36
-    requires pure function validate_blank_validation_Request_path(value: Text) returns Boolean
+    public predicate validate_blank_validation_Request_path(value: Text) = value != ""
     public predicate validate_length_Request_path(value: Text) = length(value) <= 190
-    requires pure function validate_blank_validation_Request_method(value: Text) returns Boolean
+    public predicate validate_blank_validation_Request_method(value: Text) = value != ""
     public predicate validate_length_Request_method(value: Text) = length(value) <= 10
-    requires pure function validate_blank_validation_Request_start_time(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_Request_start_time(value: ZonedTimestamp) = true
     public predicate validate_length_Request_view_name(value: optional Text) = value == null or
             length(value) <= 190
     public predicate validate_length_Request_prof_file(value: Text) = length(value) <= 300
-    requires pure function validate_blank_validation_Request_num_sql_queries(value: Integer)
-            returns Boolean
+    public predicate validate_blank_validation_Request_num_sql_queries(value: Integer) = true
 
     // silk: Response
     public record ResponseRow {
@@ -528,18 +412,17 @@ export module TacticalPersistence {
         body: Text default ""
         encoded_headers: Text default ""
     }
-    requires pure function validate_blank_validation_Response_id(value: Text) returns Boolean
+    public predicate validate_blank_validation_Response_id(value: Text) = value != ""
     public predicate validate_length_Response_id(value: Text) = length(value) <= 36
-    requires pure function validate_blank_validation_Response_request(value: Text) returns Boolean
-    requires pure function validate_blank_validation_Response_status_code(value: Integer)
-            returns Boolean
+    public predicate validate_blank_validation_Response_request(value: Text) = value != ""
+    public predicate validate_blank_validation_Response_status_code(value: Integer) = true
 
     // silk: SQLQuery
     public record SQLQueryRow {
         id: Integer
         query: Text
         start_time: optional ZonedTimestamp default
-            applicationDefaults.initial_SQLQuery_start_time()
+            applicationDefaults.currentTime()
         end_time: optional ZonedTimestamp
         time_taken: optional Float64
         identifier: Integer default -1
@@ -547,28 +430,26 @@ export module TacticalPersistence {
         traceback: Text
         analysis: optional Text
     }
-    requires pure function validate_blank_validation_SQLQuery_query(value: Text) returns Boolean
-    requires pure function validate_blank_validation_SQLQuery_identifier(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_SQLQuery_traceback(value: Text) returns Boolean
+    public predicate validate_blank_validation_SQLQuery_query(value: Text) = value != ""
+    public predicate validate_blank_validation_SQLQuery_identifier(value: Integer) = true
+    public predicate validate_blank_validation_SQLQuery_traceback(value: Text) = value != ""
 
     // silk: BaseProfile
     public record BaseProfileRow {
         name: Text default ""
-        start_time: ZonedTimestamp default applicationDefaults.initial_BaseProfile_start_time()
+        start_time: ZonedTimestamp default applicationDefaults.currentTime()
         end_time: optional ZonedTimestamp
         identity request: optional Text
         time_taken: optional Float64
     }
     public predicate validate_length_BaseProfile_name(value: Text) = length(value) <= 300
-    requires pure function validate_blank_validation_BaseProfile_start_time(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_BaseProfile_start_time(value: ZonedTimestamp) = true
 
     // silk: Profile
     public record ProfileRow {
         id: Integer
         name: Text default ""
-        start_time: ZonedTimestamp default applicationDefaults.initial_Profile_start_time()
+        start_time: ZonedTimestamp default applicationDefaults.currentTime()
         end_time: optional ZonedTimestamp
         identity request: optional Text
         time_taken: optional Float64
@@ -581,13 +462,11 @@ export module TacticalPersistence {
         dynamic: Boolean default false
     }
     public predicate validate_length_Profile_name(value: Text) = length(value) <= 300
-    requires pure function validate_blank_validation_Profile_start_time(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_Profile_start_time(value: ZonedTimestamp) = true
     public predicate validate_length_Profile_file_path(value: Text) = length(value) <= 300
     public predicate validate_length_Profile_func_name(value: Text) = length(value) <= 300
-    requires pure function validate_blank_validation_Profile_exception_raised(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Profile_dynamic(value: Boolean) returns Boolean
+    public predicate validate_blank_validation_Profile_exception_raised(value: Boolean) = true
+    public predicate validate_blank_validation_Profile_dynamic(value: Boolean) = true
 
     // tacticalrmm: User
     public record UserRow {
@@ -601,13 +480,13 @@ export module TacticalPersistence {
         email: Text
         is_staff: Boolean default false
         is_active: Boolean default true
-        date_joined: ZonedTimestamp default applicationDefaults.initial_User_date_joined()
+        date_joined: ZonedTimestamp default applicationDefaults.currentTime()
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_User_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_User_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         block_dashboard_login: Boolean default false
         totp_key: optional Text
         dark_mode: Boolean default true
@@ -632,10 +511,9 @@ export module TacticalPersistence {
         identity agent: optional identity<Agent> { inverse user deletion cascade }
         identity role: optional identity<Role> { inverse users deletion detach }
     }
-    requires pure function validate_blank_validation_User_password(value: Text) returns Boolean
+    public predicate validate_blank_validation_User_password(value: Text) = value != ""
     public predicate validate_length_User_password(value: Text) = length(value) <= 128
-    requires pure function validate_blank_validation_User_is_superuser(value: Boolean) returns
-            Boolean
+    public predicate validate_blank_validation_User_is_superuser(value: Boolean) = true
     public query navigate_User_groups(owner: identity<User>) {
         select { Group as target
             where exists User_groups edge where edge.user == owner and edge.group == target }
@@ -645,70 +523,56 @@ export module TacticalPersistence {
             where exists User_user_permissions edge where edge.user == owner and edge.permission
             == target }
     }
-    requires pure function validate_blank_validation_User_username(value: Text) returns Boolean
+    public predicate validate_blank_validation_User_username(value: Text) = value != ""
     public predicate validate_length_User_username(value: Text) = length(value) <= 150
-    requires pure function validate_User_username_0(value: Text) returns Boolean
+    requires pure function validate_User_username_0(value: Text): Boolean
     public predicate validate_length_User_first_name(value: Text) = length(value) <= 150
     public predicate validate_length_User_last_name(value: Text) = length(value) <= 150
-    requires pure function validate_builtin_validation_User_email(value: Text) returns Boolean
+    requires pure function validate_builtin_validation_User_email(value: Text): Boolean
     public predicate validate_length_User_email(value: Text) = length(value) <= 254
-    requires pure function validate_blank_validation_User_is_staff(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_User_is_active(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_User_date_joined(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_User_is_staff(value: Boolean) = true
+    public predicate validate_blank_validation_User_is_active(value: Boolean) = true
+    public predicate validate_blank_validation_User_date_joined(value: ZonedTimestamp) = true
     public predicate validate_length_User_created_by(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_User_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_User_block_dashboard_login(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_User_block_dashboard_login(value: Boolean) = true
     public predicate validate_length_User_totp_key(value: optional Text) = value == null or
             length(value) <= 50
-    requires pure function validate_blank_validation_User_dark_mode(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_User_show_community_scripts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_User_agent_dblclick_action(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_dark_mode(value: Boolean) = true
+    public predicate validate_blank_validation_User_show_community_scripts(value: Boolean) = true
+    public predicate validate_blank_validation_User_agent_dblclick_action(value: Text) = value != ""
     public predicate validate_length_User_agent_dblclick_action(value: Text) = length(value) <= 50
     public predicate validate_choices_User_agent_dblclick_action(value: Text) = value in
             {"editagent", "takecontrol", "remotebg", "urlaction"}
-    requires pure function validate_blank_validation_User_default_agent_tbl_tab(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_default_agent_tbl_tab(value: Text) = value != ""
     public predicate validate_length_User_default_agent_tbl_tab(value: Text) = length(value) <= 50
     public predicate validate_choices_User_default_agent_tbl_tab(value: Text) = value in
             {"server", "workstation", "mixed"}
-    requires pure function validate_blank_validation_User_agents_per_page(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_User_client_tree_sort(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_User_agents_per_page(value: Integer) = true
+    public predicate validate_blank_validation_User_client_tree_sort(value: Text) = value != ""
     public predicate validate_length_User_client_tree_sort(value: Text) = length(value) <= 50
     public predicate validate_choices_User_client_tree_sort(value: Text) = value in
             {"alphafail", "alpha"}
-    requires pure function validate_blank_validation_User_client_tree_splitter(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_User_loading_bar_color(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_User_client_tree_splitter(value: Integer) = true
+    public predicate validate_blank_validation_User_loading_bar_color(value: Text) = value != ""
     public predicate validate_length_User_loading_bar_color(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_User_dash_info_color(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_User_dash_info_color(value: Text) = value != ""
     public predicate validate_length_User_dash_info_color(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_User_dash_positive_color(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_dash_positive_color(value: Text) = value != ""
     public predicate validate_length_User_dash_positive_color(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_User_dash_negative_color(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_dash_negative_color(value: Text) = value != ""
     public predicate validate_length_User_dash_negative_color(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_User_dash_warning_color(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_dash_warning_color(value: Text) = value != ""
     public predicate validate_length_User_dash_warning_color(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_User_clear_search_when_switching(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_User_clear_search_when_switching(value: Boolean) =
+    true
     public predicate validate_length_User_date_format(value: optional Text) = value == null or
             length(value) <= 30
-    requires pure function validate_blank_validation_User_is_installer_user(value: Boolean)
-            returns Boolean
-    requires pure function validate_builtin_validation_User_last_login_ip(value: optional Text)
-            returns Boolean
+    public predicate validate_blank_validation_User_is_installer_user(value: Boolean) = true
+    requires pure function validate_builtin_validation_User_last_login_ip(value: optional Text):
+    Boolean
     public predicate validate_length_User_last_login_ip(value: optional Text) = value == null or
             length(value) <= 39
     public resource User of UserRow {
@@ -722,10 +586,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Role_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Role_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         is_superuser: Boolean default false
         can_list_agents: Boolean default false
@@ -802,94 +666,51 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Role_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Role_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Role_name(value: Text) = value != ""
     public predicate validate_length_Role_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Role_is_superuser(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_list_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_use_mesh(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_uninstall_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_update_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_edit_agent(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_manage_procs(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_eventlogs(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_send_cmd(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_reboot_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_install_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_run_scripts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_run_bulk(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_recover_agents(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_agent_history(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_send_wol(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_use_registry(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_use_terminal(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_use_file_browser(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_notes(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_manage_notes(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_core_settings(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_edit_core_settings(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_do_server_maint(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_code_sign(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_run_urlactions(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_customfields(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_customfields(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_run_server_scripts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_use_webterm(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_global_keystore(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_edit_global_keystore(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_schedules(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_schedules(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_checks(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_checks(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_run_checks(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_list_clients(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_clients(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_sites(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_manage_sites(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_deployments(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_deployments(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Role_is_superuser(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_use_mesh(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_uninstall_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_update_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_edit_agent(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_procs(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_eventlogs(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_send_cmd(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_reboot_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_install_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_scripts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_bulk(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_recover_agents(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_agent_history(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_send_wol(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_use_registry(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_use_terminal(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_use_file_browser(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_notes(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_notes(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_core_settings(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_edit_core_settings(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_do_server_maint(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_code_sign(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_urlactions(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_customfields(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_customfields(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_server_scripts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_use_webterm(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_global_keystore(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_edit_global_keystore(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_schedules(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_schedules(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_checks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_checks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_checks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_clients(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_clients(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_sites(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_sites(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_deployments(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_deployments(value: Boolean) = true
     public query navigate_Role_can_view_clients(owner: identity<Role>) {
         select { Client as target
             where exists Role_can_view_clients edge where edge.role == owner and edge.client ==
@@ -899,60 +720,35 @@ export module TacticalPersistence {
         select { Site as target
             where exists Role_can_view_sites edge where edge.role == owner and edge.site == target }
     }
-    requires pure function validate_blank_validation_Role_can_list_automation_policies(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_automation_policies(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_autotasks(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_autotasks(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_run_autotasks(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_auditlogs(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_pendingactions(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_pendingactions(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_debuglogs(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_scripts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_scripts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_alerts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_alerts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_alerttemplates(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_alerttemplates(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_winsvcs(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_software(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_software(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_winupdates(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_accounts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_accounts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_roles(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Role_can_manage_roles(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_list_api_keys(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_api_keys(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_view_reports(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Role_can_manage_reports(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Role_can_list_automation_policies(value: Boolean) =
+    true
+    public predicate validate_blank_validation_Role_can_manage_automation_policies(value: Boolean) =
+    true
+    public predicate validate_blank_validation_Role_can_list_autotasks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_autotasks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_run_autotasks(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_auditlogs(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_pendingactions(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_pendingactions(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_debuglogs(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_scripts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_scripts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_alerts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_alerts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_alerttemplates(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_alerttemplates(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_winsvcs(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_software(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_software(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_winupdates(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_accounts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_accounts(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_roles(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_roles(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_list_api_keys(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_api_keys(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_view_reports(value: Boolean) = true
+    public predicate validate_blank_validation_Role_can_manage_reports(value: Boolean) = true
     public resource Role of RoleRow {
         identity(id) generated
         unique(name)
@@ -963,10 +759,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_APIKey_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_APIKey_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         key: Text
         expiration: optional ZonedTimestamp default null
@@ -976,11 +772,10 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_APIKey_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_APIKey_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_APIKey_name(value: Text) = value != ""
     public predicate validate_length_APIKey_name(value: Text) = length(value) <= 25
     public predicate validate_length_APIKey_key(value: Text) = length(value) <= 48
-    requires pure function validate_blank_validation_APIKey_user(value: identity<User>) returns
-            Boolean
+    public predicate validate_blank_validation_APIKey_user(value: identity<User>) = true
     public resource APIKey of APIKeyRow {
         identity(id) generated
         unique(name)
@@ -992,10 +787,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Agent_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Agent_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         version: Text default "0.1.0"
         operating_system: optional Text
         plat: Text default "windows"
@@ -1039,11 +834,11 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Agent_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Agent_version(value: Text) returns Boolean
+    public predicate validate_blank_validation_Agent_version(value: Text) = value != ""
     public predicate validate_length_Agent_version(value: Text) = length(value) <= 255
     public predicate validate_length_Agent_operating_system(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_Agent_plat(value: Text) returns Boolean
+    public predicate validate_blank_validation_Agent_plat(value: Text) = value != ""
     public predicate validate_length_Agent_plat(value: Text) = length(value) <= 255
     public predicate validate_choices_Agent_plat(value: Text) = value in {"windows", "linux",
             "darwin"}
@@ -1051,20 +846,19 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_choices_Agent_goarch(value: optional Text) = value == "" or value
             == null or value in {"amd64", "386", "arm64", "arm"}
-    requires pure function validate_blank_validation_Agent_hostname(value: Text) returns Boolean
+    public predicate validate_blank_validation_Agent_hostname(value: Text) = value != ""
     public predicate validate_length_Agent_hostname(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Agent_agent_id(value: Text) returns Boolean
+    public predicate validate_blank_validation_Agent_agent_id(value: Text) = value != ""
     public predicate validate_length_Agent_agent_id(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_Agent_public_ip(value: optional Text)
-            returns Boolean
+    public predicate validate_blank_validation_Agent_public_ip(value: optional Text) = value != null
+    and value != ""
     public predicate validate_length_Agent_public_ip(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_Agent_logged_in_username(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_Agent_last_logged_in_user(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_Agent_monitoring_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Agent_monitoring_type(value: Text) = value != ""
     public predicate validate_length_Agent_monitoring_type(value: Text) = length(value) <= 30
     public predicate validate_choices_Agent_monitoring_type(value: Text) = value in {"server",
             "workstation"}
@@ -1072,33 +866,21 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Agent_mesh_node_id(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Agent_overdue_email_alert(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Agent_overdue_text_alert(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Agent_overdue_dashboard_alert(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Agent_offline_time(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_Agent_overdue_time(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_Agent_check_interval(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_Agent_needs_reboot(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Agent_choco_installed(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Agent_overdue_email_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_overdue_text_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_overdue_dashboard_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_offline_time(value: Integer) = true
+    public predicate validate_blank_validation_Agent_overdue_time(value: Integer) = true
+    public predicate validate_blank_validation_Agent_check_interval(value: Integer) = true
+    public predicate validate_blank_validation_Agent_needs_reboot(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_choco_installed(value: Boolean) = true
     public predicate validate_length_Agent_time_zone(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_choices_Agent_time_zone(value: optional Text) returns Boolean
-    requires pure function validate_blank_validation_Agent_maintenance_mode(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Agent_block_policy_inheritance(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Agent_site(value: identity<Site>) returns
-            Boolean
-    requires pure function validate_blank_validation_Agent_default_shell(value: Text) returns
-            Boolean
+    requires pure function validate_choices_Agent_time_zone(value: optional Text): Boolean
+    public predicate validate_blank_validation_Agent_maintenance_mode(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_block_policy_inheritance(value: Boolean) = true
+    public predicate validate_blank_validation_Agent_site(value: identity<Site>) = true
+    public predicate validate_blank_validation_Agent_default_shell(value: Text) = value != ""
     public predicate validate_length_Agent_default_shell(value: Text) = length(value) <= 32
     public predicate validate_choices_Agent_default_shell(value: Text) = value in {"use_global",
             "cmd", "powershell", "bash", "custom"}
@@ -1114,12 +896,10 @@ export module TacticalPersistence {
         identity agent: identity<Agent> { inverse notes deletion cascade }
         identity user: optional identity<User> { inverse user deletion detach }
         note: optional Text
-        entry_time: ZonedTimestamp assigned applicationDefaults.initial_Note_entry_time() on create
+        entry_time: ZonedTimestamp assigned applicationDefaults.currentTime() on create
     }
-    requires pure function validate_blank_validation_Note_agent(value: identity<Agent>) returns
-            Boolean
-    requires pure function validate_blank_validation_Note_entry_time(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_Note_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_Note_entry_time(value: ZonedTimestamp) = true
     public resource Note of NoteRow {
         identity(id) generated
     }
@@ -1133,12 +913,11 @@ export module TacticalPersistence {
         bool_value: Boolean default false
         multiple_value: optional list<optional Text> default []
     }
-    requires pure function validate_blank_validation_AgentCustomField_agent(value:
-            identity<Agent>) returns Boolean
-    requires pure function validate_blank_validation_AgentCustomField_field(value:
-            identity<CustomField>) returns Boolean
+    public predicate validate_blank_validation_AgentCustomField_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_AgentCustomField_field(value: identity<CustomField>)
+    = true
     requires pure function validate_elements_AgentCustomField_multiple_value(value: optional
-            list<optional Text>) returns Boolean
+            list<optional Text>): Boolean
     public resource AgentCustomField of AgentCustomFieldRow {
         identity(id) generated
         unique(agent, field)
@@ -1148,7 +927,7 @@ export module TacticalPersistence {
     public record AgentHistoryRow {
         id: Integer
         identity agent: identity<Agent> { inverse history deletion cascade }
-        time: ZonedTimestamp assigned applicationDefaults.initial_AgentHistory_time() on create
+        time: ZonedTimestamp assigned applicationDefaults.currentTime() on create
         type: Text default "cmd_run"
         command: optional Text default ""
         username: Text default "system"
@@ -1159,29 +938,26 @@ export module TacticalPersistence {
         collector_all_output: Boolean default false
         save_to_agent_note: Boolean default false
     }
-    requires pure function validate_blank_validation_AgentHistory_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_AgentHistory_agent(value: identity<Agent>)
-            returns Boolean
-    requires pure function validate_blank_validation_AgentHistory_time(value: ZonedTimestamp)
-            returns Boolean
-    requires pure function validate_blank_validation_AgentHistory_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_AgentHistory_id(value: Integer) = true
+    public predicate validate_blank_validation_AgentHistory_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_AgentHistory_time(value: ZonedTimestamp) = true
+    public predicate validate_blank_validation_AgentHistory_type(value: Text) = value != ""
     public predicate validate_length_AgentHistory_type(value: Text) = length(value) <= 50
     public predicate validate_choices_AgentHistory_type(value: Text) = value in {"task_run",
             "script_run", "cmd_run"}
-    requires pure function validate_blank_validation_AgentHistory_username(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_AgentHistory_username(value: Text) = value != ""
     public predicate validate_length_AgentHistory_username(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_AgentHistory_collector_all_output(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_AgentHistory_save_to_agent_note(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_AgentHistory_collector_all_output(value: Boolean) =
+    true
+    public predicate validate_blank_validation_AgentHistory_save_to_agent_note(value: Boolean) =
+    true
     public resource AgentHistory of AgentHistoryRow {
         identity(id) generated
     }
 
     // tacticalrmm: FileTransferSession
     public record FileTransferSessionRow {
-        session_id: UUID default applicationDefaults.initial_FileTransferSession_session_id()
+        session_id: UUID default applicationDefaults.newUuid()
         identity agent: identity<Agent> { inverse file_transfer_sessions deletion cascade }
         identity user: identity<User> { inverse file_transfer_sessions deletion cascade }
         operation: Text
@@ -1202,65 +978,59 @@ export module TacticalPersistence {
         files_total: Integer default 0
         files_skipped: Integer default 0
         created_at: ZonedTimestamp assigned
-            applicationDefaults.initial_FileTransferSession_created_at() on create
+            applicationDefaults.currentTime() on create
         updated_at: ZonedTimestamp assigned
-            applicationDefaults.initial_FileTransferSession_updated_at() on create, update
+            applicationDefaults.currentTime() on create, update
         expires_at: ZonedTimestamp
     }
-    requires pure function validate_blank_validation_FileTransferSession_session_id(value: UUID)
-            returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_agent(value:
-            identity<Agent>) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_user(value:
-            identity<User>) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_operation(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_session_id(value: UUID) = true
+    public predicate validate_blank_validation_FileTransferSession_agent(value: identity<Agent>) =
+    true
+    public predicate validate_blank_validation_FileTransferSession_user(value: identity<User>) =
+    true
+    public predicate validate_blank_validation_FileTransferSession_operation(value: Text) = value !=
+    ""
     public predicate validate_length_FileTransferSession_operation(value: Text) = length(value)
             <= 16
     public predicate validate_choices_FileTransferSession_operation(value: Text) = value in
             {"upload", "download", "extract"}
-    requires pure function validate_blank_validation_FileTransferSession_status(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_status(value: Text) = value != ""
     public predicate validate_length_FileTransferSession_status(value: Text) = length(value) <= 32
     public predicate validate_choices_FileTransferSession_status(value: Text) = value in
             {"waiting_for_agent", "agent_ready", "transferring", "completed", "failed",
             "cancelled", "expired"}
-    requires pure function validate_blank_validation_FileTransferSession_destination_path(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_destination_path(value: Text) =
+    value != ""
     public predicate validate_length_FileTransferSession_destination_path(value: Text) =
             length(value) <= 4096
-    requires pure function validate_blank_validation_FileTransferSession_filename(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_filename(value: Text) = value !=
+    ""
     public predicate validate_length_FileTransferSession_filename(value: Text) = length(value)
             <= 255
-    requires pure function validate_blank_validation_FileTransferSession_conflict_policy(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_conflict_policy(value: Text) =
+    value != ""
     public predicate validate_length_FileTransferSession_conflict_policy(value: Text) =
             length(value) <= 16
     public predicate validate_choices_FileTransferSession_conflict_policy(value: Text) = value
             in {"replace", "skip"}
-    requires pure function validate_blank_validation_FileTransferSession_total_size(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_chunk_size(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_committed_offset(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_is_archive(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_total_size(value: Integer) = true
+    public predicate validate_blank_validation_FileTransferSession_chunk_size(value: Integer) = true
+    public predicate validate_blank_validation_FileTransferSession_committed_offset(value: Integer)
+    = true
+    public predicate validate_blank_validation_FileTransferSession_is_archive(value: Boolean) = true
     public predicate validate_length_FileTransferSession_source_path(value: Text) =
             length(value) <= 4096
-    requires pure function validate_blank_validation_FileTransferSession_files_done(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_files_total(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_files_skipped(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_created_at(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_updated_at(value:
-            ZonedTimestamp) returns Boolean
-    requires pure function validate_blank_validation_FileTransferSession_expires_at(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_FileTransferSession_files_done(value: Integer) = true
+    public predicate validate_blank_validation_FileTransferSession_files_total(value: Integer) =
+    true
+    public predicate validate_blank_validation_FileTransferSession_files_skipped(value: Integer) =
+    true
+    public predicate validate_blank_validation_FileTransferSession_created_at(value: ZonedTimestamp)
+    = true
+    public predicate validate_blank_validation_FileTransferSession_updated_at(value: ZonedTimestamp)
+    = true
+    public predicate validate_blank_validation_FileTransferSession_expires_at(value: ZonedTimestamp)
+    = true
     public resource FileTransferSession of FileTransferSessionRow {
         identity(session_id) supplied
     }
@@ -1274,7 +1044,7 @@ export module TacticalPersistence {
         alert_type: Text default "availability"
         message: optional Text
         alert_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Alert_alert_time() on create
+            applicationDefaults.currentTime() on create
         snoozed: Boolean default false
         snooze_until: optional ZonedTimestamp
         resolved: Boolean default false
@@ -1296,17 +1066,17 @@ export module TacticalPersistence {
         resolved_action_retcode: optional Integer
         resolved_action_execution_time: optional Text
     }
-    requires pure function validate_blank_validation_Alert_alert_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_Alert_alert_type(value: Text) = value != ""
     public predicate validate_length_Alert_alert_type(value: Text) = length(value) <= 20
     public predicate validate_choices_Alert_alert_type(value: Text) = value in {"availability",
             "check", "task", "custom"}
-    requires pure function validate_blank_validation_Alert_snoozed(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_Alert_resolved(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_Alert_severity(value: Text) returns Boolean
+    public predicate validate_blank_validation_Alert_snoozed(value: Boolean) = true
+    public predicate validate_blank_validation_Alert_resolved(value: Boolean) = true
+    public predicate validate_blank_validation_Alert_severity(value: Text) = value != ""
     public predicate validate_length_Alert_severity(value: Text) = length(value) <= 30
     public predicate validate_choices_Alert_severity(value: Text) = value in {"info", "warning",
             "error"}
-    requires pure function validate_blank_validation_Alert_hidden(value: Boolean) returns Boolean
+    public predicate validate_blank_validation_Alert_hidden(value: Boolean) = true
     public predicate validate_length_Alert_action_execution_time(value: optional Text) = value
             == null or length(value) <= 100
     public predicate validate_length_Alert_resolved_action_execution_time(value: optional Text)
@@ -1320,10 +1090,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_AlertTemplate_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_AlertTemplate_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         is_active: Boolean default true
         action_type: Text default "script"
@@ -1383,54 +1153,50 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_AlertTemplate_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_AlertTemplate_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_AlertTemplate_name(value: Text) = value != ""
     public predicate validate_length_AlertTemplate_name(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_AlertTemplate_is_active(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AlertTemplate_action_type(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_AlertTemplate_is_active(value: Boolean) = true
+    public predicate validate_blank_validation_AlertTemplate_action_type(value: Text) = value != ""
     public predicate validate_length_AlertTemplate_action_type(value: Text) = length(value) <= 10
     public predicate validate_choices_AlertTemplate_action_type(value: Text) = value in
             {"script", "server", "rest"}
     requires pure function validate_elements_AlertTemplate_action_args(value: optional
-            list<optional PgVarchar255>) returns Boolean
+            list<optional PgVarchar255>): Boolean
     requires pure function validate_elements_AlertTemplate_action_env_vars(value: optional
-            list<optional Text>) returns Boolean
-    requires pure function validate_blank_validation_AlertTemplate_action_timeout(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_AlertTemplate_resolved_action_type(value:
-            Text) returns Boolean
+            list<optional Text>): Boolean
+    public predicate validate_blank_validation_AlertTemplate_action_timeout(value: Integer) = true
+    public predicate validate_blank_validation_AlertTemplate_resolved_action_type(value: Text) =
+    value != ""
     public predicate validate_length_AlertTemplate_resolved_action_type(value: Text) =
             length(value) <= 10
     public predicate validate_choices_AlertTemplate_resolved_action_type(value: Text) = value in
             {"script", "server", "rest"}
     requires pure function validate_elements_AlertTemplate_resolved_action_args(value: optional
-            list<optional PgVarchar255>) returns Boolean
+            list<optional PgVarchar255>): Boolean
     requires pure function validate_elements_AlertTemplate_resolved_action_env_vars(value:
-            optional list<optional Text>) returns Boolean
+            optional list<optional Text>): Boolean
     requires pure function
-            validate_blank_validation_AlertTemplate_resolved_action_timeout(value: Integer)
-            returns Boolean
+            validate_blank_validation_AlertTemplate_resolved_action_timeout(value: Integer): Boolean
     requires pure function validate_elements_AlertTemplate_email_recipients(value: optional
-            list<optional PgVarchar100>) returns Boolean
+            list<optional PgVarchar100>): Boolean
     requires pure function validate_elements_AlertTemplate_text_recipients(value: optional
-            list<optional PgVarchar100>) returns Boolean
+            list<optional PgVarchar100>): Boolean
     requires pure function validate_builtin_validation_AlertTemplate_email_from(value: optional
-            Text) returns Boolean
+            Text): Boolean
     public predicate validate_length_AlertTemplate_email_from(value: optional Text) = value ==
             null or length(value) <= 254
     requires pure function validate_elements_AlertTemplate_check_email_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     requires pure function validate_elements_AlertTemplate_check_text_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     requires pure function validate_elements_AlertTemplate_check_dashboard_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     requires pure function validate_elements_AlertTemplate_task_email_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     requires pure function validate_elements_AlertTemplate_task_text_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     requires pure function validate_elements_AlertTemplate_task_dashboard_alert_severity(value:
-            list<optional PgVarchar25>) returns Boolean
+            list<optional PgVarchar25>): Boolean
     public query navigate_AlertTemplate_excluded_sites(owner: identity<AlertTemplate>) {
         select { Site as target
             where exists AlertTemplate_excluded_sites edge where edge.alerttemplate == owner and
@@ -1455,10 +1221,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Policy_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Policy_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         desc: optional Text
         active: Boolean default false
@@ -1470,12 +1236,12 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Policy_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Policy_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Policy_name(value: Text) = value != ""
     public predicate validate_length_Policy_name(value: Text) = length(value) <= 255
     public predicate validate_length_Policy_desc(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Policy_active(value: Boolean) returns Boolean
-    requires pure function validate_blank_validation_Policy_enforced(value: Boolean) returns Boolean
+    public predicate validate_blank_validation_Policy_active(value: Boolean) = true
+    public predicate validate_blank_validation_Policy_enforced(value: Boolean) = true
     public query navigate_Policy_excluded_sites(owner: identity<Policy>) {
         select { Site as target
             where exists Policy_excluded_sites edge where edge.policy == owner and edge.site ==
@@ -1501,10 +1267,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_AutomatedTask_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_AutomatedTask_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         identity agent: optional identity<Agent> { inverse autotasks deletion cascade }
         identity policy: optional identity<Policy> { inverse autotasks deletion cascade }
         identity custom_field: optional identity<CustomField> { inverse autotasks deletion detach }
@@ -1542,37 +1308,30 @@ export module TacticalPersistence {
         run_asap_after_missed: Boolean default false
         task_instance_policy: Integer default 1
         rule: task_instance_policy >= 0
-        task_supported_platforms: list<optional PgVarchar30> default
-            applicationDefaults.initial_AutomatedTask_task_supported_platforms()
+        task_supported_platforms: list<optional PgVarchar30> default ["windows"]
         managed_by_policy: Boolean default false
     }
     public predicate validate_length_AutomatedTask_created_by(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_AutomatedTask_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_AutomatedTask_actions(value: Json) returns
-            Boolean
-    requires pure function validate_blank_validation_AutomatedTask_name(value: Text) returns Boolean
+    requires pure function validate_blank_validation_AutomatedTask_actions(value: Json): Boolean
+    public predicate validate_blank_validation_AutomatedTask_name(value: Text) = value != ""
     public predicate validate_length_AutomatedTask_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_AutomatedTask_collector_all_output(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_enabled(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_continue_on_error(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_alert_severity(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_AutomatedTask_collector_all_output(value: Boolean) =
+    true
+    public predicate validate_blank_validation_AutomatedTask_enabled(value: Boolean) = true
+    public predicate validate_blank_validation_AutomatedTask_continue_on_error(value: Boolean) =
+    true
+    public predicate validate_blank_validation_AutomatedTask_alert_severity(value: Text) = value !=
+    ""
     public predicate validate_length_AutomatedTask_alert_severity(value: Text) = length(value) <= 30
     public predicate validate_choices_AutomatedTask_alert_severity(value: Text) = value in
             {"info", "warning", "error"}
-    requires pure function validate_blank_validation_AutomatedTask_email_alert(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_text_alert(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_dashboard_alert(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_task_type(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_AutomatedTask_email_alert(value: Boolean) = true
+    public predicate validate_blank_validation_AutomatedTask_text_alert(value: Boolean) = true
+    public predicate validate_blank_validation_AutomatedTask_dashboard_alert(value: Boolean) = true
+    public predicate validate_blank_validation_AutomatedTask_task_type(value: Text) = value != ""
     public predicate validate_length_AutomatedTask_task_type(value: Text) = length(value) <= 100
     public predicate validate_choices_AutomatedTask_task_type(value: Text) = value in {"daily",
             "weekly", "monthly", "monthlydow", "checkfailure", "manual", "runonce",
@@ -1595,17 +1354,16 @@ export module TacticalPersistence {
     public predicate validate_length_AutomatedTask_random_task_delay(value: optional Text) =
             value == null or length(value) <= 10
     requires pure function
-            validate_blank_validation_AutomatedTask_remove_if_not_scheduled(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_run_asap_after_missed(value:
-            Boolean) returns Boolean
+            validate_blank_validation_AutomatedTask_remove_if_not_scheduled(value: Boolean): Boolean
+    public predicate validate_blank_validation_AutomatedTask_run_asap_after_missed(value: Boolean) =
+    true
     requires pure function
             validate_blank_validation_AutomatedTask_task_supported_platforms(value:
-            list<optional PgVarchar30>) returns Boolean
+            list<optional PgVarchar30>): Boolean
     requires pure function validate_elements_AutomatedTask_task_supported_platforms(value:
-            list<optional PgVarchar30>) returns Boolean
-    requires pure function validate_blank_validation_AutomatedTask_managed_by_policy(value:
-            Boolean) returns Boolean
+            list<optional PgVarchar30>): Boolean
+    public predicate validate_blank_validation_AutomatedTask_managed_by_policy(value: Boolean) =
+    true
     public resource AutomatedTask of AutomatedTaskRow {
         identity(id) generated
         unique(win_task_name)
@@ -1626,20 +1384,17 @@ export module TacticalPersistence {
         locked_at: optional ZonedTimestamp
         run_status: optional Text
     }
-    requires pure function validate_blank_validation_TaskResult_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_TaskResult_agent(value: identity<Agent>)
-            returns Boolean
-    requires pure function validate_blank_validation_TaskResult_task(value:
-            identity<AutomatedTask>) returns Boolean
-    requires pure function validate_blank_validation_TaskResult_execution_time(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_TaskResult_id(value: Integer) = true
+    public predicate validate_blank_validation_TaskResult_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_TaskResult_task(value: identity<AutomatedTask>) =
+    true
+    public predicate validate_blank_validation_TaskResult_execution_time(value: Text) = value != ""
     public predicate validate_length_TaskResult_execution_time(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_TaskResult_status(value: Text) returns Boolean
+    public predicate validate_blank_validation_TaskResult_status(value: Text) = value != ""
     public predicate validate_length_TaskResult_status(value: Text) = length(value) <= 30
     public predicate validate_choices_TaskResult_status(value: Text) = value in {"passing",
             "failing", "pending"}
-    requires pure function validate_blank_validation_TaskResult_sync_status(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_TaskResult_sync_status(value: Text) = value != ""
     public predicate validate_length_TaskResult_sync_status(value: Text) = length(value) <= 100
     public predicate validate_choices_TaskResult_sync_status(value: Text) = value in {"synced",
             "notsynced", "pendingdeletion", "initial"}
@@ -1657,10 +1412,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Check_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Check_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         identity agent: optional identity<Agent> { inverse agentchecks deletion cascade }
         identity policy: optional identity<Policy> { inverse policychecks deletion cascade }
         overridden_by_policy: Boolean default false
@@ -1711,22 +1466,17 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Check_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Check_overridden_by_policy(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Check_overridden_by_policy(value: Boolean) = true
     public predicate validate_length_Check_name(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Check_check_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_Check_check_type(value: Text) = value != ""
     public predicate validate_length_Check_check_type(value: Text) = length(value) <= 50
     public predicate validate_choices_Check_check_type(value: Text) = value in {"diskspace",
             "ping", "cpuload", "memory", "winsvc", "script", "eventlog"}
-    requires pure function validate_blank_validation_Check_email_alert(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Check_text_alert(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_Check_dashboard_alert(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_Check_fails_b4_alert(value: Integer)
-            returns Boolean
+    public predicate validate_blank_validation_Check_email_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Check_text_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Check_dashboard_alert(value: Boolean) = true
+    public predicate validate_blank_validation_Check_fails_b4_alert(value: Integer) = true
     public predicate validate_length_Check_alert_severity(value: optional Text) = value == null
             or length(value) <= 15
     public predicate validate_choices_Check_alert_severity(value: optional Text) = value == ""
@@ -1744,29 +1494,27 @@ export module TacticalPersistence {
     public predicate validate_length_Check_ip(value: optional Text) = value == null or
             length(value) <= 255
     requires pure function validate_elements_Check_script_args(value: optional list<optional
-            PgVarchar255>) returns Boolean
-    requires pure function validate_elements_Check_env_vars(value: optional list<optional Text>)
-            returns Boolean
+            PgVarchar255>): Boolean
+    requires pure function validate_elements_Check_env_vars(value: optional list<optional Text>):
+    Boolean
     requires pure function validate_elements_Check_info_return_codes(value: optional
-            list<optional PgInt64>) returns Boolean
+            list<optional PgInt64>): Boolean
     requires pure function validate_elements_Check_warning_return_codes(value: optional
-            list<optional PgInt64>) returns Boolean
+            list<optional PgInt64>): Boolean
     requires pure function validate_elements_Check_success_return_codes(value: optional
-            list<optional PgInt64>) returns Boolean
+            list<optional PgInt64>): Boolean
     public predicate validate_length_Check_svc_name(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_Check_svc_display_name(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_Check_pass_if_svc_not_exist(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Check_pass_if_svc_not_exist(value: Boolean) = true
     public predicate validate_length_Check_svc_policy_mode(value: optional Text) = value == null
             or length(value) <= 20
     public predicate validate_length_Check_log_name(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_choices_Check_log_name(value: optional Text) = value == "" or
             value == null or value in {"Application", "System", "Security"}
-    requires pure function validate_blank_validation_Check_event_id_is_wildcard(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Check_event_id_is_wildcard(value: Boolean) = true
     public predicate validate_length_Check_event_type(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_choices_Check_event_type(value: optional Text) = value == "" or
@@ -1777,8 +1525,7 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_choices_Check_fail_when(value: optional Text) = value == "" or
             value == null or value in {"contains", "not_contains"}
-    requires pure function validate_blank_validation_Check_managed_by_policy(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_Check_managed_by_policy(value: Boolean) = true
     public resource Check of CheckRow {
         identity(id) generated
     }
@@ -1802,12 +1549,11 @@ export module TacticalPersistence {
         execution_time: optional Text
         history: optional list<optional PgInt32> default []
     }
-    requires pure function validate_blank_validation_CheckResult_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_CheckResult_agent(value: identity<Agent>)
-            returns Boolean
-    requires pure function validate_blank_validation_CheckResult_assigned_check(value:
-            identity<Check>) returns Boolean
-    requires pure function validate_blank_validation_CheckResult_status(value: Text) returns Boolean
+    public predicate validate_blank_validation_CheckResult_id(value: Integer) = true
+    public predicate validate_blank_validation_CheckResult_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_CheckResult_assigned_check(value: identity<Check>) =
+    true
+    public predicate validate_blank_validation_CheckResult_status(value: Text) = value != ""
     public predicate validate_length_CheckResult_status(value: Text) = length(value) <= 100
     public predicate validate_choices_CheckResult_status(value: Text) = value in {"passing",
             "failing", "pending"}
@@ -1815,12 +1561,11 @@ export module TacticalPersistence {
             null or length(value) <= 15
     public predicate validate_choices_CheckResult_alert_severity(value: optional Text) = value
             == "" or value == null or value in {"info", "warning", "error"}
-    requires pure function validate_blank_validation_CheckResult_fail_count(value: Integer)
-            returns Boolean
+    public predicate validate_blank_validation_CheckResult_fail_count(value: Integer) = true
     public predicate validate_length_CheckResult_execution_time(value: optional Text) = value ==
             null or length(value) <= 100
     requires pure function validate_elements_CheckResult_history(value: optional list<optional
-            PgInt32>) returns Boolean
+            PgInt32>): Boolean
     public resource CheckResult of CheckResultRow {
         identity(id) generated
         unique(agent, assigned_check)
@@ -1832,18 +1577,16 @@ export module TacticalPersistence {
         check_id: Integer default 0
         rule: check_id >= 0
         agent_id: optional Text
-        x: ZonedTimestamp assigned applicationDefaults.initial_CheckHistory_x() on create
+        x: ZonedTimestamp assigned applicationDefaults.currentTime() on create
         y: optional Integer default null
         rule: y == null or y >= 0
         results: optional Json
     }
-    requires pure function validate_blank_validation_CheckHistory_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_CheckHistory_check_id(value: Integer)
-            returns Boolean
+    public predicate validate_blank_validation_CheckHistory_id(value: Integer) = true
+    public predicate validate_blank_validation_CheckHistory_check_id(value: Integer) = true
     public predicate validate_length_CheckHistory_agent_id(value: optional Text) = value == null
             or length(value) <= 200
-    requires pure function validate_blank_validation_CheckHistory_x(value: ZonedTimestamp)
-            returns Boolean
+    public predicate validate_blank_validation_CheckHistory_x(value: ZonedTimestamp) = true
     public resource CheckHistory of CheckHistoryRow {
         identity(id) generated
     }
@@ -1853,10 +1596,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Client_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Client_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         block_policy_inheritance: Boolean default false
         failing_checks: Json default {error=false, warning=false}
@@ -1870,12 +1613,11 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Client_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Client_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Client_name(value: Text) = value != ""
     public predicate validate_length_Client_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Client_block_policy_inheritance(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Client_failing_checks(value: Json) returns
-            Boolean
+    public predicate validate_blank_validation_Client_block_policy_inheritance(value: Boolean) =
+    true
+    requires pure function validate_blank_validation_Client_failing_checks(value: Json): Boolean
     public resource Client of ClientRow {
         identity(id) generated
         unique(name)
@@ -1886,10 +1628,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Site_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Site_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         identity client: identity<Client> { inverse sites deletion cascade }
         name: Text
         block_policy_inheritance: Boolean default false
@@ -1903,14 +1645,11 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Site_modified_by(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Site_client(value: identity<Client>)
-            returns Boolean
-    requires pure function validate_blank_validation_Site_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Site_client(value: identity<Client>) = true
+    public predicate validate_blank_validation_Site_name(value: Text) = value != ""
     public predicate validate_length_Site_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Site_block_policy_inheritance(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_Site_failing_checks(value: Json) returns
-            Boolean
+    public predicate validate_blank_validation_Site_block_policy_inheritance(value: Boolean) = true
+    requires pure function validate_blank_validation_Site_failing_checks(value: Json): Boolean
     public resource Site of SiteRow {
         identity(id) generated
         unique(client, name)
@@ -1919,33 +1658,30 @@ export module TacticalPersistence {
     // tacticalrmm: Deployment
     public record DeploymentRow {
         id: Integer
-        uid: UUID default applicationDefaults.initial_Deployment_uid()
+        uid: UUID default applicationDefaults.newUuid()
         identity site: identity<Site> { inverse deploysites deletion cascade }
         mon_type: Text default "server"
         goarch: Text default "amd64"
         expiry: optional ZonedTimestamp
         created: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Deployment_created() on create
+            applicationDefaults.currentTime() on create
         identity auth_token: identity<AuthToken> { inverse deploytokens deletion cascade }
         token_key: Text
         install_flags: optional Json
     }
-    requires pure function validate_blank_validation_Deployment_uid(value: UUID) returns Boolean
-    requires pure function validate_blank_validation_Deployment_site(value: identity<Site>)
-            returns Boolean
-    requires pure function validate_blank_validation_Deployment_mon_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Deployment_uid(value: UUID) = true
+    public predicate validate_blank_validation_Deployment_site(value: identity<Site>) = true
+    public predicate validate_blank_validation_Deployment_mon_type(value: Text) = value != ""
     public predicate validate_length_Deployment_mon_type(value: Text) = length(value) <= 255
     public predicate validate_choices_Deployment_mon_type(value: Text) = value in {"server",
             "workstation"}
-    requires pure function validate_blank_validation_Deployment_goarch(value: Text) returns Boolean
+    public predicate validate_blank_validation_Deployment_goarch(value: Text) = value != ""
     public predicate validate_length_Deployment_goarch(value: Text) = length(value) <= 255
     public predicate validate_choices_Deployment_goarch(value: Text) = value in {"amd64", "386",
             "arm64", "arm"}
-    requires pure function validate_blank_validation_Deployment_auth_token(value:
-            identity<AuthToken>) returns Boolean
-    requires pure function validate_blank_validation_Deployment_token_key(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Deployment_auth_token(value: identity<AuthToken>) =
+    true
+    public predicate validate_blank_validation_Deployment_token_key(value: Text) = value != ""
     public predicate validate_length_Deployment_token_key(value: Text) = length(value) <= 255
     public resource Deployment of DeploymentRow {
         identity(id) generated
@@ -1960,12 +1696,12 @@ export module TacticalPersistence {
         bool_value: Boolean default false
         multiple_value: optional list<optional Text> default []
     }
-    requires pure function validate_blank_validation_ClientCustomField_client(value:
-            identity<Client>) returns Boolean
-    requires pure function validate_blank_validation_ClientCustomField_field(value:
-            identity<CustomField>) returns Boolean
+    public predicate validate_blank_validation_ClientCustomField_client(value: identity<Client>) =
+    true
+    public predicate validate_blank_validation_ClientCustomField_field(value: identity<CustomField>)
+    = true
     requires pure function validate_elements_ClientCustomField_multiple_value(value: optional
-            list<optional Text>) returns Boolean
+            list<optional Text>): Boolean
     public resource ClientCustomField of ClientCustomFieldRow {
         identity(id) generated
     }
@@ -1979,12 +1715,11 @@ export module TacticalPersistence {
         bool_value: Boolean default false
         multiple_value: optional list<optional Text> default []
     }
-    requires pure function validate_blank_validation_SiteCustomField_site(value: identity<Site>)
-            returns Boolean
-    requires pure function validate_blank_validation_SiteCustomField_field(value:
-            identity<CustomField>) returns Boolean
+    public predicate validate_blank_validation_SiteCustomField_site(value: identity<Site>) = true
+    public predicate validate_blank_validation_SiteCustomField_field(value: identity<CustomField>) =
+    true
     requires pure function validate_elements_SiteCustomField_multiple_value(value: optional
-            list<optional Text>) returns Boolean
+            list<optional Text>): Boolean
     public resource SiteCustomField of SiteCustomFieldRow {
         identity(id) generated
     }
@@ -1994,10 +1729,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_CoreSettings_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_CoreSettings_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         email_alert_recipients: list<optional PgVarchar254> default []
         sms_alert_recipients: list<optional PgVarchar255> default []
         twilio_number: optional Text
@@ -2048,11 +1783,11 @@ export module TacticalPersistence {
         notify_on_warning_alerts: Boolean default true
         block_local_user_logon: Boolean default false
         sso_enabled: Boolean default false
-        default_shell_windows: Text default {reference="TerminalShellChoices.CMD"}
+        default_shell_windows: Text default "cmd"
         default_shell_windows_custom: Text default ""
-        default_shell_linux: Text default {reference="TerminalShellChoices.BASH"}
+        default_shell_linux: Text default "bash"
         default_shell_linux_custom: Text default ""
-        default_shell_darwin: Text default {reference="TerminalShellChoices.BASH"}
+        default_shell_darwin: Text default "bash"
         default_shell_darwin_custom: Text default ""
         terminal_mode: Text default "new"
         file_browser_mode: Text default "new"
@@ -2062,9 +1797,9 @@ export module TacticalPersistence {
     public predicate validate_length_CoreSettings_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
     requires pure function validate_elements_CoreSettings_email_alert_recipients(value:
-            list<optional PgVarchar254>) returns Boolean
+            list<optional PgVarchar254>): Boolean
     requires pure function validate_elements_CoreSettings_sms_alert_recipients(value:
-            list<optional PgVarchar255>) returns Boolean
+            list<optional PgVarchar255>): Boolean
     public predicate validate_length_CoreSettings_twilio_number(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_CoreSettings_twilio_account_sid(value: optional Text) =
@@ -2079,38 +1814,34 @@ export module TacticalPersistence {
     public predicate validate_length_CoreSettings_smtp_host_user(value: Text) = length(value) <= 255
     public predicate validate_length_CoreSettings_smtp_host_password(value: Text) =
             length(value) <= 255
-    requires pure function validate_blank_validation_CoreSettings_smtp_requires_auth(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_default_time_zone(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_CoreSettings_smtp_requires_auth(value: Boolean) =
+    true
+    public predicate validate_blank_validation_CoreSettings_default_time_zone(value: Text) = value
+    != ""
     public predicate validate_length_CoreSettings_default_time_zone(value: Text) = length(value)
             <= 255
-    requires pure function validate_choices_CoreSettings_default_time_zone(value: Text) returns
+    requires pure function validate_choices_CoreSettings_default_time_zone(value: Text): Boolean
+    requires pure function
+            validate_blank_validation_CoreSettings_check_history_prune_days(value: Integer): Boolean
+    requires pure function
+            validate_blank_validation_CoreSettings_resolved_alerts_prune_days(value: Integer):
             Boolean
     requires pure function
-            validate_blank_validation_CoreSettings_check_history_prune_days(value: Integer)
-            returns Boolean
+            validate_blank_validation_CoreSettings_agent_history_prune_days(value: Integer): Boolean
+    public predicate validate_blank_validation_CoreSettings_debug_log_prune_days(value: Integer) =
+    true
+    public predicate validate_blank_validation_CoreSettings_audit_log_prune_days(value: Integer) =
+    true
     requires pure function
-            validate_blank_validation_CoreSettings_resolved_alerts_prune_days(value: Integer)
-            returns Boolean
-    requires pure function
-            validate_blank_validation_CoreSettings_agent_history_prune_days(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_debug_log_prune_days(value:
-            Integer) returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_audit_log_prune_days(value:
-            Integer) returns Boolean
-    requires pure function
-            validate_blank_validation_CoreSettings_report_history_prune_days(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_agent_debug_level(value: Text)
-            returns Boolean
+            validate_blank_validation_CoreSettings_report_history_prune_days(value: Integer):
+            Boolean
+    public predicate validate_blank_validation_CoreSettings_agent_debug_level(value: Text) = value
+    != ""
     public predicate validate_length_CoreSettings_agent_debug_level(value: Text) = length(value)
             <= 20
     public predicate validate_choices_CoreSettings_agent_debug_level(value: Text) = value in
             {"info", "warning", "error", "critical"}
-    requires pure function validate_blank_validation_CoreSettings_clear_faults_days(value:
-            Integer) returns Boolean
+    public predicate validate_blank_validation_CoreSettings_clear_faults_days(value: Integer) = true
     public predicate validate_length_CoreSettings_mesh_token(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_CoreSettings_mesh_username(value: optional Text) = value ==
@@ -2121,59 +1852,55 @@ export module TacticalPersistence {
             value == null or length(value) <= 255
     public predicate validate_length_CoreSettings_mesh_company_name(value: optional Text) =
             value == null or length(value) <= 255
-    requires pure function validate_blank_validation_CoreSettings_sync_mesh_with_trmm(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_agent_auto_update(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_CoreSettings_sync_mesh_with_trmm(value: Boolean) =
+    true
+    public predicate validate_blank_validation_CoreSettings_agent_auto_update(value: Boolean) = true
     public predicate validate_length_CoreSettings_date_format(value: Text) = length(value) <= 30
     public predicate validate_length_CoreSettings_open_ai_token(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_CoreSettings_open_ai_model(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_CoreSettings_enable_server_scripts(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_CoreSettings_enable_server_scripts(value: Boolean) =
+    true
     requires pure function
-            validate_blank_validation_CoreSettings_enable_server_webterminal(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_notify_on_info_alerts(value:
-            Boolean) returns Boolean
+            validate_blank_validation_CoreSettings_enable_server_webterminal(value: Boolean):
+            Boolean
+    public predicate validate_blank_validation_CoreSettings_notify_on_info_alerts(value: Boolean) =
+    true
     requires pure function
-            validate_blank_validation_CoreSettings_notify_on_warning_alerts(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_block_local_user_logon(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_sso_enabled(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_CoreSettings_default_shell_windows(value:
-            Text) returns Boolean
+            validate_blank_validation_CoreSettings_notify_on_warning_alerts(value: Boolean): Boolean
+    public predicate validate_blank_validation_CoreSettings_block_local_user_logon(value: Boolean) =
+    true
+    public predicate validate_blank_validation_CoreSettings_sso_enabled(value: Boolean) = true
+    public predicate validate_blank_validation_CoreSettings_default_shell_windows(value: Text) =
+    value != ""
     public predicate validate_length_CoreSettings_default_shell_windows(value: Text) =
             length(value) <= 32
-    requires pure function validate_choices_CoreSettings_default_shell_windows(value: Text)
-            returns Boolean
+    public predicate validate_choices_CoreSettings_default_shell_windows(value: Text) = value in
+    {"cmd", "powershell" , "custom" }
     public predicate validate_length_CoreSettings_default_shell_windows_custom(value: Text) =
             length(value) <= 512
-    requires pure function validate_blank_validation_CoreSettings_default_shell_linux(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_CoreSettings_default_shell_linux(value: Text) = value
+    != ""
     public predicate validate_length_CoreSettings_default_shell_linux(value: Text) =
             length(value) <= 32
-    requires pure function validate_choices_CoreSettings_default_shell_linux(value: Text)
-            returns Boolean
+    public predicate validate_choices_CoreSettings_default_shell_linux(value: Text) = value in
+    {"bash", "custom" }
     public predicate validate_length_CoreSettings_default_shell_linux_custom(value: Text) =
             length(value) <= 512
-    requires pure function validate_blank_validation_CoreSettings_default_shell_darwin(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_CoreSettings_default_shell_darwin(value: Text) =
+    value != ""
     public predicate validate_length_CoreSettings_default_shell_darwin(value: Text) =
             length(value) <= 32
-    requires pure function validate_choices_CoreSettings_default_shell_darwin(value: Text)
-            returns Boolean
+    public predicate validate_choices_CoreSettings_default_shell_darwin(value: Text) = value in
+    {"bash", "custom" }
     public predicate validate_length_CoreSettings_default_shell_darwin_custom(value: Text) =
             length(value) <= 512
-    requires pure function validate_blank_validation_CoreSettings_terminal_mode(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_CoreSettings_terminal_mode(value: Text) = value != ""
     public predicate validate_length_CoreSettings_terminal_mode(value: Text) = length(value) <= 20
     public predicate validate_choices_CoreSettings_terminal_mode(value: Text) = value in {"new",
             "legacy"}
-    requires pure function validate_blank_validation_CoreSettings_file_browser_mode(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_CoreSettings_file_browser_mode(value: Text) = value
+    != ""
     public predicate validate_length_CoreSettings_file_browser_mode(value: Text) = length(value)
             <= 20
     public predicate validate_choices_CoreSettings_file_browser_mode(value: Text) = value in
@@ -2187,10 +1914,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_CustomField_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_CustomField_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         order: Integer default 0
         rule: order >= 0
         model: Text
@@ -2208,28 +1935,24 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_CustomField_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_CustomField_order(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_CustomField_model(value: Text) returns Boolean
+    public predicate validate_blank_validation_CustomField_order(value: Integer) = true
+    public predicate validate_blank_validation_CustomField_model(value: Text) = value != ""
     public predicate validate_length_CustomField_model(value: Text) = length(value) <= 25
     public predicate validate_choices_CustomField_model(value: Text) = value in {"client",
             "site", "agent"}
-    requires pure function validate_blank_validation_CustomField_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_CustomField_type(value: Text) = value != ""
     public predicate validate_length_CustomField_type(value: Text) = length(value) <= 25
     public predicate validate_choices_CustomField_type(value: Text) = value in {"text",
             "number", "single", "multiple", "checkbox", "datetime"}
     requires pure function validate_elements_CustomField_options(value: optional list<optional
-            PgVarchar255>) returns Boolean
-    requires pure function validate_blank_validation_CustomField_name(value: Text) returns Boolean
+            PgVarchar255>): Boolean
+    public predicate validate_blank_validation_CustomField_name(value: Text) = value != ""
     public predicate validate_length_CustomField_name(value: Text) = length(value) <= 100
-    requires pure function validate_blank_validation_CustomField_default_value_bool(value:
-            Boolean) returns Boolean
+    public predicate validate_blank_validation_CustomField_default_value_bool(value: Boolean) = true
     requires pure function validate_elements_CustomField_default_values_multiple(value: optional
-            list<optional PgVarchar255>) returns Boolean
-    requires pure function validate_blank_validation_CustomField_hide_in_ui(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_CustomField_hide_in_summary(value: Boolean)
-            returns Boolean
+            list<optional PgVarchar255>): Boolean
+    public predicate validate_blank_validation_CustomField_hide_in_ui(value: Boolean) = true
+    public predicate validate_blank_validation_CustomField_hide_in_summary(value: Boolean) = true
     public resource CustomField of CustomFieldRow {
         identity(id) generated
         unique(model, name)
@@ -2251,10 +1974,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_GlobalKVStore_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_GlobalKVStore_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         value: Text
     }
@@ -2262,10 +1985,9 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_GlobalKVStore_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_GlobalKVStore_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_GlobalKVStore_name(value: Text) = value != ""
     public predicate validate_length_GlobalKVStore_name(value: Text) = length(value) <= 25
-    requires pure function validate_blank_validation_GlobalKVStore_value(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_GlobalKVStore_value(value: Text) = value != ""
     public resource GlobalKVStore of GlobalKVStoreRow {
         identity(id) generated
     }
@@ -2275,10 +1997,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_URLAction_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_URLAction_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         desc: optional Text
         pattern: Text
@@ -2291,15 +2013,13 @@ export module TacticalPersistence {
             or length(value) <= 255
     public predicate validate_length_URLAction_modified_by(value: optional Text) = value == null
             or length(value) <= 255
-    requires pure function validate_blank_validation_URLAction_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_URLAction_name(value: Text) = value != ""
     public predicate validate_length_URLAction_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_URLAction_pattern(value: Text) returns Boolean
-    requires pure function validate_blank_validation_URLAction_action_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_URLAction_pattern(value: Text) = value != ""
+    public predicate validate_blank_validation_URLAction_action_type(value: Text) = value != ""
     public predicate validate_length_URLAction_action_type(value: Text) = length(value) <= 10
     public predicate validate_choices_URLAction_action_type(value: Text) = value in {"web", "rest"}
-    requires pure function validate_blank_validation_URLAction_rest_method(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_URLAction_rest_method(value: Text) = value != ""
     public predicate validate_length_URLAction_rest_method(value: Text) = length(value) <= 10
     public predicate validate_choices_URLAction_rest_method(value: Text) = value in {"get",
             "post", "put", "delete", "patch"}
@@ -2312,10 +2032,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Schedule_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Schedule_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         run_time: TimeOfDay
         run_time_weekdays: optional list<optional PgInt16> default []
@@ -2329,33 +2049,30 @@ export module TacticalPersistence {
             or length(value) <= 255
     public predicate validate_length_Schedule_modified_by(value: optional Text) = value == null
             or length(value) <= 255
-    requires pure function validate_blank_validation_Schedule_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Schedule_name(value: Text) = value != ""
     public predicate validate_length_Schedule_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_Schedule_run_time(value: TimeOfDay) returns
-            Boolean
+    public predicate validate_blank_validation_Schedule_run_time(value: TimeOfDay) = true
     requires pure function validate_elements_Schedule_run_time_weekdays(value: optional
-            list<optional PgInt16>) returns Boolean
+            list<optional PgInt16>): Boolean
     public predicate validate_array_size_Schedule_run_time_weekdays(value: optional
             list<optional PgInt16>) = value == null or length(value) <= 7
     requires pure function validate_elements_Schedule_monthly_months_of_year(value: optional
-            list<optional PgInt16>) returns Boolean
+            list<optional PgInt16>): Boolean
     public predicate validate_array_size_Schedule_monthly_months_of_year(value: optional
             list<optional PgInt16>) = value == null or length(value) <= 12
     requires pure function validate_elements_Schedule_monthly_days_of_month(value: optional
-            list<optional PgInt32>) returns Boolean
+            list<optional PgInt32>): Boolean
     public predicate validate_array_size_Schedule_monthly_days_of_month(value: optional
             list<optional PgInt32>) = value == null or length(value) <= 32
     requires pure function validate_elements_Schedule_monthly_weeks_of_month(value: optional
-            list<optional PgInt16>) returns Boolean
+            list<optional PgInt16>): Boolean
     public predicate validate_array_size_Schedule_monthly_weeks_of_month(value: optional
             list<optional PgInt16>) = value == null or length(value) <= 6
-    requires pure function validate_blank_validation_Schedule_schedule_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Schedule_schedule_type(value: Text) = value != ""
     public predicate validate_length_Schedule_schedule_type(value: Text) = length(value) <= 15
     public predicate validate_choices_Schedule_schedule_type(value: Text) = value in {"daily",
             "weekly", "monthly"}
-    requires pure function validate_blank_validation_Schedule_monthly_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_Schedule_monthly_type(value: Text) = value != ""
     public predicate validate_length_Schedule_monthly_type(value: Text) = length(value) <= 15
     public predicate validate_choices_Schedule_monthly_type(value: Text) = value in {"weeks",
             "days"}
@@ -2368,10 +2085,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportTemplate_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportTemplate_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         template_md: Text
         template_css: optional Text
@@ -2384,18 +2101,15 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_ReportTemplate_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_ReportTemplate_name(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportTemplate_name(value: Text) = value != ""
     public predicate validate_length_ReportTemplate_name(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_ReportTemplate_template_md(value: Text)
-            returns Boolean
-    requires pure function validate_blank_validation_ReportTemplate_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportTemplate_template_md(value: Text) = value != ""
+    public predicate validate_blank_validation_ReportTemplate_type(value: Text) = value != ""
     public predicate validate_length_ReportTemplate_type(value: Text) = length(value) <= 15
     public predicate validate_choices_ReportTemplate_type(value: Text) = value in {"markdown",
             "html", "plaintext"}
     requires pure function validate_elements_ReportTemplate_depends_on(value: list<optional
-            PgVarchar20>) returns Boolean
+            PgVarchar20>): Boolean
     public resource ReportTemplate of ReportTemplateRow {
         identity(id) generated
         unique(name)
@@ -2406,10 +2120,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportHTMLTemplate_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportHTMLTemplate_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         html: Text
     }
@@ -2417,11 +2131,9 @@ export module TacticalPersistence {
             == null or length(value) <= 255
     public predicate validate_length_ReportHTMLTemplate_modified_by(value: optional Text) =
             value == null or length(value) <= 255
-    requires pure function validate_blank_validation_ReportHTMLTemplate_name(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_ReportHTMLTemplate_name(value: Text) = value != ""
     public predicate validate_length_ReportHTMLTemplate_name(value: Text) = length(value) <= 200
-    requires pure function validate_blank_validation_ReportHTMLTemplate_html(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_ReportHTMLTemplate_html(value: Text) = value != ""
     public resource ReportHTMLTemplate of ReportHTMLTemplateRow {
         identity(id) generated
         unique(name)
@@ -2429,11 +2141,11 @@ export module TacticalPersistence {
 
     // tacticalrmm: ReportAsset
     public record ReportAssetRow {
-        id: UUID default applicationDefaults.initial_ReportAsset_id()
+        id: UUID default applicationDefaults.newUuid()
         file: Text
     }
-    requires pure function validate_blank_validation_ReportAsset_id(value: UUID) returns Boolean
-    requires pure function validate_blank_validation_ReportAsset_file(value: Text) returns Boolean
+    public predicate validate_blank_validation_ReportAsset_id(value: UUID) = true
+    public predicate validate_blank_validation_ReportAsset_file(value: Text) = value != ""
     public predicate validate_length_ReportAsset_file(value: Text) = length(value) <= 100
     public resource ReportAsset of ReportAssetRow {
         identity(id) supplied
@@ -2446,10 +2158,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportDataQuery_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportDataQuery_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         json_query: Json
     }
@@ -2457,11 +2169,10 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_ReportDataQuery_modified_by(value: optional Text) = value
             == null or length(value) <= 255
-    requires pure function validate_blank_validation_ReportDataQuery_name(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportDataQuery_name(value: Text) = value != ""
     public predicate validate_length_ReportDataQuery_name(value: Text) = length(value) <= 50
-    requires pure function validate_blank_validation_ReportDataQuery_json_query(value: Json)
-            returns Boolean
+    requires pure function validate_blank_validation_ReportDataQuery_json_query(value: Json):
+    Boolean
     public resource ReportDataQuery of ReportDataQueryRow {
         identity(id) generated
         unique(name)
@@ -2472,10 +2183,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportSchedule_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportSchedule_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         name: Text
         enabled: Boolean default true
         identity report_template: identity<ReportTemplate> { inverse reporttemplate_schedules
@@ -2494,28 +2205,25 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_ReportSchedule_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_ReportSchedule_name(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportSchedule_name(value: Text) = value != ""
     public predicate validate_length_ReportSchedule_name(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_ReportSchedule_enabled(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_ReportSchedule_report_template(value:
-            identity<ReportTemplate>) returns Boolean
-    requires pure function validate_blank_validation_ReportSchedule_format(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportSchedule_enabled(value: Boolean) = true
+    public predicate validate_blank_validation_ReportSchedule_report_template(value:
+    identity<ReportTemplate>) = true
+    public predicate validate_blank_validation_ReportSchedule_format(value: Text) = value != ""
     public predicate validate_length_ReportSchedule_format(value: Text) = length(value) <= 10
     public predicate validate_choices_ReportSchedule_format(value: Text) = value in {"pdf",
             "html", "plaintext"}
-    requires pure function validate_blank_validation_ReportSchedule_schedule(value:
-            identity<Schedule>) returns Boolean
-    requires pure function validate_blank_validation_ReportSchedule_dependencies(value: Json)
-            returns Boolean
+    public predicate validate_blank_validation_ReportSchedule_schedule(value: identity<Schedule>) =
+    true
+    requires pure function validate_blank_validation_ReportSchedule_dependencies(value: Json):
+    Boolean
     requires pure function validate_elements_ReportSchedule_email_recipients(value:
-            list<optional PgVarchar254>) returns Boolean
-    requires pure function validate_blank_validation_ReportSchedule_send_report_email(value:
-            Boolean) returns Boolean
-    requires pure function validate_blank_validation_ReportSchedule_email_settings(value: Json)
-            returns Boolean
+            list<optional PgVarchar254>): Boolean
+    public predicate validate_blank_validation_ReportSchedule_send_report_email(value: Boolean) =
+    true
+    requires pure function validate_blank_validation_ReportSchedule_email_settings(value: Json):
+    Boolean
     public predicate validate_length_ReportSchedule_timezone(value: optional Text) = value ==
             null or length(value) <= 100
     public resource ReportSchedule of ReportScheduleRow {
@@ -2527,31 +2235,29 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportHistory_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_ReportHistory_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         identity report_template: identity<ReportTemplate> { inverse reporttemplate_history
             deletion cascade }
         run_by: Text default "system"
         report_data: Text
         error_data: optional Text
         date_created: ZonedTimestamp assigned
-            applicationDefaults.initial_ReportHistory_date_created() on create
+            applicationDefaults.currentTime() on create
     }
     public predicate validate_length_ReportHistory_created_by(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_length_ReportHistory_modified_by(value: optional Text) = value ==
             null or length(value) <= 255
-    requires pure function validate_blank_validation_ReportHistory_report_template(value:
-            identity<ReportTemplate>) returns Boolean
-    requires pure function validate_blank_validation_ReportHistory_run_by(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ReportHistory_report_template(value:
+    identity<ReportTemplate>) = true
+    public predicate validate_blank_validation_ReportHistory_run_by(value: Text) = value != ""
     public predicate validate_length_ReportHistory_run_by(value: Text) = length(value) <= 255
-    requires pure function validate_blank_validation_ReportHistory_report_data(value: Text)
-            returns Boolean
-    requires pure function validate_blank_validation_ReportHistory_date_created(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_ReportHistory_report_data(value: Text) = value != ""
+    public predicate validate_blank_validation_ReportHistory_date_created(value: ZonedTimestamp) =
+    true
     public resource ReportHistory of ReportHistoryRow {
         identity(id) generated
     }
@@ -2562,7 +2268,7 @@ export module TacticalPersistence {
         username: Text
         agent: optional Text
         agent_id: optional Text
-        entry_time: ZonedTimestamp assigned applicationDefaults.initial_AuditLog_entry_time() on
+        entry_time: ZonedTimestamp assigned applicationDefaults.currentTime() on
             create
         action: Text
         object_type: Text
@@ -2571,23 +2277,21 @@ export module TacticalPersistence {
         message: optional Text
         debug_info: optional Json
     }
-    requires pure function validate_blank_validation_AuditLog_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_AuditLog_username(value: Text) returns Boolean
+    public predicate validate_blank_validation_AuditLog_id(value: Integer) = true
+    public predicate validate_blank_validation_AuditLog_username(value: Text) = value != ""
     public predicate validate_length_AuditLog_username(value: Text) = length(value) <= 255
     public predicate validate_length_AuditLog_agent(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_AuditLog_agent_id(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_AuditLog_entry_time(value: ZonedTimestamp)
-            returns Boolean
-    requires pure function validate_blank_validation_AuditLog_action(value: Text) returns Boolean
+    public predicate validate_blank_validation_AuditLog_entry_time(value: ZonedTimestamp) = true
+    public predicate validate_blank_validation_AuditLog_action(value: Text) = value != ""
     public predicate validate_length_AuditLog_action(value: Text) = length(value) <= 100
     public predicate validate_choices_AuditLog_action(value: Text) = value in {"login",
             "failed_login", "delete", "modify", "add", "view", "check_run", "task_run",
             "agent_install", "remote_session", "execute_script", "execute_command",
             "file_transfer", "bulk_action", "url_action"}
-    requires pure function validate_blank_validation_AuditLog_object_type(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_AuditLog_object_type(value: Text) = value != ""
     public predicate validate_length_AuditLog_object_type(value: Text) = length(value) <= 100
     public predicate validate_choices_AuditLog_object_type(value: Text) = value in {"user",
             "script", "agent", "policy", "winupdatepolicy", "client", "site", "check",
@@ -2602,21 +2306,20 @@ export module TacticalPersistence {
     // tacticalrmm: DebugLog
     public record DebugLogRow {
         id: Integer
-        entry_time: ZonedTimestamp assigned applicationDefaults.initial_DebugLog_entry_time() on
+        entry_time: ZonedTimestamp assigned applicationDefaults.currentTime() on
             create
         identity agent: optional identity<Agent> { inverse debuglogs deletion cascade }
         log_level: Text default "info"
         log_type: Text default "system_issues"
         message: optional Text
     }
-    requires pure function validate_blank_validation_DebugLog_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_DebugLog_entry_time(value: ZonedTimestamp)
-            returns Boolean
-    requires pure function validate_blank_validation_DebugLog_log_level(value: Text) returns Boolean
+    public predicate validate_blank_validation_DebugLog_id(value: Integer) = true
+    public predicate validate_blank_validation_DebugLog_entry_time(value: ZonedTimestamp) = true
+    public predicate validate_blank_validation_DebugLog_log_level(value: Text) = value != ""
     public predicate validate_length_DebugLog_log_level(value: Text) = length(value) <= 50
     public predicate validate_choices_DebugLog_log_level(value: Text) = value in {"info",
             "warning", "error", "critical"}
-    requires pure function validate_blank_validation_DebugLog_log_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_DebugLog_log_type(value: Text) = value != ""
     public predicate validate_length_DebugLog_log_type(value: Text) = length(value) <= 50
     public predicate validate_choices_DebugLog_log_type(value: Text) = value in {"agent_update",
             "agent_issues", "win_updates", "system_issues", "scripting"}
@@ -2629,24 +2332,21 @@ export module TacticalPersistence {
         id: Integer
         identity agent: identity<Agent> { inverse pendingactions deletion cascade }
         entry_time: ZonedTimestamp assigned
-            applicationDefaults.initial_PendingAction_entry_time() on create
+            applicationDefaults.currentTime() on create
         action_type: optional Text
         status: Text default "pending"
         details: optional Json
     }
-    requires pure function validate_blank_validation_PendingAction_id(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_PendingAction_agent(value: identity<Agent>)
-            returns Boolean
-    requires pure function validate_blank_validation_PendingAction_entry_time(value:
-            ZonedTimestamp) returns Boolean
+    public predicate validate_blank_validation_PendingAction_id(value: Integer) = true
+    public predicate validate_blank_validation_PendingAction_agent(value: identity<Agent>) = true
+    public predicate validate_blank_validation_PendingAction_entry_time(value: ZonedTimestamp) =
+    true
     public predicate validate_length_PendingAction_action_type(value: optional Text) = value ==
             null or length(value) <= 255
     public predicate validate_choices_PendingAction_action_type(value: optional Text) = value ==
             "" or value == null or value in {"schedreboot", "agentupdate", "chocoinstall",
             "runcmd", "runscript", "runpatchscan", "runpatchinstall"}
-    requires pure function validate_blank_validation_PendingAction_status(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_PendingAction_status(value: Text) = value != ""
     public predicate validate_length_PendingAction_status(value: Text) = length(value) <= 255
     public predicate validate_choices_PendingAction_status(value: Text) = value in {"pending",
             "completed"}
@@ -2658,10 +2358,10 @@ export module TacticalPersistence {
     public record BaseAuditModelRow {
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_BaseAuditModel_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_BaseAuditModel_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
     }
     public predicate validate_length_BaseAuditModel_created_by(value: optional Text) = value ==
             null or length(value) <= 255
@@ -2673,10 +2373,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Script_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_Script_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         guid: optional Text
         name: Text
         description: optional Text default ""
@@ -2703,34 +2403,32 @@ export module TacticalPersistence {
             length(value) <= 255
     public predicate validate_length_Script_guid(value: optional Text) = value == null or
             length(value) <= 64
-    requires pure function validate_blank_validation_Script_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_Script_name(value: Text) = value != ""
     public predicate validate_length_Script_name(value: Text) = length(value) <= 255
     public predicate validate_length_Script_filename(value: optional Text) = value == null or
             length(value) <= 255
-    requires pure function validate_blank_validation_Script_shell(value: Text) returns Boolean
+    public predicate validate_blank_validation_Script_shell(value: Text) = value != ""
     public predicate validate_length_Script_shell(value: Text) = length(value) <= 100
     public predicate validate_choices_Script_shell(value: Text) = value in {"powershell", "cmd",
             "python", "shell", "nushell", "deno"}
-    requires pure function validate_blank_validation_Script_script_type(value: Text) returns Boolean
+    public predicate validate_blank_validation_Script_script_type(value: Text) = value != ""
     public predicate validate_length_Script_script_type(value: Text) = length(value) <= 100
     public predicate validate_choices_Script_script_type(value: Text) = value in {"userdefined",
             "builtin"}
-    requires pure function validate_elements_Script_args(value: optional list<optional Text>)
-            returns Boolean
+    requires pure function validate_elements_Script_args(value: optional list<optional Text>):
+    Boolean
     requires pure function validate_elements_Script_env_vars(value: optional list<optional
-            Text>) returns Boolean
-    requires pure function validate_blank_validation_Script_favorite(value: Boolean) returns Boolean
+            Text>): Boolean
+    public predicate validate_blank_validation_Script_favorite(value: Boolean) = true
     public predicate validate_length_Script_category(value: optional Text) = value == null or
             length(value) <= 100
     public predicate validate_length_Script_script_hash(value: optional Text) = value == null or
             length(value) <= 100
-    requires pure function validate_blank_validation_Script_default_timeout(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_Script_hidden(value: Boolean) returns Boolean
+    public predicate validate_blank_validation_Script_default_timeout(value: Integer) = true
+    public predicate validate_blank_validation_Script_hidden(value: Boolean) = true
     requires pure function validate_elements_Script_supported_platforms(value: optional
-            list<optional PgVarchar20>) returns Boolean
-    requires pure function validate_blank_validation_Script_run_as_user(value: Boolean) returns
-            Boolean
+            list<optional PgVarchar20>): Boolean
+    public predicate validate_blank_validation_Script_run_as_user(value: Boolean) = true
     public resource Script of ScriptRow {
         identity(id) generated
     }
@@ -2743,12 +2441,11 @@ export module TacticalPersistence {
         code: Text default ""
         shell: Text default "powershell"
     }
-    requires pure function validate_blank_validation_ScriptSnippet_name(value: Text) returns Boolean
+    public predicate validate_blank_validation_ScriptSnippet_name(value: Text) = value != ""
     public predicate validate_length_ScriptSnippet_name(value: Text) = length(value) <= 40
     public predicate validate_length_ScriptSnippet_desc(value: Text) = length(value) <= 50
-    requires pure function validate_blank_validation_ScriptSnippet_code(value: Text) returns Boolean
-    requires pure function validate_blank_validation_ScriptSnippet_shell(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_ScriptSnippet_code(value: Text) = value != ""
+    public predicate validate_blank_validation_ScriptSnippet_shell(value: Text) = value != ""
     public predicate validate_length_ScriptSnippet_shell(value: Text) = length(value) <= 15
     public predicate validate_choices_ScriptSnippet_shell(value: Text) = value in {"powershell",
             "cmd", "python", "shell", "nushell", "deno"}
@@ -2761,12 +2458,10 @@ export module TacticalPersistence {
     public record ChocoSoftwareRow {
         id: Integer
         chocos: Json
-        added: ZonedTimestamp assigned applicationDefaults.initial_ChocoSoftware_added() on create
+        added: ZonedTimestamp assigned applicationDefaults.currentTime() on create
     }
-    requires pure function validate_blank_validation_ChocoSoftware_chocos(value: Json) returns
-            Boolean
-    requires pure function validate_blank_validation_ChocoSoftware_added(value: ZonedTimestamp)
-            returns Boolean
+    requires pure function validate_blank_validation_ChocoSoftware_chocos(value: Json): Boolean
+    public predicate validate_blank_validation_ChocoSoftware_added(value: ZonedTimestamp) = true
     public resource ChocoSoftware of ChocoSoftwareRow {
         identity(id) generated
     }
@@ -2777,12 +2472,11 @@ export module TacticalPersistence {
         identity agent: identity<Agent> { inverse installedsoftware_set deletion cascade }
         software: Json
     }
-    requires pure function validate_blank_validation_InstalledSoftware_id(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_InstalledSoftware_agent(value:
-            identity<Agent>) returns Boolean
-    requires pure function validate_blank_validation_InstalledSoftware_software(value: Json)
-            returns Boolean
+    public predicate validate_blank_validation_InstalledSoftware_id(value: Integer) = true
+    public predicate validate_blank_validation_InstalledSoftware_agent(value: identity<Agent>) =
+    true
+    requires pure function validate_blank_validation_InstalledSoftware_software(value: Json):
+    Boolean
     public resource InstalledSoftware of InstalledSoftwareRow {
         identity(id) generated
     }
@@ -2808,32 +2502,29 @@ export module TacticalPersistence {
         result: Text default "n/a"
         date_installed: optional ZonedTimestamp
     }
-    requires pure function validate_blank_validation_WinUpdate_id(value: Integer) returns Boolean
-    requires pure function validate_blank_validation_WinUpdate_agent(value: identity<Agent>)
-            returns Boolean
+    public predicate validate_blank_validation_WinUpdate_id(value: Integer) = true
+    public predicate validate_blank_validation_WinUpdate_agent(value: identity<Agent>) = true
     public predicate validate_length_WinUpdate_guid(value: optional Text) = value == null or
             length(value) <= 255
     public predicate validate_length_WinUpdate_kb(value: optional Text) = value == null or
             length(value) <= 100
-    requires pure function validate_blank_validation_WinUpdate_installed(value: Boolean) returns
-            Boolean
-    requires pure function validate_blank_validation_WinUpdate_downloaded(value: Boolean)
-            returns Boolean
+    public predicate validate_blank_validation_WinUpdate_installed(value: Boolean) = true
+    public predicate validate_blank_validation_WinUpdate_downloaded(value: Boolean) = true
     public predicate validate_length_WinUpdate_severity(value: optional Text) = value == null or
             length(value) <= 255
     requires pure function validate_elements_WinUpdate_categories(value: optional list<optional
-            PgVarchar255>) returns Boolean
+            PgVarchar255>): Boolean
     requires pure function validate_elements_WinUpdate_category_ids(value: optional
-            list<optional PgVarchar255>) returns Boolean
+            list<optional PgVarchar255>): Boolean
     requires pure function validate_elements_WinUpdate_kb_article_ids(value: optional
-            list<optional PgVarchar255>) returns Boolean
+            list<optional PgVarchar255>): Boolean
     requires pure function validate_elements_WinUpdate_more_info_urls(value: optional
-            list<optional Text>) returns Boolean
-    requires pure function validate_blank_validation_WinUpdate_action(value: Text) returns Boolean
+            list<optional Text>): Boolean
+    public predicate validate_blank_validation_WinUpdate_action(value: Text) = value != ""
     public predicate validate_length_WinUpdate_action(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdate_action(value: Text) = value in {"inherit",
             "approve", "ignore", "nothing"}
-    requires pure function validate_blank_validation_WinUpdate_result(value: Text) returns Boolean
+    public predicate validate_blank_validation_WinUpdate_result(value: Text) = value != ""
     public predicate validate_length_WinUpdate_result(value: Text) = length(value) <= 255
     public resource WinUpdate of WinUpdateRow {
         identity(id) generated
@@ -2844,10 +2535,10 @@ export module TacticalPersistence {
         id: Integer
         created_by: optional Text
         created_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_WinUpdatePolicy_created_time() on create
+            applicationDefaults.currentTime() on create
         modified_by: optional Text
         modified_time: optional ZonedTimestamp assigned
-            applicationDefaults.initial_WinUpdatePolicy_modified_time() on create, update
+            applicationDefaults.currentTime() on create, update
         identity agent: optional identity<Agent> { inverse winupdatepolicy deletion cascade }
         identity policy: optional identity<Policy> { inverse winupdatepolicy deletion cascade }
         critical: Text default "inherit"
@@ -2870,63 +2561,55 @@ export module TacticalPersistence {
             null or length(value) <= 255
     public predicate validate_length_WinUpdatePolicy_modified_by(value: optional Text) = value
             == null or length(value) <= 255
-    requires pure function validate_blank_validation_WinUpdatePolicy_critical(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_critical(value: Text) = value != ""
     public predicate validate_length_WinUpdatePolicy_critical(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_critical(value: Text) = value in
             {"manual", "approve", "ignore", "inherit"}
-    requires pure function validate_blank_validation_WinUpdatePolicy_important(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_important(value: Text) = value != ""
     public predicate validate_length_WinUpdatePolicy_important(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_important(value: Text) = value in
             {"manual", "approve", "ignore", "inherit"}
-    requires pure function validate_blank_validation_WinUpdatePolicy_moderate(value: Text)
-            returns Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_moderate(value: Text) = value != ""
     public predicate validate_length_WinUpdatePolicy_moderate(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_moderate(value: Text) = value in
             {"manual", "approve", "ignore", "inherit"}
-    requires pure function validate_blank_validation_WinUpdatePolicy_low(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_low(value: Text) = value != ""
     public predicate validate_length_WinUpdatePolicy_low(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_low(value: Text) = value in {"manual",
             "approve", "ignore", "inherit"}
-    requires pure function validate_blank_validation_WinUpdatePolicy_other(value: Text) returns
-            Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_other(value: Text) = value != ""
     public predicate validate_length_WinUpdatePolicy_other(value: Text) = length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_other(value: Text) = value in {"manual",
             "approve", "ignore", "inherit"}
-    requires pure function validate_blank_validation_WinUpdatePolicy_run_time_hour(value:
-            Integer) returns Boolean
-    requires pure function validate_choices_WinUpdatePolicy_run_time_hour(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_WinUpdatePolicy_run_time_frequency(value:
-            Text) returns Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_run_time_hour(value: Integer) = true
+    public predicate validate_choices_WinUpdatePolicy_run_time_hour(value: Integer) = value >= 0 and
+    value <= 23
+    public predicate validate_blank_validation_WinUpdatePolicy_run_time_frequency(value: Text) =
+    value != ""
     public predicate validate_length_WinUpdatePolicy_run_time_frequency(value: Text) =
             length(value) <= 100
     public predicate validate_choices_WinUpdatePolicy_run_time_frequency(value: Text) = value in
             {"daily", "monthly", "inherit"}
     requires pure function validate_elements_WinUpdatePolicy_run_time_days(value: optional
-            list<optional PgInt32>) returns Boolean
-    requires pure function validate_blank_validation_WinUpdatePolicy_run_time_day(value:
-            Integer) returns Boolean
-    requires pure function validate_choices_WinUpdatePolicy_run_time_day(value: Integer) returns
-            Boolean
-    requires pure function validate_blank_validation_WinUpdatePolicy_reboot_after_install(value:
-            Text) returns Boolean
+            list<optional PgInt32>): Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_run_time_day(value: Integer) = true
+    public predicate validate_choices_WinUpdatePolicy_run_time_day(value: Integer) = value >= 1 and
+    value <= 31
+    public predicate validate_blank_validation_WinUpdatePolicy_reboot_after_install(value: Text) =
+    value != ""
     public predicate validate_length_WinUpdatePolicy_reboot_after_install(value: Text) =
             length(value) <= 50
     public predicate validate_choices_WinUpdatePolicy_reboot_after_install(value: Text) = value
             in {"never", "required", "always", "inherit"}
     requires pure function
-            validate_blank_validation_WinUpdatePolicy_reprocess_failed_inherit(value: Boolean)
-            returns Boolean
-    requires pure function validate_blank_validation_WinUpdatePolicy_reprocess_failed(value:
-            Boolean) returns Boolean
+            validate_blank_validation_WinUpdatePolicy_reprocess_failed_inherit(value: Boolean):
+            Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_reprocess_failed(value: Boolean) =
+    true
     requires pure function
-            validate_blank_validation_WinUpdatePolicy_reprocess_failed_times(value: Integer)
-            returns Boolean
-    requires pure function validate_blank_validation_WinUpdatePolicy_email_if_fail(value:
-            Boolean) returns Boolean
+            validate_blank_validation_WinUpdatePolicy_reprocess_failed_times(value: Integer):
+            Boolean
+    public predicate validate_blank_validation_WinUpdatePolicy_email_if_fail(value: Boolean) = true
     public resource WinUpdatePolicy of WinUpdatePolicyRow {
         identity(id) generated
     }

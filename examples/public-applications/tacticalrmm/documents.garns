@@ -11,12 +11,12 @@ export module MeshDocuments {
         | BsonId | BsonBinary | BsonTimestamp
         | list<DocumentValue> | object<Text, DocumentValue>
     public intent EpochMillis: Integer
-    requires pure function encodeBsonId(id: BsonId) returns Bytes
-    requires pure function decodeBsonId(bytes: Bytes) returns BsonId
-    requires pure function encodeBsonTime(time: BsonTimestamp) returns Bytes
-    requires pure function decodeBsonTime(bytes: Bytes) returns BsonTimestamp
+    requires pure function encodeBsonId(id: BsonId): Bytes
+    requires pure function decodeBsonId(bytes: Bytes): BsonId
+    requires pure function encodeBsonTime(time: BsonTimestamp): Bytes
+    requires pure function decodeBsonTime(bytes: Bytes): BsonTimestamp
 
-    public record Shape_amtmanager_54000 {
+    public record AmtmanagerChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -27,18 +27,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_amtmanager_56127 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        node: DocumentValue
-        msg: DocumentValue
-        nolog: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_amtmanager_167881 {
+    public record AmtmanagerSysinfohashShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -47,7 +37,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_amtmanager_186387 {
+    public record AmtmanagerAmtactivateShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -58,18 +48,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_amtmanager_193159 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        noact: DocumentValue
-    }
 
-    public record Shape_amtprovisioningserver_38075 {
+    public record AmtprovisioningserverDataShape {
         ver: DocumentValue
         user: DocumentValue
         pass: DocumentValue
@@ -80,17 +60,17 @@ export module MeshDocuments {
         flags: DocumentValue
     }
 
-    public record Shape_amtprovisioningserver_37948 {
+    public record AmtprovisioningserverNodeShape {
         type: optional Text
         _id: DocumentValue
         meshid: DocumentValue
         name: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        intelamt: optional Shape_amtprovisioningserver_38075
+        intelamt: optional AmtprovisioningserverDataShape
     }
 
-    public record Shape_amtprovisioningserver_38860 {
+    public record AmtprovisioningserverAddnodeShape {
         etype: optional Text
         action: optional Text
         node: DocumentValue
@@ -100,7 +80,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_amtprovisioningserver_42706 {
+    public record AmtprovisioningserverChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -111,7 +91,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_amtscanner_19559 {
+    public record AmtscannerChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -120,7 +100,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_apprelays_43016 {
+    public record ApprelaysRelaylogSessionidBytesinBytesoutShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -136,7 +116,7 @@ export module MeshDocuments {
         bytesout: DocumentValue
     }
 
-    public record Shape_apprelays_49681 {
+    public record ApprelaysRelaylogSessionidShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -150,13 +130,13 @@ export module MeshDocuments {
         protocol: DocumentValue
     }
 
-    public record Shape_apprelays_52517 {
+    public record ApprelaysDataDPShape {
         d: DocumentValue
         u: DocumentValue
         p: DocumentValue
     }
 
-    public record Shape_apprelays_52692 {
+    public record ApprelaysChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -167,44 +147,19 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_apprelays_63924 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        sessionid: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        protocol: DocumentValue
-        bytesin: DocumentValue
-        bytesout: DocumentValue
-    }
 
-    public record Shape_apprelays_66940 {
+    public record ApprelaysDataPShape {
         u: DocumentValue
         p: DocumentValue
     }
 
-    public record Shape_apprelays_67066 {
+    public record ApprelaysDataKShape {
         u: DocumentValue
         k: DocumentValue
     }
 
-    public record Shape_apprelays_67318 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        userid: DocumentValue
-        node: DocumentValue
-        msg: optional Text
-        noact: DocumentValue
-    }
 
-    public record Shape_apprelays_70048 {
+    public record ApprelaysRelaylogShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -217,7 +172,7 @@ export module MeshDocuments {
         protocol: DocumentValue
     }
 
-    public record Shape_apprelays_84236 {
+    public record ApprelaysRelaylogBytesinBytesoutShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -232,17 +187,9 @@ export module MeshDocuments {
         bytesout: DocumentValue
     }
 
-    public record Shape_apprelays_87115 {
-        u: DocumentValue
-        p: DocumentValue
-    }
 
-    public record Shape_apprelays_87239 {
-        u: DocumentValue
-        k: DocumentValue
-    }
 
-    public record Shape_apprelays_87489 {
+    public record ApprelaysChangenodeUsernameShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -254,71 +201,13 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_apprelays_90089 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        protocol: DocumentValue
-    }
 
-    public record Shape_apprelays_105034 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        sessionid: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        protocol: DocumentValue
-        bytesin: DocumentValue
-        bytesout: DocumentValue
-    }
 
-    public record Shape_apprelays_107687 {
-        u: DocumentValue
-        p: DocumentValue
-    }
 
-    public record Shape_apprelays_107811 {
-        u: DocumentValue
-        k: DocumentValue
-    }
 
-    public record Shape_apprelays_108061 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        node: DocumentValue
-        msg: optional Text
-        noact: DocumentValue
-    }
 
-    public record Shape_apprelays_110663 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        protocol: DocumentValue
-    }
 
-    public record Shape_apprelays_118315 {
+    public record ApprelaysAgentlogShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -330,77 +219,22 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_apprelays_119615 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_apprelays_120955 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_apprelays_122043 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_apprelays_123688 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_apprelays_127120 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_db_4817 {
+    public record DbDataIdValueValueJsonNullableShape {
         _id: optional Text
         value: DocumentValue
     }
 
-    public record Shape_db_5423 {
+    public record DbDataIdValueValueNumberNullableShape {
         _id: optional Text
         value: optional Float64
     }
 
-    public record Shape_db_16389 {
+    public record DbAccountchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -413,7 +247,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_db_17917 {
+    public record DbUsergroupchangeShape {
         etype: optional Text
         ugrpid: DocumentValue
         name: DocumentValue
@@ -426,7 +260,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_db_19024 {
+    public record DbRemovenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -436,57 +270,32 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_db_70376 {
+    public record DbDeletemeshShape {
         etype: optional Text
         action: optional Text
         meshid: DocumentValue
         domain: DocumentValue
     }
 
-    public record Shape_db_71151 {
+    public record DbDeleteusergroupShape {
         etype: optional Text
         action: optional Text
         ugrpid: DocumentValue
         domain: DocumentValue
     }
 
-    public record Shape_db_130325 {
+    public record DbCfileShape {
         _id: optional Text
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_db_156395 {
-        _id: optional Text
-        type: optional Text
-        data: DocumentValue
-    }
 
-    public record Shape_db_180213 {
-        _id: optional Text
-        type: optional Text
-        data: DocumentValue
-    }
 
-    public record Shape_db_203739 {
-        _id: optional Text
-        type: optional Text
-        data: DocumentValue
-    }
 
-    public record Shape_db_226878 {
-        _id: optional Text
-        type: optional Text
-        data: DocumentValue
-    }
 
-    public record Shape_db_246318 {
-        _id: optional Text
-        type: optional Text
-        data: DocumentValue
-    }
 
-    public record Shape_db_306457 {
+    public record DbDataEtypeActionNodeNodeidDomainNologShape {
         etype: optional Text
         action: DocumentValue
         node: DocumentValue
@@ -495,7 +304,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_db_308723 {
+    public record DbDataEtypeUseridUsernameAccountActionDomainNologShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -505,7 +314,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_6217 {
+    public record MeshagentRemovenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -513,7 +322,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_45001 {
+    public record MeshagentMeshShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -523,7 +332,7 @@ export module MeshDocuments {
         links: DocumentValue
     }
 
-    public record Shape_meshagent_45501 {
+    public record MeshagentCreatemeshUsernameMtypeNumberNullableDescTextNullableShape {
         etype: optional Text
         username: DocumentValue
         meshid: DocumentValue
@@ -538,7 +347,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshagent_46695 {
+    public record MeshagentCreatemeshMtypeJsonNullableDescJsonNullableShape {
         etype: optional Text
         meshid: DocumentValue
         name: DocumentValue
@@ -552,7 +361,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshagent_57976 {
+    public record MeshagentChangenodeMsgNologJsonNullableMsgJsonNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -563,13 +372,13 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshagent_60980 {
+    public record MeshagentDataVerIdCapsShape {
         ver: DocumentValue
         id: DocumentValue
         caps: DocumentValue
     }
 
-    public record Shape_meshagent_60790 {
+    public record MeshagentNodeShape {
         type: optional Text
         mtype: DocumentValue
         _id: DocumentValue
@@ -578,12 +387,12 @@ export module MeshDocuments {
         name: DocumentValue
         rname: DocumentValue
         domain: DocumentValue
-        agent: optional Shape_meshagent_60980
+        agent: optional MeshagentDataVerIdCapsShape
         host: DocumentValue
         firstconnect: DocumentValue
     }
 
-    public record Shape_meshagent_61413 {
+    public record MeshagentAddnodeNologShape {
         etype: optional Text
         action: optional Text
         node: DocumentValue
@@ -591,7 +400,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_61623 {
+    public record MeshagentAddnodeMsgidMsgArgsMsgShape {
         etype: optional Text
         action: optional Text
         node: DocumentValue
@@ -601,14 +410,14 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshagent_84957 {
+    public record MeshagentDataIdDomainTimeValueIdJsonNullableShape {
         _id: DocumentValue
         domain: DocumentValue
         time: DocumentValue
         value: DocumentValue
     }
 
-    public record Shape_meshagent_88647 {
+    public record MeshagentAgentlogShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -623,21 +432,21 @@ export module MeshDocuments {
         sessionid: DocumentValue
     }
 
-    public record Shape_meshagent_92661 {
+    public record MeshagentDataIdDomainTimeRaidIdTextNullableShape {
         _id: optional Text
         domain: DocumentValue
         time: DocumentValue
         raid: DocumentValue
     }
 
-    public record Shape_meshagent_92833 {
+    public record MeshagentDataIdDomainTimeDaidIdTextNullableShape {
         _id: optional Text
         domain: DocumentValue
         time: DocumentValue
         daid: DocumentValue
     }
 
-    public record Shape_meshagent_95754 {
+    public record MeshagentDiagnosticShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -646,7 +455,7 @@ export module MeshDocuments {
         msg: DocumentValue
     }
 
-    public record Shape_meshagent_97212 {
+    public record MeshagentSysinfohashShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -655,7 +464,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_105023 {
+    public record MeshagentSessioncompressionShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -667,12 +476,12 @@ export module MeshDocuments {
         msg: optional Text
     }
 
-    public record Shape_meshagent_111094 {
+    public record MeshagentDataIdLastEventIdTextNullableShape {
         _id: optional Text
         lastEvent: DocumentValue
     }
 
-    public record Shape_meshagent_113260 {
+    public record MeshagentAccountchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -684,7 +493,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshagent_114029 {
+    public record Meshagent2faresponseShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -696,7 +505,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_122356 {
+    public record MeshagentDeviceshareShape {
         _id: optional Text
         type: optional Text
         nodeid: DocumentValue
@@ -712,7 +521,7 @@ export module MeshDocuments {
         viewOnly: DocumentValue
     }
 
-    public record Shape_meshagent_123165 {
+    public record MeshagentAddedDeviceShareShape {
         etype: optional Text
         nodeid: DocumentValue
         action: optional Text
@@ -722,7 +531,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshagent_124245 {
+    public record MeshagentDeviceShareUpdateShape {
         etype: optional Text
         nodeid: DocumentValue
         action: optional Text
@@ -731,7 +540,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_125726 {
+    public record MeshagentRemovedDeviceShareShape {
         etype: optional Text
         nodeid: DocumentValue
         action: optional Text
@@ -742,16 +551,8 @@ export module MeshDocuments {
         publicid: DocumentValue
     }
 
-    public record Shape_meshagent_126236 {
-        etype: optional Text
-        nodeid: DocumentValue
-        action: optional Text
-        domain: DocumentValue
-        deviceShares: DocumentValue
-        nolog: optional Float64
-    }
 
-    public record Shape_meshagent_126875 {
+    public record MeshagentDevicesessionsShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -760,7 +561,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshagent_136327 {
+    public record MeshagentChangenodeMsgMsgJsonNullableNologJsonNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -771,7 +572,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshagent_138838 {
+    public record MeshagentChangenodeMsgMsgTextNullableNologNumberNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -782,7 +583,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshagent_141445 {
+    public record MeshagentChangenodeMsgidMsgArgsMsgMsgTextNullableNologJsonNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -795,7 +596,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshagent_147245 {
+    public record MeshagentChangenodeNologNumberNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -805,7 +606,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshcentral_79895 {
+    public record MeshcentralUserShape {
         _id: DocumentValue
         type: optional Text
         name: DocumentValue
@@ -818,32 +619,28 @@ export module MeshDocuments {
         hash: DocumentValue
     }
 
-    public record Shape_meshcentral_139694 {
+    public record
+    MeshcentralDataTimeNodeidPowerSNodeidTextNullablePowerNumberNullableSNumberNullableShape {
         time: DocumentValue
         nodeid: optional Text
         power: optional Float64
         s: optional Float64
     }
 
-    public record Shape_meshcentral_166649 {
+    public record MeshcentralStartedShape {
         etype: optional Text
         action: optional Text
         msg: optional Text
     }
 
-    public record Shape_meshcentral_168206 {
+    public record MeshcentralDataIdKeyTimeShape {
         _id: optional Text
         key: DocumentValue
         time: DocumentValue
     }
 
-    public record Shape_meshcentral_168909 {
-        _id: optional Text
-        key: DocumentValue
-        time: DocumentValue
-    }
 
-    public record Shape_meshcentral_171316 {
+    public record MeshcentralDataCaCuUsRsAmAmcShape {
         ca: DocumentValue
         cu: DocumentValue
         us: DocumentValue
@@ -852,36 +649,30 @@ export module MeshDocuments {
         amc: DocumentValue
     }
 
-    public record Shape_meshcentral_171134 {
+    public record MeshcentralDataTimeExpireMemConnTrafficCpuFirstSSJsonNullableShape {
         time: DocumentValue
         expire: DocumentValue
         mem: DocumentValue
-        conn: optional Shape_meshcentral_171316
+        conn: optional MeshcentralDataCaCuUsRsAmAmcShape
         traffic: DocumentValue
         cpu: DocumentValue
         first: DocumentValue
         s: DocumentValue
     }
 
-    public record Shape_meshcentral_189472 {
+    public record MeshcentralDataIdValueShape {
         _id: optional Text
         value: DocumentValue
     }
 
-    public record Shape_meshcentral_189930 {
+    public record MeshcentralStoppedShape {
         etype: optional Text
         action: optional Text
         msg: optional Text
     }
 
-    public record Shape_meshcentral_190229 {
-        time: DocumentValue
-        nodeid: optional Text
-        power: optional Float64
-        s: optional Float64
-    }
 
-    public record Shape_meshcentral_211907 {
+    public record MeshcentralLastconnectShape {
         _id: optional Text
         type: optional Text
         domain: DocumentValue
@@ -892,7 +683,7 @@ export module MeshDocuments {
         addr: DocumentValue
     }
 
-    public record Shape_meshcentral_214684 {
+    public record MeshcentralLastconnectServeridShape {
         _id: optional Text
         type: optional Text
         domain: DocumentValue
@@ -904,49 +695,18 @@ export module MeshDocuments {
         addr: DocumentValue
     }
 
-    public record Shape_meshcentral_216525 {
-        _id: optional Text
-        type: optional Text
-        domain: DocumentValue
-        meshid: DocumentValue
-        time: DocumentValue
-        cause: optional Float64
-        connectType: DocumentValue
-        addr: DocumentValue
-    }
 
-    public record Shape_meshcentral_217801 {
+    public record MeshcentralDataTimeNodeidPowerOldPowerNodeidJsonNullablePowerJsonNullableShape {
         time: DocumentValue
         nodeid: DocumentValue
         power: DocumentValue
         oldPower: DocumentValue
     }
 
-    public record Shape_meshcentral_219232 {
-        _id: optional Text
-        type: optional Text
-        domain: DocumentValue
-        meshid: DocumentValue
-        time: DocumentValue
-        cause: optional Float64
-        connectType: DocumentValue
-        serverid: DocumentValue
-        addr: DocumentValue
-    }
 
-    public record Shape_meshcentral_280731 {
-        _id: optional Text
-        key: DocumentValue
-        time: DocumentValue
-    }
 
-    public record Shape_meshcentral_281616 {
-        _id: optional Text
-        key: DocumentValue
-        time: DocumentValue
-    }
 
-    public record Shape_meshdesktopmultiplex_7352 {
+    public record MeshdesktopmultiplexAccountchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -957,7 +717,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshdesktopmultiplex_10223 {
+    public record MeshdesktopmultiplexRelaylogUseridIdUsernameShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -971,7 +731,7 @@ export module MeshDocuments {
         protocol: optional Float64
     }
 
-    public record Shape_meshdesktopmultiplex_11722 {
+    public record MeshdesktopmultiplexRelaylogUseridUsernameShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -984,7 +744,7 @@ export module MeshDocuments {
         username: DocumentValue
     }
 
-    public record Shape_meshdesktopmultiplex_16715 {
+    public record MeshdesktopmultiplexRelaylogBytesinBytesoutUseridUsernameGuestnameShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1000,7 +760,7 @@ export module MeshDocuments {
         guestname: DocumentValue
     }
 
-    public record Shape_meshdesktopmultiplex_19404 {
+    public record MeshdesktopmultiplexRecordingShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1021,7 +781,7 @@ export module MeshDocuments {
         lengthTime: DocumentValue
     }
 
-    public record Shape_meshdesktopmultiplex_20294 {
+    public record MeshdesktopmultiplexRelaylogShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1032,7 +792,7 @@ export module MeshDocuments {
         protocol: optional Float64
     }
 
-    public record Shape_meshdevicefile_8889 {
+    public record MeshdevicefileRelaylogShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1043,7 +803,7 @@ export module MeshDocuments {
         nodeid: DocumentValue
     }
 
-    public record Shape_meshipkvm_7051 {
+    public record MeshipkvmNodePorttypeTextNullableShape {
         type: optional Text
         mtype: optional Float64
         _id: DocumentValue
@@ -1057,7 +817,7 @@ export module MeshDocuments {
         porttype: optional Text
     }
 
-    public record Shape_meshipkvm_7473 {
+    public record MeshipkvmAddnodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -1068,7 +828,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshipkvm_8492 {
+    public record MeshipkvmChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -1077,7 +837,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshipkvm_10057 {
+    public record MeshipkvmNodePorttypeJsonNullableShape {
         type: optional Text
         mtype: optional Float64
         _id: DocumentValue
@@ -1091,27 +851,9 @@ export module MeshDocuments {
         portnum: DocumentValue
     }
 
-    public record Shape_meshipkvm_10483 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        node: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_meshipkvm_11502 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        node: DocumentValue
-        domain: DocumentValue
-        nolog: optional Float64
-    }
 
-    public record Shape_meshipkvm_12594 {
+    public record MeshipkvmDevicesessionsShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -1120,16 +862,8 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshipkvm_13395 {
-        etype: optional Text
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        sessions: DocumentValue
-        nolog: optional Float64
-    }
 
-    public record Shape_meshipkvm_15035 {
+    public record MeshipkvmRemovenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -1137,7 +871,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshipkvm_32931 {
+    public record MeshipkvmRelaylogShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1150,7 +884,7 @@ export module MeshDocuments {
         nodeid: DocumentValue
     }
 
-    public record Shape_meshipkvm_33527 {
+    public record MeshipkvmRelaylogBytesinBytesoutShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1165,13 +899,13 @@ export module MeshDocuments {
         bytesout: DocumentValue
     }
 
-    public record Shape_meshmail_35318 {
+    public record MeshmailDataShape {
         _id: optional Text
         key: DocumentValue
         time: DocumentValue
     }
 
-    public record Shape_meshrelay_37188 {
+    public record MeshrelayRelaylogMsgidJsonNullableMsgJsonNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1185,7 +919,7 @@ export module MeshDocuments {
         guestname: DocumentValue
     }
 
-    public record Shape_meshrelay_38373 {
+    public record MeshrelayAccountchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1196,7 +930,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshrelay_50230 {
+    public record MeshrelayRelaylogBytesinBytesoutMsgidJsonNullableMsgJsonNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1212,23 +946,8 @@ export module MeshDocuments {
         guestname: DocumentValue
     }
 
-    public record Shape_meshrelay_51095 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: DocumentValue
-        msgArgs: list<DocumentValue>
-        msg: DocumentValue
-        protocol: DocumentValue
-        nodeid: DocumentValue
-        bytesin: DocumentValue
-        bytesout: DocumentValue
-        guestname: DocumentValue
-    }
 
-    public record Shape_meshrelay_53949 {
+    public record MeshrelayRecordingShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1246,7 +965,7 @@ export module MeshDocuments {
         icon: DocumentValue
     }
 
-    public record Shape_meshrelay_89416 {
+    public record MeshrelayRelaylogInOutMsgidNumberNullableMsgTextNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1262,7 +981,7 @@ export module MeshDocuments {
         guestname: DocumentValue
     }
 
-    public record Shape_meshrelay_93137 {
+    public record MeshrelayRelaylogMsgidNumberNullableMsgTextNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -1276,7 +995,7 @@ export module MeshDocuments {
         guestname: DocumentValue
     }
 
-    public record Shape_meshuser_10809 {
+    public record MeshuserAccountchangeDomainNologShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1287,7 +1006,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_92991 {
+    public record MeshuserMeshchangeNameMtypeDescMsgArgsInviteMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1307,7 +1026,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_96784 {
+    public record MeshuserUsergroupchangeUseridDescMsgidMsgArgsAddUserDomainMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1325,7 +1044,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_99163 {
+    public record MeshuserAccountremoveShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1335,7 +1054,9 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshuser_113255 {
+    public record
+MeshuserAccountchangeMsgidMsgArgsMsgDomainTokenNameTokenUserMsgidNumberNullableMsgTextNullableShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1350,7 +1071,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_120079 {
+    public record MeshuserUgrpShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -1359,7 +1080,7 @@ export module MeshDocuments {
         links: DocumentValue
     }
 
-    public record Shape_meshuser_124464 {
+    public record MeshuserCreateusergroupShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1376,7 +1097,9 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_128928 {
+    public record
+MeshuserGroupRemovalAccountEventShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1391,7 +1114,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_130224 {
+    public record MeshuserMeshchangeNameMtypeDescMsgArgsMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1410,7 +1133,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_131614 {
+    public record MeshuserDeleteusergroupShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1423,7 +1146,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_134915 {
+    public record MeshuserUsergroupchangeUseridDescConsentFlagsDomainMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1441,7 +1164,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_138844 {
+    public record
+    MeshuserAccountchangeMsgidMsgDomainTokenNameTokenUserMsgidNumberNullableMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1455,50 +1179,10 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_142178 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_147493 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_152486 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_164466 {
+    public record MeshuserMeshShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -1516,7 +1200,7 @@ export module MeshDocuments {
         relayid: DocumentValue
     }
 
-    public record Shape_meshuser_166678 {
+    public record MeshuserAccountchangeDomainNologTokenNameTokenUserShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1529,7 +1213,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_167427 {
+    public record MeshuserCreatemeshShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1546,7 +1230,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_168936 {
+    public record
+MeshuserNodeChangeMessageEventShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1562,7 +1248,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_172443 {
+    public record MeshuserDeletemeshShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1579,22 +1265,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_173825 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_175118 {
+    public record MeshuserUsergroupchangeUseridDescMsgidMsgArgsDomainMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1612,23 +1284,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_176899 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        msg: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        node: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_185644 {
+    public record
+    MeshuserMeshchangeNameMtypeDescFlagsConsentMsgArgsInviteExpireDevsRelayidMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1652,39 +1310,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_187003 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        msg: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        node: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_188198 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        action: optional Text
-        nodeid: DocumentValue
-        domain: DocumentValue
-        msg: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        node: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_189471 {
+    public record MeshuserChangenodeNologTokenNameTokenUserShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1698,22 +1326,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_195389 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_196439 {
+    public record MeshuserUsergroupchangeDescMsgidMsgArgsDomainMsgTextNullableShape {
         etype: optional Text
         username: DocumentValue
         ugrpid: DocumentValue
@@ -1730,7 +1344,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_202785 {
+    public record MeshuserMeshchangeAmtInviteMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1747,12 +1361,12 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_206897 {
+    public record MeshuserDataIdCapsShape {
         id: DocumentValue
         caps: optional Float64
     }
 
-    public record Shape_meshuser_206749 {
+    public record MeshuserNodeAgentShape {
         type: optional Text
         _id: DocumentValue
         meshid: DocumentValue
@@ -1761,10 +1375,10 @@ export module MeshDocuments {
         name: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        agent: optional Shape_meshuser_206897
+        agent: optional MeshuserDataIdCapsShape
     }
 
-    public record Shape_meshuser_207134 {
+    public record MeshuserAddnodeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1776,7 +1390,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshuser_210967 {
+    public record MeshuserDataUserPassTlsStateVerHashRealmStateJsonNullableShape {
         user: DocumentValue
         pass: DocumentValue
         tls: DocumentValue
@@ -1786,7 +1400,7 @@ export module MeshDocuments {
         realm: DocumentValue
     }
 
-    public record Shape_meshuser_210816 {
+    public record MeshuserNodeIntelamtShape {
         type: optional Text
         _id: DocumentValue
         meshid: DocumentValue
@@ -1795,22 +1409,11 @@ export module MeshDocuments {
         name: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        intelamt: optional Shape_meshuser_210967
+        intelamt: optional MeshuserDataUserPassTlsStateVerHashRealmStateJsonNullableShape
     }
 
-    public record Shape_meshuser_211813 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        action: optional Text
-        node: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_meshuser_221055 {
+    public record MeshuserNodemeshchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1827,7 +1430,8 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_223367 {
+    public record MeshuserAccountchangeMsgidMsgArgsMsgDomainMsgidNumberNullableMsgTextNullableShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1840,7 +1444,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_229047 {
+    public record MeshuserUsergroupchangeUseridDescMsgidMsgArgsMsgTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1857,7 +1461,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_230194 {
+    public record MeshuserRemovenodeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1869,7 +1473,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_meshuser_234990 {
+    public record MeshuserTurnonShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1887,7 +1491,7 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_251047 {
+    public record MeshuserRuncommandsShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1903,23 +1507,8 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_252567 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        nodeid: DocumentValue
-        action: optional Text
-        msg: optional Text
-        msgid: DocumentValue
-        cmds: DocumentValue
-        cmdType: DocumentValue
-        runAsUser: DocumentValue
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-    }
 
-    public record Shape_meshuser_261321 {
+    public record MeshuserTurnoffShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1937,7 +1526,8 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_269574 {
+    public record
+MeshuserChangenodeMsgMsgidMsgArgsAmtchangeMsgJsonNullableMsgidJsonNullableMsgArgsJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1952,7 +1542,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_286573 {
+    public record MeshuserManualShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -1964,31 +1554,18 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_288277 {
+    public record MeshuserNoteShape {
         _id: optional Text
         type: optional Text
         value: DocumentValue
     }
 
-    public record Shape_meshuser_289180 {
-        _id: optional Text
-        type: optional Text
-        value: DocumentValue
-    }
 
-    public record Shape_meshuser_290116 {
-        _id: optional Text
-        type: optional Text
-        value: DocumentValue
-    }
 
-    public record Shape_meshuser_290612 {
-        _id: optional Text
-        type: optional Text
-        value: DocumentValue
-    }
 
-    public record Shape_meshuser_292253 {
+    public record
+MeshuserEmailTwoFactorAccountEventShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2003,7 +1580,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_294884 {
+    public record
+MeshuserDuoTwoFactorAccountEventShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2018,35 +1597,10 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_300401 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_302826 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_306797 {
+    public record
+    MeshuserAccountchangeMsgidMsgDomainTokenNameTokenUserMsgidJsonNullableMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2060,68 +1614,16 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_310328 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_314752 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_316617 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_324808 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_326528 {
+    public record MeshuserDataIdStateStateJsonNullableShape {
         _id: optional Text
         state: DocumentValue
     }
 
-    public record Shape_meshuser_335917 {
+    public record MeshuserDeviceShareUpdateMeshidShape {
         etype: optional Text
         meshid: DocumentValue
         nodeid: DocumentValue
@@ -2131,7 +1633,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshuser_341883 {
+    public record MeshuserDeviceShareUpdateShape {
         etype: optional Text
         nodeid: DocumentValue
         action: optional Text
@@ -2140,7 +1642,7 @@ export module MeshDocuments {
         nolog: optional Float64
     }
 
-    public record Shape_meshuser_346201 {
+    public record MeshuserRemovedDeviceShareShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2155,16 +1657,8 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_347434 {
-        etype: optional Text
-        nodeid: DocumentValue
-        action: optional Text
-        domain: DocumentValue
-        deviceShares: DocumentValue
-        nolog: optional Float64
-    }
 
-    public record Shape_meshuser_357404 {
+    public record MeshuserDeviceshareShape {
         _id: optional Text
         type: optional Text
         xmeshid: DocumentValue
@@ -2184,16 +1678,8 @@ export module MeshDocuments {
         viewOnly: DocumentValue
     }
 
-    public record Shape_meshuser_361213 {
-        etype: optional Text
-        nodeid: DocumentValue
-        action: optional Text
-        domain: DocumentValue
-        deviceShares: DocumentValue
-        nolog: optional Float64
-    }
 
-    public record Shape_meshuser_378841 {
+    public record MeshuserUicustomeventNodeidShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2209,7 +1695,7 @@ export module MeshDocuments {
         nolog: DocumentValue
     }
 
-    public record Shape_meshuser_379706 {
+    public record MeshuserUicustomeventShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2224,7 +1710,7 @@ export module MeshDocuments {
         nolog: DocumentValue
     }
 
-    public record Shape_meshuser_382682 {
+    public record MeshuserDataIdStateClientidClientsecretTokenStateNumberNullableShape {
         _id: optional Text
         state: optional Float64
         clientid: DocumentValue
@@ -2232,18 +1718,8 @@ export module MeshDocuments {
         token: DocumentValue
     }
 
-    public record Shape_meshuser_391523 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        domain: DocumentValue
-        nolog: optional Float64
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_399386 {
+    public record MeshuserLoginTokenChangedShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2256,7 +1732,7 @@ export module MeshDocuments {
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_402563 {
+    public record MeshuserLogintokenShape {
         _id: optional Text
         type: optional Text
         nodeid: optional Text
@@ -2270,14 +1746,14 @@ export module MeshDocuments {
         expire: DocumentValue
     }
 
-    public record Shape_meshuser_403491 {
+    public record MeshuserDataNameTokenUserCreatedExpireShape {
         name: DocumentValue
         tokenUser: DocumentValue
         created: DocumentValue
         expire: DocumentValue
     }
 
-    public record Shape_meshuser_403341 {
+    public record MeshuserLoginTokenAddedShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2285,12 +1761,12 @@ export module MeshDocuments {
         msgid: optional Float64
         msg: optional Text
         domain: DocumentValue
-        newToken: optional Shape_meshuser_403491
+        newToken: optional MeshuserDataNameTokenUserCreatedExpireShape
         tokenName: DocumentValue
         tokenUser: DocumentValue
     }
 
-    public record Shape_meshuser_440599 {
+    public record MeshuserEndsessionShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2307,19 +1783,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_451346 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        action: optional Text
-        node: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-    }
 
-    public record Shape_meshuser_465848 {
+    public record MeshuserUsergroupchangeMsgidMsgArgsDomainMsgTextNullableShape {
         etype: optional Text
         username: DocumentValue
         ugrpid: DocumentValue
@@ -2335,39 +1800,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_meshuser_474142 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_475083 {
-        etype: optional Text
-        username: DocumentValue
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_483721 {
+    public record MeshuserUserConsentPhoneLinksShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -2386,25 +1821,8 @@ export module MeshDocuments {
         hash: DocumentValue
     }
 
-    public record Shape_meshuser_486053 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        addUserDomain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_492890 {
+    public record MeshuserUserShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -2420,40 +1838,9 @@ export module MeshDocuments {
         hash: DocumentValue
     }
 
-    public record Shape_meshuser_498608 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_499864 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        addUserDomain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_503999 {
+    public record MeshuserAccountchangeDomainMsgMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2464,7 +1851,8 @@ export module MeshDocuments {
         msg: DocumentValue
     }
 
-    public record Shape_meshuser_506079 {
+    public record MeshuserAccountchangeDomainMsgidMsgArgsMsgMsgidNumberNullableMsgJsonNullableShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2477,105 +1865,20 @@ export module MeshDocuments {
         msg: DocumentValue
     }
 
-    public record Shape_meshuser_508378 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_510438 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_532821 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_534011 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_537030 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_538211 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        tokenName: DocumentValue
-        tokenUser: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_meshuser_550476 {
+    public record MeshuserDataIdImageShape {
         _id: optional Text
         image: DocumentValue
     }
 
-    public record Shape_meshuser_551023 {
+    public record
+MeshuserAccountImageChangeEventShape
+    {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2591,7 +1894,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_mpsserver_27970 {
+    public record MpsserverDataUserAmtuserPassAmtpassTlsStateSkuShape {
         user: DocumentValue
         amtuser: optional Text
         pass: DocumentValue
@@ -2601,7 +1904,7 @@ export module MeshDocuments {
         sku: DocumentValue
     }
 
-    public record Shape_mpsserver_27772 {
+    public record MpsserverNodeShape {
         type: optional Text
         mtype: optional Float64
         _id: DocumentValue
@@ -2610,11 +1913,11 @@ export module MeshDocuments {
         icon: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        intelamt: optional Shape_mpsserver_27970
+        intelamt: optional MpsserverDataUserAmtuserPassAmtpassTlsStateSkuShape
         desc: DocumentValue
     }
 
-    public record Shape_mpsserver_29216 {
+    public record MpsserverAddnodeShape {
         etype: optional Text
         action: optional Text
         node: DocumentValue
@@ -2622,116 +1925,32 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_mpsserver_30512 {
-        user: DocumentValue
-        amtuser: optional Text
-        pass: DocumentValue
-        amtpass: optional Text
-        tls: optional Float64
-        state: optional Float64
-        sku: DocumentValue
-    }
 
-    public record Shape_mpsserver_30314 {
-        type: optional Text
-        mtype: optional Float64
-        _id: DocumentValue
-        meshid: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-        host: DocumentValue
-        domain: DocumentValue
-        intelamt: optional Shape_mpsserver_30512
-        desc: DocumentValue
-    }
 
-    public record Shape_mpsserver_31686 {
-        etype: optional Text
-        action: optional Text
-        node: DocumentValue
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_mpsserver_44504 {
-        user: DocumentValue
-        amtuser: optional Text
-        pass: DocumentValue
-        amtpass: optional Text
-        tls: optional Float64
-        state: optional Float64
-        sku: DocumentValue
-    }
 
-    public record Shape_mpsserver_44296 {
-        type: optional Text
-        mtype: optional Float64
-        _id: DocumentValue
-        meshid: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-        host: DocumentValue
-        domain: DocumentValue
-        intelamt: optional Shape_mpsserver_44504
-        desc: DocumentValue
-    }
 
-    public record Shape_mpsserver_45719 {
-        etype: optional Text
-        action: optional Text
-        node: DocumentValue
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_mpsserver_47253 {
-        user: DocumentValue
-        amtuser: optional Text
-        pass: DocumentValue
-        amtpass: optional Text
-        tls: optional Float64
-        state: optional Float64
-        sku: DocumentValue
-    }
 
-    public record Shape_mpsserver_47022 {
-        type: optional Text
-        mtype: optional Float64
-        _id: DocumentValue
-        meshid: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-        host: DocumentValue
-        domain: DocumentValue
-        intelamt: optional Shape_mpsserver_47253
-        desc: DocumentValue
-    }
 
-    public record Shape_mpsserver_48450 {
-        etype: optional Text
-        action: optional Text
-        node: DocumentValue
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_mpsserver_53402 {
+    public record MpsserverDataIdCapsShape {
         id: optional Float64
         caps: optional Float64
     }
 
-    public record Shape_mpsserver_53139 {
+    public record MpsserverDataUserAmtuserPassAmtpassTlsStateAgentSkuShape {
         user: DocumentValue
         amtuser: optional Text
         pass: DocumentValue
         amtpass: optional Text
         tls: optional Float64
         state: optional Float64
-        agent: optional Shape_mpsserver_53402
+        agent: optional MpsserverDataIdCapsShape
         sku: DocumentValue
     }
 
-    public record Shape_mpsserver_52915 {
+    public record MpsserverNodeWithAgentShape {
         type: optional Text
         mtype: optional Float64
         _id: DocumentValue
@@ -2740,25 +1959,18 @@ export module MeshDocuments {
         icon: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        intelamt: optional Shape_mpsserver_53139
+        intelamt: optional MpsserverDataUserAmtuserPassAmtpassTlsStateAgentSkuShape
         desc: DocumentValue
     }
 
-    public record Shape_mpsserver_54435 {
-        etype: optional Text
-        action: optional Text
-        node: DocumentValue
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_mpsserver_56675 {
+    public record MpsserverDataVerIdCapsShape {
         ver: optional Float64
         id: optional Float64
         caps: optional Float64
     }
 
-    public record Shape_mpsserver_56713 {
+    public record MpsserverDataUuidUserAmtuserPassAmtpassTlsStateSkuShape {
         uuid: DocumentValue
         user: DocumentValue
         amtuser: optional Text
@@ -2769,7 +1981,7 @@ export module MeshDocuments {
         sku: DocumentValue
     }
 
-    public record Shape_mpsserver_56454 {
+    public record MpsserverNodeAgentShape {
         type: optional Text
         mtype: optional Float64
         _id: DocumentValue
@@ -2778,25 +1990,20 @@ export module MeshDocuments {
         icon: DocumentValue
         host: DocumentValue
         domain: DocumentValue
-        agent: optional Shape_mpsserver_56675
-        intelamt: optional Shape_mpsserver_56713
+        agent: optional MpsserverDataVerIdCapsShape
+        intelamt: optional MpsserverDataUuidUserAmtuserPassAmtpassTlsStateSkuShape
         desc: DocumentValue
     }
 
-    public record Shape_mpsserver_57937 {
-        etype: optional Text
-        action: optional Text
-        node: DocumentValue
-        msg: DocumentValue
-        domain: DocumentValue
-    }
 
-    public record Shape_pluginHandler_19365 {
+    public record PluginHandlerDataTypeUrlShape {
         type: DocumentValue
         url: DocumentValue
     }
 
-    public record Shape_pluginHandler_18850 {
+    public record
+PluginHandlerMetadataShape
+    {
         name: DocumentValue
         shortName: DocumentValue
         version: DocumentValue
@@ -2806,13 +2013,13 @@ export module MeshDocuments {
         changelogUrl: DocumentValue
         configUrl: DocumentValue
         downloadUrl: DocumentValue
-        repository: optional Shape_pluginHandler_19365
+        repository: optional PluginHandlerDataTypeUrlShape
         meshCentralCompat: DocumentValue
         versionHistoryUrl: DocumentValue
         status: optional Float64
     }
 
-    public record Shape_pluginHandler_39238 {
+    public record PluginHandlerDataIdPluginNameDefinitionsDefaultsPermissionsIdJsonNullableShape {
         _id: DocumentValue
         pluginName: DocumentValue
         definitions: DocumentValue
@@ -2820,19 +2027,19 @@ export module MeshDocuments {
         permissions: DocumentValue
     }
 
-    public record Shape_pluginHandler_39627 {
+    public record PluginHandlerDataIdPluginNamePermissionsDefaultsIdTextNullableShape {
         _id: optional Text
         pluginName: DocumentValue
         permissions: DocumentValue
         defaults: DocumentValue
     }
 
-    public record Shape_webserver_43937 {
+    public record WebserverDataShape {
         _id: optional Text
         image: DocumentValue
     }
 
-    public record Shape_webserver_44418 {
+    public record WebserverUserRealnamePhoneFlagsIdJsonNullableShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -2848,7 +2055,7 @@ export module MeshDocuments {
         flags: DocumentValue
     }
 
-    public record Shape_webserver_46262 {
+    public record WebserverUsergroupchangeMsgidMsgArgsAddUserDomainShape {
         etype: optional Text
         ugrpid: DocumentValue
         name: DocumentValue
@@ -2862,7 +2069,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_47920 {
+    public record WebserverAccountcreateMsgidMsgArgsShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2875,7 +2082,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_51173 {
+    public record WebserverAccountchangeMsgidMsgShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2887,7 +2094,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_63559 {
+    public record WebserverLogoutShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2897,7 +2104,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_webserver_105125 {
+    public record WebserverLoginRportTokenNameTokenUserTwoFactorTypeJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2915,7 +2122,7 @@ export module MeshDocuments {
         twoFactorType: DocumentValue
     }
 
-    public record Shape_webserver_116366 {
+    public record WebserverUserEmailPasshintSaltHashIdTextNullableShape {
         type: optional Text
         _id: optional Text
         name: DocumentValue
@@ -2932,7 +2139,7 @@ export module MeshDocuments {
         hash: DocumentValue
     }
 
-    public record Shape_webserver_118555 {
+    public record WebserverUsergroupchangeAddUserDomainShape {
         etype: optional Text
         ugrpid: DocumentValue
         name: DocumentValue
@@ -2944,7 +2151,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_120417 {
+    public record WebserverAccountcreateShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2955,7 +2162,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_126732 {
+    public record WebserverAccountchangeMsgShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -2966,29 +2173,9 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_143995 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_153095 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_179123 {
+    public record WebserverMeshchangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3004,7 +2191,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_180426 {
+    public record WebserverChangenodeUseridUsernameMsgMsgJsonNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3016,7 +2203,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_181560 {
+    public record WebserverUsergroupchangeUseridUsernameAddUserDomainShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3030,7 +2217,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_183538 {
+    public record WebserverAccountremoveShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3039,7 +2226,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_webserver_193200 {
+    public record WebserverPasschangeShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3048,7 +2235,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_webserver_200171 {
+    public record WebserverUserEmailEmailVerifiedIdJsonNullableShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -3063,30 +2250,9 @@ export module MeshDocuments {
         links: DocumentValue
     }
 
-    public record Shape_webserver_202506 {
-        etype: optional Text
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msg: optional Text
-        addUserDomain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_204288 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_205118 {
+    public record WebserverLoginTwoFactorTypeTextNullableShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3101,33 +2267,9 @@ export module MeshDocuments {
         twoFactorType: optional Text
     }
 
-    public record Shape_webserver_208010 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_208803 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        ip: DocumentValue
-        userAgent: DocumentValue
-        twoFactorType: optional Text
-    }
 
-    public record Shape_webserver_221068 {
+    public record WebserverUserSidIdJsonNullableShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -3141,30 +2283,9 @@ export module MeshDocuments {
         links: DocumentValue
     }
 
-    public record Shape_webserver_222778 {
-        etype: optional Text
-        ugrpid: DocumentValue
-        name: DocumentValue
-        desc: DocumentValue
-        action: optional Text
-        links: DocumentValue
-        msg: optional Text
-        addUserDomain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_223485 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_364851 {
+    public record WebserverBatchuploadShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3176,7 +2297,7 @@ export module MeshDocuments {
         domain: DocumentValue
     }
 
-    public record Shape_webserver_383736 {
+    public record WebserverRelaylogProtocolNumberNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -3189,7 +2310,7 @@ export module MeshDocuments {
         nodeid: DocumentValue
     }
 
-    public record Shape_webserver_385805 {
+    public record WebserverRecordingShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -3207,7 +2328,7 @@ export module MeshDocuments {
         icon: DocumentValue
     }
 
-    public record Shape_webserver_387988 {
+    public record WebserverRelaylogProtocolJsonNullableShape {
         etype: optional Text
         action: optional Text
         domain: DocumentValue
@@ -3220,100 +2341,13 @@ export module MeshDocuments {
         nodeid: DocumentValue
     }
 
-    public record Shape_webserver_390077 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        msg: optional Text
-        filename: DocumentValue
-        size: DocumentValue
-        userids: DocumentValue
-        protocol: DocumentValue
-        meshname: DocumentValue
-        meshid: DocumentValue
-        startTime: DocumentValue
-        lengthTime: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-    }
 
-    public record Shape_webserver_394625 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: DocumentValue
-        msgArgs: list<DocumentValue>
-        msg: DocumentValue
-        protocol: DocumentValue
-        nodeid: DocumentValue
-    }
 
-    public record Shape_webserver_396262 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        msg: optional Text
-        filename: DocumentValue
-        size: DocumentValue
-        userids: DocumentValue
-        protocol: DocumentValue
-        meshname: DocumentValue
-        meshid: DocumentValue
-        startTime: DocumentValue
-        lengthTime: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-    }
 
-    public record Shape_webserver_398378 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: DocumentValue
-        msgArgs: list<DocumentValue>
-        msg: DocumentValue
-        protocol: DocumentValue
-        nodeid: DocumentValue
-    }
 
-    public record Shape_webserver_400015 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        nodeid: DocumentValue
-        msg: optional Text
-        filename: DocumentValue
-        size: DocumentValue
-        userids: DocumentValue
-        protocol: DocumentValue
-        meshname: DocumentValue
-        meshid: DocumentValue
-        startTime: DocumentValue
-        lengthTime: DocumentValue
-        name: DocumentValue
-        icon: DocumentValue
-    }
 
-    public record Shape_webserver_406445 {
-        etype: optional Text
-        action: optional Text
-        domain: DocumentValue
-        userid: DocumentValue
-        username: DocumentValue
-        msgid: DocumentValue
-        msgArgs: list<DocumentValue>
-        msg: DocumentValue
-        protocol: optional Float64
-        nodeid: DocumentValue
-    }
 
-    public record Shape_webserver_407238 {
+    public record WebserverAccountchangeNologShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3324,7 +2358,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_422113 {
+    public record WebserverChangenodeMsgMsgTextNullableShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -3334,45 +2368,10 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_551568 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_555806 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        ip: DocumentValue
-        userAgent: DocumentValue
-        twoFactorType: optional Text
-    }
 
-    public record Shape_webserver_742539 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        domain: DocumentValue
-        nolog: optional Float64
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_744741 {
+    public record WebserverChangenodeShape {
         etype: optional Text
         action: optional Text
         nodeid: DocumentValue
@@ -3381,7 +2380,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_745229 {
+    public record WebserverPmtShape {
         _id: optional Text
         type: optional Text
         domain: DocumentValue
@@ -3389,7 +2388,7 @@ export module MeshDocuments {
         nodeid: DocumentValue
     }
 
-    public record Shape_webserver_771304 {
+    public record WebserverUgrpShape {
         type: optional Text
         _id: DocumentValue
         name: DocumentValue
@@ -3398,7 +2397,7 @@ export module MeshDocuments {
         links: DocumentValue
     }
 
-    public record Shape_webserver_771647 {
+    public record WebserverCreateusergroupShape {
         etype: optional Text
         ugrpid: DocumentValue
         name: DocumentValue
@@ -3410,7 +2409,7 @@ export module MeshDocuments {
         ugrpdomain: DocumentValue
     }
 
-    public record Shape_webserver_772667 {
+    public record WebserverAccountchangeMsgidMsgArgsMsgShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3423,7 +2422,7 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_773346 {
+    public record WebserverUsergroupchangeUseridUsernameMsgidMsgArgsAddUserDomainShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue
@@ -3439,20 +2438,8 @@ export module MeshDocuments {
         noact: DocumentValue
     }
 
-    public record Shape_webserver_774801 {
-        etype: optional Text
-        userid: DocumentValue
-        username: DocumentValue
-        account: DocumentValue
-        action: optional Text
-        msgid: optional Float64
-        msgArgs: list<DocumentValue>
-        msg: optional Text
-        domain: DocumentValue
-        noact: DocumentValue
-    }
 
-    public record Shape_webserver_775683 {
+    public record WebserverUsergroupchangeUseridUsernameMsgidMsgArgsDomainShape {
         etype: optional Text
         userid: DocumentValue
         username: DocumentValue

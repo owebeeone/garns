@@ -13,6 +13,97 @@ A = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(A)
 
 
+def document_names(documents):
+    """Name shapes by writer, discriminator and the fields that distinguish them."""
+    def word(value):
+        parts = re.findall(r"[A-Za-z0-9]+", str(value))
+        return "".join(part[:1].upper() + part[1:] for part in parts) or "Value"
+
+    def discriminator(model):
+        return next((f["literal"] for f in model["fields"]
+                     if f["name"] in {"action", "type"}
+                     and isinstance(f.get("literal"), str)), "Data")
+
+    starts = {(m["path"], m.get("storage", {}).get("start")): m for m in documents}
+    groups = {}
+    names = {}
+    for model in documents:
+        if model["kind"] != "document_fragment":
+            names[model["id"]] = A.identifier(model["name"])
+        else:
+            groups.setdefault((model["path"], discriminator(model)), []).append(model)
+    for (path, action), group in groups.items():
+        presence = {}
+        types = {}
+        for model in group:
+            for field in model["fields"]:
+                key = field["name"]
+                presence[key] = presence.get(key, 0) + 1
+                types.setdefault(key, set()).add((field["type"], field.get("nullable")))
+        for model in group:
+            name = word(Path(path).stem) + word(action)
+            name += "".join(word(f["name"]) for f in model["fields"]
+                            if presence[f["name"]] < len(group))
+            name += "".join(word(f["name"]) + word(f["type"])
+                            + ("Nullable" if f.get("nullable") else "Required")
+                            for f in model["fields"] if len(types[f["name"]]) > 1)
+            for field in model["fields"]:
+                if field["name"] != "intelamt" or field["type"] != "document":
+                    continue
+                target = starts.get((path, field.get("value_shape", {}).get("start")))
+                if target and any(child["name"] == "agent" for child in target["fields"]):
+                    name += "WithAgent"
+            names[model["id"]] = name + "Shape"
+    concise_names = {
+        'MeshuserAccountchangeMsgidMsgArgsMsgDelGroupDomainTokenNameTokenUserMsgidNumberNullableMsgTextNullableShape': 'MeshuserGroupRemovalAccountEventShape',
+        'MeshuserChangenodeMsgMsgidMsgArgsTokenNameTokenUserMsgTextNullableMsgidNumberNullableMsgArgsArrayNullableShape': 'MeshuserNodeChangeMessageEventShape',
+        'MeshuserAccountchangeMsgidMsgEnabledEmailTwoFactorAuthenticationDomainTokenNameTokenUserMsgidJsonNullableMsgJsonNullableShape': 'MeshuserEmailTwoFactorAccountEventShape',
+        'MeshuserAccountchangeMsgidMsgEnabledDuoTwoFactorAuthenticationDomainTokenNameTokenUserMsgidJsonNullableMsgJsonNullableShape': 'MeshuserDuoTwoFactorAccountEventShape',
+        'MeshuserAccountchangeMsgidMsgArgsMsgDomainAccountImageChangeTokenNameTokenUserMsgidNumberNullableMsgTextNullableShape': 'MeshuserAccountImageChangeEventShape',
+        'PluginHandlerDataNameShortNameVersionDescriptionHasAdminPanelHomepageChangelogUrlConfigUrlDownloadUrlRepositoryMeshCentralCompatVersionHistoryUrlStatusShape': 'PluginHandlerMetadataShape',
+    }
+    return {source: concise_names.get(name, name) for source, name in names.items()}
+
+
+def wrap_declaration(line):
+    """Break long generated declarations only at whitespace outside strings."""
+    if len(line) <= 100 or line.lstrip().startswith("//"):
+        return [line]
+    tokens = []
+    start = None
+    quoted = False
+    escaped = False
+    for index, char in enumerate(line):
+        if char.isspace() and not quoted:
+            if start is not None:
+                tokens.append(line[start:index])
+                start = None
+            continue
+        if start is None:
+            start = index
+        if char == '"' and not escaped:
+            quoted = not quoted
+        if char == "\\" and not escaped:
+            escaped = True
+        else:
+            escaped = False
+    if start is not None:
+        tokens.append(line[start:])
+    indent = line[:len(line) - len(line.lstrip())]
+    result = []
+    current = indent
+    for token in tokens:
+        separator = " " if current.strip() else ""
+        if current.strip() and len(current) + len(separator) + len(token) > 100:
+            result.append(current.rstrip())
+            current = indent if len(indent) + len(token) <= 100 else ""
+            separator = ""
+        current += separator + token
+    if current.strip():
+        result.append(current.rstrip())
+    return result
+
+
 def main(app):
     folder = Path(__file__).resolve().parent.parent / app
     inventory = json.loads((folder / "inventory.json").read_text())
@@ -20,7 +111,7 @@ def main(app):
     mapping = json.loads(mapping_path.read_text())
     documents = [m for m in inventory["models"] if m["kind"] in {
         "document", "document_fragment"}]
-    names = A.names_for(documents, app)
+    names = document_names(documents) if app == "tacticalrmm" else A.names_for(documents, app)
     module = "MeshDocuments" if app == "tacticalrmm" else "CapeDocuments"
     lines = ["// Explicit literal-key document structures from pinned public source sites.",
              "// These fragments do not claim complete runtime persistence reachability.",
@@ -35,10 +126,10 @@ def main(app):
              "        | BsonId | BsonBinary | BsonTimestamp",
              "        | list<DocumentValue> | object<Text, DocumentValue>",
              "    public intent EpochMillis: Integer",
-             "    requires pure function encodeBsonId(id: BsonId) returns Bytes",
-             "    requires pure function decodeBsonId(bytes: Bytes) returns BsonId",
-             "    requires pure function encodeBsonTime(time: BsonTimestamp) returns Bytes",
-             "    requires pure function decodeBsonTime(bytes: Bytes) returns BsonTimestamp"]
+             "    requires pure function encodeBsonId(id: BsonId): Bytes",
+             "    requires pure function decodeBsonId(bytes: Bytes): BsonId",
+             "    requires pure function encodeBsonTime(time: BsonTimestamp): Bytes",
+             "    requires pure function decodeBsonTime(bytes: Bytes): BsonTimestamp"]
     if app == "cape":
         lines += ["    // Presence is a wire-key fact; null remains an ordinary present BSON value.",
                   "    public record DocumentField { present: Boolean value: DocumentValue }"]
@@ -52,15 +143,17 @@ def main(app):
                           "        value: DocumentValue",
                           "        projected: optional " + field["declared_carrier"], "    }"]
         lines += ["    requires pure function projectAnalysisRoot(raw: object<Text, DocumentValue>)",
-                  "        returns AnalysisReportRoot",
+                  "        : AnalysisReportRoot",
                   "    requires pure function readDocumentField(raw: object<Text, DocumentValue>, key: Text)",
-                  "        returns DocumentField"]
+                  "        : DocumentField"]
     lookup = {(m["repository"], m["path"], m["line"], m.get("column")): m
               for m in documents if m["kind"] == "document_fragment"}
     starts = {(m["repository"], m["path"], m["storage"].get("start")): m
               for m in documents if m["kind"] == "document_fragment"}
+    emitted = {}
     for model in documents:
         name = names[model["id"]]
+        record_start = len(lines)
         lines += ["", "    public record " + name + " {"]
         model_map = {"source": model["id"], "target": {
             "file": "documents.garns", "module": module, "declaration": name},
@@ -100,6 +193,13 @@ def main(app):
                     "binding": "CapeAnalysis.known_reports -> projectAnalysisRoot(report.payload)",
                     "typed_projection": "when source value admits known shape; otherwise projected null"}
         lines.append("    }")
+        record = lines[record_start:]
+        if name in emitted:
+            if emitted[name] != record:
+                raise ValueError("Non-equivalent document shapes share " + name)
+            del lines[record_start:]
+        else:
+            emitted[name] = record
         for constraint in model["constraints"]:
             model_map["constraints"][constraint["id"]] = {
                 "status": "gap", "category": "provider/backend realization",
@@ -108,7 +208,8 @@ def main(app):
                 "evidence": constraint["evidence"]}
         mapping["models"].append(model_map)
     lines.append("}")
-    (folder / "documents.garns").write_text("\n".join(lines) + "\n")
+    (folder / "documents.garns").write_text(
+        "\n".join(part for line in lines for part in wrap_declaration(line)) + "\n")
     mapping_path.write_text(json.dumps(mapping, indent=2) + "\n")
     print(app, "document records", len(documents), "fields", sum(
         len(m["fields"]) for m in documents))

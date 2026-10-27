@@ -1,7 +1,7 @@
 import "documents.garns" as Calendar
-import "schema-django-0.garns" as S0
-import "schema-edx-platform-10.garns" as S17
-import "schema-edx-platform-2.garns" as S26
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-platform-10.garns" as EdxPlatform10Schema
+import "schema-edx-platform-2.garns" as EdxPlatform2Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonCourseModes {
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
@@ -69,7 +69,7 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseModeExpirationConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursemodeexpirationconfig_set
         enabled: Boolean default false
         verification_window: Duration default
@@ -80,7 +80,7 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         identity(id) generated
     }
     signature SourceDefaults_CourseModeExpirationConfig {
-        method default_CourseModeExpirationConfig_verification_window() returns Duration
+        function default_CourseModeExpirationConfig_verification_window() : Duration
     }
     requires context sourceDefaults_CourseModeExpirationConfig:
         SourceDefaults_CourseModeExpirationConfig
@@ -106,7 +106,7 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         history_change_reason:
         optional<Valid_HistoricalCourseMode_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseModeRows of HistoricalCourseMode {
@@ -125,12 +125,12 @@ export module OpenEdxEdxPlatformCommonCourseModes {
     public intent Valid_HistoricalCourseMode_history_type_Choice: Text requires value in {"+", "~",
         "-"}
     signature Lifecycle_CourseModeExpirationConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseModeExpirationConfig: Lifecycle_CourseModeExpirationConfig
 
-    signature Validation_CourseMode_validators_suggested_prices { method accepts(value: Text)
-        returns Boolean }
+    signature Validation_CourseMode_validators_suggested_prices { function accepts(value: Text)
+        : Boolean }
 
     requires context validation_CourseMode_validators_suggested_prices:
         Validation_CourseMode_validators_suggested_prices
@@ -138,8 +138,8 @@ export module OpenEdxEdxPlatformCommonCourseModes {
     public intent SourceValidated_CourseMode_validators_suggested_prices: Text requires
         validation_CourseMode_validators_suggested_prices.accepts(value)
 
-    signature Validation_CourseModesArchive_validators_suggested_prices { method accepts(value:
-        Text) returns Boolean }
+    signature Validation_CourseModesArchive_validators_suggested_prices { function accepts(value:
+        Text) : Boolean }
 
     requires context validation_CourseModesArchive_validators_suggested_prices:
         Validation_CourseModesArchive_validators_suggested_prices
@@ -180,6 +180,10 @@ export module OpenEdxEdxPlatformCommonCourseModes {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonEntitlements {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -199,7 +203,8 @@ export module OpenEdxEdxPlatformCommonEntitlements {
             sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_refund_period()
         regain_period: Duration default
             sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_regain_period()
-        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+            deletion
         cascade inverse courseentitlementpolicy_set
         mode: optional<Valid_CourseEntitlementPolicy_mode_Length>
     }
@@ -208,32 +213,34 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     }
     public intent Valid_CourseEntitlementPolicy_mode_Length: Text requires length(value) <= 32
     signature SourceDefaults_CourseEntitlementPolicy {
-        method default_CourseEntitlementPolicy_expiration_period() returns Duration
-        method default_CourseEntitlementPolicy_refund_period() returns Duration
-        method default_CourseEntitlementPolicy_regain_period() returns Duration
+        function default_CourseEntitlementPolicy_expiration_period() : Duration
+        function default_CourseEntitlementPolicy_refund_period() : Duration
+        function default_CourseEntitlementPolicy_regain_period() : Duration
     }
     requires context sourceDefaults_CourseEntitlementPolicy: SourceDefaults_CourseEntitlementPolicy
 
     public record CourseEntitlement {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseEntitlement.default_CourseEntitlement_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseEntitlement.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseEntitlement.default_CourseEntitlement_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseEntitlement.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse courseentitlement_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse courseentitlement_set
         uuid: Text default sourceDefaults_CourseEntitlement.default_CourseEntitlement_uuid()
         course_uuid: Text
         expired_at: optional<Instant>
         mode: Valid_CourseEntitlement_mode_Length
         enrollment_course_run:
-            optional<identity<S26.C_893d9a8c5c065b.
+            optional<identity<EdxPlatform2Schema.
+                OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>> deletion cascade inverse courseentitlement_set
         order_number: optional<Valid_CourseEntitlement_order_number_Length> default null
         refund_locked: Boolean default false
         _policy:
-            optional<identity<C_723e14c76a98f4.
+            optional<identity<OpenEdxEdxPlatformCommonEntitlementsOwner.
         CourseEntitlementPolicyRows>>
             deletion cascade inverse courseentitlement_set
     }
@@ -245,26 +252,23 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public intent Valid_CourseEntitlement_mode_Length: Text requires length(value) <= 100
     public intent Valid_CourseEntitlement_order_number_Length: Text requires length(value) <= 128
     signature SourceDefaults_CourseEntitlement {
-        method default_CourseEntitlement_created() returns Instant
-        method default_CourseEntitlement_modified() returns Instant
-        method default_CourseEntitlement_uuid() returns Text
+
+        function default_CourseEntitlement_uuid() : Text
     }
     requires context sourceDefaults_CourseEntitlement: SourceDefaults_CourseEntitlement
 
     public record CourseEntitlementSupportDetail {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseEntitlementSupportDetail.
-        default_CourseEntitlementSupportDetail_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CourseEntitlementSupportDetail.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseEntitlementSupportDetail.
-        default_CourseEntitlementSupportDetail_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CourseEntitlementSupportDetail.next_modified() on create, change
-        entitlement: identity<C_723e14c76a98f4.CourseEntitlementRows>
+        entitlement: identity<OpenEdxEdxPlatformCommonEntitlementsOwner.CourseEntitlementRows>
         deletion
             cascade inverse courseentitlementsupportdetail_set
-        support_user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion
+        support_user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
         cascade inverse courseentitlementsupportdetail_set
         reason: Valid_CourseEntitlementSupportDetail_reason_Length
         action: Valid_CourseEntitlementSupportDetail_action_Length
@@ -278,20 +282,13 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         15
     public intent Valid_CourseEntitlementSupportDetail_action_Length: Text requires length(value) <=
         15
-    signature SourceDefaults_CourseEntitlementSupportDetail {
-        method default_CourseEntitlementSupportDetail_created() returns Instant
-        method default_CourseEntitlementSupportDetail_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseEntitlementSupportDetail:
-        SourceDefaults_CourseEntitlementSupportDetail
 
     public record HistoricalCourseEntitlement {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalCourseEntitlement.default_HistoricalCourseEntitlement_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalCourseEntitlement.
-        default_HistoricalCourseEntitlement_modified()
+            djangoDefaultClock.now()
         user: optional<Integer>
         uuid: Text default
             sourceDefaults_HistoricalCourseEntitlement.default_HistoricalCourseEntitlement_uuid()
@@ -307,7 +304,7 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_5990f2f926515b>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseEntitlementRows of HistoricalCourseEntitlement {
@@ -319,9 +316,8 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public intent Valid_HistoricalCourseEntitlement_history_type_Choice: Text requires value in
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalCourseEntitlement {
-        method default_HistoricalCourseEntitlement_created() returns Instant
-        method default_HistoricalCourseEntitlement_modified() returns Instant
-        method default_HistoricalCourseEntitlement_uuid() returns Text
+
+        function default_HistoricalCourseEntitlement_uuid() : Text
     }
     requires context sourceDefaults_HistoricalCourseEntitlement:
         SourceDefaults_HistoricalCourseEntitlement
@@ -329,11 +325,9 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public record HistoricalCourseEntitlementSupportDetail {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalCourseEntitlementSupportDetail.
-        default_HistoricalCourseEntitlementSupportDetail_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalCourseEntitlementSupportDetail.
-        default_HistoricalCourseEntitlementSupportDetail_modified()
+            djangoDefaultClock.now()
         entitlement: optional<Integer>
         support_user: optional<Integer>
         reason: ConstructorLength_488f09c1aa0239
@@ -344,7 +338,7 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_828c89a3c7d98e>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseEntitlementSupportDetailRows of
@@ -357,39 +351,34 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         length(value) <= 15
     public intent Valid_HistoricalCourseEntitlementSupportDetail_history_type_Choice: Text requires
         value in {"+", "~", "-"}
-    signature SourceDefaults_HistoricalCourseEntitlementSupportDetail {
-        method default_HistoricalCourseEntitlementSupportDetail_created() returns Instant
-        method default_HistoricalCourseEntitlementSupportDetail_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalCourseEntitlementSupportDetail:
-        SourceDefaults_HistoricalCourseEntitlementSupportDetail
+
     signature Lifecycle_CourseEntitlement {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseEntitlement: Lifecycle_CourseEntitlement
 
     signature Lifecycle_CourseEntitlementSupportDetail {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseEntitlementSupportDetail:
         Lifecycle_CourseEntitlementSupportDetail
 
     signature Lifecycle_HistoricalCourseEntitlement {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalCourseEntitlement: Lifecycle_HistoricalCourseEntitlement
 
     signature Lifecycle_HistoricalCourseEntitlementSupportDetail {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalCourseEntitlementSupportDetail:
         Lifecycle_HistoricalCourseEntitlementSupportDetail
 
-    signature Choices_CourseEntitlementPolicy_mode { method values() returns list<Text> }
+    signature Choices_CourseEntitlementPolicy_mode { function values() : list<Text> }
 
     requires context choices_CourseEntitlementPolicy_mode: Choices_CourseEntitlementPolicy_mode
 
@@ -498,7 +487,7 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_b6defd85186917>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalSplitModulestoreCourseIndexRows of
@@ -524,7 +513,7 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
     public intent SourceValidated_SplitModulestoreCourseIndex_base_store_choices: Text requires
         value in {"mongodb", "django"}
 
-    requires pure function sourceSqlLowerComparisonKey(value: Text) returns Text
+    requires pure function sourceSqlLowerComparisonKey(value: Text) : Text
 
     public intent Valid_SplitModulestoreCourseIndex_course_id_ConstructorLength: Text requires
         length(value) <= 255
@@ -571,7 +560,7 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
     public record AssetBaseUrlConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_AssetBaseUrlConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse assetbaseurlconfig_set
         enabled: Boolean default false
         base_url: Text
@@ -584,7 +573,7 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_AssetExcludedExtensionsConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse assetexcludedextensionsconfig_set
         enabled: Boolean default false
         excluded_extensions: Text default "html"
@@ -593,12 +582,12 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
         identity(id) generated
     }
     signature Lifecycle_AssetBaseUrlConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_AssetBaseUrlConfig: Lifecycle_AssetBaseUrlConfig
 
     signature Lifecycle_AssetExcludedExtensionsConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_AssetExcludedExtensionsConfig:
         Lifecycle_AssetExcludedExtensionsConfig
@@ -617,7 +606,7 @@ export module OpenEdxEdxPlatformCommonStatus {
     public record GlobalStatusMessage {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_GlobalStatusMessage.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse globalstatusmessage_set
         enabled: Boolean default false
         message: optional<Text>
@@ -628,7 +617,7 @@ export module OpenEdxEdxPlatformCommonStatus {
 
     public record CourseMessage {
         id: StoredMySQLAutoField key
-        global_message: identity<C_b1af554c768771.GlobalStatusMessageRows>
+        global_message: identity<OpenEdxEdxPlatformCommonStatusOwner.GlobalStatusMessageRows>
         deletion
             cascade inverse coursemessage_set
         course_key: Valid_CourseMessage_course_key_ConstructorLength
@@ -638,7 +627,7 @@ export module OpenEdxEdxPlatformCommonStatus {
         identity(id) generated
     }
     signature Lifecycle_GlobalStatusMessage {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_GlobalStatusMessage: Lifecycle_GlobalStatusMessage
 
@@ -647,18 +636,18 @@ export module OpenEdxEdxPlatformCommonStatus {
 
 }
 
-instance C_fde9d9786e5fdd = OpenEdxEdxPlatformCommonCourseModes
-export C_fde9d9786e5fdd
+create OpenEdxEdxPlatformCommonCourseModes as OpenEdxEdxPlatformCommonCourseModesOwner
+export OpenEdxEdxPlatformCommonCourseModesOwner
 
-instance C_723e14c76a98f4 = OpenEdxEdxPlatformCommonEntitlements
-export C_723e14c76a98f4
+create OpenEdxEdxPlatformCommonEntitlements as OpenEdxEdxPlatformCommonEntitlementsOwner
+export OpenEdxEdxPlatformCommonEntitlementsOwner
 
-instance C_0dd29a00512cc7 =
-        OpenEdxEdxPlatformCommonSplitModulestoreDjango
-export C_0dd29a00512cc7
+create OpenEdxEdxPlatformCommonSplitModulestoreDjango as
+    OpenEdxEdxPlatformCommonSplitModulestoreDjangoOwner
+export OpenEdxEdxPlatformCommonSplitModulestoreDjangoOwner
 
-instance C_b30691730bb6cb = OpenEdxEdxPlatformCommonStaticReplace
-export C_b30691730bb6cb
+create OpenEdxEdxPlatformCommonStaticReplace as OpenEdxEdxPlatformCommonStaticReplaceOwner
+export OpenEdxEdxPlatformCommonStaticReplaceOwner
 
-instance C_b1af554c768771 = OpenEdxEdxPlatformCommonStatus
-export C_b1af554c768771
+create OpenEdxEdxPlatformCommonStatus as OpenEdxEdxPlatformCommonStatusOwner
+export OpenEdxEdxPlatformCommonStatusOwner

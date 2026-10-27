@@ -93,24 +93,24 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
     public intent Valid_Partial_token_Length: Text requires length(value) <= 32
     public intent Valid_Partial_backend_Length: Text requires length(value) <= 32
     signature Lifecycle_AbstractUserSocialAuth {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_AbstractUserSocialAuth: Lifecycle_AbstractUserSocialAuth
 
     signature Lifecycle_UserSocialAuth {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserSocialAuth: Lifecycle_UserSocialAuth
 
     signature Lifecycle_Code {
-        method next_timestamp() returns Instant
+        function next_timestamp() : Instant
     }
     requires context lifecycle_Code: Lifecycle_Code
 
     signature Lifecycle_Partial {
-        method next_timestamp() returns Instant
+        function next_timestamp() : Instant
     }
     requires context lifecycle_Partial: Lifecycle_Partial
 
@@ -146,5 +146,5 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
 
 }
 
-instance C_f53fe82022ef51 = OpenEdxSocialAuthAppDjangoSocialDjango
-export C_f53fe82022ef51
+create OpenEdxSocialAuthAppDjangoSocialDjango as OpenEdxSocialAuthAppDjangoSocialDjangoOwner
+export OpenEdxSocialAuthAppDjangoSocialDjangoOwner

@@ -29,8 +29,8 @@
       "license_sha256": "b1fe99cd77816a411c1d1d1af8815be377b59f58056a70db6450f659bf8506fc"
     }
   },
-  "artifact": "survey.garns",
-  "artifact_kind": "Original bounded schema/query/host-adapter abstraction",
+  "artifact": "worlds.garns",
+  "artifact_kind": "Source evidence for the bounded survey and collection behavior; canonical data lives in relational.garns",
   "source_files": [
     {
       "repository": "kobo-compose",

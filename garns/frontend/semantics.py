@@ -691,7 +691,7 @@ def check_symbol(r, ref):
         for typed in children(symbol.node):
             if typed['node'] in TYPE_NODES and symbol.kind not in {'shared'}:
                 r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
-        if symbol.kind in {'module', 'world', 'build', 'deployment', 'assembly', 'context', 'record', 'trait', 'value_type',
+        if symbol.kind in {'module', 'world', 'build', 'deployment', 'context', 'record', 'trait', 'value_type',
                            'target', 'signature'}:
             for child in list(scope.names.values()):
                 if closing and child.symbol.kind == 'module':
@@ -702,18 +702,10 @@ def check_symbol(r, ref):
         if symbol.kind in {'context_alias', 'shared'}:
             r.dereference(ref, scope, symbol.node)
         if symbol.kind == 'shared':
-            declared = first(symbol.node, 'type_ref')
-            declaration = resolve_type(r, declared, symbol.scope,
-                                       ref.env, 'inherit') if declared else None
             selected = r.dereference(ref, scope, symbol.node)
             if selected.symbol.kind in {'parameter', 'dependent'}:
                 r.deferred(selected, '<shared instance>', symbol.node, scope)
                 return
-            if declaration and (declaration.symbol is not selected.symbol or any(
-                    v.identity() != selected.env.get(k, v).identity()
-                    for k, v in declaration.env.items())):
-                r.error('E_SHARED_INSTANCE', 'shared inheritance does not match selected instance',
-                        symbol.node, scope, [selected])
         if symbol.kind in {'target', 'record', 'trait', 'value_type', 'context'}:
             body = first(symbol.node, 'record_body') or symbol.node
             for rule in children(body):
@@ -781,7 +773,7 @@ def check_symbol(r, ref):
             for child in children(symbol.node):
                 if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES:
                     r.attempt(expression, r, child, inner, ref.env, underlying)
-        elif symbol.kind in {'module', 'assembly'}:
+        elif symbol.kind in {'module'}:
             body = first(symbol.node, 'module_body') or symbol.node
             for child in children(body):
                 if child['node'] == 'module_requirement':
@@ -880,7 +872,7 @@ def configuration(r, ref):
         if kind in DEFINITIONS and kind not in {'projection_decl', 'replica_decl'}:
             continue  # Ordinary members were checked through their collected symbols.
         if kind in {'name', 'template_parameters', 'store_decl', 'module_body',
-                    'declaration', 'create_decl', 'instance_decl', 'module_decl',
+                    'declaration', 'create_decl', 'module_decl',
                     'name_alias_decl', 'shared_inherit', 'host_requirement', 'context_use'}:
             continue
         if kind in {'world_property', 'build_property', 'deployment_property'}:
@@ -905,14 +897,7 @@ def configuration(r, ref):
                 if words[0] == 'world' and target:
                     from .composition import concrete_world
                     target = r.dereference(target, scope, path)
-                    # Legacy selector-only worlds remain available to legacy consumers.
-                    target_body = first(target.symbol.node, 'module_body') or target.symbol.node
-                    properties = children(target_body, 'world_property')
-                    legacy_selector = (target.symbol.kind == 'world' and not target.symbol.formals
-                        and len(properties) == len(children(target_body))
-                        and any(tokens(prop)[0] in {'assembly', 'instances'} for prop in properties))
-                    if not legacy_selector:
-                        concrete_world(r, target, scope, path)
+                    concrete_world(r, target, scope, path)
         elif kind in {'path'}:
             base = expression(r, child, scope, env)
             if symbol.kind == 'deployment' and base.symbol.kind != 'deployment':
@@ -1048,5 +1033,5 @@ def surface_cycles(r):
                 visit(ref.symbol, active+(symbol,))
         visited.add(symbol)
     for symbol in list(r.symbols):
-        if symbol.kind in {'module', 'assembly'}:
+        if symbol.kind in {'module'}:
             r.attempt(visit, symbol, ())

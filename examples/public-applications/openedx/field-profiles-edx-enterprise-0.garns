@@ -1,22 +1,24 @@
-import "schema-edx-enterprise-0.garns" as R0
-import "schema-edx-enterprise-1.garns" as R1
+import "schema-edx-enterprise-0.garns" as EdxEnterprise0Schema
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_enterprise_0 {
-    instance Profile_d3f80f89205501 = F.DjangoFieldContract<R0.C_18dd49bc0457a2.Instant, R0.
-        C_18dd49bc0457a2.
-        Instant>
-    instance Profile_a42871d86e4413 = F.DjangoFieldContract<R0.C_18dd49bc0457a2.Instant, R0.
-        C_18dd49bc0457a2.
-        Instant>
-    instance Profile_49ce93c27f45c1 = F.DjangoFieldContract<identity<R1.C_56caec6136267f.
-        EnterpriseCustomerRows>, identity<R1.C_56caec6136267f.EnterpriseCustomerRows>>
-    instance Profile_220f76636520bb = F.DjangoFieldContract<identity<R1.C_56caec6136267f.
-        EnterpriseCustomerRows>, identity<R1.C_56caec6136267f.EnterpriseCustomerRows>>
-    instance Profile_2fb6a7dba59a31 = F.DjangoFieldContract<R0.C_4386963f8b1b28.Instant, R0.
-        C_4386963f8b1b28.Instant>
-    instance Profile_80dcda78e63427 = F.DjangoFieldContract<R0.C_18dd49bc0457a2.Instant, R0.
-        C_18dd49bc0457a2.
-        Instant>
+    create F.DjangoFieldContract<EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
+        EdxEnterprise0Schema.
+        OpenEdxEdxEnterpriseConsentOwner.
+        Instant> as Consent_createdField
+    create F.DjangoFieldContract<EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
+        EdxEnterprise0Schema.
+        OpenEdxEdxEnterpriseConsentOwner.
+        Instant> as Consent_modifiedField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>> as Consent_enterprise_customerField
+    create F.DjangoFieldContract<identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows>,
+            identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows>> as DataSharingConsentTextOverrides_enterprise_customerField
+
+
 }

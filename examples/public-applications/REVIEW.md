@@ -1,3 +1,28 @@
+# Public corpus migration evidence
+
+The current migration supersedes the historical checks below where files or syntax
+changed. Source revisions remain pinned. All thirteen applications are rewritten by
+application-scoped Terra workers after the reviewed Veo312 pilot, then integrated
+against the strict grammar and inventory gates. No upstream code was executed.
+
+Current validation and exact counts are in `coverage.json`; hashes are refreshed
+only after fresh checks. Shared regressions reject superseded syntax and preserve
+selected identity, visibility and operation results. Direct/chained source and view
+aliases reject mutations. Inventory checks reject nonexistent provider creation
+references, including members falsely attributed to an enclosing module.
+
+Source-faithful cleanup removes invented domain/operation models, replaces numbered
+payload names with producer/field names, inlines true constants, and consolidates
+identical clocks/factories while preserving lifecycle timing. Source-specific dynamic
+contracts, physical policy gaps and unverified provider behavior remain explicit.
+Open edX's missing provider bindings are recorded as gaps rather than reconstructed
+from coincidentally matching types. See `openedx/REWRITE_FINDINGS.md`.
+
+The previous review reports below describe their original snapshots; they do not
+certify changed syntax or runtime realization.
+
+## Historical corpus review
+
 # Corpus review and validation record
 
 ## Follow-up: nested field-provider template capture

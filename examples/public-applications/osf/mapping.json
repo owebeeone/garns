@@ -12069,7 +12069,7 @@
             "clause": "query_result",
             "parameter": "owner"
           },
-          "host_contract": "generic_df42cdfb10",
+          "host_contract": "generic_WikiPage_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -12214,7 +12214,7 @@
               "clause": "query_result",
               "parameter": "owner"
             },
-            "host_contract": "generic_df42cdfb10",
+            "host_contract": "generic_WikiPage_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -13672,7 +13672,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_c3c43935db",
+          "host_contract": "generic_AzureBlobStorageFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -13796,7 +13796,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_AzureBlobStorageFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -14100,7 +14100,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_c3c43935db",
+            "host_contract": "generic_AzureBlobStorageFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -14313,7 +14313,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_AzureBlobStorageFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -14730,7 +14730,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_7e8e2c3c3a",
+          "host_contract": "generic_AzureBlobStorageFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -14854,7 +14854,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_AzureBlobStorageFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -15158,7 +15158,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_7e8e2c3c3a",
+            "host_contract": "generic_AzureBlobStorageFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -15371,7 +15371,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_AzureBlobStorageFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -15788,7 +15788,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_b0d6c1c885",
+          "host_contract": "generic_AzureBlobStorageFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -15912,7 +15912,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_AzureBlobStorageFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -16216,7 +16216,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_b0d6c1c885",
+            "host_contract": "generic_AzureBlobStorageFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -16429,7 +16429,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_AzureBlobStorageFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -18418,7 +18418,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_6974107cb1",
+          "host_contract": "generic_BitbucketFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -18542,7 +18542,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BitbucketFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -18846,7 +18846,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_6974107cb1",
+            "host_contract": "generic_BitbucketFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -19059,7 +19059,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BitbucketFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -19476,7 +19476,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_13b4db3d2a",
+          "host_contract": "generic_BitbucketFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -19600,7 +19600,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BitbucketFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -19904,7 +19904,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_13b4db3d2a",
+            "host_contract": "generic_BitbucketFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -20117,7 +20117,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BitbucketFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -20534,7 +20534,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_1e609f148e",
+          "host_contract": "generic_BitbucketFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -20658,7 +20658,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BitbucketFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -20962,7 +20962,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_1e609f148e",
+            "host_contract": "generic_BitbucketFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -21175,7 +21175,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BitbucketFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -21592,7 +21592,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_1bd78d3c38",
+          "host_contract": "generic_BoxFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -21716,7 +21716,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BoxFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -22020,7 +22020,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_1bd78d3c38",
+            "host_contract": "generic_BoxFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -22233,7 +22233,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BoxFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -22650,7 +22650,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_449671de31",
+          "host_contract": "generic_BoxFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -22774,7 +22774,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BoxFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -23078,7 +23078,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_449671de31",
+            "host_contract": "generic_BoxFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -23291,7 +23291,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BoxFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -23708,7 +23708,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_ae273ef17e",
+          "host_contract": "generic_BoxFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -23832,7 +23832,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BoxFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -24136,7 +24136,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_ae273ef17e",
+            "host_contract": "generic_BoxFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -24349,7 +24349,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BoxFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -24766,7 +24766,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_8712f7ff7a",
+          "host_contract": "generic_DataverseFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -24890,7 +24890,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DataverseFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -25194,7 +25194,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_8712f7ff7a",
+            "host_contract": "generic_DataverseFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -25407,7 +25407,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DataverseFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -25824,7 +25824,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_3e7096d1f5",
+          "host_contract": "generic_DataverseFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -25948,7 +25948,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DataverseFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -26252,7 +26252,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_3e7096d1f5",
+            "host_contract": "generic_DataverseFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -26465,7 +26465,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DataverseFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -26882,7 +26882,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_1b6c455f0b",
+          "host_contract": "generic_DataverseFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -27006,7 +27006,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DataverseFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -27310,7 +27310,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_1b6c455f0b",
+            "host_contract": "generic_DataverseFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -27523,7 +27523,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DataverseFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -27940,7 +27940,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_0c93dac20d",
+          "host_contract": "generic_DropboxFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -28064,7 +28064,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DropboxFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -28368,7 +28368,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_0c93dac20d",
+            "host_contract": "generic_DropboxFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -28581,7 +28581,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DropboxFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -28998,7 +28998,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_8ea624efdd",
+          "host_contract": "generic_DropboxFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -29122,7 +29122,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DropboxFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -29426,7 +29426,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_8ea624efdd",
+            "host_contract": "generic_DropboxFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -29639,7 +29639,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DropboxFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -30056,7 +30056,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_9f7937f113",
+          "host_contract": "generic_DropboxFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -30180,7 +30180,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DropboxFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -30484,7 +30484,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_9f7937f113",
+            "host_contract": "generic_DropboxFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -30697,7 +30697,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DropboxFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -31114,7 +31114,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_fcac6459ab",
+          "host_contract": "generic_FigshareFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -31238,7 +31238,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_FigshareFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -31542,7 +31542,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_fcac6459ab",
+            "host_contract": "generic_FigshareFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -31755,7 +31755,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_FigshareFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -32172,7 +32172,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_69ed73102e",
+          "host_contract": "generic_FigshareFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -32296,7 +32296,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_FigshareFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -32600,7 +32600,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_69ed73102e",
+            "host_contract": "generic_FigshareFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -32813,7 +32813,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_FigshareFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -33230,7 +33230,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_6b3e277390",
+          "host_contract": "generic_FigshareFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -33354,7 +33354,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_FigshareFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -33658,7 +33658,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_6b3e277390",
+            "host_contract": "generic_FigshareFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -33871,7 +33871,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_FigshareFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -34288,7 +34288,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a6f2193f4f",
+          "host_contract": "generic_GithubFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -34412,7 +34412,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GithubFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -34716,7 +34716,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a6f2193f4f",
+            "host_contract": "generic_GithubFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -34929,7 +34929,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GithubFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -35346,7 +35346,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_ae9efc3278",
+          "host_contract": "generic_GithubFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -35470,7 +35470,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GithubFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -35774,7 +35774,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_ae9efc3278",
+            "host_contract": "generic_GithubFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -35987,7 +35987,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GithubFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -36404,7 +36404,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_07bac705ac",
+          "host_contract": "generic_GithubFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -36528,7 +36528,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GithubFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -36832,7 +36832,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_07bac705ac",
+            "host_contract": "generic_GithubFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -37045,7 +37045,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GithubFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -37462,7 +37462,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_ec6416b99a",
+          "host_contract": "generic_GitLabFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -37586,7 +37586,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GitLabFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -37890,7 +37890,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_ec6416b99a",
+            "host_contract": "generic_GitLabFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -38103,7 +38103,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GitLabFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -38520,7 +38520,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a0f9331d96",
+          "host_contract": "generic_GitLabFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -38644,7 +38644,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GitLabFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -38948,7 +38948,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a0f9331d96",
+            "host_contract": "generic_GitLabFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -39161,7 +39161,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GitLabFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -39578,7 +39578,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_b549c5c773",
+          "host_contract": "generic_GitLabFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -39702,7 +39702,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GitLabFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -40006,7 +40006,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_b549c5c773",
+            "host_contract": "generic_GitLabFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -40219,7 +40219,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GitLabFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -40636,7 +40636,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_94ada06ad1",
+          "host_contract": "generic_GoogleDriveFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -40760,7 +40760,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GoogleDriveFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -41064,7 +41064,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_94ada06ad1",
+            "host_contract": "generic_GoogleDriveFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -41277,7 +41277,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GoogleDriveFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -41694,7 +41694,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_1018487610",
+          "host_contract": "generic_GoogleDriveFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -41818,7 +41818,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GoogleDriveFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -42122,7 +42122,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_1018487610",
+            "host_contract": "generic_GoogleDriveFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -42335,7 +42335,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GoogleDriveFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -42752,7 +42752,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_0dc770a271",
+          "host_contract": "generic_GoogleDriveFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -42876,7 +42876,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_GoogleDriveFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -43180,7 +43180,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_0dc770a271",
+            "host_contract": "generic_GoogleDriveFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -43393,7 +43393,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_GoogleDriveFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -43810,7 +43810,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_25df1d347f",
+          "host_contract": "generic_OneDriveFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -43934,7 +43934,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OneDriveFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -44238,7 +44238,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_25df1d347f",
+            "host_contract": "generic_OneDriveFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -44451,7 +44451,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OneDriveFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -44868,7 +44868,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a9c012290f",
+          "host_contract": "generic_OneDriveFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -44992,7 +44992,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OneDriveFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -45296,7 +45296,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a9c012290f",
+            "host_contract": "generic_OneDriveFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -45509,7 +45509,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OneDriveFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -45926,7 +45926,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_7b7ec8f1ad",
+          "host_contract": "generic_OneDriveFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -46050,7 +46050,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OneDriveFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -46354,7 +46354,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_7b7ec8f1ad",
+            "host_contract": "generic_OneDriveFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -46567,7 +46567,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OneDriveFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -46984,7 +46984,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_fbdeacc724",
+          "host_contract": "generic_OsfStorageFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -47108,7 +47108,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OsfStorageFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -47430,7 +47430,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_fbdeacc724",
+            "host_contract": "generic_OsfStorageFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -47643,7 +47643,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OsfStorageFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -48060,7 +48060,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_503e8327c5",
+          "host_contract": "generic_OsfStorageFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -48184,7 +48184,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OsfStorageFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -48488,7 +48488,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_503e8327c5",
+            "host_contract": "generic_OsfStorageFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -48701,7 +48701,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OsfStorageFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -49118,7 +49118,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a6fac7084d",
+          "host_contract": "generic_OsfStorageFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -49242,7 +49242,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OsfStorageFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -49576,7 +49576,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a6fac7084d",
+            "host_contract": "generic_OsfStorageFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -49789,7 +49789,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OsfStorageFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -50627,7 +50627,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_14b44f898b",
+          "host_contract": "generic_OwncloudFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -50751,7 +50751,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OwncloudFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -51055,7 +51055,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_14b44f898b",
+            "host_contract": "generic_OwncloudFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -51268,7 +51268,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OwncloudFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -51685,7 +51685,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_c7249c7aa1",
+          "host_contract": "generic_OwncloudFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -51809,7 +51809,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OwncloudFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -52113,7 +52113,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_c7249c7aa1",
+            "host_contract": "generic_OwncloudFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -52326,7 +52326,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OwncloudFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -52743,7 +52743,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_d5f0899b60",
+          "host_contract": "generic_OwncloudFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -52867,7 +52867,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_OwncloudFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -53171,7 +53171,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_d5f0899b60",
+            "host_contract": "generic_OwncloudFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -53384,7 +53384,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_OwncloudFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -53801,7 +53801,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_27e166dc7f",
+          "host_contract": "generic_S3File_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -53925,7 +53925,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_S3File_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -54229,7 +54229,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_27e166dc7f",
+            "host_contract": "generic_S3File_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -54442,7 +54442,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_S3File_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -54859,7 +54859,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_342cc6e5d4",
+          "host_contract": "generic_S3FileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -54983,7 +54983,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_S3FileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -55287,7 +55287,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_342cc6e5d4",
+            "host_contract": "generic_S3FileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -55500,7 +55500,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_S3FileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -55917,7 +55917,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_be303ac48c",
+          "host_contract": "generic_S3Folder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -56041,7 +56041,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_S3Folder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -56345,7 +56345,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_be303ac48c",
+            "host_contract": "generic_S3Folder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -56558,7 +56558,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_S3Folder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -63836,7 +63836,7 @@
             "content_type",
             "object_pk"
           ],
-          "host_contract": "resolve_8bdfd7cb35",
+          "host_contract": "resolve_BaseGenericObjectPermission_content_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -63900,7 +63900,7 @@
               "content_type",
               "object_pk"
             ],
-            "host_contract": "resolve_8bdfd7cb35",
+            "host_contract": "resolve_BaseGenericObjectPermission_content_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -64050,7 +64050,7 @@
             "content_type",
             "object_pk"
           ],
-          "host_contract": "resolve_8bdfd7cb35",
+          "host_contract": "resolve_GroupObjectPermission_content_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -64151,7 +64151,7 @@
               "content_type",
               "object_pk"
             ],
-            "host_contract": "resolve_8bdfd7cb35",
+            "host_contract": "resolve_GroupObjectPermission_content_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -64315,7 +64315,7 @@
             "content_type",
             "object_pk"
           ],
-          "host_contract": "resolve_8bdfd7cb35",
+          "host_contract": "resolve_GroupObjectPermissionAbstract_content_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -64403,7 +64403,7 @@
               "content_type",
               "object_pk"
             ],
-            "host_contract": "resolve_8bdfd7cb35",
+            "host_contract": "resolve_GroupObjectPermissionAbstract_content_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -64646,7 +64646,7 @@
             "content_type",
             "object_pk"
           ],
-          "host_contract": "resolve_8bdfd7cb35",
+          "host_contract": "resolve_UserObjectPermission_content_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -64747,7 +64747,7 @@
               "content_type",
               "object_pk"
             ],
-            "host_contract": "resolve_8bdfd7cb35",
+            "host_contract": "resolve_UserObjectPermission_content_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -64911,7 +64911,7 @@
             "content_type",
             "object_pk"
           ],
-          "host_contract": "resolve_8bdfd7cb35",
+          "host_contract": "resolve_UserObjectPermissionAbstract_content_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -64999,7 +64999,7 @@
               "content_type",
               "object_pk"
             ],
-            "host_contract": "resolve_8bdfd7cb35",
+            "host_contract": "resolve_UserObjectPermissionAbstract_content_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -71251,7 +71251,7 @@
             "content_type",
             "object_id"
           ],
-          "host_contract": "resolve_8abc397498",
+          "host_contract": "resolve_Guid_referent",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -71577,7 +71577,7 @@
               "content_type",
               "object_id"
             ],
-            "host_contract": "resolve_8abc397498",
+            "host_contract": "resolve_Guid_referent",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -71723,7 +71723,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_56d5af927d",
+          "host_contract": "generic_GuidMixin_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -71765,7 +71765,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_56d5af927d",
+            "host_contract": "generic_GuidMixin_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -71879,7 +71879,7 @@
             "content_type",
             "object_id"
           ],
-          "host_contract": "resolve_8abc397498",
+          "host_contract": "resolve_GuidVersionsThrough_referent",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -72035,7 +72035,7 @@
               "content_type",
               "object_id"
             ],
-            "host_contract": "resolve_8abc397498",
+            "host_contract": "resolve_GuidVersionsThrough_referent",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -72369,7 +72369,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_422220f305",
+          "host_contract": "generic_OptionalGuidMixin_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -72411,7 +72411,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_422220f305",
+            "host_contract": "generic_OptionalGuidMixin_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -72579,7 +72579,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_b2939e0ac0",
+          "host_contract": "generic_VersionedGuidMixin_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -72610,7 +72610,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_5675929b61",
+          "host_contract": "generic_VersionedGuidMixin_versioned_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -72640,7 +72640,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_b2939e0ac0",
+            "host_contract": "generic_VersionedGuidMixin_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -72689,7 +72689,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_5675929b61",
+            "host_contract": "generic_VersionedGuidMixin_versioned_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -74963,7 +74963,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_9dc446d3a6",
+          "host_contract": "generic_Collection_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -75448,7 +75448,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_9dc446d3a6",
+            "host_contract": "generic_Collection_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -77293,7 +77293,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_bcac12137f",
+          "host_contract": "generic_Comment_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -77641,7 +77641,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_bcac12137f",
+            "host_contract": "generic_Comment_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -81338,7 +81338,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_0e4e54eafd",
+          "host_contract": "generic_DraftNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -81772,7 +81772,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_4d6eb1e459",
+          "host_contract": "generic_DraftNode_files",
           "evidence": [
             {
               "repository": "osf.io",
@@ -81827,7 +81827,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_23cdc13d23",
+          "host_contract": "generic_DraftNode_schema_responses",
           "evidence": [
             {
               "repository": "osf.io",
@@ -81894,7 +81894,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_9136fa69d0",
+          "host_contract": "generic_DraftNode_identifiers",
           "evidence": [
             {
               "repository": "osf.io",
@@ -82026,7 +82026,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_0e4e54eafd",
+            "host_contract": "generic_DraftNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -82877,7 +82877,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_4d6eb1e459",
+            "host_contract": "generic_DraftNode_files",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -82995,7 +82995,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_23cdc13d23",
+            "host_contract": "generic_DraftNode_schema_responses",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -83092,7 +83092,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_9136fa69d0",
+            "host_contract": "generic_DraftNode_identifiers",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -84435,7 +84435,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_9688b0a8be",
+          "host_contract": "generic_BaseFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -84559,7 +84559,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_BaseFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -84947,7 +84947,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_9688b0a8be",
+            "host_contract": "generic_BaseFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -85160,7 +85160,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_BaseFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -87548,7 +87548,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_f1bc91d534",
+          "host_contract": "generic_TrashedFile_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -87672,7 +87672,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_TrashedFile_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -87976,7 +87976,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_f1bc91d534",
+            "host_contract": "generic_TrashedFile_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -88189,7 +88189,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_TrashedFile_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -88606,7 +88606,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_450058b504",
+          "host_contract": "generic_TrashedFileNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -88730,7 +88730,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_TrashedFileNode_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -89034,7 +89034,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_450058b504",
+            "host_contract": "generic_TrashedFileNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -89247,7 +89247,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_TrashedFileNode_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -89664,7 +89664,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_e2b52e59d2",
+          "host_contract": "generic_TrashedFolder_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -89788,7 +89788,7 @@
             "target_content_type",
             "target_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_TrashedFolder_target",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -90092,7 +90092,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_e2b52e59d2",
+            "host_contract": "generic_TrashedFolder_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -90305,7 +90305,7 @@
               "target_content_type",
               "target_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_TrashedFolder_target",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -90697,7 +90697,7 @@
             "content_type",
             "object_id"
           ],
-          "host_contract": "resolve_8abc397498",
+          "host_contract": "resolve_Identifier_referent",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -90923,7 +90923,7 @@
               "content_type",
               "object_id"
             ],
-            "host_contract": "resolve_8abc397498",
+            "host_contract": "resolve_Identifier_referent",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -98514,7 +98514,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_61a2bcd219",
+          "host_contract": "generic_AbstractNode_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -98948,7 +98948,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_9267bf3175",
+          "host_contract": "generic_AbstractNode_files",
           "evidence": [
             {
               "repository": "osf.io",
@@ -99003,7 +99003,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_d2190b75b8",
+          "host_contract": "generic_AbstractNode_schema_responses",
           "evidence": [
             {
               "repository": "osf.io",
@@ -99070,7 +99070,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_b74d481428",
+          "host_contract": "generic_AbstractNode_identifiers",
           "evidence": [
             {
               "repository": "osf.io",
@@ -100045,7 +100045,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_61a2bcd219",
+            "host_contract": "generic_AbstractNode_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -100896,7 +100896,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_9267bf3175",
+            "host_contract": "generic_AbstractNode_files",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -101014,7 +101014,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_d2190b75b8",
+            "host_contract": "generic_AbstractNode_schema_responses",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -101111,7 +101111,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_b74d481428",
+            "host_contract": "generic_AbstractNode_identifiers",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -101788,7 +101788,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_c19ddad2d2",
+          "host_contract": "generic_Node_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -102222,7 +102222,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_269adae6ea",
+          "host_contract": "generic_Node_files",
           "evidence": [
             {
               "repository": "osf.io",
@@ -102277,7 +102277,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a77ff42486",
+          "host_contract": "generic_Node_schema_responses",
           "evidence": [
             {
               "repository": "osf.io",
@@ -102344,7 +102344,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_7a17ad36ae",
+          "host_contract": "generic_Node_identifiers",
           "evidence": [
             {
               "repository": "osf.io",
@@ -102513,7 +102513,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_c19ddad2d2",
+            "host_contract": "generic_Node_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -103364,7 +103364,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_269adae6ea",
+            "host_contract": "generic_Node_files",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -103482,7 +103482,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a77ff42486",
+            "host_contract": "generic_Node_schema_responses",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -103579,7 +103579,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_7a17ad36ae",
+            "host_contract": "generic_Node_identifiers",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -105155,7 +105155,7 @@
             "referrer_content_type",
             "referrer_object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_DomainReference_referrer",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -105282,7 +105282,7 @@
               "referrer_content_type",
               "referrer_object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_DomainReference_referrer",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -107055,7 +107055,7 @@
             "content_type",
             "object_id"
           ],
-          "host_contract": "resolve_c1a24fb4f2",
+          "host_contract": "resolve_NotificationSubscription_subscribed_object",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -107247,7 +107247,7 @@
               "content_type",
               "object_id"
             ],
-            "host_contract": "resolve_c1a24fb4f2",
+            "host_contract": "resolve_NotificationSubscription_subscribed_object",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -110833,7 +110833,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_f518ab7fe9",
+          "host_contract": "generic_Preprint_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -110864,7 +110864,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_1dcda825dd",
+          "host_contract": "generic_Preprint_versioned_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -110967,7 +110967,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_6125be953d",
+          "host_contract": "generic_Preprint_identifiers",
           "evidence": [
             {
               "repository": "osf.io",
@@ -111081,7 +111081,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_45e7b87bd5",
+          "host_contract": "generic_Preprint_files",
           "evidence": [
             {
               "repository": "osf.io",
@@ -111881,7 +111881,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_f518ab7fe9",
+            "host_contract": "generic_Preprint_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -111930,7 +111930,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_1dcda825dd",
+            "host_contract": "generic_Preprint_versioned_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -112118,7 +112118,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_6125be953d",
+            "host_contract": "generic_Preprint_identifiers",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -112345,7 +112345,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_45e7b87bd5",
+            "host_contract": "generic_Preprint_files",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -123541,7 +123541,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_d050fde7fb",
+          "host_contract": "generic_Registration_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -123975,7 +123975,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_4e89e801fe",
+          "host_contract": "generic_Registration_files",
           "evidence": [
             {
               "repository": "osf.io",
@@ -124030,7 +124030,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_94c390eec2",
+          "host_contract": "generic_Registration_schema_responses",
           "evidence": [
             {
               "repository": "osf.io",
@@ -124097,7 +124097,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_edc57df7dc",
+          "host_contract": "generic_Registration_identifiers",
           "evidence": [
             {
               "repository": "osf.io",
@@ -124534,7 +124534,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_d050fde7fb",
+            "host_contract": "generic_Registration_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -125385,7 +125385,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_4e89e801fe",
+            "host_contract": "generic_Registration_files",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -125503,7 +125503,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_94c390eec2",
+            "host_contract": "generic_Registration_schema_responses",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -125600,7 +125600,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_edc57df7dc",
+            "host_contract": "generic_Registration_identifiers",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -130603,7 +130603,7 @@
             "content_type",
             "object_id"
           ],
-          "host_contract": "resolve_085db1c7d5",
+          "host_contract": "resolve_SchemaResponse_parent",
           "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
           "evidence": [
             {
@@ -131016,7 +131016,7 @@
               "content_type",
               "object_id"
             ],
-            "host_contract": "resolve_085db1c7d5",
+            "host_contract": "resolve_SchemaResponse_parent",
             "realization": "Virtual runtime ContentType lookup, preserving missing-target absence; no fixed union or fabricated target foreign key.",
             "evidence": [
               {
@@ -135189,7 +135189,7 @@
             "file": "schema-core-navigation.garns",
             "module": "OsfCoreNavigation"
           },
-          "host_contract": "generic_a9a7a0847b",
+          "host_contract": "generic_OSFUser_guids",
           "evidence": [
             {
               "repository": "osf.io",
@@ -138481,7 +138481,7 @@
               "file": "schema-core-navigation.garns",
               "module": "OsfCoreNavigation"
             },
-            "host_contract": "generic_a9a7a0847b",
+            "host_contract": "generic_OSFUser_guids",
             "evidence": [
               {
                 "repository": "osf.io",
@@ -160758,7 +160758,7 @@
     "AddonS3": {},
     "AddonTwofactor": {},
     "AddonWiki": {
-      "generic_df42cdfb10": {
+      "generic_WikiPage_guids": {
         "parameters": [
           [
             "owner",
@@ -160773,7 +160773,7 @@
     },
     "AddonZotero": {},
     "Core": {
-      "generic_c3c43935db": {
+      "generic_AzureBlobStorageFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160785,7 +160785,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "resolve_085db1c7d5": {
+      "resolve_AzureBlobStorageFile_target": {
         "parameters": [
           [
             "contentType",
@@ -160799,7 +160799,7 @@
         "returns": "optional<external resource>",
         "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
       },
-      "generic_7e8e2c3c3a": {
+      "generic_AzureBlobStorageFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160811,7 +160811,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_b0d6c1c885": {
+      "resolve_AzureBlobStorageFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_AzureBlobStorageFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -160823,7 +160837,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_6974107cb1": {
+      "resolve_AzureBlobStorageFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BitbucketFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160835,7 +160863,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_13b4db3d2a": {
+      "resolve_BitbucketFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BitbucketFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160847,7 +160889,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_1e609f148e": {
+      "resolve_BitbucketFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BitbucketFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -160859,7 +160915,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_1bd78d3c38": {
+      "resolve_BitbucketFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BoxFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160871,7 +160941,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_449671de31": {
+      "resolve_BoxFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BoxFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160883,7 +160967,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_ae273ef17e": {
+      "resolve_BoxFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_BoxFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -160895,7 +160993,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_8712f7ff7a": {
+      "resolve_BoxFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DataverseFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160907,7 +161019,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_3e7096d1f5": {
+      "resolve_DataverseFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DataverseFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160919,7 +161045,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_1b6c455f0b": {
+      "resolve_DataverseFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DataverseFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -160931,7 +161071,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_0c93dac20d": {
+      "resolve_DataverseFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DropboxFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160943,7 +161097,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_8ea624efdd": {
+      "resolve_DropboxFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DropboxFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160955,7 +161123,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_9f7937f113": {
+      "resolve_DropboxFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_DropboxFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -160967,7 +161149,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_fcac6459ab": {
+      "resolve_DropboxFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_FigshareFile_guids": {
         "parameters": [
           [
             "owner",
@@ -160979,7 +161175,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_69ed73102e": {
+      "resolve_FigshareFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_FigshareFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -160991,7 +161201,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_6b3e277390": {
+      "resolve_FigshareFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_FigshareFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161003,7 +161227,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a6f2193f4f": {
+      "resolve_FigshareFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GithubFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161015,7 +161253,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_ae9efc3278": {
+      "resolve_GithubFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GithubFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161027,7 +161279,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_07bac705ac": {
+      "resolve_GithubFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GithubFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161039,7 +161305,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_ec6416b99a": {
+      "resolve_GithubFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GitLabFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161051,7 +161331,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a0f9331d96": {
+      "resolve_GitLabFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GitLabFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161063,7 +161357,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_b549c5c773": {
+      "resolve_GitLabFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GitLabFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161075,7 +161383,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_94ada06ad1": {
+      "resolve_GitLabFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GoogleDriveFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161087,7 +161409,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_1018487610": {
+      "resolve_GoogleDriveFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GoogleDriveFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161099,7 +161435,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_0dc770a271": {
+      "resolve_GoogleDriveFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_GoogleDriveFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161111,7 +161461,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_25df1d347f": {
+      "resolve_GoogleDriveFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OneDriveFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161123,7 +161487,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a9c012290f": {
+      "resolve_OneDriveFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OneDriveFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161135,7 +161513,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_7b7ec8f1ad": {
+      "resolve_OneDriveFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OneDriveFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161147,7 +161539,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_fbdeacc724": {
+      "resolve_OneDriveFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OsfStorageFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161159,7 +161565,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_503e8327c5": {
+      "resolve_OsfStorageFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OsfStorageFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161171,7 +161591,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a6fac7084d": {
+      "resolve_OsfStorageFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OsfStorageFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161183,7 +161617,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_14b44f898b": {
+      "resolve_OsfStorageFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OwncloudFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161195,7 +161643,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_c7249c7aa1": {
+      "resolve_OwncloudFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OwncloudFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161207,7 +161669,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_d5f0899b60": {
+      "resolve_OwncloudFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OwncloudFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161219,7 +161695,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_27e166dc7f": {
+      "resolve_OwncloudFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_S3File_guids": {
         "parameters": [
           [
             "owner",
@@ -161231,7 +161721,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_342cc6e5d4": {
+      "resolve_S3File_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_S3FileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161243,7 +161747,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_be303ac48c": {
+      "resolve_S3FileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_S3Folder_guids": {
         "parameters": [
           [
             "owner",
@@ -161255,7 +161773,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "abstract_2e35677293": {
+      "resolve_S3Folder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "abstract_AbstractUser_groups": {
         "parameters": [
           [
             "owner",
@@ -161265,7 +161797,7 @@
         "returns": "set<identity<GroupRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_2e35677293_reverse": {
+      "abstract_AbstractUser_groups_reverse": {
         "parameters": [
           [
             "owner",
@@ -161275,7 +161807,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_f734a45d47": {
+      "abstract_AbstractUser_user_permissions": {
         "parameters": [
           [
             "owner",
@@ -161285,7 +161817,7 @@
         "returns": "set<identity<PermissionRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_f734a45d47_reverse": {
+      "abstract_AbstractUser_user_permissions_reverse": {
         "parameters": [
           [
             "owner",
@@ -161295,7 +161827,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_e5b59ed8ae": {
+      "abstract_PermissionsMixin_groups": {
         "parameters": [
           [
             "owner",
@@ -161305,7 +161837,7 @@
         "returns": "set<identity<GroupRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_e5b59ed8ae_reverse": {
+      "abstract_PermissionsMixin_groups_reverse": {
         "parameters": [
           [
             "owner",
@@ -161315,7 +161847,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_e0120f8240": {
+      "abstract_PermissionsMixin_user_permissions": {
         "parameters": [
           [
             "owner",
@@ -161325,7 +161857,7 @@
         "returns": "set<identity<PermissionRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_e0120f8240_reverse": {
+      "abstract_PermissionsMixin_user_permissions_reverse": {
         "parameters": [
           [
             "owner",
@@ -161335,7 +161867,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_2d484894dc": {
+      "abstract_User_groups": {
         "parameters": [
           [
             "owner",
@@ -161345,7 +161877,7 @@
         "returns": "set<identity<GroupRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_2d484894dc_reverse": {
+      "abstract_User_groups_reverse": {
         "parameters": [
           [
             "owner",
@@ -161355,7 +161887,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_81e4174032": {
+      "abstract_User_user_permissions": {
         "parameters": [
           [
             "owner",
@@ -161365,7 +161897,7 @@
         "returns": "set<identity<PermissionRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_81e4174032_reverse": {
+      "abstract_User_user_permissions_reverse": {
         "parameters": [
           [
             "owner",
@@ -161375,7 +161907,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "resolve_8bdfd7cb35": {
+      "resolve_BaseGenericObjectPermission_content_object": {
         "parameters": [
           [
             "contentType",
@@ -161389,7 +161921,63 @@
         "returns": "optional<external resource>",
         "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
       },
-      "resolve_8abc397498": {
+      "resolve_GroupObjectPermission_content_object": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.BoundedText255"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_GroupObjectPermissionAbstract_content_object": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.BoundedText255"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_UserObjectPermission_content_object": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.BoundedText255"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_UserObjectPermissionAbstract_content_object": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.BoundedText255"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_Guid_referent": {
         "parameters": [
           [
             "contentType",
@@ -161403,7 +161991,7 @@
         "returns": "optional<external resource>",
         "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
       },
-      "generic_56d5af927d": {
+      "generic_GuidMixin_guids": {
         "parameters": [
           [
             "owner",
@@ -161415,7 +162003,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_422220f305": {
+      "resolve_GuidVersionsThrough_referent": {
+        "parameters": [
+          [
+            "contentType",
+            "optional<identity<ContentTypeRows>>"
+          ],
+          [
+            "objectId",
+            "optional<T.NonNegative32>"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OptionalGuidMixin_guids": {
         "parameters": [
           [
             "owner",
@@ -161427,7 +162029,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_b2939e0ac0": {
+      "generic_VersionedGuidMixin_guids": {
         "parameters": [
           [
             "owner",
@@ -161439,7 +162041,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_5675929b61": {
+      "generic_VersionedGuidMixin_versioned_guids": {
         "parameters": [
           [
             "owner",
@@ -161451,7 +162053,7 @@
         "field": "versioned_guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_9dc446d3a6": {
+      "generic_Collection_guids": {
         "parameters": [
           [
             "owner",
@@ -161463,7 +162065,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_bcac12137f": {
+      "generic_Comment_guids": {
         "parameters": [
           [
             "owner",
@@ -161475,7 +162077,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_0e4e54eafd": {
+      "generic_DraftNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161487,7 +162089,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_4d6eb1e459": {
+      "generic_DraftNode_files": {
         "parameters": [
           [
             "owner",
@@ -161499,7 +162101,7 @@
         "field": "files",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_23cdc13d23": {
+      "generic_DraftNode_schema_responses": {
         "parameters": [
           [
             "owner",
@@ -161511,7 +162113,7 @@
         "field": "schema_responses",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_9136fa69d0": {
+      "generic_DraftNode_identifiers": {
         "parameters": [
           [
             "owner",
@@ -161523,7 +162125,7 @@
         "field": "identifiers",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_9688b0a8be": {
+      "generic_BaseFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161535,7 +162137,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_f1bc91d534": {
+      "resolve_BaseFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_TrashedFile_guids": {
         "parameters": [
           [
             "owner",
@@ -161547,7 +162163,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_450058b504": {
+      "resolve_TrashedFile_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_TrashedFileNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161559,7 +162189,21 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_e2b52e59d2": {
+      "resolve_TrashedFileNode_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_TrashedFolder_guids": {
         "parameters": [
           [
             "owner",
@@ -161571,7 +162215,35 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "abstract_0ce648a3a8": {
+      "resolve_TrashedFolder_target": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_Identifier_referent": {
+        "parameters": [
+          [
+            "contentType",
+            "optional<identity<ContentTypeRows>>"
+          ],
+          [
+            "objectId",
+            "optional<T.NonNegative32>"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "abstract_AffiliatedInstitutionMixin_affiliated_institutions": {
         "parameters": [
           [
             "owner",
@@ -161581,7 +162253,7 @@
         "returns": "set<identity<InstitutionRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_0ce648a3a8_reverse": {
+      "abstract_AffiliatedInstitutionMixin_affiliated_institutions_reverse": {
         "parameters": [
           [
             "owner",
@@ -161591,7 +162263,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_621e874864": {
+      "abstract_EditableFieldsMixin_affiliated_institutions": {
         "parameters": [
           [
             "owner",
@@ -161601,7 +162273,7 @@
         "returns": "set<identity<InstitutionRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_621e874864_reverse": {
+      "abstract_EditableFieldsMixin_affiliated_institutions_reverse": {
         "parameters": [
           [
             "owner",
@@ -161611,7 +162283,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_17bef7b4a8": {
+      "abstract_EditableFieldsMixin_subjects": {
         "parameters": [
           [
             "owner",
@@ -161621,7 +162293,7 @@
         "returns": "set<identity<SubjectRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_17bef7b4a8_reverse": {
+      "abstract_EditableFieldsMixin_subjects_reverse": {
         "parameters": [
           [
             "owner",
@@ -161631,7 +162303,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_99920075d8": {
+      "abstract_EditableFieldsMixin_tags": {
         "parameters": [
           [
             "owner",
@@ -161641,7 +162313,7 @@
         "returns": "set<identity<TagRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_99920075d8_reverse": {
+      "abstract_EditableFieldsMixin_tags_reverse": {
         "parameters": [
           [
             "owner",
@@ -161651,7 +162323,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_fb58e4a850": {
+      "abstract_Taggable_tags": {
         "parameters": [
           [
             "owner",
@@ -161661,7 +162333,7 @@
         "returns": "set<identity<TagRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_fb58e4a850_reverse": {
+      "abstract_Taggable_tags_reverse": {
         "parameters": [
           [
             "owner",
@@ -161671,7 +162343,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_a3e2c7cc5c": {
+      "abstract_TaxonomizableMixin_subjects": {
         "parameters": [
           [
             "owner",
@@ -161681,7 +162353,7 @@
         "returns": "set<identity<SubjectRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_a3e2c7cc5c_reverse": {
+      "abstract_TaxonomizableMixin_subjects_reverse": {
         "parameters": [
           [
             "owner",
@@ -161691,7 +162363,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "generic_61a2bcd219": {
+      "generic_AbstractNode_guids": {
         "parameters": [
           [
             "owner",
@@ -161703,7 +162375,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_9267bf3175": {
+      "generic_AbstractNode_files": {
         "parameters": [
           [
             "owner",
@@ -161715,7 +162387,7 @@
         "field": "files",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_d2190b75b8": {
+      "generic_AbstractNode_schema_responses": {
         "parameters": [
           [
             "owner",
@@ -161727,7 +162399,7 @@
         "field": "schema_responses",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_b74d481428": {
+      "generic_AbstractNode_identifiers": {
         "parameters": [
           [
             "owner",
@@ -161739,7 +162411,7 @@
         "field": "identifiers",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_c19ddad2d2": {
+      "generic_Node_guids": {
         "parameters": [
           [
             "owner",
@@ -161751,7 +162423,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_269adae6ea": {
+      "generic_Node_files": {
         "parameters": [
           [
             "owner",
@@ -161763,7 +162435,7 @@
         "field": "files",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a77ff42486": {
+      "generic_Node_schema_responses": {
         "parameters": [
           [
             "owner",
@@ -161775,7 +162447,7 @@
         "field": "schema_responses",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_7a17ad36ae": {
+      "generic_Node_identifiers": {
         "parameters": [
           [
             "owner",
@@ -161787,7 +162459,21 @@
         "field": "identifiers",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "resolve_c1a24fb4f2": {
+      "resolve_DomainReference_referrer": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "resolve_NotificationSubscription_subscribed_object": {
         "parameters": [
           [
             "contentType",
@@ -161801,7 +162487,7 @@
         "returns": "optional<external resource>",
         "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
       },
-      "generic_f518ab7fe9": {
+      "generic_Preprint_guids": {
         "parameters": [
           [
             "owner",
@@ -161813,7 +162499,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_1dcda825dd": {
+      "generic_Preprint_versioned_guids": {
         "parameters": [
           [
             "owner",
@@ -161825,7 +162511,7 @@
         "field": "versioned_guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_6125be953d": {
+      "generic_Preprint_identifiers": {
         "parameters": [
           [
             "owner",
@@ -161837,7 +162523,7 @@
         "field": "identifiers",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_45e7b87bd5": {
+      "generic_Preprint_files": {
         "parameters": [
           [
             "owner",
@@ -161849,7 +162535,7 @@
         "field": "files",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_d050fde7fb": {
+      "generic_Registration_guids": {
         "parameters": [
           [
             "owner",
@@ -161861,7 +162547,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_4e89e801fe": {
+      "generic_Registration_files": {
         "parameters": [
           [
             "owner",
@@ -161873,7 +162559,7 @@
         "field": "files",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_94c390eec2": {
+      "generic_Registration_schema_responses": {
         "parameters": [
           [
             "owner",
@@ -161885,7 +162571,7 @@
         "field": "schema_responses",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_edc57df7dc": {
+      "generic_Registration_identifiers": {
         "parameters": [
           [
             "owner",
@@ -161897,7 +162583,21 @@
         "field": "identifiers",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "generic_a9a7a0847b": {
+      "resolve_SchemaResponse_parent": {
+        "parameters": [
+          [
+            "contentType",
+            "identity<ContentTypeRows>"
+          ],
+          [
+            "objectId",
+            "T.NonNegative32"
+          ]
+        ],
+        "returns": "optional<external resource>",
+        "semantics": "Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key."
+      },
+      "generic_OSFUser_guids": {
         "parameters": [
           [
             "owner",
@@ -161909,7 +162609,7 @@
         "field": "guids",
         "semantics": "Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts."
       },
-      "abstract_aebcd0e441": {
+      "abstract_AbstractUserFlag_groups": {
         "parameters": [
           [
             "owner",
@@ -161919,7 +162619,7 @@
         "returns": "set<identity<GroupRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_aebcd0e441_reverse": {
+      "abstract_AbstractUserFlag_groups_reverse": {
         "parameters": [
           [
             "owner",
@@ -161929,7 +162629,7 @@
         "returns": "set<T.ResolvedExternalReference>",
         "semantics": "Inverse of an abstract association definition; concrete owner resource selected by the host and concrete association binding."
       },
-      "abstract_1908609a8a": {
+      "abstract_AbstractUserFlag_users": {
         "parameters": [
           [
             "owner",
@@ -161939,7 +162639,7 @@
         "returns": "set<identity<OSFUserRows>>",
         "semantics": "Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association."
       },
-      "abstract_1908609a8a_reverse": {
+      "abstract_AbstractUserFlag_users_reverse": {
         "parameters": [
           [
             "owner",

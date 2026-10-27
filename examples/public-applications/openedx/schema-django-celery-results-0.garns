@@ -39,7 +39,7 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
     public intent Valid_TaskResult_content_type_Length: Text requires length(value) <= 128
     public intent Valid_TaskResult_content_encoding_Length: Text requires length(value) <= 64
     signature SourceDefaults_TaskResult {
-        method default_TaskResult_column_status() returns Text
+        function default_TaskResult_column_status() : Text
     }
     requires context sourceDefaults_TaskResult: SourceDefaults_TaskResult
 
@@ -70,14 +70,14 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
     public intent Valid_GroupResult_content_type_Length: Text requires length(value) <= 128
     public intent Valid_GroupResult_content_encoding_Length: Text requires length(value) <= 64
     signature Lifecycle_TaskResult {
-        method next_date_created() returns Instant
-        method next_date_done() returns Instant
+        function next_date_created() : Instant
+        function next_date_done() : Instant
     }
     requires context lifecycle_TaskResult: Lifecycle_TaskResult
 
     signature Lifecycle_GroupResult {
-        method next_date_created() returns Instant
-        method next_date_done() returns Instant
+        function next_date_created() : Instant
+        function next_date_done() : Instant
     }
     requires context lifecycle_GroupResult: Lifecycle_GroupResult
 
@@ -103,6 +103,6 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
 
 }
 
-instance C_96dba1bd11d07e =
-        OpenEdxDjangoCeleryResultsDjangoCeleryResults
-export C_96dba1bd11d07e
+create OpenEdxDjangoCeleryResultsDjangoCeleryResults as
+    OpenEdxDjangoCeleryResultsDjangoCeleryResultsOwner
+export OpenEdxDjangoCeleryResultsDjangoCeleryResultsOwner

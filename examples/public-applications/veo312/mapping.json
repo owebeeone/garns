@@ -9,17 +9,16 @@
         "module": "VeoPersistence",
         "declaration": "AbstractBaseUser",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.AbstractBaseUser"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.AbstractBaseUser",
+          "component": "Data"
         }
       },
       "fields": {
         "password": {
           "status": "modeled",
           "target": "AbstractBaseUser.password",
-          "carrier": "AbstractBaseUser_password_Value",
+          "carrier": "TextAtMost128",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractBaseUser.password",
@@ -49,7 +48,7 @@
         "password_length": {
           "status": "modeled",
           "target": "AbstractBaseUser.password",
-          "intent": "AbstractBaseUser_password_Value",
+          "intent": "TextAtMost128",
           "predicate": "length(value) <= 128"
         }
       }
@@ -61,10 +60,9 @@
         "module": "VeoPersistence",
         "declaration": "PermissionsMixin",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.PermissionsMixin"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.PermissionsMixin",
+          "component": "Data"
         }
       },
       "fields": {
@@ -162,17 +160,16 @@
         "module": "VeoPersistence",
         "declaration": "AbstractUser",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.AbstractUser"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.AbstractUser",
+          "component": "Data"
         }
       },
       "fields": {
         "password": {
           "status": "modeled",
           "target": "AbstractUser.password",
-          "carrier": "AbstractUser_password_Value",
+          "carrier": "TextAtMost128",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractUser.password",
@@ -259,7 +256,7 @@
         "username": {
           "status": "modeled",
           "target": "AbstractUser.username",
-          "carrier": "AbstractUser_username_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractUser.username",
@@ -269,7 +266,7 @@
         "first_name": {
           "status": "modeled",
           "target": "AbstractUser.first_name",
-          "carrier": "AbstractUser_first_name_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractUser.first_name",
@@ -279,7 +276,7 @@
         "last_name": {
           "status": "modeled",
           "target": "AbstractUser.last_name",
-          "carrier": "AbstractUser_last_name_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractUser.last_name",
@@ -289,7 +286,7 @@
         "email": {
           "status": "modeled",
           "target": "AbstractUser.email",
-          "carrier": "AbstractUser_email_Value",
+          "carrier": "TextAtMost254",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractUser.email",
@@ -359,7 +356,7 @@
         "password_length": {
           "status": "modeled",
           "target": "AbstractUser.password",
-          "intent": "AbstractUser_password_Value",
+          "intent": "TextAtMost128",
           "predicate": "length(value) <= 128"
         },
         "groups_relationship": {
@@ -406,7 +403,7 @@
         "username_length": {
           "status": "modeled",
           "target": "AbstractUser.username",
-          "intent": "AbstractUser_username_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "username_validator": {
@@ -420,19 +417,19 @@
         "first_name_length": {
           "status": "modeled",
           "target": "AbstractUser.first_name",
-          "intent": "AbstractUser_first_name_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "last_name_length": {
           "status": "modeled",
           "target": "AbstractUser.last_name",
-          "intent": "AbstractUser_last_name_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "email_length": {
           "status": "modeled",
           "target": "AbstractUser.email",
-          "intent": "AbstractUser_email_Value",
+          "intent": "TextAtMost254",
           "predicate": "length(value) <= 254"
         },
         "email_email_validator": {
@@ -452,17 +449,16 @@
         "module": "VeoPersistence",
         "declaration": "AbstractBaseSession",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.AbstractBaseSession"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.AbstractBaseSession",
+          "component": "Data"
         }
       },
       "fields": {
         "session_key": {
           "status": "modeled",
           "target": "AbstractBaseSession.session_key",
-          "carrier": "AbstractBaseSession_session_key_Value",
+          "carrier": "TextAtMost40",
           "default_policy": {
             "status": "modeled",
             "target": "AbstractBaseSession.session_key",
@@ -514,7 +510,7 @@
         "session_key_length": {
           "status": "modeled",
           "target": "AbstractBaseSession.session_key",
-          "intent": "AbstractBaseSession_session_key_Value",
+          "intent": "TextAtMost40",
           "predicate": "length(value) <= 40"
         },
         "expire_date_index": {
@@ -544,10 +540,9 @@
         "declaration": "ContentType",
         "resource": "ContentTypeRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.ContentTypeRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.ContentTypeRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -576,7 +571,7 @@
         "app_label": {
           "status": "modeled",
           "target": "ContentType.app_label",
-          "carrier": "ContentType_app_label_Value",
+          "carrier": "TextAtMost100",
           "default_policy": {
             "status": "modeled",
             "target": "ContentType.app_label",
@@ -586,7 +581,7 @@
         "model": {
           "status": "modeled",
           "target": "ContentType.model",
-          "carrier": "ContentType_model_Value",
+          "carrier": "TextAtMost100",
           "default_policy": {
             "status": "modeled",
             "target": "ContentType.model",
@@ -607,13 +602,13 @@
         "app_label_length": {
           "status": "modeled",
           "target": "ContentType.app_label",
-          "intent": "ContentType_app_label_Value",
+          "intent": "TextAtMost100",
           "predicate": "length(value) <= 100"
         },
         "model_length": {
           "status": "modeled",
           "target": "ContentType.model",
-          "intent": "ContentType_model_Value",
+          "intent": "TextAtMost100",
           "predicate": "length(value) <= 100"
         }
       }
@@ -626,10 +621,9 @@
         "declaration": "Permission",
         "resource": "PermissionRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.PermissionRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.PermissionRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -658,7 +652,7 @@
         "name": {
           "status": "modeled",
           "target": "Permission.name",
-          "carrier": "Permission_name_Value",
+          "carrier": "TextAtMost255",
           "default_policy": {
             "status": "modeled",
             "target": "Permission.name",
@@ -684,7 +678,7 @@
         "codename": {
           "status": "modeled",
           "target": "Permission.codename",
-          "carrier": "Permission_codename_Value",
+          "carrier": "TextAtMost100",
           "default_policy": {
             "status": "modeled",
             "target": "Permission.codename",
@@ -705,7 +699,7 @@
         "name_length": {
           "status": "modeled",
           "target": "Permission.name",
-          "intent": "Permission_name_Value",
+          "intent": "TextAtMost255",
           "predicate": "length(value) <= 255"
         },
         "content_type_index": {
@@ -734,7 +728,7 @@
         "codename_length": {
           "status": "modeled",
           "target": "Permission.codename",
-          "intent": "Permission_codename_Value",
+          "intent": "TextAtMost100",
           "predicate": "length(value) <= 100"
         }
       }
@@ -747,10 +741,9 @@
         "declaration": "Group",
         "resource": "GroupRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.GroupRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.GroupRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -779,7 +772,7 @@
         "name": {
           "status": "modeled",
           "target": "Group.name",
-          "carrier": "Group_name_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "Group.name",
@@ -821,7 +814,7 @@
         "name_length": {
           "status": "modeled",
           "target": "Group.name",
-          "intent": "Group_name_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "permissions_relationship": {
@@ -846,10 +839,9 @@
         "declaration": "User",
         "resource": "UserRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.UserRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.UserRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -878,7 +870,7 @@
         "password": {
           "status": "modeled",
           "target": "User.password",
-          "carrier": "User_password_Value",
+          "carrier": "TextAtMost128",
           "default_policy": {
             "status": "modeled",
             "target": "User.password",
@@ -965,7 +957,7 @@
         "username": {
           "status": "modeled",
           "target": "User.username",
-          "carrier": "User_username_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "User.username",
@@ -975,7 +967,7 @@
         "first_name": {
           "status": "modeled",
           "target": "User.first_name",
-          "carrier": "User_first_name_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "User.first_name",
@@ -985,7 +977,7 @@
         "last_name": {
           "status": "modeled",
           "target": "User.last_name",
-          "carrier": "User_last_name_Value",
+          "carrier": "TextAtMost150",
           "default_policy": {
             "status": "modeled",
             "target": "User.last_name",
@@ -995,7 +987,7 @@
         "email": {
           "status": "modeled",
           "target": "User.email",
-          "carrier": "User_email_Value",
+          "carrier": "TextAtMost254",
           "default_policy": {
             "status": "modeled",
             "target": "User.email",
@@ -1074,7 +1066,7 @@
         "password_length": {
           "status": "modeled",
           "target": "User.password",
-          "intent": "User_password_Value",
+          "intent": "TextAtMost128",
           "predicate": "length(value) <= 128"
         },
         "groups_relationship": {
@@ -1104,7 +1096,7 @@
         "username_length": {
           "status": "modeled",
           "target": "User.username",
-          "intent": "User_username_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "username_validator": {
@@ -1118,19 +1110,19 @@
         "first_name_length": {
           "status": "modeled",
           "target": "User.first_name",
-          "intent": "User_first_name_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "last_name_length": {
           "status": "modeled",
           "target": "User.last_name",
-          "intent": "User_last_name_Value",
+          "intent": "TextAtMost150",
           "predicate": "length(value) <= 150"
         },
         "email_length": {
           "status": "modeled",
           "target": "User.email",
-          "intent": "User_email_Value",
+          "intent": "TextAtMost254",
           "predicate": "length(value) <= 254"
         },
         "email_email_validator": {
@@ -1151,17 +1143,16 @@
         "declaration": "Session",
         "resource": "SessionRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.SessionRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.SessionRows",
+          "component": "Data"
         }
       },
       "fields": {
         "session_key": {
           "status": "modeled",
           "target": "Session.session_key",
-          "carrier": "Session_session_key_Value",
+          "carrier": "TextAtMost40",
           "default_policy": {
             "status": "modeled",
             "target": "Session.session_key",
@@ -1200,7 +1191,7 @@
         "session_key_length": {
           "status": "modeled",
           "target": "Session.session_key",
-          "intent": "Session_session_key_Value",
+          "intent": "TextAtMost40",
           "predicate": "length(value) <= 40"
         },
         "expire_date_index": {
@@ -1230,10 +1221,9 @@
         "declaration": "LogEntry",
         "resource": "LogEntryRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.LogEntryRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.LogEntryRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -1328,7 +1318,7 @@
         "object_repr": {
           "status": "modeled",
           "target": "LogEntry.object_repr",
-          "carrier": "LogEntry_object_repr_Value",
+          "carrier": "TextAtMost200",
           "default_policy": {
             "status": "modeled",
             "target": "LogEntry.object_repr",
@@ -1406,7 +1396,7 @@
         "object_repr_length": {
           "status": "modeled",
           "target": "LogEntry.object_repr",
-          "intent": "LogEntry_object_repr_Value",
+          "intent": "TextAtMost200",
           "predicate": "length(value) <= 200"
         },
         "action_flag_choices": {
@@ -1431,10 +1421,9 @@
         "declaration": "Migration",
         "resource": "MigrationRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.MigrationRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.MigrationRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -1463,7 +1452,7 @@
         "app": {
           "status": "modeled",
           "target": "Migration.app",
-          "carrier": "Migration_app_Value",
+          "carrier": "TextAtMost255",
           "default_policy": {
             "status": "modeled",
             "target": "Migration.app",
@@ -1473,7 +1462,7 @@
         "name": {
           "status": "modeled",
           "target": "Migration.name",
-          "carrier": "Migration_name_Value",
+          "carrier": "TextAtMost255",
           "default_policy": {
             "status": "modeled",
             "target": "Migration.name",
@@ -1514,13 +1503,13 @@
         "app_length": {
           "status": "modeled",
           "target": "Migration.app",
-          "intent": "Migration_app_Value",
+          "intent": "TextAtMost255",
           "predicate": "length(value) <= 255"
         },
         "name_length": {
           "status": "modeled",
           "target": "Migration.name",
-          "intent": "Migration_name_Value",
+          "intent": "TextAtMost255",
           "predicate": "length(value) <= 255"
         }
       }
@@ -1533,10 +1522,9 @@
         "declaration": "VideoProject",
         "resource": "VideoProjectRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.VideoProjectRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.VideoProjectRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -1581,7 +1569,7 @@
         "title": {
           "status": "modeled",
           "target": "VideoProject.title",
-          "carrier": "VideoProject_title_Value",
+          "carrier": "TextAtMost200",
           "default_policy": {
             "status": "modeled",
             "target": "VideoProject.title",
@@ -1611,7 +1599,7 @@
         "image": {
           "status": "modeled",
           "target": "VideoProject.image",
-          "carrier": "optional<VideoProject_image_Value>",
+          "carrier": "optional<TextAtMost100>",
           "evidence": [
             {
               "repository": "veo312",
@@ -1633,7 +1621,7 @@
         "status": {
           "status": "modeled",
           "target": "VideoProject.status",
-          "carrier": "VideoProject_status_Value",
+          "carrier": "TextAtMost20",
           "evidence": [
             {
               "repository": "veo312",
@@ -1650,7 +1638,7 @@
         "video_url": {
           "status": "modeled",
           "target": "VideoProject.video_url",
-          "carrier": "optional<VideoProject_video_url_Value>",
+          "carrier": "optional<TextAtMost200>",
           "default_policy": {
             "status": "modeled",
             "target": "VideoProject.video_url",
@@ -1660,7 +1648,7 @@
         "gcp_bucket_path": {
           "status": "modeled",
           "target": "VideoProject.gcp_bucket_path",
-          "carrier": "VideoProject_gcp_bucket_path_Value",
+          "carrier": "TextAtMost500",
           "default_policy": {
             "status": "modeled",
             "target": "VideoProject.gcp_bucket_path",
@@ -1748,19 +1736,19 @@
         "title_length": {
           "status": "modeled",
           "target": "VideoProject.title",
-          "intent": "VideoProject_title_Value",
+          "intent": "TextAtMost200",
           "predicate": "length(value) <= 200"
         },
         "image_length": {
           "status": "modeled",
           "target": "VideoProject.image",
-          "intent": "VideoProject_image_Value",
+          "intent": "TextAtMost100",
           "predicate": "length(value) <= 100"
         },
         "status_length": {
           "status": "modeled",
           "target": "VideoProject.status",
-          "intent": "VideoProject_status_Value",
+          "intent": "TextAtMost20",
           "predicate": "length(value) <= 20"
         },
         "status_choices": {
@@ -1774,13 +1762,13 @@
         "video_url_length": {
           "status": "modeled",
           "target": "VideoProject.video_url",
-          "intent": "VideoProject_video_url_Value",
+          "intent": "TextAtMost200",
           "predicate": "length(value) <= 200"
         },
         "gcp_bucket_path_length": {
           "status": "modeled",
           "target": "VideoProject.gcp_bucket_path",
-          "intent": "VideoProject_gcp_bucket_path_Value",
+          "intent": "TextAtMost500",
           "predicate": "length(value) <= 500"
         },
         "default_ordering": {
@@ -1818,10 +1806,9 @@
         "declaration": "VideoGenerationLog",
         "resource": "VideoGenerationLogRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.VideoGenerationLogRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.VideoGenerationLogRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -1866,7 +1853,7 @@
         "status": {
           "status": "modeled",
           "target": "VideoGenerationLog.status",
-          "carrier": "VideoGenerationLog_status_Value",
+          "carrier": "TextAtMost20",
           "default_policy": {
             "status": "modeled",
             "target": "VideoGenerationLog.status",
@@ -1953,7 +1940,7 @@
         "status_length": {
           "status": "modeled",
           "target": "VideoGenerationLog.status",
-          "intent": "VideoGenerationLog_status_Value",
+          "intent": "TextAtMost20",
           "predicate": "length(value) <= 20"
         }
       }
@@ -1966,10 +1953,9 @@
         "declaration": "GroupPermissions",
         "resource": "GroupPermissionsRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.GroupPermissionsRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.GroupPermissionsRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -2099,10 +2085,9 @@
         "declaration": "UserGroups",
         "resource": "UserGroupsRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.UserGroupsRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.UserGroupsRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -2232,10 +2217,9 @@
         "declaration": "UserPermissions",
         "resource": "UserPermissionsRows",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.UserPermissionsRows"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.UserPermissionsRows",
+          "component": "Data"
         }
       },
       "fields": {
@@ -2364,10 +2348,9 @@
         "module": "VeoPersistence",
         "declaration": "GenerationApiResponse",
         "selected": {
-          "assembly": "VeoSource",
-          "instance": "Data",
-          "world": "VeoSourceWorld",
-          "path": "VeoSource.Data.GenerationApiResponse"
+          "world": "VeoSource",
+          "path": "VeoSource.Data.GenerationApiResponse",
+          "component": "Data"
         }
       },
       "fields": {
@@ -2474,6 +2457,7 @@
     "strict_command": "python -m garns check examples/public-applications/veo312 --json --require-complete",
     "inventory_command": "python tools/check_public_inventory.py examples/public-applications/veo312 --json --check-selections",
     "environment": "GARNS project environment with required Lark dependency available; no user-specific cache path required.",
+    "world": "VeoSource",
     "last_semantic_result": {
       "exit": 0,
       "passed": true,
@@ -2481,6 +2465,22 @@
       "diagnostics": 0,
       "dependent_obligations": 0
     },
-    "world": "VeoSourceWorld"
+    "local_inventory_result": {
+      "exit": 0,
+      "passed": true,
+      "models": 17,
+      "fields": 88,
+      "constraints": 89,
+      "constraints_with_gaps": 16,
+      "selections": {
+        "passed": true,
+        "world": "VeoSource",
+        "resources": 12,
+        "canonical_identity_references_checked": 11,
+        "diagnostics": 0,
+        "dependent_obligations": 0
+      }
+    },
+    "operation_coverage": "Submission and external provider behavior are source-backed documented obligations; comments are not executable operation bodies. The generation task is a host requirement. No atomic database/queue publication is asserted."
   }
 }

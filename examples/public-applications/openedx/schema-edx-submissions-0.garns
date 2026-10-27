@@ -1,6 +1,14 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxSubmissionsSubmissions {
+    // UUID4 is generated each time a field default is needed.
+    signature Uuid4Factory { function next() : Text }
+    requires context uuid4Factory: Uuid4Factory
+
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
@@ -28,18 +36,18 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record TeamSubmission {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_TeamSubmission.default_TeamSubmission_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_TeamSubmission.next_created() on create
-        modified: Instant default sourceDefaults_TeamSubmission.default_TeamSubmission_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_TeamSubmission.next_modified() on create, change
-        uuid: Text default sourceDefaults_TeamSubmission.default_TeamSubmission_uuid()
+        uuid: Text default uuid4Factory.next()
         attempt_number: StoredMySQLPositiveIntegerField
         submitted_at: Instant default
-            sourceDefaults_TeamSubmission.default_TeamSubmission_submitted_at()
+            djangoDefaultClock.now()
         course_id: Valid_TeamSubmission_course_id_Length
         item_id: Valid_TeamSubmission_item_id_Length
         team_id: Valid_TeamSubmission_team_id_Length
-        submitted_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        submitted_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach inverse teamsubmission_set
         column_status: Valid_TeamSubmission_column_status_Length default "A"
     }
@@ -51,25 +59,18 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public intent Valid_TeamSubmission_team_id_Length: Text requires length(value) <= 255
     public intent Valid_TeamSubmission_column_status_Length: Text requires length(value) <= 1
     public intent Valid_TeamSubmission_column_status_Choice: Text requires value in {"D", "A"}
-    signature SourceDefaults_TeamSubmission {
-        method default_TeamSubmission_created() returns Instant
-        method default_TeamSubmission_modified() returns Instant
-        method default_TeamSubmission_uuid() returns Text
-        method default_TeamSubmission_submitted_at() returns Instant
-    }
-    requires context sourceDefaults_TeamSubmission: SourceDefaults_TeamSubmission
 
     public record Submission {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_Submission.default_Submission_uuid()
-        student_item: identity<C_633264783802dc.StudentItemRows> deletion
+        uuid: Text default uuid4Factory.next()
+        student_item: identity<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
         cascade inverse submission_set
         attempt_number: StoredMySQLPositiveIntegerField
-        submitted_at: Instant default sourceDefaults_Submission.default_Submission_submitted_at()
-        created_at: Instant default sourceDefaults_Submission.default_Submission_created_at()
+        submitted_at: Instant default djangoDefaultClock.now()
+        created_at: Instant default djangoDefaultClock.now()
         answer: JsonValue
         column_status: Valid_Submission_column_status_Length default "A"
-        team_submission: optional<identity<C_633264783802dc.
+        team_submission: optional<identity<OpenEdxEdxSubmissionsSubmissionsOwner.
         TeamSubmissionRows>>
             deletion detach inverse submissions
     }
@@ -78,39 +79,29 @@ export module OpenEdxEdxSubmissionsSubmissions {
     }
     public intent Valid_Submission_column_status_Length: Text requires length(value) <= 1
     public intent Valid_Submission_column_status_Choice: Text requires value in {"D", "A"}
-    signature SourceDefaults_Submission {
-        method default_Submission_uuid() returns Text
-        method default_Submission_submitted_at() returns Instant
-        method default_Submission_created_at() returns Instant
-    }
-    requires context sourceDefaults_Submission: SourceDefaults_Submission
 
     public record Score {
         id: StoredMySQLAutoField key
-        student_item: identity<C_633264783802dc.StudentItemRows> deletion
+        student_item: identity<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
         cascade inverse score_set
-        submission: optional<identity<C_633264783802dc.SubmissionRows>>
+        submission: optional<identity<OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows>>
         deletion
             cascade inverse score_set
         points_earned: StoredMySQLPositiveIntegerField default 0
         points_possible: StoredMySQLPositiveIntegerField default 0
-        created_at: Instant default sourceDefaults_Score.default_Score_created_at()
+        created_at: Instant default djangoDefaultClock.now()
         reset: Boolean default false
     }
     public resource ScoreRows of Score {
         identity(id) generated
     }
-    signature SourceDefaults_Score {
-        method default_Score_created_at() returns Instant
-    }
-    requires context sourceDefaults_Score: SourceDefaults_Score
 
     public record ScoreSummary {
         id: StoredMySQLAutoField key
-        student_item: identity<C_633264783802dc.StudentItemRows> deletion
+        student_item: identity<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
         cascade inverse scoresummary
-        highest: identity<C_633264783802dc.ScoreRows> deletion cascade
-        latest: identity<C_633264783802dc.ScoreRows> deletion cascade
+        highest: identity<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade
+        latest: identity<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade
     }
     public resource ScoreSummaryRows of ScoreSummary {
         identity(id) generated
@@ -119,7 +110,8 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record ScoreAnnotation {
         id: StoredMySQLAutoField key
-        score: identity<C_633264783802dc.ScoreRows> deletion cascade inverse scoreannotation_set
+        score: identity<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade inverse
+            scoreannotation_set
         annotation_type: Valid_ScoreAnnotation_annotation_type_Length
         creator: Valid_ScoreAnnotation_creator_ConstructorLength
         reason: Text
@@ -131,7 +123,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record ExternalGraderDetail {
         id: StoredMySQLAutoField key
-        submission: identity<C_633264783802dc.SubmissionRows> deletion
+        submission: identity<OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows> deletion
         cascade inverse external_grader_detail
         queue_name: Valid_ExternalGraderDetail_queue_name_Length
         queue_key: optional<Valid_ExternalGraderDetail_queue_key_Length>
@@ -142,9 +134,9 @@ export module OpenEdxEdxSubmissionsSubmissions {
         pullkey: optional<Valid_ExternalGraderDetail_pullkey_Length>
         grader_reply: optional<Text>
         status_time: Instant default
-            sourceDefaults_ExternalGraderDetail.default_ExternalGraderDetail_status_time()
+            djangoDefaultClock.now()
         created_at: Instant default
-            sourceDefaults_ExternalGraderDetail.default_ExternalGraderDetail_created_at()
+            djangoDefaultClock.now()
         num_failures: StoredMySQLPositiveIntegerField default 0
     }
     public resource ExternalGraderDetailRows of ExternalGraderDetail {
@@ -158,41 +150,36 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public intent Valid_ExternalGraderDetail_column_status_Length: Text requires length(value) <= 20
     public intent Valid_ExternalGraderDetail_pullkey_Length: Text requires length(value) <= 128
     signature SourceDefaults_ExternalGraderDetail {
-        method default_ExternalGraderDetail_column_status() returns Text
-        method default_ExternalGraderDetail_status_time() returns Instant
-        method default_ExternalGraderDetail_created_at() returns Instant
+        function default_ExternalGraderDetail_column_status() : Text
+
     }
     requires context sourceDefaults_ExternalGraderDetail: SourceDefaults_ExternalGraderDetail
 
     public record SubmissionFile {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_SubmissionFile.default_SubmissionFile_uuid()
+        uuid: Text default uuid4Factory.next()
         external_grader:
-            optional<identity<C_633264783802dc.ExternalGraderDetailRows>>
+            optional<identity<OpenEdxEdxSubmissionsSubmissionsOwner.ExternalGraderDetailRows>>
         deletion
             detach inverse files
         file: Valid_SubmissionFile_file_Length
         original_filename: Valid_SubmissionFile_original_filename_Length
         created_at: Instant default
-            sourceDefaults_SubmissionFile.default_SubmissionFile_created_at()
+            djangoDefaultClock.now()
     }
     public resource SubmissionFileRows of SubmissionFile {
         identity(id) generated
     }
     public intent Valid_SubmissionFile_file_Length: Text requires length(value) <= 512
     public intent Valid_SubmissionFile_original_filename_Length: Text requires length(value) <= 255
-    signature SourceDefaults_SubmissionFile {
-        method default_SubmissionFile_uuid() returns Text
-        method default_SubmissionFile_created_at() returns Instant
-    }
-    requires context sourceDefaults_SubmissionFile: SourceDefaults_SubmissionFile
+
     signature Lifecycle_TeamSubmission {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_TeamSubmission: Lifecycle_TeamSubmission
 
-    signature Choices_ExternalGraderDetail_column_status { method values() returns list<Text> }
+    signature Choices_ExternalGraderDetail_column_status { function values() : list<Text> }
 
     requires context choices_ExternalGraderDetail_column_status:
         Choices_ExternalGraderDetail_column_status
@@ -213,5 +200,5 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
 }
 
-instance C_633264783802dc = OpenEdxEdxSubmissionsSubmissions
-export C_633264783802dc
+create OpenEdxEdxSubmissionsSubmissions as OpenEdxEdxSubmissionsSubmissionsOwner
+export OpenEdxEdxSubmissionsSubmissionsOwner

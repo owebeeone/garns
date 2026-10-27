@@ -1,28 +1,38 @@
-import "schema-edx-platform-2.garns" as R0
+import "schema-edx-platform-2.garns" as EdxPlatform2Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_2 {
-    instance Profile_a7aef4ceb37de9 = F.DjangoFieldContract<optional<R0.C_893d9a8c5c065b.Instant>,
-        optional<R0.C_893d9a8c5c065b.Instant>>
-    instance Profile_9061c395b8038f = F.DjangoFieldContract<identity<R0.C_893d9a8c5c065b.
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform2Schema.
+            OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>,
-        identity<R0.C_893d9a8c5c065b.CourseEnrollmentRows>>
-    instance Profile_8148a1f971f88f = F.DjangoFieldContract<optional<identity<R0.C_893d9a8c5c065b.
+        identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            CourseEnrollmentRows>> as FBEEnrollmentExclusion_enrollmentField
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform2Schema.
+            OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>>,
-        optional<identity<R0.C_893d9a8c5c065b.
-        CourseEnrollmentRows>>>
-    instance Profile_710f5e488cfb5f = F.DjangoFieldContract<identity<R0.C_893d9a8c5c065b.
+        optional<identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        CourseEnrollmentRows>>> as ManualEnrollmentAudit_enrollmentField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform2Schema.
+            OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>,
-        identity<R0.C_893d9a8c5c065b.CourseEnrollmentRows>>
-    instance Profile_7f3915f51fc68d = F.DjangoFieldContract<R0.C_893d9a8c5c065b.Instant, R0.
-        C_893d9a8c5c065b.Instant>
-    instance Profile_a783bb7039c912 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_72acdadf52b84a = F.DjangoFieldContract<Text, Text>
-    instance Profile_f258926aeaee3e = F.DjangoFieldContract<R0.C_893d9a8c5c065b.Instant, R0.
-        C_893d9a8c5c065b.Instant>
-    instance Profile_609ecb015b6e42 = F.DjangoFieldContract<R0.C_893d9a8c5c065b.Instant, R0.
-        C_893d9a8c5c065b.Instant>
-    instance Profile_eed6abac9213a8 = F.DjangoFieldContract<R0.C_893d9a8c5c065b.Instant, R0.
-        C_893d9a8c5c065b.Instant>
+        identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            CourseEnrollmentRows>> as CourseEnrollmentAttribute_enrollmentField
+
+
+    create F.DjangoFieldContract<Text, Text> as BulkUnenrollConfiguration_csv_fileField
+    create
+        F.DjangoFieldContract<EdxPlatform2Schema.
+            OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant, EdxPlatform2Schema.
+        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant> as
+            CourseEnrollmentCelebration_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform2Schema.
+            OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant, EdxPlatform2Schema.
+        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant> as
+            CourseEnrollmentCelebration_modifiedField
+
 }

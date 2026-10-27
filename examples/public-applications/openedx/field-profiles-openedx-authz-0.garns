@@ -1,41 +1,76 @@
-import "schema-openedx-authz-0.garns" as R0
+import "schema-openedx-authz-0.garns" as OpenedxAuthz0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_openedx_authz_0 {
-    instance Profile_47587b00e8dab6 = F.DjangoFieldContract<R0.C_1f8b8163ac94ef.Instant, R0.
-        C_1f8b8163ac94ef.Instant>
-    instance Profile_90a1af0dd99506 = F.DjangoFieldContract<optional<R0.C_1f8b8163ac94ef.Instant>,
-        optional<R0.C_1f8b8163ac94ef.Instant>>
-    instance Profile_ff4771ea42b1ba = F.DjangoFieldContract<R0.C_1f8b8163ac94ef.JsonValue, Text>
-    instance Profile_8d0568a1886ef9 = F.DjangoFieldContract<R0.C_1cdc4917e25552.Instant, R0.
-        C_1cdc4917e25552.Instant>
-    instance Profile_a3e7aaad0e50e8 = F.DjangoFieldContract<R0.C_436524304b69b1.Instant, R0.
-        C_436524304b69b1.Instant>
-    instance Profile_f8db35ee5b7455 = F.DjangoFieldContract<optional<R0.C_436524304b69b1.JsonValue>,
-        optional<Text>>
-    instance Profile_2deb5232e3afb5 = F.DjangoFieldContract<optional<identity<R0.C_436524304b69b1.
-        ScopeRows>>, optional<identity<R0.C_436524304b69b1.ScopeRows>>>
-    instance Profile_13ebea0526e290 = F.DjangoFieldContract<optional<identity<R0.C_436524304b69b1.
-        SubjectRows>>, optional<identity<R0.C_436524304b69b1.SubjectRows>>>
-    instance Profile_a34351af8c1487 = F.DjangoFieldContract<R0.C_34e231d9c44b4f.Instant, R0.
-        C_34e231d9c44b4f.Instant>
-    instance Profile_be2c29bd2ff9f7 = F.DjangoFieldContract<optional<identity<R0.C_34e231d9c44b4f.
+
+
+    create
+        F.DjangoFieldContract<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner.JsonValue, Text> as
+            AuthzCourseAuthoringMigrationRun_metadataField
+
+
+    create
+        F.DjangoFieldContract<optional<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+            JsonValue>,
+        optional<Text>> as ExtendedCasbinRule_metadataField
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+        ScopeRows>>,
+            optional<identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+                ScopeRows>>> as ExtendedCasbinRule_scopeField
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+        SubjectRows>>,
+            optional<identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+                SubjectRows>>> as ExtendedCasbinRule_subjectField
+
+    create
+        F.DjangoFieldContract<optional<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzPermissionCategoryRows>>,
-        optional<identity<R0.C_34e231d9c44b4f.
-        AuthzPermissionCategoryRows>>>
-    instance Profile_3330b6c7fc39ab = F.DjangoFieldContract<identity<R0.C_34e231d9c44b4f.
-        AuthzRoleDefinitionRows>, identity<R0.C_34e231d9c44b4f.AuthzRoleDefinitionRows>>
-    instance Profile_82a45de5170dc6 = F.DjangoFieldContract<identity<R0.C_34e231d9c44b4f.
-        AuthzPermissionDefinitionRows>, identity<R0.C_34e231d9c44b4f.AuthzPermissionDefinitionRows>>
-    instance Profile_fd54b89d92e6c3 = F.DjangoFieldContract<identity<R0.C_34e231d9c44b4f.
-        AuthzSchemaSourceRows>, identity<R0.C_34e231d9c44b4f.AuthzSchemaSourceRows>>
-    instance Profile_acbc42d90fdd6d = F.DjangoFieldContract<identity<R0.C_34e231d9c44b4f.
-        AuthzPermissionCategoryRows>, identity<R0.C_34e231d9c44b4f.AuthzPermissionCategoryRows>>
-    instance Profile_31ab24d3cac33d = F.DjangoFieldContract<identity<R0.C_34e231d9c44b4f.
-        AuthzRolePermissionRows>, identity<R0.C_34e231d9c44b4f.AuthzRolePermissionRows>>
-    instance Profile_77b20501dd600b = F.DjangoFieldContract<identity<R0.C_436524304b69b1.ScopeRows>,
-        identity<R0.C_436524304b69b1.ScopeRows>>
-    instance Profile_71d117bc667d43 = F.DjangoFieldContract<identity<R0.C_436524304b69b1.
-        SubjectRows>, identity<R0.C_436524304b69b1.SubjectRows>>
+        optional<identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzPermissionCategoryRows>>> as AuthzPermissionDefinition_categoryField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzRoleDefinitionRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzRoleDefinitionRows>> as AuthzRolePermission_roleField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzPermissionDefinitionRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzPermissionDefinitionRows>> as AuthzRolePermission_permissionField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzSchemaSourceRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzSchemaSourceRows>> as _BaseSourceLink_sourceField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzPermissionCategoryRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzPermissionCategoryRows>> as AuthzCategorySource_categoryField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzRolePermissionRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzRolePermissionRows>> as AuthzRolePermissionSource_role_permissionField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+            ScopeRows>,
+        identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows>> as
+            ContentLibraryScope_scope_ptrField
+    create
+        F.DjangoFieldContract<identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+        SubjectRows>,
+            identity<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.SubjectRows>> as
+            UserSubject_subject_ptrField
 }

@@ -1,10 +1,14 @@
 import "documents.garns" as D
-import "schema-django-0.garns" as S0
-import "schema-django-user-tasks-0.garns" as S5
-import "schema-edx-organizations-0.garns" as S14
-import "schema-edx-platform-11.garns" as S18
+import "schema-django-0.garns" as Django0Schema
+import "schema-django-user-tasks-0.garns" as DjangoUserTasks0Schema
+import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
+import "schema-edx-platform-11.garns" as EdxPlatform11Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsContentstore {
+    // UUID4 is generated each time a field default is needed.
+    signature UuidModuleFactory { function next() : Text }
+    requires context uuidModuleFactory: UuidModuleFactory
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -18,7 +22,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
     public record VideoUploadConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VideoUploadConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse videouploadconfig_set
         enabled: Boolean default false
         profile_whitelist: Text
@@ -31,7 +35,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BackfillCourseTabsConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse backfillcoursetabsconfig_set
         enabled: Boolean default false
         start_index: StoredMySQLIntegerField default 0
@@ -45,7 +49,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CleanStaleCertificateAvailabilityDatesConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse cleanstalecertificateavailabilitydatesconfig_set
         enabled: Boolean default false
         arguments: Text
@@ -56,11 +60,11 @@ export module OpenEdxEdxPlatformCmsContentstore {
     }
 
     public record EntityLinkBase {
-        uuid: Text default sourceDefaults_EntityLinkBase.default_EntityLinkBase_uuid()
+        uuid: Text default uuidModuleFactory.next()
         upstream_context_key: Valid_EntityLinkBase_upstream_context_key_Length
         downstream_usage_key: Valid_EntityLinkBase_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_EntityLinkBase_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<C_b047b5471c252f.
+        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse entitylinkbase_set
         version_synced: StoredMySQLIntegerField
@@ -71,18 +75,14 @@ export module OpenEdxEdxPlatformCmsContentstore {
     }
     public intent Valid_EntityLinkBase_upstream_context_key_Length: Text requires length(value) <=
         500
-    signature SourceDefaults_EntityLinkBase {
-        method default_EntityLinkBase_uuid() returns Text
-    }
-    requires context sourceDefaults_EntityLinkBase: SourceDefaults_EntityLinkBase
 
     public record ComponentLink {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_ComponentLink.default_ComponentLink_uuid()
+        uuid: Text default uuidModuleFactory.next()
         upstream_context_key: Valid_ComponentLink_upstream_context_key_Length
         downstream_usage_key: Valid_ComponentLink_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_ComponentLink_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<C_b047b5471c252f.
+        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse componentlink_set
         version_synced: StoredMySQLIntegerField
@@ -100,18 +100,14 @@ export module OpenEdxEdxPlatformCmsContentstore {
     }
     public intent Valid_ComponentLink_upstream_context_key_Length: Text requires length(value) <=
         500
-    signature SourceDefaults_ComponentLink {
-        method default_ComponentLink_uuid() returns Text
-    }
-    requires context sourceDefaults_ComponentLink: SourceDefaults_ComponentLink
 
     public record ContainerLink {
         id: StoredMySQLAutoField key
-        uuid: Text default sourceDefaults_ContainerLink.default_ContainerLink_uuid()
+        uuid: Text default uuidModuleFactory.next()
         upstream_context_key: Valid_ContainerLink_upstream_context_key_Length
         downstream_usage_key: Valid_ContainerLink_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_ContainerLink_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<C_b047b5471c252f.
+        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse containerlink_set
         version_synced: StoredMySQLIntegerField
@@ -129,10 +125,6 @@ export module OpenEdxEdxPlatformCmsContentstore {
     }
     public intent Valid_ContainerLink_upstream_context_key_Length: Text requires length(value) <=
         500
-    signature SourceDefaults_ContainerLink {
-        method default_ContainerLink_uuid() returns Text
-    }
-    requires context sourceDefaults_ContainerLink: SourceDefaults_ContainerLink
 
     public record LearningContextLinksStatus {
         id: StoredMySQLAutoField key
@@ -148,17 +140,17 @@ export module OpenEdxEdxPlatformCmsContentstore {
     public intent Valid_LearningContextLinksStatus_column_status_Length: Text requires length(value)
         <= 20
     signature Lifecycle_VideoUploadConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_VideoUploadConfig: Lifecycle_VideoUploadConfig
 
     signature Lifecycle_BackfillCourseTabsConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_BackfillCourseTabsConfig: Lifecycle_BackfillCourseTabsConfig
 
     signature Lifecycle_CleanStaleCertificateAvailabilityDatesConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CleanStaleCertificateAvailabilityDatesConfig:
         Lifecycle_CleanStaleCertificateAvailabilityDatesConfig
@@ -202,6 +194,10 @@ export module OpenEdxEdxPlatformCmsContentstore {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -212,10 +208,10 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
 
     public record CourseOutlineRegenerate {
         created: Instant default
-            sourceDefaults_CourseOutlineRegenerate.default_CourseOutlineRegenerate_created()
+            djangoDefaultClock.now()
             assigned lifecycle_CourseOutlineRegenerate.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseOutlineRegenerate.default_CourseOutlineRegenerate_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_CourseOutlineRegenerate.next_modified() on create, change
         version: StoredMySQLIntegerField
         id: Valid_CourseOutlineRegenerate_id_Length key
@@ -277,19 +273,15 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
         <= 255
     public intent Valid_CourseOutlineRegenerate_external_id_Length: Text requires length(value) <=
         128
-    signature SourceDefaults_CourseOutlineRegenerate {
-        method default_CourseOutlineRegenerate_created() returns Instant
-        method default_CourseOutlineRegenerate_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseOutlineRegenerate: SourceDefaults_CourseOutlineRegenerate
+
     signature Lifecycle_CourseOutlineRegenerate {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseOutlineRegenerate: Lifecycle_CourseOutlineRegenerate
 
     requires pure function sourceDecimalValid(value: D.OpenEdxDocuments.DecimalInput, digits:
-        Integer, places: Integer) returns Boolean
+        Integer, places: Integer) : Boolean
 
     public intent SourceValidated_CourseOutlineRegenerate_lowest_passing_grade_max_digits: D.
         OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
@@ -310,7 +302,8 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
 
     public record CourseCreator {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse coursecreator
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse coursecreator
         state_changed: Instant assigned lifecycle_CourseCreator.next_state_changed() on create
         column_state: Valid_CourseCreator_column_state_Length default sourceDefaults_CourseCreator.
         default_CourseCreator_column_state()
@@ -324,16 +317,18 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
     public intent Valid_CourseCreator_column_state_Length: Text requires length(value) <= 24
     public intent Valid_CourseCreator_note_Length: Text requires length(value) <= 512
     signature SourceDefaults_CourseCreator {
-        method default_CourseCreator_column_state() returns Text
+        function default_CourseCreator_column_state() : Text
     }
     requires context sourceDefaults_CourseCreator: SourceDefaults_CourseCreator
 
     public record CourseCreator_organizations {
         id: StoredMySQLAutoField key
-        coursecreator: identity<C_3397c850a91578.CourseCreatorRows>
+        coursecreator: identity<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>
         deletion
             cascade
-        organization: identity<S14.C_0a49f382a04bc1.OrganizationRows>
+        organization:
+            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows>
         deletion
             cascade
     }
@@ -342,7 +337,7 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
         unique(coursecreator, organization)
     }
     signature Lifecycle_CourseCreator {
-        method next_state_changed() returns Instant
+        function next_state_changed() : Instant
     }
     requires context lifecycle_CourseCreator: Lifecycle_CourseCreator
 
@@ -350,8 +345,8 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
         {"unrequested", "pending", "granted", "denied"}
 
     public query CourseCreator_organizations_Navigation(owner:
-        identity<C_3397c850a91578.CourseCreatorRows>) {
-        from C_3397c850a91578.CourseCreator_organizationsRows as edge
+        identity<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>) {
+        from OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreator_organizationsRows as edge
         where edge.coursecreator == owner
         show member = edge.organization
     }
@@ -359,6 +354,10 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsModulestoreMigrator {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -371,7 +370,7 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         id: StoredMySQLAutoField key
         column_key: Valid_ModulestoreSource_column_key_ConstructorLength
         forwarded:
-            optional<identity<C_6f269fe7c102f1.
+            optional<identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>>
             deletion detach inverse modulestoresource
     }
@@ -383,7 +382,7 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
 
     public record ModulestoreMigration {
         id: StoredMySQLAutoField key
-        column_source: identity<C_6f269fe7c102f1.
+        column_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreSourceRows>
             deletion cascade inverse migrations
         source_version: optional<Valid_ModulestoreMigration_source_version_Length>
@@ -395,11 +394,13 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         preserve_url_slugs: Boolean default false
         target: Integer deletion cascade inverse modulestoremigration_set
         target_collection: optional<Integer> deletion detach inverse modulestoremigration_set
-        task_status: identity<S5.C_26dc092e9e16bb.UserTaskStatusRows> inverse migrations deletion
+        task_status:
+            identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
+            inverse migrations deletion
         restrict
         change_log: optional<Integer> deletion detach inverse modulestoremigration_set
         staged_content:
-            optional<identity<S18.C_ff4524c4df7215.
+            optional<identity<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>>
             deletion detach inverse modulestoremigration
         is_failed: Boolean default false
@@ -415,25 +416,25 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
     public intent Valid_ModulestoreMigration_repeat_handling_strategy_Length: Text requires
         length(value) <= 24
     signature SourceDefaults_ModulestoreMigration {
-        method default_ModulestoreMigration_composition_level() returns Text
-        method default_ModulestoreMigration_repeat_handling_strategy() returns Text
+        function default_ModulestoreMigration_composition_level() : Text
+        function default_ModulestoreMigration_repeat_handling_strategy() : Text
     }
     requires context sourceDefaults_ModulestoreMigration: SourceDefaults_ModulestoreMigration
 
     public record ModulestoreBlockSource {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ModulestoreBlockSource.default_ModulestoreBlockSource_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_ModulestoreBlockSource.next_created() on create
         modified: Instant default
-            sourceDefaults_ModulestoreBlockSource.default_ModulestoreBlockSource_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_ModulestoreBlockSource.next_modified() on create, change
-        overall_source: identity<C_6f269fe7c102f1.
+        overall_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreSourceRows>
             deletion cascade inverse blocks
         column_key: Valid_ModulestoreBlockSource_column_key_ConstructorLength
         forwarded:
-            optional<identity<C_6f269fe7c102f1.
+            optional<identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockMigrationRows>> deletion detach inverse modulestoreblocksource
     }
     public resource ModulestoreBlockSourceRows of ModulestoreBlockSource {
@@ -441,25 +442,20 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         unique(column_key)
         unique(forwarded)
     }
-    signature SourceDefaults_ModulestoreBlockSource {
-        method default_ModulestoreBlockSource_created() returns Instant
-        method default_ModulestoreBlockSource_modified() returns Instant
-    }
-    requires context sourceDefaults_ModulestoreBlockSource: SourceDefaults_ModulestoreBlockSource
 
     public record ModulestoreBlockMigration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_ModulestoreBlockMigration.default_ModulestoreBlockMigration_created()
+            djangoDefaultClock.now()
             assigned lifecycle_ModulestoreBlockMigration.next_created() on create
         modified: Instant default
-            sourceDefaults_ModulestoreBlockMigration.default_ModulestoreBlockMigration_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_ModulestoreBlockMigration.next_modified() on create, change
         overall_migration:
-            identity<C_6f269fe7c102f1.ModulestoreMigrationRows>
+            identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.ModulestoreMigrationRows>
         deletion
             cascade inverse block_migrations
-        column_source: identity<C_6f269fe7c102f1.
+        column_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockSourceRows>
             deletion cascade inverse modulestoreblockmigration_set
         target: optional<Integer> deletion cascade inverse modulestoreblockmigration_set
@@ -472,25 +468,20 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         unique(overall_migration, column_source)
         unique(overall_migration, target)
     }
-    signature SourceDefaults_ModulestoreBlockMigration {
-        method default_ModulestoreBlockMigration_created() returns Instant
-        method default_ModulestoreBlockMigration_modified() returns Instant
-    }
-    requires context sourceDefaults_ModulestoreBlockMigration:
-        SourceDefaults_ModulestoreBlockMigration
+
     signature Lifecycle_ModulestoreBlockSource {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ModulestoreBlockSource: Lifecycle_ModulestoreBlockSource
 
     signature Lifecycle_ModulestoreBlockMigration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ModulestoreBlockMigration: Lifecycle_ModulestoreBlockMigration
 
-    signature Choices_ModulestoreMigration_composition_level { method values() returns list<Text> }
+    signature Choices_ModulestoreMigration_composition_level { function values() : list<Text> }
 
     requires context choices_ModulestoreMigration_composition_level:
         Choices_ModulestoreMigration_composition_level
@@ -521,7 +512,7 @@ export module OpenEdxEdxPlatformCmsXblockConfig {
     public record StudioConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_StudioConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse studioconfig_set
         enabled: Boolean default false
         disabled_blocks: Text default "about course_info static_tab"
@@ -530,7 +521,7 @@ export module OpenEdxEdxPlatformCmsXblockConfig {
         identity(id) generated
     }
     signature Lifecycle_StudioConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_StudioConfig: Lifecycle_StudioConfig
 
@@ -570,7 +561,7 @@ export module OpenEdxEdxPlatformCmsLibXblockTagging {
 
     public record TagAvailableValues {
         id: StoredMySQLAutoField key
-        category: identity<C_c61188ecaec03d.TagCategoriesRows>
+        category: identity<OpenEdxEdxPlatformCmsLibXblockTaggingOwner.TagCategoriesRows>
         deletion cascade inverse tagavailablevalues_set
         column_value: Valid_TagAvailableValues_column_value_Length
     }
@@ -620,9 +611,9 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         created_time: Instant assigned lifecycle_CourseActionState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseActionState.next_updated_time() on create,
             change
-        created_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseActionState_course_key_Length
         action: Valid_CourseActionState_action_Length
@@ -636,9 +627,9 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         created_time: Instant assigned lifecycle_CourseActionUIState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseActionUIState.next_updated_time() on create,
             change
-        created_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseActionUIState_course_key_Length
         action: Valid_CourseActionUIState_action_Length
@@ -655,9 +646,9 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         created_time: Instant assigned lifecycle_CourseRerunState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseRerunState.next_updated_time() on create,
             change
-        created_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseRerunState_course_key_Length
         action: Valid_CourseRerunState_action_Length
@@ -678,20 +669,20 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         255
     public intent Valid_CourseRerunState_display_name_Length: Text requires length(value) <= 255
     signature Lifecycle_CourseActionState {
-        method next_created_time() returns Instant
-        method next_updated_time() returns Instant
+        function next_created_time() : Instant
+        function next_updated_time() : Instant
     }
     requires context lifecycle_CourseActionState: Lifecycle_CourseActionState
 
     signature Lifecycle_CourseActionUIState {
-        method next_created_time() returns Instant
-        method next_updated_time() returns Instant
+        function next_created_time() : Instant
+        function next_updated_time() : Instant
     }
     requires context lifecycle_CourseActionUIState: Lifecycle_CourseActionUIState
 
     signature Lifecycle_CourseRerunState {
-        method next_created_time() returns Instant
-        method next_updated_time() returns Instant
+        function next_created_time() : Instant
+        function next_updated_time() : Instant
     }
     requires context lifecycle_CourseRerunState: Lifecycle_CourseRerunState
 
@@ -705,38 +696,35 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
 
 }
 
-instance C_b047b5471c252f = OpenEdxEdxPlatformCmsContentstore
-export C_b047b5471c252f
+create OpenEdxEdxPlatformCmsContentstore as OpenEdxEdxPlatformCmsContentstoreOwner
+export OpenEdxEdxPlatformCmsContentstoreOwner
 
-instance C_970457302f9c5b =
-        OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate
-export C_970457302f9c5b
+create OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate as
+    OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner
+export OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner
 
-instance C_3397c850a91578 = OpenEdxEdxPlatformCmsCourseCreators
-export C_3397c850a91578
+create OpenEdxEdxPlatformCmsCourseCreators as OpenEdxEdxPlatformCmsCourseCreatorsOwner
+export OpenEdxEdxPlatformCmsCourseCreatorsOwner
 
-instance C_6f269fe7c102f1 =
-        OpenEdxEdxPlatformCmsModulestoreMigrator
-export C_6f269fe7c102f1
+create OpenEdxEdxPlatformCmsModulestoreMigrator as OpenEdxEdxPlatformCmsModulestoreMigratorOwner
+export OpenEdxEdxPlatformCmsModulestoreMigratorOwner
 
-instance C_5839dd7adc2a1b = OpenEdxEdxPlatformCmsXblockConfig
-export C_5839dd7adc2a1b
+create OpenEdxEdxPlatformCmsXblockConfig as OpenEdxEdxPlatformCmsXblockConfigOwner
+export OpenEdxEdxPlatformCmsXblockConfigOwner
 
-instance C_33a469784f79b3 =
-        OpenEdxEdxPlatformCmsLibXblockAuthoringMixin
-export C_33a469784f79b3
+create OpenEdxEdxPlatformCmsLibXblockAuthoringMixin as
+    OpenEdxEdxPlatformCmsLibXblockAuthoringMixinOwner
+export OpenEdxEdxPlatformCmsLibXblockAuthoringMixinOwner
 
-instance C_c61188ecaec03d = OpenEdxEdxPlatformCmsLibXblockTagging
-export C_c61188ecaec03d
+create OpenEdxEdxPlatformCmsLibXblockTagging as OpenEdxEdxPlatformCmsLibXblockTaggingOwner
+export OpenEdxEdxPlatformCmsLibXblockTaggingOwner
 
-instance C_1e3d4b48234087 =
-        OpenEdxEdxPlatformCmsLibXblockTaggingTagging
-export C_1e3d4b48234087
+create OpenEdxEdxPlatformCmsLibXblockTaggingTagging as
+    OpenEdxEdxPlatformCmsLibXblockTaggingTaggingOwner
+export OpenEdxEdxPlatformCmsLibXblockTaggingTaggingOwner
 
-instance C_55f9bb1897a3df =
-        OpenEdxEdxPlatformCmsLibXblockUpstreamSync
-export C_55f9bb1897a3df
+create OpenEdxEdxPlatformCmsLibXblockUpstreamSync as OpenEdxEdxPlatformCmsLibXblockUpstreamSyncOwner
+export OpenEdxEdxPlatformCmsLibXblockUpstreamSyncOwner
 
-instance C_553a6fd054e528 =
-        OpenEdxEdxPlatformCommonCourseActionState
-export C_553a6fd054e528
+create OpenEdxEdxPlatformCommonCourseActionState as OpenEdxEdxPlatformCommonCourseActionStateOwner
+export OpenEdxEdxPlatformCommonCourseActionStateOwner

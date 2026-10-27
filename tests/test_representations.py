@@ -48,11 +48,7 @@ class RepresentationTests(unittest.TestCase):
             'for D.Instant=', 'for D.Small='), 'E_REPRESENTATION_RANGE')
 
     def test_specialized_support_backend_tag(self):
-        base = ('module D {public primitive Instant {epoch unix; unit microsecond; precision exact; '
-                'minimum -100; maximum 100} public record Tag {backend_name:Text '
-                'default "storage"}} module F<type T>; specialize module F<D.Instant> '
-                '{public type Logical=D.Instant public type Carrier=D.Instant '
-                'public type Backend=D.Tag} instance chosen=F<D.Instant> ')
+        base = ('module D {public primitive Instant {epoch unix; unit microsecond; precision exact; minimum -100; maximum 100} public record Tag {backend_name:Text default "storage"}} module F<type T>; specialize module F<D.Instant> {public type Logical=D.Instant public type Carrier=D.Instant public type Backend=D.Tag} create F<D.Instant> as chosen ')
         self.accepted(base+'representation_catalogue C {backend storage {'
                       'default representation for D.Instant=chosen}}')
         self.rejected(base+'representation_catalogue C {backend wrong {'
@@ -60,10 +56,7 @@ class RepresentationTests(unittest.TestCase):
                       'E_REPRESENTATION_BACKEND')
 
     def test_overlay_and_copy_field_resolution(self):
-        base = self.program() + ('module M {public record Shape {id:Text} '
-               'public resource R of Shape {identity(id) supplied}} instance app=M '
-               'world W {instances app} deployment P {world W store main=storage '
-               'authority main for app.R ')
+        base = self.program() + ('module M {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} create M as app world Root {public shared inherit app} create Root as W deployment P {world W store main=storage authority main for app.R ')
         self.accepted(base+'on main {represent primitive D.Instant using D.Physical} '
                       'replica Copy of app.R on main {source main; fields id}}')
         self.rejected(base+'replica Copy of app.R on main {source main; fields missing}}',

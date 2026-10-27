@@ -20,11 +20,7 @@ class ProtocolTests(unittest.TestCase):
         self.rejected(base.replace('domain(id)', 'domain(missing)')+'}', 'E_MEMBER')
 
     def test_workflow_steps_payload_and_completion(self):
-        base = ('module A {requires pure function make(value:Text) returns Text '
-                'public record S {id:Text} public resource R of S {identity(id) supplied} '
-                'public workflow W(value:Text) {unique_active(value) request_digest exact(value) '
-                'step work:Text=make(input.value) complete {let row=new R {id=work.result}; '
-                'publish row and workflow_receipt atomically; release active key}} ')
+        base = ('module A {requires pure function make(value:Text) : Text public record S {id:Text} public resource R of S {identity(id) supplied} public workflow W(value:Text) {unique_active(value) request_digest exact(value) step work:Text=make(input.value) complete {let row=new R {id=work.result}; publish row and workflow_receipt atomically; release active key}} ')
         self.accepted(base+'public operation run(value:Text) {effects {'
                       'let pending=enqueue W {value=input.value}} returns {pending}}}')
         self.rejected(base.replace('make(input.value)', 'missing(input.value)')+'}', 'E_NAME')
@@ -43,15 +39,10 @@ class ProtocolTests(unittest.TestCase):
         self.rejected(base.replace('set queued', 'set unknown'), 'E_MEMBER')
 
     def test_contextual_input_parameter_and_enum_call_context(self):
-        self.accepted('module A {public enum Action {go,stop} '
-                      'public signature Host {method permits(action:Action) returns Boolean} '
-                      'public member host:Host public predicate P()=host.permits(go) '
-                      'protected contextual key(input:{name:Text})=input.name}')
+        self.accepted('module A {public enum Action {go,stop} public signature Host {function permits(action:Action) : Boolean} public member host:Host public predicate P()=host.permits(go) protected contextual key(input:{name:Text})=input.name}')
 
     def test_typed_host_values_tasks_and_receipts(self):
-        self.accepted('module Inputs {public value Seed {validated:Boolean} '
-                      'requires value supplied:Seed} module App<value S:Inputs.Seed> {} '
-                      'instance app=App<Inputs.supplied>')
+        self.accepted('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App<value S:Inputs.Seed> {} create App<Inputs.supplied> as app')
         self.accepted('module A {requires task Work(value:Text) unique_active(value) '
                       'public operation run(value:Text) {effects {let receipt=enqueue Work '
                       '{value=input.value}} returns {receipt}}}')
@@ -65,12 +56,11 @@ class ProtocolTests(unittest.TestCase):
                   '{identity(id) supplied} public record Link {target:identity<R> value:Text} '
                   'public resource L of Link {identity(target) natural}} '
                   'module Need<role Slot:resource.IdentityRole> {} ')
-        self.accepted(common+'instance good=Need<A.L.target>')
-        self.rejected(common+'instance bad=Need<A.L.value>', 'E_CONSTRAINT')
+        self.accepted(common+'create Need<A.L.target> as good')
+        self.rejected(common+'create Need<A.L.value> as bad', 'E_CONSTRAINT')
 
     def test_host_evidence_is_supplied_not_input_or_constructor(self):
-        base = ('module A {public extern signature Evidence {method valid() returns Boolean} '
-                'public extern context Caller {proof:Evidence} ')
+        base = ('module A {public extern signature Evidence {function valid() : Boolean} public extern context Caller {proof:Evidence} ')
         self.accepted(base+'requires context trusted:Caller public predicate P()=trusted.proof.valid()}')
         self.rejected(base+'public operation Leak(proof:Evidence) {}}', 'E_HOST_EVIDENCE_INPUT')
         self.rejected(base+'public operation Leak(input:{proof:Evidence}) {}}',
@@ -82,11 +72,7 @@ class ProtocolTests(unittest.TestCase):
         self.rejected('module A {public value Input {changes:Patch<Text>}}', 'E_ARGUMENT_KIND')
 
     def test_declared_inverse_stays_in_owning_instance(self):
-        common = ('module Family {public record ParentShape {id:Text} public resource Parent '
-                  'of ParentShape {identity(id) supplied} public record ChildShape {id:Text '
-                  'identity parent:identity<Parent> {inverse children}} public resource Child of '
-                  'ChildShape {identity(id) supplied} public predicate P(p:identity<Parent>)='
-                  'present(p.children.id)} instance one=Family instance two=Family ')
+        common = ('module Family {public record ParentShape {id:Text} public resource Parent of ParentShape {identity(id) supplied} public record ChildShape {id:Text identity parent:identity<Parent> {inverse children}} public resource Child of ChildShape {identity(id) supplied} public predicate P(p:identity<Parent>)=present(p.children.id)} create Family as one create Family as two ')
         self.accepted(common)
         self.rejected(common+'module Leak {public predicate P()=children}', 'E_NAME')
         self.rejected(common.replace('present(p.children.id)', 'present(p.missing.id)'), 'E_MEMBER')
@@ -101,9 +87,7 @@ class ProtocolTests(unittest.TestCase):
                       'let saved=R where row.id == "x"; for each item in saved {remove item}}}}')
 
     def test_required_value_carrier_members_and_default_constraints(self):
-        self.accepted('module Inputs {public value Seed {validated:Boolean} '
-                      'requires value supplied:Seed} module App<value S:Inputs.Seed> '
-                      '{public predicate P()=S.validated} instance app=App<Inputs.supplied>')
+        self.accepted('module Inputs {public value Seed {validated:Boolean} requires value supplied:Seed} module App<value S:Inputs.Seed> {public predicate P()=S.validated} create App<Inputs.supplied> as app')
 
     def test_query_row_binds_filter_before_selection(self):
         self.accepted('module A {public record S {id:Text} public resource R of S '
@@ -111,11 +95,8 @@ class ProtocolTests(unittest.TestCase):
                       'select {R as row; show row}}}')
 
     def test_recursive_document_union_in_supplied_value(self):
-        self.accepted('module A {public value Doc=null|Text|list<Doc> '
-                      'public value Seed {content:Doc} requires value seed:Seed} '
-                      'module Need<value S:A.Seed> {} instance app=Need<A.seed>')
-        self.rejected('module Need<type V:list<list<Text>>> {} '
-                      'instance wrong=Need<list<list<Integer>>>', 'E_CONSTRAINT')
+        self.accepted('module A {public value Doc=null|Text|list<Doc> public value Seed {content:Doc} requires value seed:Seed} module Need<value S:A.Seed> {} create Need<A.seed> as app')
+        self.rejected('module Need<type V:list<list<Text>>> {} create Need<list<list<Integer>>> as wrong', 'E_CONSTRAINT')
 
     def test_projected_union_labels_are_bound_ordering_fields(self):
         self.accepted('module A {public record S {id:Text} public resource R of S '
@@ -136,23 +117,14 @@ class ProtocolTests(unittest.TestCase):
                       'E_CONTEXT_TRUST')
 
     def test_policy_parameter_type_keeps_definition_receiver_instance(self):
-        base = ('module Domain {public record S {id:Text} public resource User of S '
-                '{identity(id) supplied} public policy Allow(user:identity<User>):true} '
-                'instance one=Domain instance two=Domain '
-                'module Need<policy P:context(one.User)> {} ')
-        self.accepted(base+'instance good=Need<one.Allow>')
-        self.rejected(base+'instance wrong=Need<two.Allow>', 'E_CONSTRAINT')
+        base = ('module Domain {public record S {id:Text} public resource User of S {identity(id) supplied} public policy Allow(user:identity<User>):true} create Domain as one create Domain as two module Need<policy P:context(one.User)> {} ')
+        self.accepted(base+'create Need<one.Allow> as good')
+        self.rejected(base+'create Need<two.Allow> as wrong', 'E_CONSTRAINT')
 
     def test_explicit_closed_world_union_keeps_selected_instances(self):
-        common = ('module Refs<type G> {public type Governed=G} '
-                  'module Contracts<module W:Refs.Surface> {} '
-                  'module Domain<module C:Contracts.Surface> {public record S {id:Text} '
-                  'public resource R of S {identity(id) supplied}} assembly World {'
-                  'public type Governed=identity<domain.R> instance refs=Refs<Governed> '
-                  'instance contracts=Contracts<refs> instance domain=Domain<contracts>} '
-                  'instance one=World instance two=World module Need<type T:one.Governed> {} ')
-        self.accepted(common+'instance good=Need<one.Governed>')
-        self.rejected(common+'instance wrong=Need<two.Governed>', 'E_CONSTRAINT')
+        common = ('module Refs<type G> {public type Governed=G} module Contracts<module W:Refs.Surface> {} module Domain<module C:Contracts.Surface> {public record S {id:Text} public resource R of S {identity(id) supplied}} module World {public type Governed=identity<domain.R> create Refs<Governed> as refs create Contracts<refs> as contracts create Domain<contracts> as domain} create World as one create World as two module Need<type T:one.Governed> {} ')
+        self.accepted(common+'create Need<one.Governed> as good')
+        self.rejected(common+'create Need<two.Governed> as wrong', 'E_CONSTRAINT')
 
     def test_object_effect_roles_are_scoped_external_links(self):
         base = ('module A {public extern resource Object {identity Text} '
@@ -165,9 +137,7 @@ class ProtocolTests(unittest.TestCase):
         self.rejected(base.replace('roles={original,rendered}', 'role=id'), 'E_OBJECT_ROLE')
 
     def test_host_evidence_cannot_hide_in_inherited_input_field(self):
-        self.rejected('module A {public extern signature Proof {method valid() returns Boolean} '
-                      'public trait Hidden {proof:Proof} public record Payload conforms Hidden {} '
-                      'public operation leak(payload:Payload) {}}', 'E_HOST_EVIDENCE_INPUT')
+        self.rejected('module A {public extern signature Proof {function valid() : Boolean} public trait Hidden {proof:Proof} public record Payload conforms Hidden {} public operation leak(payload:Payload) {}}', 'E_HOST_EVIDENCE_INPUT')
 
     def test_optional_modifier_is_part_of_structural_field_type(self):
         self.accepted('module A {public signature Shape {value:optional<Text>} '
@@ -185,8 +155,6 @@ class ProtocolTests(unittest.TestCase):
                       'public query me() {select {Caller.user with name}}}')
 
     def test_primitive_base_and_format_codec_are_name_bindings(self):
-        self.accepted('module A {public primitive Id {base Integer} '
-                      'public signature Codec {method encode(value:Text) returns Bytes} '
-                      'public member codec:Codec public format Doc:Text {canonical codec}}')
+        self.accepted('module A {public primitive Id {base Integer} public signature Codec {function encode(value:Text) : Bytes} public member codec:Codec public format Doc:Text {canonical codec}}')
         self.rejected('module A {public primitive Id {base Missing}}', 'E_NAME')
         self.rejected('module A {public format Doc:Text {canonical Missing}}', 'E_NAME')

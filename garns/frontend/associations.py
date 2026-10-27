@@ -5,7 +5,7 @@ from .templates import canonical
 
 def inverse_member(r, target, name, scope, node):
     owner = target.symbol.scope.owner
-    if owner is None or owner.kind not in {'module', 'assembly'}:
+    if owner is None or owner.kind not in {'module'}:
         return None
     matches = []
     for candidate in owner.members.names.values():

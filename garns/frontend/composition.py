@@ -65,7 +65,7 @@ def create(r, ref, scope, node):
     try:
         target = r.resolve_type(first(symbol.node, 'type_ref'), symbol.scope, ref.env,
                                 purpose='instantiate')
-        if symbol.node['node'] == 'create_decl' and selected(r, target):
+        if selected(r, target):
             r.error('E_CREATE_DEFINITION', 'create requires a definition, not a component; '
                     'use a component parameter or alias to share it', node, scope, [target])
         world_access(r, target, symbol.scope, node)
@@ -135,14 +135,6 @@ def shared_bases(r, ref, scope, node):
                 target = replace(r.resolve_type(target.symbol.constraint,
                     target.symbol.constraint_scope, target.env, 'constraint'),
                     instance=('$component:'+target.symbol.uid,), surface=False)
-        legacy = first(declaration, 'type_ref')
-        if legacy:
-            definition = r.resolve_type(legacy, ref.symbol.members, ref.env, 'inherit')
-            if definition.symbol is not target.symbol or any(
-                    value.identity() != target.env.get(key, value).identity()
-                    for key, value in definition.env.items()):
-                r.error('E_SHARED_INSTANCE', 'shared inheritance does not match selected instance',
-                        declaration, scope, [target])
         visibility = first(declaration, 'visibility')
         result.append((target, tokens(visibility)[0] if visibility else 'private'))
     return result

@@ -1,48 +1,15 @@
-// Separate durable worlds preserve the source's PostgreSQL/Mongo transaction boundary.
+// Separate selected worlds preserve PostgreSQL, Mongo and provider boundaries.
 import "relational.garns" as Sql
 import "documents.garns" as Mongo
-assembly OmsSql {
-    instance database = Sql.OmsRelational
-}
-assembly OmsMongo {
-    instance documents = Mongo.OmsDocuments
-}
-export world OmsSqlWorld {
-    assembly OmsSql
-    durability durable
-    writers governed
-    publication local_atomic
-}
-export world OmsMongoWorld {
-    assembly OmsMongo
-    durability durable
-    writers governed
-    publication local_atomic
-}
-
 import "providers.garns" as Providers
-assembly OmsObjectStorage {
-    instance objects = Providers.OmsObjects
-}
-assembly OmsRedisCache {
-    instance cache = Providers.OmsCache
-}
-assembly OmsSearchProjection {
-    instance provider = Providers.OmsSearch
-}
-export world OmsObjectWorld {
-    assembly OmsObjectStorage
-    durability durable
-    writers governed
-    publication local_atomic
-}
-export world OmsCacheWorld {
-    assembly OmsRedisCache
-    writers governed
-    publication local_atomic
-}
-export world OmsSearchWorld {
-    assembly OmsSearchProjection
-    writers governed
-    publication local_atomic
-}
+
+world OmsSqlWorld { public create Sql.OmsRelational as database }
+export create OmsSqlWorld as OmsSql
+world OmsMongoWorld { public create Mongo.OmsDocuments as documents }
+export create OmsMongoWorld as OmsMongo
+world OmsObjectWorld { public create Providers.OmsObjects as objects }
+export create OmsObjectWorld as OmsObjectStorage
+world OmsCacheWorld { public create Providers.OmsCache as cache }
+export create OmsCacheWorld as OmsRedisCache
+world OmsSearchWorld { public create Providers.OmsSearch as provider }
+export create OmsSearchWorld as OmsSearchProjection

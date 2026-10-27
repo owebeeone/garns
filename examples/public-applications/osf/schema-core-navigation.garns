@@ -1,191 +1,200 @@
 import "schema-core.garns" as CorePackage
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
-export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
+export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public signature RelationsHost {
-        method abstract_0ce648a3a8(owner: external resource) returns
+        function abstract_AbstractUserFlag_groups(owner: external resource):
+            set<identity<Core.GroupRows>>
+        function abstract_AbstractUserFlag_groups_reverse(owner: external resource):
+            set<T.ResolvedExternalReference>
+        function abstract_AbstractUserFlag_users(owner: external resource):
+            set<identity<Core.OSFUserRows>>
+        function abstract_AbstractUserFlag_users_reverse(owner: external resource):
+            set<T.ResolvedExternalReference>
+        function abstract_AbstractUser_groups(owner: external resource):
+            set<identity<Core.GroupRows>>
+        function abstract_AbstractUser_groups_reverse(owner: external resource):
+            set<T.ResolvedExternalReference>
+        function abstract_AbstractUser_user_permissions(owner: external resource):
+            set<identity<Core.PermissionRows>>
+        function abstract_AbstractUser_user_permissions_reverse(owner: external resource):
+            set<T.ResolvedExternalReference>
+        function abstract_AffiliatedInstitutionMixin_affiliated_institutions(owner: external
+            resource): set<identity<Core.InstitutionRows>>
+        function abstract_AffiliatedInstitutionMixin_affiliated_institutions_reverse(owner: external
+            resource): set<T.ResolvedExternalReference>
+        function abstract_EditableFieldsMixin_affiliated_institutions(owner: external resource):
             set<identity<Core.InstitutionRows>>
-        method abstract_0ce648a3a8_reverse(owner: external resource) returns
+        function abstract_EditableFieldsMixin_affiliated_institutions_reverse(owner: external
+            resource): set<T.ResolvedExternalReference>
+        function abstract_EditableFieldsMixin_subjects(owner: external resource):
+            set<identity<Core.SubjectRows>>
+        function abstract_EditableFieldsMixin_subjects_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_17bef7b4a8(owner: external resource) returns set<identity<Core.SubjectRows>>
-        method abstract_17bef7b4a8_reverse(owner: external resource) returns
+        function abstract_EditableFieldsMixin_tags(owner: external resource):
+            set<identity<Core.TagRows>>
+        function abstract_EditableFieldsMixin_tags_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_1908609a8a(owner: external resource) returns set<identity<Core.OSFUserRows>>
-        method abstract_1908609a8a_reverse(owner: external resource) returns
+        function abstract_PermissionsMixin_groups(owner: external resource):
+            set<identity<Core.GroupRows>>
+        function abstract_PermissionsMixin_groups_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_2d484894dc(owner: external resource) returns set<identity<Core.GroupRows>>
-        method abstract_2d484894dc_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method abstract_2e35677293(owner: external resource) returns set<identity<Core.GroupRows>>
-        method abstract_2e35677293_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method abstract_621e874864(owner: external resource) returns
-            set<identity<Core.InstitutionRows>>
-        method abstract_621e874864_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method abstract_81e4174032(owner: external resource) returns
+        function abstract_PermissionsMixin_user_permissions(owner: external resource):
             set<identity<Core.PermissionRows>>
-        method abstract_81e4174032_reverse(owner: external resource) returns
+        function abstract_PermissionsMixin_user_permissions_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_99920075d8(owner: external resource) returns set<identity<Core.TagRows>>
-        method abstract_99920075d8_reverse(owner: external resource) returns
+        function abstract_Taggable_tags(owner: external resource): set<identity<Core.TagRows>>
+        function abstract_Taggable_tags_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_a3e2c7cc5c(owner: external resource) returns set<identity<Core.SubjectRows>>
-        method abstract_a3e2c7cc5c_reverse(owner: external resource) returns
+        function abstract_TaxonomizableMixin_subjects(owner: external resource):
+            set<identity<Core.SubjectRows>>
+        function abstract_TaxonomizableMixin_subjects_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_aebcd0e441(owner: external resource) returns set<identity<Core.GroupRows>>
-        method abstract_aebcd0e441_reverse(owner: external resource) returns
+        function abstract_User_groups(owner: external resource): set<identity<Core.GroupRows>>
+        function abstract_User_groups_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_e0120f8240(owner: external resource) returns
+        function abstract_User_user_permissions(owner: external resource):
             set<identity<Core.PermissionRows>>
-        method abstract_e0120f8240_reverse(owner: external resource) returns
+        function abstract_User_user_permissions_reverse(owner: external resource):
             set<T.ResolvedExternalReference>
-        method abstract_e5b59ed8ae(owner: external resource) returns set<identity<Core.GroupRows>>
-        method abstract_e5b59ed8ae_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method abstract_f734a45d47(owner: external resource) returns
-            set<identity<Core.PermissionRows>>
-        method abstract_f734a45d47_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method abstract_fb58e4a850(owner: external resource) returns set<identity<Core.TagRows>>
-        method abstract_fb58e4a850_reverse(owner: external resource) returns
-            set<T.ResolvedExternalReference>
-        method generic_07bac705ac(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_AbstractNode_files(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.BaseFileNodeRows>>
+        function generic_AbstractNode_guids(owner: identity<Core.AbstractNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_0c93dac20d(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_AbstractNode_identifiers(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.IdentifierRows>>
+        function generic_AbstractNode_schema_responses(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.SchemaResponseRows>>
+        function generic_AzureBlobStorageFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_0dc770a271(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_AzureBlobStorageFile_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_0e4e54eafd(owner: identity<Core.AbstractNodeRows>) returns
+        function generic_AzureBlobStorageFolder_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_1018487610(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_BaseFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_13b4db3d2a(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_BitbucketFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_14b44f898b(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_BitbucketFile_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_1b6c455f0b(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_BitbucketFolder_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_1bd78d3c38(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_BoxFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_1dcda825dd(owner: identity<Core.PreprintRows>) returns
+        function generic_BoxFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_BoxFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_Collection_guids(owner: identity<Core.CollectionRows>):
+            set<identity<Core.GuidRows>>
+        function generic_Comment_guids(owner: identity<Core.CommentRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DataverseFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DataverseFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DataverseFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DraftNode_files(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.BaseFileNodeRows>>
+        function generic_DraftNode_guids(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DraftNode_identifiers(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.IdentifierRows>>
+        function generic_DraftNode_schema_responses(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.SchemaResponseRows>>
+        function generic_DropboxFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DropboxFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_DropboxFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_FigshareFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_FigshareFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_FigshareFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GitLabFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GitLabFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GitLabFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GithubFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GithubFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GithubFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GoogleDriveFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GoogleDriveFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GoogleDriveFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_GuidMixin_guids(owner: external resource): set<identity<Core.GuidRows>>
+        function generic_Node_files(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.BaseFileNodeRows>>
+        function generic_Node_guids(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_Node_identifiers(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.IdentifierRows>>
+        function generic_Node_schema_responses(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.SchemaResponseRows>>
+        function generic_OSFUser_guids(owner: identity<Core.OSFUserRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OneDriveFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OneDriveFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OneDriveFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OptionalGuidMixin_guids(owner: external resource):
+            set<identity<Core.GuidRows>>
+        function generic_OsfStorageFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OsfStorageFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OsfStorageFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OwncloudFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OwncloudFile_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_OwncloudFolder_guids(owner: identity<Core.BaseFileNodeRows>):
+            set<identity<Core.GuidRows>>
+        function generic_Preprint_files(owner: identity<Core.PreprintRows>):
+            set<identity<Core.BaseFileNodeRows>>
+        function generic_Preprint_guids(owner: identity<Core.PreprintRows>):
+            set<identity<Core.GuidRows>>
+        function generic_Preprint_identifiers(owner: identity<Core.PreprintRows>):
+            set<identity<Core.IdentifierRows>>
+        function generic_Preprint_versioned_guids(owner: identity<Core.PreprintRows>):
             set<identity<Core.GuidVersionsThroughRows>>
-        method generic_1e609f148e(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_Registration_files(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.BaseFileNodeRows>>
+        function generic_Registration_guids(owner: identity<Core.AbstractNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_23cdc13d23(owner: identity<Core.AbstractNodeRows>) returns
+        function generic_Registration_identifiers(owner: identity<Core.AbstractNodeRows>):
+            set<identity<Core.IdentifierRows>>
+        function generic_Registration_schema_responses(owner: identity<Core.AbstractNodeRows>):
             set<identity<Core.SchemaResponseRows>>
-        method generic_25df1d347f(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_S3FileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_269adae6ea(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.BaseFileNodeRows>>
-        method generic_27e166dc7f(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_S3File_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_342cc6e5d4(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_S3Folder_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_3e7096d1f5(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_TrashedFileNode_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_422220f305(owner: external resource) returns set<identity<Core.GuidRows>>
-        method generic_449671de31(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_TrashedFile_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_450058b504(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_TrashedFolder_guids(owner: identity<Core.BaseFileNodeRows>):
             set<identity<Core.GuidRows>>
-        method generic_45e7b87bd5(owner: identity<Core.PreprintRows>) returns
-            set<identity<Core.BaseFileNodeRows>>
-        method generic_4d6eb1e459(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.BaseFileNodeRows>>
-        method generic_4e89e801fe(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.BaseFileNodeRows>>
-        method generic_503e8327c5(owner: identity<Core.BaseFileNodeRows>) returns
+        function generic_VersionedGuidMixin_guids(owner: external resource):
             set<identity<Core.GuidRows>>
-        method generic_5675929b61(owner: external resource) returns
+        function generic_VersionedGuidMixin_versioned_guids(owner: external resource):
             set<identity<Core.GuidVersionsThroughRows>>
-        method generic_56d5af927d(owner: external resource) returns set<identity<Core.GuidRows>>
-        method generic_6125be953d(owner: identity<Core.PreprintRows>) returns
-            set<identity<Core.IdentifierRows>>
-        method generic_61a2bcd219(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_6974107cb1(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_69ed73102e(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_6b3e277390(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_7a17ad36ae(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.IdentifierRows>>
-        method generic_7b7ec8f1ad(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_7e8e2c3c3a(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_8712f7ff7a(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_8ea624efdd(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_9136fa69d0(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.IdentifierRows>>
-        method generic_9267bf3175(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.BaseFileNodeRows>>
-        method generic_94ada06ad1(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_94c390eec2(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.SchemaResponseRows>>
-        method generic_9688b0a8be(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_9dc446d3a6(owner: identity<Core.CollectionRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_9f7937f113(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_a0f9331d96(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_a6f2193f4f(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_a6fac7084d(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_a77ff42486(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.SchemaResponseRows>>
-        method generic_a9a7a0847b(owner: identity<Core.OSFUserRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_a9c012290f(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_ae273ef17e(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_ae9efc3278(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_b0d6c1c885(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_b2939e0ac0(owner: external resource) returns set<identity<Core.GuidRows>>
-        method generic_b549c5c773(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_b74d481428(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.IdentifierRows>>
-        method generic_bcac12137f(owner: identity<Core.CommentRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_be303ac48c(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_c19ddad2d2(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_c3c43935db(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_c7249c7aa1(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_d050fde7fb(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_d2190b75b8(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.SchemaResponseRows>>
-        method generic_d5f0899b60(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_e2b52e59d2(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_ec6416b99a(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_edc57df7dc(owner: identity<Core.AbstractNodeRows>) returns
-            set<identity<Core.IdentifierRows>>
-        method generic_f1bc91d534(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_f518ab7fe9(owner: identity<Core.PreprintRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_fbdeacc724(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
-        method generic_fcac6459ab(owner: identity<Core.BaseFileNodeRows>) returns
-            set<identity<Core.GuidRows>>
     }
     requires context relations: RelationsHost
     public query AzureBlobStorageFile_tags(owner: identity<Core.BaseFileNodeRows>) {
@@ -197,7 +206,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query AzureBlobStorageFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_c3c43935db(owner)
+        show relations.generic_AzureBlobStorageFile_guids(owner)
     }
     public query AzureBlobStorageFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -216,7 +225,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query AzureBlobStorageFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_7e8e2c3c3a(owner)
+        show relations.generic_AzureBlobStorageFileNode_guids(owner)
     }
     public query AzureBlobStorageFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -235,7 +244,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query AzureBlobStorageFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_b0d6c1c885(owner)
+        show relations.generic_AzureBlobStorageFolder_guids(owner)
     }
     public query AzureBlobStorageFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -254,7 +263,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BitbucketFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_6974107cb1(owner)
+        show relations.generic_BitbucketFile_guids(owner)
     }
     public query BitbucketFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -273,7 +282,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BitbucketFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_13b4db3d2a(owner)
+        show relations.generic_BitbucketFileNode_guids(owner)
     }
     public query BitbucketFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -292,7 +301,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BitbucketFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_1e609f148e(owner)
+        show relations.generic_BitbucketFolder_guids(owner)
     }
     public query BitbucketFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -311,7 +320,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BoxFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_1bd78d3c38(owner)
+        show relations.generic_BoxFile_guids(owner)
     }
     public query BoxFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -330,7 +339,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BoxFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_449671de31(owner)
+        show relations.generic_BoxFileNode_guids(owner)
     }
     public query BoxFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -349,7 +358,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BoxFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_ae273ef17e(owner)
+        show relations.generic_BoxFolder_guids(owner)
     }
     public query BoxFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -368,7 +377,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DataverseFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_8712f7ff7a(owner)
+        show relations.generic_DataverseFile_guids(owner)
     }
     public query DataverseFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -387,7 +396,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DataverseFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_3e7096d1f5(owner)
+        show relations.generic_DataverseFileNode_guids(owner)
     }
     public query DataverseFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -406,7 +415,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DataverseFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_1b6c455f0b(owner)
+        show relations.generic_DataverseFolder_guids(owner)
     }
     public query DataverseFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -425,7 +434,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DropboxFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_0c93dac20d(owner)
+        show relations.generic_DropboxFile_guids(owner)
     }
     public query DropboxFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -444,7 +453,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DropboxFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_8ea624efdd(owner)
+        show relations.generic_DropboxFileNode_guids(owner)
     }
     public query DropboxFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -463,7 +472,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query DropboxFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_9f7937f113(owner)
+        show relations.generic_DropboxFolder_guids(owner)
     }
     public query DropboxFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -482,7 +491,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query FigshareFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_fcac6459ab(owner)
+        show relations.generic_FigshareFile_guids(owner)
     }
     public query FigshareFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -501,7 +510,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query FigshareFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_69ed73102e(owner)
+        show relations.generic_FigshareFileNode_guids(owner)
     }
     public query FigshareFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -520,7 +529,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query FigshareFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_6b3e277390(owner)
+        show relations.generic_FigshareFolder_guids(owner)
     }
     public query FigshareFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -539,7 +548,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GithubFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_a6f2193f4f(owner)
+        show relations.generic_GithubFile_guids(owner)
     }
     public query GithubFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -558,7 +567,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GithubFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_ae9efc3278(owner)
+        show relations.generic_GithubFileNode_guids(owner)
     }
     public query GithubFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -577,7 +586,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GithubFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_07bac705ac(owner)
+        show relations.generic_GithubFolder_guids(owner)
     }
     public query GithubFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -596,7 +605,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GitLabFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_ec6416b99a(owner)
+        show relations.generic_GitLabFile_guids(owner)
     }
     public query GitLabFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -615,7 +624,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GitLabFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_a0f9331d96(owner)
+        show relations.generic_GitLabFileNode_guids(owner)
     }
     public query GitLabFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -634,7 +643,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GitLabFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_b549c5c773(owner)
+        show relations.generic_GitLabFolder_guids(owner)
     }
     public query GitLabFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -653,7 +662,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GoogleDriveFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_94ada06ad1(owner)
+        show relations.generic_GoogleDriveFile_guids(owner)
     }
     public query GoogleDriveFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -672,7 +681,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GoogleDriveFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_1018487610(owner)
+        show relations.generic_GoogleDriveFileNode_guids(owner)
     }
     public query GoogleDriveFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -691,7 +700,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query GoogleDriveFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_0dc770a271(owner)
+        show relations.generic_GoogleDriveFolder_guids(owner)
     }
     public query GoogleDriveFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -710,7 +719,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OneDriveFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_25df1d347f(owner)
+        show relations.generic_OneDriveFile_guids(owner)
     }
     public query OneDriveFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -729,7 +738,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OneDriveFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_a9c012290f(owner)
+        show relations.generic_OneDriveFileNode_guids(owner)
     }
     public query OneDriveFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -748,7 +757,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OneDriveFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_7b7ec8f1ad(owner)
+        show relations.generic_OneDriveFolder_guids(owner)
     }
     public query OneDriveFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -767,7 +776,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OsfStorageFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_fbdeacc724(owner)
+        show relations.generic_OsfStorageFile_guids(owner)
     }
     public query OsfStorageFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -786,7 +795,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OsfStorageFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_503e8327c5(owner)
+        show relations.generic_OsfStorageFileNode_guids(owner)
     }
     public query OsfStorageFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -805,7 +814,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OsfStorageFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_a6fac7084d(owner)
+        show relations.generic_OsfStorageFolder_guids(owner)
     }
     public query OsfStorageFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -824,7 +833,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OwncloudFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_14b44f898b(owner)
+        show relations.generic_OwncloudFile_guids(owner)
     }
     public query OwncloudFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -843,7 +852,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OwncloudFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_c7249c7aa1(owner)
+        show relations.generic_OwncloudFileNode_guids(owner)
     }
     public query OwncloudFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -862,7 +871,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query OwncloudFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_d5f0899b60(owner)
+        show relations.generic_OwncloudFolder_guids(owner)
     }
     public query OwncloudFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -881,7 +890,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query S3File_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_27e166dc7f(owner)
+        show relations.generic_S3File_guids(owner)
     }
     public query S3File_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -900,7 +909,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query S3FileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_342cc6e5d4(owner)
+        show relations.generic_S3FileNode_guids(owner)
     }
     public query S3FileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -919,7 +928,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query S3Folder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_be303ac48c(owner)
+        show relations.generic_S3Folder_guids(owner)
     }
     public query S3Folder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -930,16 +939,16 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query AbstractUser_groups(owner: external resource) {
-        show relations.abstract_2e35677293(owner)
+        show relations.abstract_AbstractUser_groups(owner)
     }
     public query AbstractUser_groups_reverse(owner: external resource) {
-        show relations.abstract_2e35677293_reverse(owner)
+        show relations.abstract_AbstractUser_groups_reverse(owner)
     }
     public query AbstractUser_user_permissions(owner: external resource) {
-        show relations.abstract_f734a45d47(owner)
+        show relations.abstract_AbstractUser_user_permissions(owner)
     }
     public query AbstractUser_user_permissions_reverse(owner: external resource) {
-        show relations.abstract_f734a45d47_reverse(owner)
+        show relations.abstract_AbstractUser_user_permissions_reverse(owner)
     }
     public query Group_permissions(owner: identity<Core.GroupRows>) {
         from Core.Group_permissionsRows as link where link.group == owner
@@ -950,28 +959,28 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.group
     }
     public query PermissionsMixin_groups(owner: external resource) {
-        show relations.abstract_e5b59ed8ae(owner)
+        show relations.abstract_PermissionsMixin_groups(owner)
     }
     public query PermissionsMixin_groups_reverse(owner: external resource) {
-        show relations.abstract_e5b59ed8ae_reverse(owner)
+        show relations.abstract_PermissionsMixin_groups_reverse(owner)
     }
     public query PermissionsMixin_user_permissions(owner: external resource) {
-        show relations.abstract_e0120f8240(owner)
+        show relations.abstract_PermissionsMixin_user_permissions(owner)
     }
     public query PermissionsMixin_user_permissions_reverse(owner: external resource) {
-        show relations.abstract_e0120f8240_reverse(owner)
+        show relations.abstract_PermissionsMixin_user_permissions_reverse(owner)
     }
     public query User_groups(owner: external resource) {
-        show relations.abstract_2d484894dc(owner)
+        show relations.abstract_User_groups(owner)
     }
     public query User_groups_reverse(owner: external resource) {
-        show relations.abstract_2d484894dc_reverse(owner)
+        show relations.abstract_User_groups_reverse(owner)
     }
     public query User_user_permissions(owner: external resource) {
-        show relations.abstract_81e4174032(owner)
+        show relations.abstract_User_user_permissions(owner)
     }
     public query User_user_permissions_reverse(owner: external resource) {
-        show relations.abstract_81e4174032_reverse(owner)
+        show relations.abstract_User_user_permissions_reverse(owner)
     }
     public query ArchiveJob_target_addons(owner: identity<Core.ArchiveJobRows>) {
         from Core.ArchiveJob_target_addonsRows as link where link.archivejob == owner
@@ -982,19 +991,19 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.archivejob
     }
     public query GuidMixin_guids(owner: external resource) {
-        show relations.generic_56d5af927d(owner)
+        show relations.generic_GuidMixin_guids(owner)
     }
     public query OptionalGuidMixin_guids(owner: external resource) {
-        show relations.generic_422220f305(owner)
+        show relations.generic_OptionalGuidMixin_guids(owner)
     }
     public query VersionedGuidMixin_guids(owner: external resource) {
-        show relations.generic_b2939e0ac0(owner)
+        show relations.generic_VersionedGuidMixin_guids(owner)
     }
     public query VersionedGuidMixin_versioned_guids(owner: external resource) {
-        show relations.generic_5675929b61(owner)
+        show relations.generic_VersionedGuidMixin_versioned_guids(owner)
     }
     public query Collection_guids(owner: identity<Core.CollectionRows>) {
-        show relations.generic_9dc446d3a6(owner)
+        show relations.generic_Collection_guids(owner)
     }
     public query Collection_guid_links(owner: identity<Core.CollectionRows>) {
         from Core.CollectionSubmissionRows as link where link.collection == owner
@@ -1021,7 +1030,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.collectionsubmission
     }
     public query Comment_guids(owner: identity<Core.CommentRows>) {
-        show relations.generic_bcac12137f(owner)
+        show relations.generic_Comment_guids(owner)
     }
     public query Comment_ever_mentioned(owner: identity<Core.CommentRows>) {
         from Core.Comment_ever_mentionedRows as link where link.comment == owner
@@ -1064,7 +1073,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.mailrecord
     }
     public query DraftNode_guids(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_0e4e54eafd(owner)
+        show relations.generic_DraftNode_guids(owner)
     }
     public query DraftNode_affiliated_institutions(owner: identity<Core.AbstractNodeRows>) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
@@ -1107,13 +1116,13 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.parent
     }
     public query DraftNode_files(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_4d6eb1e459(owner)
+        show relations.generic_DraftNode_files(owner)
     }
     public query DraftNode_schema_responses(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_23cdc13d23(owner)
+        show relations.generic_DraftNode_schema_responses(owner)
     }
     public query DraftNode_identifiers(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_9136fa69d0(owner)
+        show relations.generic_DraftNode_identifiers(owner)
     }
     public query BaseFileNode_tags(owner: identity<Core.BaseFileNodeRows>) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
@@ -1124,7 +1133,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query BaseFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_9688b0a8be(owner)
+        show relations.generic_BaseFileNode_guids(owner)
     }
     public query BaseFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -1151,7 +1160,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query TrashedFile_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_f1bc91d534(owner)
+        show relations.generic_TrashedFile_guids(owner)
     }
     public query TrashedFile_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -1170,7 +1179,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query TrashedFileNode_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_450058b504(owner)
+        show relations.generic_TrashedFileNode_guids(owner)
     }
     public query TrashedFileNode_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -1189,7 +1198,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.basefilenode
     }
     public query TrashedFolder_guids(owner: identity<Core.BaseFileNodeRows>) {
-        show relations.generic_e2b52e59d2(owner)
+        show relations.generic_TrashedFolder_guids(owner)
     }
     public query TrashedFolder_versions(owner: identity<Core.BaseFileNodeRows>) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
@@ -1224,44 +1233,44 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.registrationschema
     }
     public query AffiliatedInstitutionMixin_affiliated_institutions(owner: external resource) {
-        show relations.abstract_0ce648a3a8(owner)
+        show relations.abstract_AffiliatedInstitutionMixin_affiliated_institutions(owner)
     }
     public query AffiliatedInstitutionMixin_affiliated_institutions_reverse(owner: external
         resource) {
-        show relations.abstract_0ce648a3a8_reverse(owner)
+        show relations.abstract_AffiliatedInstitutionMixin_affiliated_institutions_reverse(owner)
     }
     public query EditableFieldsMixin_affiliated_institutions(owner: external resource) {
-        show relations.abstract_621e874864(owner)
+        show relations.abstract_EditableFieldsMixin_affiliated_institutions(owner)
     }
     public query EditableFieldsMixin_affiliated_institutions_reverse(owner: external resource) {
-        show relations.abstract_621e874864_reverse(owner)
+        show relations.abstract_EditableFieldsMixin_affiliated_institutions_reverse(owner)
     }
     public query EditableFieldsMixin_subjects(owner: external resource) {
-        show relations.abstract_17bef7b4a8(owner)
+        show relations.abstract_EditableFieldsMixin_subjects(owner)
     }
     public query EditableFieldsMixin_subjects_reverse(owner: external resource) {
-        show relations.abstract_17bef7b4a8_reverse(owner)
+        show relations.abstract_EditableFieldsMixin_subjects_reverse(owner)
     }
     public query EditableFieldsMixin_tags(owner: external resource) {
-        show relations.abstract_99920075d8(owner)
+        show relations.abstract_EditableFieldsMixin_tags(owner)
     }
     public query EditableFieldsMixin_tags_reverse(owner: external resource) {
-        show relations.abstract_99920075d8_reverse(owner)
+        show relations.abstract_EditableFieldsMixin_tags_reverse(owner)
     }
     public query Taggable_tags(owner: external resource) {
-        show relations.abstract_fb58e4a850(owner)
+        show relations.abstract_Taggable_tags(owner)
     }
     public query Taggable_tags_reverse(owner: external resource) {
-        show relations.abstract_fb58e4a850_reverse(owner)
+        show relations.abstract_Taggable_tags_reverse(owner)
     }
     public query TaxonomizableMixin_subjects(owner: external resource) {
-        show relations.abstract_a3e2c7cc5c(owner)
+        show relations.abstract_TaxonomizableMixin_subjects(owner)
     }
     public query TaxonomizableMixin_subjects_reverse(owner: external resource) {
-        show relations.abstract_a3e2c7cc5c_reverse(owner)
+        show relations.abstract_TaxonomizableMixin_subjects_reverse(owner)
     }
     public query AbstractNode_guids(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_61a2bcd219(owner)
+        show relations.generic_AbstractNode_guids(owner)
     }
     public query AbstractNode_affiliated_institutions(owner: identity<Core.AbstractNodeRows>) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
@@ -1305,16 +1314,16 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.parent
     }
     public query AbstractNode_files(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_9267bf3175(owner)
+        show relations.generic_AbstractNode_files(owner)
     }
     public query AbstractNode_schema_responses(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_d2190b75b8(owner)
+        show relations.generic_AbstractNode_schema_responses(owner)
     }
     public query AbstractNode_identifiers(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_b74d481428(owner)
+        show relations.generic_AbstractNode_identifiers(owner)
     }
     public query Node_guids(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_c19ddad2d2(owner)
+        show relations.generic_Node_guids(owner)
     }
     public query Node_affiliated_institutions(owner: identity<Core.AbstractNodeRows>) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
@@ -1357,13 +1366,13 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.parent
     }
     public query Node_files(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_269adae6ea(owner)
+        show relations.generic_Node_files(owner)
     }
     public query Node_schema_responses(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_a77ff42486(owner)
+        show relations.generic_Node_schema_responses(owner)
     }
     public query Node_identifiers(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_7a17ad36ae(owner)
+        show relations.generic_Node_identifiers(owner)
     }
     public query NotificationSubscriptionLegacy_none(owner:
         identity<Core.NotificationSubscriptionLegacyRows>) {
@@ -1465,13 +1474,13 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.preprint
     }
     public query Preprint_guids(owner: identity<Core.PreprintRows>) {
-        show relations.generic_f518ab7fe9(owner)
+        show relations.generic_Preprint_guids(owner)
     }
     public query Preprint_versioned_guids(owner: identity<Core.PreprintRows>) {
-        show relations.generic_1dcda825dd(owner)
+        show relations.generic_Preprint_versioned_guids(owner)
     }
     public query Preprint_identifiers(owner: identity<Core.PreprintRows>) {
-        show relations.generic_6125be953d(owner)
+        show relations.generic_Preprint_identifiers(owner)
     }
     public query Preprint__contributors(owner: identity<Core.PreprintRows>) {
         from Core.PreprintContributorRows as link where link.preprint == owner
@@ -1482,7 +1491,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.preprint
     }
     public query Preprint_files(owner: identity<Core.PreprintRows>) {
-        show relations.generic_45e7b87bd5(owner)
+        show relations.generic_Preprint_files(owner)
     }
     public query PrivateLink_nodes(owner: identity<Core.PrivateLinkRows>) {
         from Core.PrivateLink_nodesRows as link where link.privatelink == owner
@@ -1579,7 +1588,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.draft_registration
     }
     public query Registration_guids(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_d050fde7fb(owner)
+        show relations.generic_Registration_guids(owner)
     }
     public query Registration_affiliated_institutions(owner: identity<Core.AbstractNodeRows>) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
@@ -1623,13 +1632,13 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.parent
     }
     public query Registration_files(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_4e89e801fe(owner)
+        show relations.generic_Registration_files(owner)
     }
     public query Registration_schema_responses(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_94c390eec2(owner)
+        show relations.generic_Registration_schema_responses(owner)
     }
     public query Registration_identifiers(owner: identity<Core.AbstractNodeRows>) {
-        show relations.generic_edc57df7dc(owner)
+        show relations.generic_Registration_identifiers(owner)
     }
     public query Registration_registered_schema(owner: identity<Core.AbstractNodeRows>) {
         from Core.Registration_registered_schemaRows as link where link.abstractnode == owner
@@ -1691,7 +1700,7 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.osfuser
     }
     public query OSFUser_guids(owner: identity<Core.OSFUserRows>) {
-        show relations.generic_a9a7a0847b(owner)
+        show relations.generic_OSFUser_guids(owner)
     }
     public query OSFUser_tags(owner: identity<Core.OSFUserRows>) {
         from Core.OSFUser_tagsRows as link where link.osfuser == owner
@@ -1727,16 +1736,16 @@ export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {
         show member = link.user
     }
     public query AbstractUserFlag_groups(owner: external resource) {
-        show relations.abstract_aebcd0e441(owner)
+        show relations.abstract_AbstractUserFlag_groups(owner)
     }
     public query AbstractUserFlag_groups_reverse(owner: external resource) {
-        show relations.abstract_aebcd0e441_reverse(owner)
+        show relations.abstract_AbstractUserFlag_groups_reverse(owner)
     }
     public query AbstractUserFlag_users(owner: external resource) {
-        show relations.abstract_1908609a8a(owner)
+        show relations.abstract_AbstractUserFlag_users(owner)
     }
     public query AbstractUserFlag_users_reverse(owner: external resource) {
-        show relations.abstract_1908609a8a_reverse(owner)
+        show relations.abstract_AbstractUserFlag_users_reverse(owner)
     }
     public query Flag_groups(owner: identity<Core.FlagRows>) {
         from Core.Flag_groupsRows as link where link.flag == owner

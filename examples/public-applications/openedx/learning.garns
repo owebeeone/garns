@@ -127,9 +127,9 @@ export module OpenEdxLearning {
 
     // The host retains authentication, enrollment filters, dates/capacity checks and events.
     signature EnrollmentHost {
-        method enroll(user: UserId, course: CourseKey, mode: Text,
-            checkAccess: Boolean) returns Enrollment
-        method unenroll(user: UserId, course: CourseKey) returns null
+        function enroll(user: UserId, course: CourseKey, mode: Text,
+            checkAccess: Boolean) : Enrollment
+        function unenroll(user: UserId, course: CourseKey) : null
     }
     requires context enrollmentHost: EnrollmentHost
     operation enroll(user: UserId, course: CourseKey, mode: Text, checkAccess: Boolean) {

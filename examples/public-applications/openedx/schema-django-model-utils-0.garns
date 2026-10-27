@@ -1,22 +1,21 @@
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoModelUtilsModelUtils {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
         | list<JsonValue> | object<Text, JsonValue>
 
     public record TimeStampedModel {
-        created: Instant default sourceDefaults_TimeStampedModel.default_TimeStampedModel_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_TimeStampedModel.next_created() on create
         modified: Instant default
-            sourceDefaults_TimeStampedModel.default_TimeStampedModel_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_TimeStampedModel.next_modified() on create, change
     }
-    signature SourceDefaults_TimeStampedModel {
-        method default_TimeStampedModel_created() returns Instant
-        method default_TimeStampedModel_modified() returns Instant
-    }
-    requires context sourceDefaults_TimeStampedModel: SourceDefaults_TimeStampedModel
 
     public record TimeFramedModel {
         column_start: optional<Instant>
@@ -37,8 +36,8 @@ export module OpenEdxDjangoModelUtilsModelUtils {
         id: Text key default uuidFactory.create()
     }
     signature Lifecycle_TimeStampedModel {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_TimeStampedModel: Lifecycle_TimeStampedModel
 
@@ -46,17 +45,17 @@ export module OpenEdxDjangoModelUtilsModelUtils {
         100
 
     signature Monitor_StatusModel {
-        method get_default() returns Instant
-        method pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) returns Instant
+        function get_default() : Instant
+        function pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) : Instant
     }
     requires context monitor_StatusModel: Monitor_StatusModel
 
     public intent Valid_UUIDModel_id_ConstructorLength: Text requires length(value) <= 32
 
-    signature UUIDFactory { method create() returns Text }
+    signature UUIDFactory { function create() : Text }
     requires context uuidFactory: UUIDFactory
 
 }
 
-instance C_a491867a24c6cd = OpenEdxDjangoModelUtilsModelUtils
-export C_a491867a24c6cd
+create OpenEdxDjangoModelUtilsModelUtils as OpenEdxDjangoModelUtilsModelUtilsOwner
+export OpenEdxDjangoModelUtilsModelUtilsOwner

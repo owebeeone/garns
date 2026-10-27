@@ -1,9 +1,13 @@
-import "schema-django-0.garns" as S0
-import "schema-edx-organizations-0.garns" as S14
-import "schema-edx-platform-2.garns" as S26
-import "schema-lti-consumer-xblock-0.garns" as S38
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
+import "schema-edx-platform-2.garns" as EdxPlatform2Schema
+import "schema-lti-consumer-xblock-0.garns" as LtiConsumerXblock0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -16,9 +20,9 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
 
     public record ExternalIdType {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_ExternalIdType.default_ExternalIdType_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_ExternalIdType.next_created() on create
-        modified: Instant default sourceDefaults_ExternalIdType.default_ExternalIdType_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_ExternalIdType.next_modified() on create, change
         column_name: Valid_ExternalIdType_column_name_Length
         description: Text
@@ -28,24 +32,20 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         unique(column_name)
     }
     public intent Valid_ExternalIdType_column_name_Length: Text requires length(value) <= 32
-    signature SourceDefaults_ExternalIdType {
-        method default_ExternalIdType_created() returns Instant
-        method default_ExternalIdType_modified() returns Instant
-    }
-    requires context sourceDefaults_ExternalIdType: SourceDefaults_ExternalIdType
 
     public record ExternalId {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_ExternalId.default_ExternalId_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_ExternalId.next_created() on create
-        modified: Instant default sourceDefaults_ExternalId.default_ExternalId_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_ExternalId.next_modified() on create, change
         external_user_id: Text default
             sourceDefaults_ExternalId.default_ExternalId_external_user_id()
-        external_id_type: identity<C_dee00089783a7b.
+        external_id_type: identity<OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
         ExternalIdTypeRows>
             deletion cascade inverse externalid_set
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse externalid_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse externalid_set
     }
     public resource ExternalIdRows of ExternalId {
         identity(id) generated
@@ -53,18 +53,17 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         unique(user, external_id_type)
     }
     signature SourceDefaults_ExternalId {
-        method default_ExternalId_created() returns Instant
-        method default_ExternalId_modified() returns Instant
-        method default_ExternalId_external_user_id() returns Text
+
+        function default_ExternalId_external_user_id() : Text
     }
     requires context sourceDefaults_ExternalId: SourceDefaults_ExternalId
 
     public record HistoricalExternalIdType {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalExternalIdType.default_HistoricalExternalIdType_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalExternalIdType.default_HistoricalExternalIdType_modified()
+            djangoDefaultClock.now()
         column_name: Valid_HistoricalExternalIdType_column_name_ConstructorLength
         description: Text
         history_id: StoredMySQLAutoField key
@@ -72,7 +71,7 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         history_change_reason:
         optional<Valid_HistoricalExternalIdType_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalExternalIdTypeRows of HistoricalExternalIdType {
@@ -82,19 +81,13 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         32
     public intent Valid_HistoricalExternalIdType_history_type_Choice: Text requires value in {"+",
         "~", "-"}
-    signature SourceDefaults_HistoricalExternalIdType {
-        method default_HistoricalExternalIdType_created() returns Instant
-        method default_HistoricalExternalIdType_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalExternalIdType:
-        SourceDefaults_HistoricalExternalIdType
 
     public record HistoricalExternalId {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalExternalId.default_HistoricalExternalId_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalExternalId.default_HistoricalExternalId_modified()
+            djangoDefaultClock.now()
         external_user_id: Text default
             sourceDefaults_HistoricalExternalId.default_HistoricalExternalId_external_user_id()
         external_id_type: optional<StoredMySQLAutoField>
@@ -104,7 +97,7 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         history_change_reason:
         optional<Valid_HistoricalExternalId_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalExternalIdRows of HistoricalExternalId {
@@ -113,32 +106,31 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
     public intent Valid_HistoricalExternalId_history_type_Choice: Text requires value in {"+", "~",
         "-"}
     signature SourceDefaults_HistoricalExternalId {
-        method default_HistoricalExternalId_created() returns Instant
-        method default_HistoricalExternalId_modified() returns Instant
-        method default_HistoricalExternalId_external_user_id() returns Text
+
+        function default_HistoricalExternalId_external_user_id() : Text
     }
     requires context sourceDefaults_HistoricalExternalId: SourceDefaults_HistoricalExternalId
     signature Lifecycle_ExternalIdType {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ExternalIdType: Lifecycle_ExternalIdType
 
     signature Lifecycle_ExternalId {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ExternalId: Lifecycle_ExternalId
 
     signature Lifecycle_HistoricalExternalIdType {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalExternalIdType: Lifecycle_HistoricalExternalIdType
 
     signature Lifecycle_HistoricalExternalId {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalExternalId: Lifecycle_HistoricalExternalId
 
@@ -160,6 +152,10 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreNotifications {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -170,11 +166,12 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
 
     public record Notification {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_Notification.default_Notification_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_Notification.next_created() on create
-        modified: Instant default sourceDefaults_Notification.default_Notification_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_Notification.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse notifications
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse notifications
         course_id: optional<Valid_Notification_course_id_Length>
         app_name: Valid_Notification_app_name_Length
         notification_type: Valid_Notification_notification_type_Length
@@ -196,21 +193,17 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     public intent Valid_Notification_app_name_Length: Text requires length(value) <= 64
     public intent Valid_Notification_notification_type_Length: Text requires length(value) <= 64
     public intent Valid_Notification_group_by_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_Notification {
-        method default_Notification_created() returns Instant
-        method default_Notification_modified() returns Instant
-    }
-    requires context sourceDefaults_Notification: SourceDefaults_Notification
 
     public record NotificationPreference {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_NotificationPreference.default_NotificationPreference_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_NotificationPreference.next_created() on create
         modified: Instant default
-            sourceDefaults_NotificationPreference.default_NotificationPreference_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_NotificationPreference.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         notification_preference
         column_type: Valid_NotificationPreference_column_type_Length
         app: Valid_NotificationPreference_app_Length
@@ -229,19 +222,15 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     public intent Valid_NotificationPreference_app_Length: Text requires length(value) <= 128
     public intent Valid_NotificationPreference_email_cadence_Length: Text requires length(value) <=
         64
-    signature SourceDefaults_NotificationPreference {
-        method default_NotificationPreference_created() returns Instant
-        method default_NotificationPreference_modified() returns Instant
-    }
-    requires context sourceDefaults_NotificationPreference: SourceDefaults_NotificationPreference
 
     public record DigestSchedule {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_DigestSchedule.default_DigestSchedule_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_DigestSchedule.next_created() on create
-        modified: Instant default sourceDefaults_DigestSchedule.default_DigestSchedule_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_DigestSchedule.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse digest_schedules
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse digest_schedules
         cadence_type: Valid_DigestSchedule_cadence_type_Length
         delivery_time: Instant
         task_id: Valid_DigestSchedule_task_id_Length
@@ -252,30 +241,26 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     }
     public intent Valid_DigestSchedule_cadence_type_Length: Text requires length(value) <= 20
     public intent Valid_DigestSchedule_task_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_DigestSchedule {
-        method default_DigestSchedule_created() returns Instant
-        method default_DigestSchedule_modified() returns Instant
-    }
-    requires context sourceDefaults_DigestSchedule: SourceDefaults_DigestSchedule
+
     signature Lifecycle_Notification {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_Notification: Lifecycle_Notification
 
     signature Lifecycle_NotificationPreference {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_NotificationPreference: Lifecycle_NotificationPreference
 
     signature Lifecycle_DigestSchedule {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_DigestSchedule: Lifecycle_DigestSchedule
 
-    signature Choices_NotificationPreference_email_cadence { method values() returns list<Text> }
+    signature Choices_NotificationPreference_email_cadence { function values() : list<Text> }
 
     requires context choices_NotificationPreference_email_cadence:
         Choices_NotificationPreference_email_cadence
@@ -319,7 +304,9 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
     public record ApplicationOrganization {
         id: StoredMySQLAutoField key
         application: Integer deletion cascade inverse organizations
-        organization: identity<S14.C_0a49f382a04bc1.OrganizationRows>
+        organization:
+            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows>
         deletion
             cascade inverse applicationorganization_set
         relation_type: Valid_ApplicationOrganization_relation_type_Length default
@@ -332,10 +319,10 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
     public intent Valid_ApplicationOrganization_relation_type_Length: Text requires length(value) <=
         32
     signature SourceDefaults_ApplicationOrganization {
-        method default_ApplicationOrganization_relation_type() returns Text
+        function default_ApplicationOrganization_relation_type() : Text
     }
     requires context sourceDefaults_ApplicationOrganization: SourceDefaults_ApplicationOrganization
-    requires pure function sourceCsvEncode(value: list<Text>) returns Text
+    requires pure function sourceCsvEncode(value: list<Text>) : Text
 
     public intent SourceValidated_ApplicationAccess_scopes_max_length: list<Text> requires
         length(sourceCsvEncode(value)) <= 825
@@ -349,6 +336,10 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCorePrograms {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -360,7 +351,7 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
     public record ProgramsApiConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ProgramsApiConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse programsapiconfig_set
         enabled: Boolean default false
         marketing_path: Valid_ProgramsApiConfig_marketing_path_Length
@@ -372,17 +363,15 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
 
     public record AbstractProgramLTIConfiguration {
         created: Instant default
-            sourceDefaults_AbstractProgramLTIConfiguration.
-        default_AbstractProgramLTIConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_AbstractProgramLTIConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_AbstractProgramLTIConfiguration.
-        default_AbstractProgramLTIConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_AbstractProgramLTIConfiguration.next_modified() on create, change
         program_uuid: Valid_AbstractProgramLTIConfiguration_program_uuid_Length key
         enabled: Boolean default true
         lti_configuration:
-            optional<identity<S38.C_209e2aa5d26d6c.
+            optional<identity<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
         LtiConfigurationRows>>
             deletion detach inverse abstractprogramlticonfiguration_set
         provider_type: Valid_AbstractProgramLTIConfiguration_provider_type_Length
@@ -391,24 +380,18 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         length(value) <= 50
     public intent Valid_AbstractProgramLTIConfiguration_provider_type_Length: Text requires
         length(value) <= 50
-    signature SourceDefaults_AbstractProgramLTIConfiguration {
-        method default_AbstractProgramLTIConfiguration_created() returns Instant
-        method default_AbstractProgramLTIConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_AbstractProgramLTIConfiguration:
-        SourceDefaults_AbstractProgramLTIConfiguration
 
     public record ProgramLiveConfiguration {
         created: Instant default
-            sourceDefaults_ProgramLiveConfiguration.default_ProgramLiveConfiguration_created()
+            djangoDefaultClock.now()
             assigned lifecycle_ProgramLiveConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_ProgramLiveConfiguration.default_ProgramLiveConfiguration_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_ProgramLiveConfiguration.next_modified() on create, change
         program_uuid: Valid_ProgramLiveConfiguration_program_uuid_Length key
         enabled: Boolean default true
         lti_configuration:
-            optional<identity<S38.C_209e2aa5d26d6c.
+            optional<identity<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
         LtiConfigurationRows>>
             deletion detach inverse programliveconfiguration_set
         provider_type: Valid_ProgramLiveConfiguration_provider_type_Length
@@ -420,26 +403,18 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         50
     public intent Valid_ProgramLiveConfiguration_provider_type_Length: Text requires length(value)
         <= 50
-    signature SourceDefaults_ProgramLiveConfiguration {
-        method default_ProgramLiveConfiguration_created() returns Instant
-        method default_ProgramLiveConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_ProgramLiveConfiguration:
-        SourceDefaults_ProgramLiveConfiguration
 
     public record ProgramDiscussionsConfiguration {
         created: Instant default
-            sourceDefaults_ProgramDiscussionsConfiguration.
-        default_ProgramDiscussionsConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProgramDiscussionsConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_ProgramDiscussionsConfiguration.
-        default_ProgramDiscussionsConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_ProgramDiscussionsConfiguration.next_modified() on create, change
         program_uuid: Valid_ProgramDiscussionsConfiguration_program_uuid_Length key
         enabled: Boolean default true
         lti_configuration:
-            optional<identity<S38.C_209e2aa5d26d6c.
+            optional<identity<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
         LtiConfigurationRows>>
             deletion detach inverse programdiscussionsconfiguration_set
         provider_type: Valid_ProgramDiscussionsConfiguration_provider_type_Length
@@ -451,20 +426,12 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         length(value) <= 50
     public intent Valid_ProgramDiscussionsConfiguration_provider_type_Length: Text requires
         length(value) <= 50
-    signature SourceDefaults_ProgramDiscussionsConfiguration {
-        method default_ProgramDiscussionsConfiguration_created() returns Instant
-        method default_ProgramDiscussionsConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_ProgramDiscussionsConfiguration:
-        SourceDefaults_ProgramDiscussionsConfiguration
 
     public record HistoricalProgramLiveConfiguration {
         created: Instant default
-            sourceDefaults_HistoricalProgramLiveConfiguration.
-        default_HistoricalProgramLiveConfiguration_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalProgramLiveConfiguration.
-        default_HistoricalProgramLiveConfiguration_modified()
+            djangoDefaultClock.now()
         program_uuid: ConstructorLength_44ae3fd01de3c1
         enabled: Boolean default true
         lti_configuration: optional<StoredMySQLAutoField>
@@ -473,7 +440,7 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_225cecdb347036>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProgramLiveConfigurationRows of HistoricalProgramLiveConfiguration {
@@ -485,20 +452,12 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         length(value) <= 50
     public intent Valid_HistoricalProgramLiveConfiguration_history_type_Choice: Text requires value
         in {"+", "~", "-"}
-    signature SourceDefaults_HistoricalProgramLiveConfiguration {
-        method default_HistoricalProgramLiveConfiguration_created() returns Instant
-        method default_HistoricalProgramLiveConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalProgramLiveConfiguration:
-        SourceDefaults_HistoricalProgramLiveConfiguration
 
     public record HistoricalProgramDiscussionsConfiguration {
         created: Instant default
-            sourceDefaults_HistoricalProgramDiscussionsConfiguration.
-        default_HistoricalProgramDiscussionsConfiguration_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalProgramDiscussionsConfiguration.
-        default_HistoricalProgramDiscussionsConfiguration_modified()
+            djangoDefaultClock.now()
         program_uuid: ConstructorLength_3a5f5914991442
         enabled: Boolean default true
         lti_configuration: optional<StoredMySQLAutoField>
@@ -507,7 +466,7 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_360d6f16613151>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProgramDiscussionsConfigurationRows of
@@ -520,47 +479,42 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         requires length(value) <= 50
     public intent Valid_HistoricalProgramDiscussionsConfiguration_history_type_Choice: Text requires
         value in {"+", "~", "-"}
-    signature SourceDefaults_HistoricalProgramDiscussionsConfiguration {
-        method default_HistoricalProgramDiscussionsConfiguration_created() returns Instant
-        method default_HistoricalProgramDiscussionsConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalProgramDiscussionsConfiguration:
-        SourceDefaults_HistoricalProgramDiscussionsConfiguration
+
     signature Lifecycle_ProgramsApiConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_ProgramsApiConfig: Lifecycle_ProgramsApiConfig
 
     signature Lifecycle_AbstractProgramLTIConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_AbstractProgramLTIConfiguration:
         Lifecycle_AbstractProgramLTIConfiguration
 
     signature Lifecycle_ProgramLiveConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProgramLiveConfiguration: Lifecycle_ProgramLiveConfiguration
 
     signature Lifecycle_ProgramDiscussionsConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ProgramDiscussionsConfiguration:
         Lifecycle_ProgramDiscussionsConfiguration
 
     signature Lifecycle_HistoricalProgramLiveConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalProgramLiveConfiguration:
         Lifecycle_HistoricalProgramLiveConfiguration
 
     signature Lifecycle_HistoricalProgramDiscussionsConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalProgramDiscussionsConfiguration:
         Lifecycle_HistoricalProgramDiscussionsConfiguration
@@ -587,6 +541,10 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreSchedules {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -601,12 +559,12 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
 
     public record Schedule {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_Schedule.default_Schedule_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_Schedule.next_created() on create
-        modified: Instant default sourceDefaults_Schedule.default_Schedule_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_Schedule.next_modified() on create, change
         enrollment:
-            identity<S26.C_893d9a8c5c065b.
+            identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>
             deletion cascade inverse schedule
         active: Boolean default true
@@ -617,19 +575,15 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
         identity(id) generated
         unique(enrollment)
     }
-    signature SourceDefaults_Schedule {
-        method default_Schedule_created() returns Instant
-        method default_Schedule_modified() returns Instant
-    }
-    requires context sourceDefaults_Schedule: SourceDefaults_Schedule
 
     public record ScheduleConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ScheduleConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse scheduleconfig_set
         enabled: Boolean default false
-        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse scheduleconfig_set
+        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+            inverse scheduleconfig_set
         enqueue_recurring_nudge: Boolean default false
         deliver_recurring_nudge: Boolean default false
         enqueue_upgrade_reminder: Boolean default false
@@ -643,7 +597,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
 
     public record ScheduleExperience {
         id: StoredMySQLAutoField key
-        schedule: identity<C_25d90f93760c72.ScheduleRows> deletion
+        schedule: identity<OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.ScheduleRows> deletion
         cascade inverse experience
         experience_type: StoredMySQLPositiveSmallIntegerField default
             sourceDefaults_ScheduleExperience.default_ScheduleExperience_experience_type()
@@ -653,16 +607,16 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
         unique(schedule)
     }
     signature SourceDefaults_ScheduleExperience {
-        method default_ScheduleExperience_experience_type() returns Integer
+        function default_ScheduleExperience_experience_type() : Integer
     }
     requires context sourceDefaults_ScheduleExperience: SourceDefaults_ScheduleExperience
 
     public record HistoricalSchedule {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalSchedule.default_HistoricalSchedule_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalSchedule.default_HistoricalSchedule_modified()
+            djangoDefaultClock.now()
         enrollment: optional<Integer>
         active: Boolean default true
         start_date: optional<Instant> default null
@@ -672,7 +626,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
         history_change_reason:
         optional<Valid_HistoricalSchedule_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalScheduleRows of HistoricalSchedule {
@@ -680,25 +634,21 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
     }
     public intent Valid_HistoricalSchedule_history_type_Choice: Text requires value in {"+", "~",
         "-"}
-    signature SourceDefaults_HistoricalSchedule {
-        method default_HistoricalSchedule_created() returns Instant
-        method default_HistoricalSchedule_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalSchedule: SourceDefaults_HistoricalSchedule
+
     signature Lifecycle_Schedule {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_Schedule: Lifecycle_Schedule
 
     signature Lifecycle_ScheduleConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_ScheduleConfig: Lifecycle_ScheduleConfig
 
     signature Lifecycle_HistoricalSchedule {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalSchedule: Lifecycle_HistoricalSchedule
 
@@ -711,6 +661,10 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreSiteConfiguration {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -721,7 +675,8 @@ export module OpenEdxEdxPlatformOpenedxCoreSiteConfiguration {
 
     public record SiteConfiguration {
         id: StoredMySQLAutoField key
-        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse configuration
+        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+            inverse configuration
         enabled: Boolean default false
         site_values: object<Text, JsonValue> default {}
     }
@@ -733,12 +688,13 @@ export module OpenEdxEdxPlatformOpenedxCoreSiteConfiguration {
     public record SiteConfigurationHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_SiteConfigurationHistory.default_SiteConfigurationHistory_created()
+            djangoDefaultClock.now()
             assigned lifecycle_SiteConfigurationHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_SiteConfigurationHistory.default_SiteConfigurationHistory_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_SiteConfigurationHistory.next_modified() on create, change
-        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse
+        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+            inverse
         configuration_histories
         enabled: Boolean default false
         site_values: JsonValue
@@ -746,21 +702,20 @@ export module OpenEdxEdxPlatformOpenedxCoreSiteConfiguration {
     public resource SiteConfigurationHistoryRows of SiteConfigurationHistory {
         identity(id) generated
     }
-    signature SourceDefaults_SiteConfigurationHistory {
-        method default_SiteConfigurationHistory_created() returns Instant
-        method default_SiteConfigurationHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_SiteConfigurationHistory:
-        SourceDefaults_SiteConfigurationHistory
+
     signature Lifecycle_SiteConfigurationHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SiteConfigurationHistory: Lifecycle_SiteConfigurationHistory
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -771,9 +726,9 @@ export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
 
     public record SystemWideRole {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_SystemWideRole.default_SystemWideRole_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_SystemWideRole.next_created() on create
-        modified: Instant default sourceDefaults_SystemWideRole.default_SystemWideRole_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_SystemWideRole.next_modified() on create, change
         column_name: Valid_SystemWideRole_column_name_Length
         description: optional<Text>
@@ -783,45 +738,36 @@ export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
         unique(column_name)
     }
     public intent Valid_SystemWideRole_column_name_Length: Text requires length(value) <= 255
-    signature SourceDefaults_SystemWideRole {
-        method default_SystemWideRole_created() returns Instant
-        method default_SystemWideRole_modified() returns Instant
-    }
-    requires context sourceDefaults_SystemWideRole: SourceDefaults_SystemWideRole
 
     public record SystemWideRoleAssignment {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_SystemWideRoleAssignment.default_SystemWideRoleAssignment_created()
+            djangoDefaultClock.now()
             assigned lifecycle_SystemWideRoleAssignment.next_created() on create
         modified: Instant default
-            sourceDefaults_SystemWideRoleAssignment.default_SystemWideRoleAssignment_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_SystemWideRoleAssignment.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         systemwideroleassignment_set
         applies_to_all_contexts: Boolean default false
-        role: identity<C_452fff76c493d1.SystemWideRoleRows>
+        role: identity<OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.SystemWideRoleRows>
         deletion
             cascade inverse systemwideroleassignment_set
     }
     public resource SystemWideRoleAssignmentRows of SystemWideRoleAssignment {
         identity(id) generated
     }
-    signature SourceDefaults_SystemWideRoleAssignment {
-        method default_SystemWideRoleAssignment_created() returns Instant
-        method default_SystemWideRoleAssignment_modified() returns Instant
-    }
-    requires context sourceDefaults_SystemWideRoleAssignment:
-        SourceDefaults_SystemWideRoleAssignment
+
     signature Lifecycle_SystemWideRole {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SystemWideRole: Lifecycle_SystemWideRole
 
     signature Lifecycle_SystemWideRoleAssignment {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SystemWideRoleAssignment: Lifecycle_SystemWideRoleAssignment
 
@@ -838,7 +784,8 @@ export module OpenEdxEdxPlatformOpenedxCoreTheming {
 
     public record SiteTheme {
         id: StoredMySQLAutoField key
-        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse themes
+        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+            inverse themes
         theme_dir_name: Valid_SiteTheme_theme_dir_name_Length
     }
     public resource SiteThemeRows of SiteTheme {
@@ -847,31 +794,29 @@ export module OpenEdxEdxPlatformOpenedxCoreTheming {
     public intent Valid_SiteTheme_theme_dir_name_Length: Text requires length(value) <= 255
 }
 
-instance C_dee00089783a7b =
-        OpenEdxEdxPlatformOpenedxCoreExternalUserIds
-export C_dee00089783a7b
+create OpenEdxEdxPlatformOpenedxCoreExternalUserIds as
+    OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner
+export OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner
 
-instance C_f5dcd2d54c3d35 =
-        OpenEdxEdxPlatformOpenedxCoreNotifications
-export C_f5dcd2d54c3d35
+create OpenEdxEdxPlatformOpenedxCoreNotifications as OpenEdxEdxPlatformOpenedxCoreNotificationsOwner
+export OpenEdxEdxPlatformOpenedxCoreNotificationsOwner
 
-instance C_c2070b4ba0d2e2 =
-        OpenEdxEdxPlatformOpenedxCoreOauthDispatch
-export C_c2070b4ba0d2e2
+create OpenEdxEdxPlatformOpenedxCoreOauthDispatch as OpenEdxEdxPlatformOpenedxCoreOauthDispatchOwner
+export OpenEdxEdxPlatformOpenedxCoreOauthDispatchOwner
 
-instance C_9df72fa9424c42 = OpenEdxEdxPlatformOpenedxCorePrograms
-export C_9df72fa9424c42
+create OpenEdxEdxPlatformOpenedxCorePrograms as OpenEdxEdxPlatformOpenedxCoreProgramsOwner
+export OpenEdxEdxPlatformOpenedxCoreProgramsOwner
 
-instance C_25d90f93760c72 = OpenEdxEdxPlatformOpenedxCoreSchedules
-export C_25d90f93760c72
+create OpenEdxEdxPlatformOpenedxCoreSchedules as OpenEdxEdxPlatformOpenedxCoreSchedulesOwner
+export OpenEdxEdxPlatformOpenedxCoreSchedulesOwner
 
-instance C_37bbc5339fab44 =
-        OpenEdxEdxPlatformOpenedxCoreSiteConfiguration
-export C_37bbc5339fab44
+create OpenEdxEdxPlatformOpenedxCoreSiteConfiguration as
+    OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner
+export OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner
 
-instance C_452fff76c493d1 =
-        OpenEdxEdxPlatformOpenedxCoreSystemWideRoles
-export C_452fff76c493d1
+create OpenEdxEdxPlatformOpenedxCoreSystemWideRoles as
+    OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner
+export OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner
 
-instance C_044eb1edec913f = OpenEdxEdxPlatformOpenedxCoreTheming
-export C_044eb1edec913f
+create OpenEdxEdxPlatformOpenedxCoreTheming as OpenEdxEdxPlatformOpenedxCoreThemingOwner
+export OpenEdxEdxPlatformOpenedxCoreThemingOwner

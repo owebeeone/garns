@@ -152,7 +152,7 @@ export module OpenEdxEdxPlatformXmoduleModulestoreInheritance {
         hide_from_toc: Boolean default false
     }
     signature SourceDefaults_InheritanceMixin {
-        method default_InheritanceMixin_column_start() returns Instant
+        function default_InheritanceMixin_column_start() : Instant
     }
     requires context sourceDefaults_InheritanceMixin: SourceDefaults_InheritanceMixin
 }
@@ -301,7 +301,7 @@ export module OpenEdxEdxPlatformXmoduleSplitTestBlock {
         group_id_to_child: optional<object<Text, D.OpenEdxDocuments.UsageKey>> default {}
     }
     signature SourceDefaults_SplitTestFields {
-        method default_SplitTestFields_user_partition_id() returns Integer
+        function default_SplitTestFields_user_partition_id() : Integer
     }
     requires context sourceDefaults_SplitTestFields: SourceDefaults_SplitTestFields
 
@@ -327,7 +327,7 @@ export module OpenEdxEdxPlatformXmoduleSplitTestBlock {
         parent: optional<Text> default null
     }
     signature SourceDefaults_SplitTestBlock {
-        method default_SplitTestBlock_user_partition_id() returns Integer
+        function default_SplitTestBlock_user_partition_id() : Integer
     }
     requires context sourceDefaults_SplitTestBlock: SourceDefaults_SplitTestBlock
 }
@@ -380,41 +380,40 @@ export module OpenEdxEdxPlatformXmoduleUnitBlock {
     }
 }
 
-instance C_061bce40982e0e = OpenEdxEdxPlatformXmoduleItemBankBlock
-export C_061bce40982e0e
+create OpenEdxEdxPlatformXmoduleItemBankBlock as OpenEdxEdxPlatformXmoduleItemBankBlockOwner
+export OpenEdxEdxPlatformXmoduleItemBankBlockOwner
 
-instance C_bec4b4b811ec2f =
-        OpenEdxEdxPlatformXmoduleLibraryContentBlock
-export C_bec4b4b811ec2f
+create OpenEdxEdxPlatformXmoduleLibraryContentBlock as
+    OpenEdxEdxPlatformXmoduleLibraryContentBlockOwner
+export OpenEdxEdxPlatformXmoduleLibraryContentBlockOwner
 
-instance C_82fd4818cc464f =
-        OpenEdxEdxPlatformXmoduleLibraryRootXblock
-export C_82fd4818cc464f
+create OpenEdxEdxPlatformXmoduleLibraryRootXblock as OpenEdxEdxPlatformXmoduleLibraryRootXblockOwner
+export OpenEdxEdxPlatformXmoduleLibraryRootXblockOwner
 
-instance C_3b21195148232f = OpenEdxEdxPlatformXmoduleLtiBlock
-export C_3b21195148232f
+create OpenEdxEdxPlatformXmoduleLtiBlock as OpenEdxEdxPlatformXmoduleLtiBlockOwner
+export OpenEdxEdxPlatformXmoduleLtiBlockOwner
 
-instance C_5d7fbae259d85e =
-        OpenEdxEdxPlatformXmoduleModulestoreInheritance
-export C_5d7fbae259d85e
+create OpenEdxEdxPlatformXmoduleModulestoreInheritance as
+    OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner
+export OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner
 
-instance C_aacd3cd48308a0 = OpenEdxEdxPlatformXmodulePollBlock
-export C_aacd3cd48308a0
+create OpenEdxEdxPlatformXmodulePollBlock as OpenEdxEdxPlatformXmodulePollBlockOwner
+export OpenEdxEdxPlatformXmodulePollBlockOwner
 
-instance C_330e7701aa0b22 = OpenEdxEdxPlatformXmoduleRandomizeBlock
-export C_330e7701aa0b22
+create OpenEdxEdxPlatformXmoduleRandomizeBlock as OpenEdxEdxPlatformXmoduleRandomizeBlockOwner
+export OpenEdxEdxPlatformXmoduleRandomizeBlockOwner
 
-instance C_3cdd6c116bf664 = OpenEdxEdxPlatformXmoduleRawBlock
-export C_3cdd6c116bf664
+create OpenEdxEdxPlatformXmoduleRawBlock as OpenEdxEdxPlatformXmoduleRawBlockOwner
+export OpenEdxEdxPlatformXmoduleRawBlockOwner
 
-instance C_4440b3c2c898e8 = OpenEdxEdxPlatformXmoduleSeqBlock
-export C_4440b3c2c898e8
+create OpenEdxEdxPlatformXmoduleSeqBlock as OpenEdxEdxPlatformXmoduleSeqBlockOwner
+export OpenEdxEdxPlatformXmoduleSeqBlockOwner
 
-instance C_ba4078af473745 = OpenEdxEdxPlatformXmoduleSplitTestBlock
-export C_ba4078af473745
+create OpenEdxEdxPlatformXmoduleSplitTestBlock as OpenEdxEdxPlatformXmoduleSplitTestBlockOwner
+export OpenEdxEdxPlatformXmoduleSplitTestBlockOwner
 
-instance C_f6678df8ec7143 = OpenEdxEdxPlatformXmoduleTemplateBlock
-export C_f6678df8ec7143
+create OpenEdxEdxPlatformXmoduleTemplateBlock as OpenEdxEdxPlatformXmoduleTemplateBlockOwner
+export OpenEdxEdxPlatformXmoduleTemplateBlockOwner
 
-instance C_88f5d52d629eb1 = OpenEdxEdxPlatformXmoduleUnitBlock
-export C_88f5d52d629eb1
+create OpenEdxEdxPlatformXmoduleUnitBlock as OpenEdxEdxPlatformXmoduleUnitBlockOwner
+export OpenEdxEdxPlatformXmoduleUnitBlockOwner

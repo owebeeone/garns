@@ -81,17 +81,15 @@ remain infrastructure findings, not evidence that the application stores Mongo d
 
 ## Verification
 
-The supported strict check exits0 with passed=true, complete=true, zero diagnostics and zero
+The supported strict directory check exits 0 with passed=true, complete=true, zero diagnostics and zero
 dependent obligations. Inventory/model/field/constraint sets have exact bijections; AST comparison
 covers every annotated production Pydantic field, including nested classes and command inputs.
-All GARNS lines satisfy100 columns. Source and inspected dependency file digests are retained.
+All GARNS lines satisfy 100 columns. Source and inspected dependency file digests are retained.
 
 Semantic selection checks resolve all four application SQL resources and framework AlembicVersions
-to OmsAdapterWorld through OmsAdapterProgram; no canonical SQL resource remains unselected.
-The canonical strict invocation is
-`python -m garns check examples/public-applications/oms-adapter-jira/program.garns --json --require-complete`.
-It also exits0 with passed=true, complete=true and zero diagnostics/obligations.
+to the selected OmsAdapterProgram world; no canonical SQL resource remains unselected.
+The canonical strict invocation checks the application directory, as shown in README.md.
 
-The existing cached Lark1.3.1 environment was used without installing anything. No upstream
+The existing cached Lark 1.3.1 environment was used without installing anything. No upstream
 application, SQL database, Redis worker or remote API was executed. Compiler acceptance is
 frontend admission only; physical provider encodings and observed defects remain explicit.

@@ -3,8 +3,9 @@
 This revision implements the accepted creation, sharing, nested definition and
 visibility changes from the GYLD specification. Changes are confined to the GARNS
 grammar, frontend, synthetic tests, inventory reader and implementation notes.
-GYLD and Lark remain reference-only dependencies. Existing application schemas,
-runtime backends and physical storage configuration are outside this migration.
+GYLD and Lark remain reference-only dependencies. The subsequent public-corpus migration
+includes all thirteen application directories, shared inventory tooling and current
+conformance documentation. Runtime backends and physical configuration remain out of scope.
 
 ## Implemented forms and checks
 
@@ -38,27 +39,30 @@ from reusable generic definitions, so `complete` is false. Successful selected
 root checking does not erase those per-definition report entries. This is not a
 claim of complete-world or backend conformance.
 
-## Compatibility and implementation limits
+## Strict syntax migration (27 October 2026)
 
-Legacy `instance`, `assembly`, `method ... returns`, pure host `returns` and
-explicit `shared inherit Definition as name using selected` spellings remain
-parseable. Legacy selector-only worlds remain accepted by their existing
-configuration consumers. These are migration paths, not the revised normative
-syntax. The stricter parameter visibility and selected-provider rules still apply;
-syntax compatibility does not imply unchanged semantic admission.
+The compatibility forms `instance`, `assembly`, signature `method ... returns`,
+pure-host `returns`, `shared inherit Definition ... using selected` and selector-only
+world bodies are removed from the canonical grammar. Operation `returns` sections
+and unrelated `using` forms remain. Tests in `test_syntax_migration.py` reject the
+superseded forms and preserve the operation result construct.
 
-Existing synthetic regressions now explicitly mark exposed formals `public` and
-use `component` when a consumer requires a selected owner. Existing application
-`.garns` files were not changed. Their previous admission evidence predates this
-revision and must not be presented as a fresh corpus conformance result.
+All thirteen public applications are migrated to `create`, selected-component
+parameters, explicit public formals, direct shared inheritance and selected worlds.
+Source-backed profiles stay separate; synthetic teaching models are removed from
+application coverage. The corpus index records current checks and explicit gaps.
+These results supersede the earlier unchanged-Kobo visibility failure.
 
-A check of the unchanged Kobo corpus loaded 12 files and rejected them with 746
-`E_VISIBILITY` diagnostics for private template parameters. This confirms a corpus
-migration is needed; it does not establish how many source edits will suffice or
-whether further diagnostics will appear after those changes. The remedy is to
-mark intentionally exposed formals public and revalidate, under separate corpus
-migration authorization. It does not block testing the revised language with
-synthetic fixtures.
+Mutation target admission now follows aliases before and after collection type
+resolution. Direct and chained aliases of sources and views reject mutation with
+`E_COLLECTION_READ_ONLY`; this is bounded frontend evidence, not runtime enforcement.
+
+Inventory accounting validates modeled field-provider file/module/create targets.
+Missing Open edX provider definitions are explicit gaps rather than fabricated
+profiles. This guard checks declaration existence, not codec implementation or
+native/stored type compatibility.
+
+## Remaining implementation limits
 
 The frontend rejects recursive owned expansion that repeats an applied definition.
 It permits recursion that terminates through specialization. Expansion beyond

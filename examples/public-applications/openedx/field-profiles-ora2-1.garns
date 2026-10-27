@@ -1,17 +1,22 @@
-import "schema-ora2-1.garns" as R0
+import "schema-ora2-1.garns" as Ora21Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_ora2_1 {
-    instance Profile_b6faf0f6e82154 = F.XBlockFieldContract<optional<list<R0.C_b65aa80d6f8202.
+    create
+        F.XBlockFieldContract<optional<list<Ora21Schema.
+            OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner.
         JsonValue>>,
         Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_c98321e303804b = F.XBlockFieldContract<optional<R0.C_b65aa80d6f8202.Instant>,
+        OpenEdxDocuments.JsonValue> as xblock_editor_assessments_orderField
+    create
+        F.XBlockFieldContract<optional<Ora21Schema.
+            OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner.Instant>,
         Documents.
-        OpenEdxDocuments.JsonValue>
-    instance Profile_e6908fa29c5cfa = F.XBlockFieldContract<optional<list<R0.C_bb9796a082d863.
+        OpenEdxDocuments.JsonValue> as xblock_startField
+    create
+        F.XBlockFieldContract<optional<list<Ora21Schema.
+            OpenEdxOra2OpenassessmentXblockStudioMixinOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
-        JsonValue>
+        JsonValue> as xblock_editor_assessments_orderField2
 }

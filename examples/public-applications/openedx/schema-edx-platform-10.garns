@@ -1,7 +1,11 @@
 import "documents.garns" as D
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -13,10 +17,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
     public record BlockStructureModel {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_BlockStructureModel.default_BlockStructureModel_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_BlockStructureModel.next_created() on create
         modified: Instant default
-            sourceDefaults_BlockStructureModel.default_BlockStructureModel_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_BlockStructureModel.next_modified() on create, change
         data_usage_key: Valid_BlockStructureModel_data_usage_key_Length
         data_version: optional<Valid_BlockStructureModel_data_version_Length>
@@ -37,14 +41,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
         length(value) <= 255
     public intent Valid_BlockStructureModel_block_structure_schema_version_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_BlockStructureModel {
-        method default_BlockStructureModel_created() returns Instant
-        method default_BlockStructureModel_modified() returns Instant
-    }
-    requires context sourceDefaults_BlockStructureModel: SourceDefaults_BlockStructureModel
+
     signature Lifecycle_BlockStructureModel {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_BlockStructureModel: Lifecycle_BlockStructureModel
 
@@ -54,6 +54,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -65,9 +69,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record CourseOverview {
-        created: Instant default sourceDefaults_CourseOverview.default_CourseOverview_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseOverview.next_created() on create
-        modified: Instant default sourceDefaults_CourseOverview.default_CourseOverview_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseOverview.next_modified() on create, change
         version: StoredMySQLIntegerField
         id: Valid_CourseOverview_id_Length key
@@ -130,17 +134,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public intent Valid_CourseOverview_org_Length: Text requires length(value) <= 255
     public intent Valid_CourseOverview_entrance_exam_id_Length: Text requires length(value) <= 255
     public intent Valid_CourseOverview_external_id_Length: Text requires length(value) <= 128
-    signature SourceDefaults_CourseOverview {
-        method default_CourseOverview_created() returns Instant
-        method default_CourseOverview_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseOverview: SourceDefaults_CourseOverview
 
     public record CourseOverviewTab {
         id: StoredMySQLAutoField key
         tab_id: Valid_CourseOverviewTab_tab_id_Length
         course_overview:
-            identity<C_0a68f44fa071a8.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>
             deletion cascade inverse tab_set
         column_type: optional<Valid_CourseOverviewTab_column_type_Length>
@@ -159,13 +158,13 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public record CourseOverviewImageSet {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseOverviewImageSet.default_CourseOverviewImageSet_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseOverviewImageSet.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseOverviewImageSet.default_CourseOverviewImageSet_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseOverviewImageSet.next_modified() on create, change
         course_overview:
-            identity<C_0a68f44fa071a8.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>
             deletion cascade inverse image_set
         small_url: Text default ""
@@ -175,17 +174,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         identity(id) generated
         unique(course_overview)
     }
-    signature SourceDefaults_CourseOverviewImageSet {
-        method default_CourseOverviewImageSet_created() returns Instant
-        method default_CourseOverviewImageSet_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseOverviewImageSet: SourceDefaults_CourseOverviewImageSet
 
     public record CourseOverviewImageConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseOverviewImageConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse courseoverviewimageconfig_set
         enabled: Boolean default false
         small_width: StoredMySQLIntegerField default 375
@@ -201,7 +195,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SimulateCoursePublishConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse simulatecoursepublishconfig_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -212,9 +206,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
 
     public record HistoricalCourseOverview {
         created: Instant default
-            sourceDefaults_HistoricalCourseOverview.default_HistoricalCourseOverview_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalCourseOverview.default_HistoricalCourseOverview_modified()
+            djangoDefaultClock.now()
         version: StoredMySQLIntegerField
         id: Valid_HistoricalCourseOverview_id_ConstructorLength
         _location: Valid_HistoricalCourseOverview__location_ConstructorLength
@@ -272,7 +266,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         history_change_reason:
         optional<Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseOverviewRows of HistoricalCourseOverview {
@@ -288,42 +282,37 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         128
     public intent Valid_HistoricalCourseOverview_history_type_Choice: Text requires value in {"+",
         "~", "-"}
-    signature SourceDefaults_HistoricalCourseOverview {
-        method default_HistoricalCourseOverview_created() returns Instant
-        method default_HistoricalCourseOverview_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalCourseOverview:
-        SourceDefaults_HistoricalCourseOverview
+
     signature Lifecycle_CourseOverview {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseOverview: Lifecycle_CourseOverview
 
     signature Lifecycle_CourseOverviewImageSet {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseOverviewImageSet: Lifecycle_CourseOverviewImageSet
 
     signature Lifecycle_CourseOverviewImageConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseOverviewImageConfig: Lifecycle_CourseOverviewImageConfig
 
     signature Lifecycle_SimulateCoursePublishConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_SimulateCoursePublishConfig: Lifecycle_SimulateCoursePublishConfig
 
     signature Lifecycle_HistoricalCourseOverview {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalCourseOverview: Lifecycle_HistoricalCourseOverview
 
     requires pure function sourceDecimalValid(value: D.OpenEdxDocuments.DecimalInput, digits:
-        Integer, places: Integer) returns Boolean
+        Integer, places: Integer) : Boolean
 
     public intent SourceValidated_CourseOverview_lowest_passing_grade_max_digits: D.
         OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
@@ -352,6 +341,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
@@ -369,9 +362,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record LearningContext {
-        created: Instant default sourceDefaults_LearningContext.default_LearningContext_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_LearningContext.next_created() on create
-        modified: Instant default sourceDefaults_LearningContext.default_LearningContext_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_LearningContext.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         context_key: Valid_LearningContext_context_key_Length
@@ -386,19 +379,14 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public intent Valid_LearningContext_context_key_Length: Text requires length(value) <= 255
     public intent Valid_LearningContext_title_Length: Text requires length(value) <= 255
     public intent Valid_LearningContext_published_version_Length: Text requires length(value) <= 255
-    signature SourceDefaults_LearningContext {
-        method default_LearningContext_created() returns Instant
-        method default_LearningContext_modified() returns Instant
-    }
-    requires context sourceDefaults_LearningContext: SourceDefaults_LearningContext
 
     public record CourseContext {
-        created: Instant default sourceDefaults_CourseContext.default_CourseContext_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseContext.next_created() on create
-        modified: Instant default sourceDefaults_CourseContext.default_CourseContext_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseContext.next_modified() on create, change
         learning_context:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows> key
             deletion cascade inverse course_context
         course_visibility: Valid_CourseContext_course_visibility_Length
@@ -412,21 +400,16 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     }
     public intent Valid_CourseContext_course_visibility_Length: Text requires length(value) <= 32
     public intent Valid_CourseContext_entrance_exam_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_CourseContext {
-        method default_CourseContext_created() returns Instant
-        method default_CourseContext_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseContext: SourceDefaults_CourseContext
 
     public record LearningSequence {
-        created: Instant default sourceDefaults_LearningSequence.default_LearningSequence_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_LearningSequence.next_created() on create
         modified: Instant default
-            sourceDefaults_LearningSequence.default_LearningSequence_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_LearningSequence.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         learning_context:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>
             deletion cascade inverse sequences
         usage_key: Valid_LearningSequence_usage_key_Length
@@ -438,11 +421,6 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     }
     public intent Valid_LearningSequence_usage_key_Length: Text requires length(value) <= 255
     public intent Valid_LearningSequence_title_Length: Text requires length(value) <= 1000
-    signature SourceDefaults_LearningSequence {
-        method default_LearningSequence_created() returns Instant
-        method default_LearningSequence_modified() returns Instant
-    }
-    requires context sourceDefaults_LearningSequence: SourceDefaults_LearningSequence
 
     public record CourseContentVisibilityMixin {
         hide_from_toc: Boolean default false
@@ -462,13 +440,13 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record CourseSection {
         hide_from_toc: Boolean default false
         visible_to_staff_only: Boolean default false
-        created: Instant default sourceDefaults_CourseSection.default_CourseSection_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseSection.next_created() on create
-        modified: Instant default sourceDefaults_CourseSection.default_CourseSection_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseSection.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         course_context:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseContextRows>
             deletion cascade inverse sections
         usage_key: Valid_CourseSection_usage_key_Length
@@ -481,20 +459,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     }
     public intent Valid_CourseSection_usage_key_Length: Text requires length(value) <= 255
     public intent Valid_CourseSection_title_Length: Text requires length(value) <= 1000
-    signature SourceDefaults_CourseSection {
-        method default_CourseSection_created() returns Instant
-        method default_CourseSection_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseSection: SourceDefaults_CourseSection
 
     public record SectionPartitionGroup {
         id: StoredMySQLAutoField key
         user_partition_group:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         UserPartitionGroupRows>
             deletion cascade inverse sectionpartitiongroup_set
         course_section:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionRows>
             deletion cascade inverse sectionpartitiongroup_set
     }
@@ -507,21 +480,21 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         hide_from_toc: Boolean default false
         visible_to_staff_only: Boolean default false
         created: Instant default
-            sourceDefaults_CourseSectionSequence.default_CourseSectionSequence_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseSectionSequence.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseSectionSequence.default_CourseSectionSequence_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseSectionSequence.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         course_context:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseContextRows>
             deletion cascade inverse section_sequences
-        section: identity<C_c840f5ed298049.
+        section: identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionRows>
             deletion cascade inverse coursesectionsequence_set
         sequence:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningSequenceRows>
             deletion cascade inverse coursesectionsequence_set
         inaccessible_after_due: Boolean default false
@@ -531,20 +504,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(id) generated
         unique(course_context, ordering)
     }
-    signature SourceDefaults_CourseSectionSequence {
-        method default_CourseSectionSequence_created() returns Instant
-        method default_CourseSectionSequence_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseSectionSequence: SourceDefaults_CourseSectionSequence
 
     public record SectionSequencePartitionGroup {
         id: StoredMySQLAutoField key
         user_partition_group:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         UserPartitionGroupRows>
             deletion cascade inverse sectionsequencepartitiongroup_set
         course_section_sequence:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows> deletion cascade inverse sectionsequencepartitiongroup_set
     }
     public resource SectionSequencePartitionGroupRows of SectionSequencePartitionGroup {
@@ -555,13 +523,13 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record CourseSequenceExam {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseSequenceExam.default_CourseSequenceExam_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseSequenceExam.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseSequenceExam.default_CourseSequenceExam_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_CourseSequenceExam.next_modified() on create, change
         course_section_sequence:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows> deletion cascade inverse exam
         is_practice_exam: Boolean default false
         is_proctored_enabled: Boolean default false
@@ -571,16 +539,11 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(id) generated
         unique(course_section_sequence)
     }
-    signature SourceDefaults_CourseSequenceExam {
-        method default_CourseSequenceExam_created() returns Instant
-        method default_CourseSequenceExam_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseSequenceExam: SourceDefaults_CourseSequenceExam
 
     public record PublishReport {
         id: StoredMySQLAutoField key
         learning_context:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>
             deletion cascade inverse publish_report
         num_errors: StoredMySQLPositiveIntegerField
@@ -595,7 +558,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record ContentError {
         id: StoredMySQLBigAutoField key
         publish_report:
-            identity<C_c840f5ed298049.
+            identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         PublishReportRows>
             deletion cascade inverse content_errors
         usage_key: optional<Valid_ContentError_usage_key_Length>
@@ -607,42 +570,42 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public intent Valid_ContentError_usage_key_Length: Text requires length(value) <= 255
     public intent Valid_ContentError_message_Length: Text requires length(value) <= 10000
     signature Lifecycle_LearningContext {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_LearningContext: Lifecycle_LearningContext
 
     signature Lifecycle_CourseContext {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseContext: Lifecycle_CourseContext
 
     signature Lifecycle_LearningSequence {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_LearningSequence: Lifecycle_LearningSequence
 
     signature Lifecycle_CourseSection {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseSection: Lifecycle_CourseSection
 
     signature Lifecycle_CourseSectionSequence {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseSectionSequence: Lifecycle_CourseSectionSequence
 
     signature Lifecycle_CourseSequenceExam {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseSequenceExam: Lifecycle_CourseSequenceExam
 
-    signature Choices_CourseContext_course_visibility { method values() returns list<Text> }
+    signature Choices_CourseContext_course_visibility { function values() : list<Text> }
 
     requires context choices_CourseContext_course_visibility:
         Choices_CourseContext_course_visibility
@@ -651,18 +614,18 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         choices_CourseContext_course_visibility.values()
 
     public query CourseSection_new_user_partition_groups_Navigation(owner:
-        identity<C_c840f5ed298049.CourseSectionRows>)
+        identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.CourseSectionRows>)
         {
-        from C_c840f5ed298049.
+        from OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         SectionPartitionGroupRows as edge
         where edge.course_section == owner
         show member = edge.user_partition_group
     }
 
     public query CourseSectionSequence_new_user_partition_groups_Navigation(owner:
-        identity<C_c840f5ed298049.
+        identity<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>) {
-        from C_c840f5ed298049.
+        from OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         SectionSequencePartitionGroupRows as edge
         where edge.course_section_sequence == owner
         show member = edge.user_partition_group
@@ -670,14 +633,14 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
 
 }
 
-instance C_9643121681dd7c =
-        OpenEdxEdxPlatformOpenedxCoreContentBlockStructure
-export C_9643121681dd7c
+create OpenEdxEdxPlatformOpenedxCoreContentBlockStructure as
+    OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner
+export OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner
 
-instance C_0a68f44fa071a8 =
-        OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews
-export C_0a68f44fa071a8
+create OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews as
+    OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner
+export OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner
 
-instance C_c840f5ed298049 =
-        OpenEdxEdxPlatformOpenedxCoreContentLearningSequences
-export C_c840f5ed298049
+create OpenEdxEdxPlatformOpenedxCoreContentLearningSequences as
+    OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner
+export OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner

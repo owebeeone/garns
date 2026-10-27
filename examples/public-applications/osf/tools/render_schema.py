@@ -216,8 +216,8 @@ def render_enum(model):
     lines = ['    public enum ' + target['declaration'] + ' { ' + ', '.join(labels) + ' }']
     codec = 'wire_' + target['declaration']
     lines.extend(['    public signature ' + codec + 'Codec {',
-                  '        method encode(value: ' + target['declaration'] + ') returns T.JsonValue',
-                  '        method decode(value: T.JsonValue) returns ' + target['declaration'],
+                  '        function encode(value: ' + target['declaration'] + '): T.JsonValue',
+                  '        function decode(value: T.JsonValue): ' + target['declaration'],
                   '    }', '    requires context ' + codec + ': ' + codec + 'Codec'])
     MAPPINGS.append({'source': model['id'], 'target': {k: v for k, v in target.items() if k != 'domain'},
                      'fields': {field['name']: {'status': 'modeled', 'target': identifier(field['name']), 'variant': identifier(field['name']),
@@ -510,7 +510,7 @@ def render_model(model):
                 backing = {item['name']: item for item in model['fields']}
                 if ct in backing and oid in backing:
                     parameters = [effective_type(backing[key], model, domain) for key in (ct, oid)]
-                    method = 'resolve_' + hashlib.sha256(str(parameters).encode()).hexdigest()[:10]
+                    method = 'resolve_' + name + '_' + identifier(source_name)
                     HOST_RELATIONS[domain][method] = {'parameters': [('contentType', parameters[0]), ('objectId', parameters[1])],
                         'returns': 'optional<external resource>', 'semantics': 'Django GenericForeignKey lookup; None for a missing referenced object; invalid content-type or lookup errors propagate. No target SQL foreign key.'}
                     lines.append('        derived ' + identifier(source_name) + ': optional<external resource> = relations.' + method + '(' + identifier(ct) + ', ' + identifier(oid) + ')')
@@ -549,7 +549,7 @@ def render_model(model):
                 else:
                     member = target_type(relation['target'], domain) if relation.get('target') in MODELS else None
                     result = 'set<identity<' + member + '>>' if member else 'set<T.ResolvedExternalReference>'
-                    method = 'abstract_' + hashlib.sha256((model['id'] + source_name).encode()).hexdigest()[:10]
+                    method = 'abstract_' + name + '_' + identifier(source_name)
                     HOST_RELATIONS[domain][method] = {'parameters': [('owner', 'external resource')], 'returns': result,
                         'semantics': 'Abstract or swapped declaration navigation; concrete applications bind the separately inventoried owner-specific association.'}
                     QUERIES[domain][query] = ['    public query ' + query + '(owner: external resource) {',
@@ -572,7 +572,7 @@ def render_model(model):
                 result = 'set<identity<' + member + '>>' if member else 'optional<external resource>'
                 owner_resource = target_type(model['id'], domain)
                 owner_type = 'identity<' + owner_resource + '>' if owner_resource else 'external resource'
-                method = 'generic_' + hashlib.sha256((model['id'] + source_name).encode()).hexdigest()[:10]
+                method = 'generic_' + name + '_' + identifier(source_name)
                 HOST_RELATIONS[domain][method] = {'parameters': [('owner', owner_type)], 'returns': result,
                     'source': model['id'], 'field': source_name,
                     'semantics': 'Virtual descriptor navigation with Django content-type and owner identity; GenericRelation manager add/remove/clear and cascade behavior remain host persistence contracts.'}
@@ -792,17 +792,17 @@ def emit_types():
              '    public record EncodedTime { type: Text default "encoded_time" value: Text }',
              '    public record EncodedDecimal { type: Text default "encoded_decimal" value: Text }',
              '    public signature RichJsonCodec {',
-             '        method encode(value: RichJson) returns JsonValue',
-             '        method decode(value: JsonValue) returns RichJson',
+             '        function encode(value: RichJson): JsonValue',
+             '        function decode(value: JsonValue): RichJson',
              '    }',
              '    requires context richJsonCodec: RichJsonCodec',
              '    public signature TextCodec {',
-             '        method encode(value: Text) returns Text',
-             '        method decode(value: Text) returns Text',
+             '        function encode(value: Text): Text',
+             '        function decode(value: Text): Text',
              '    }',
              '    public signature JsonCodec {',
-             '        method encode(value: JsonValue) returns JsonValue',
-             '        method decode(value: JsonValue) returns JsonValue',
+             '        function encode(value: JsonValue): JsonValue',
+             '        function decode(value: JsonValue): JsonValue',
              '    }',
              '    requires context textEncryptionCodec: TextCodec',
              '    requires context documentEncryptionCodec: JsonCodec',
@@ -816,17 +816,17 @@ def emit_types():
              '        unique_text_keys preserve_unknown missing_distinct_from_null canonical richJsonCodec',
              '    }',
              '    public signature DecimalStateHost {',
-             '        method valid(value: ExactNumber, precision: Integer, scale: Integer) returns Boolean',
+             '        function valid(value: ExactNumber, precision: Integer, scale: Integer): Boolean',
              '    }', '    requires context decimalState: DecimalStateHost']
     for name, fact in sorted(BOUND_TYPES.items()):
         lines.append('    public intent ' + name + ': ' + fact['base'] + ' requires ' + fact['requires'])
     lines.extend([
         '    // One shared ObjectId factory contract for the application and its addons.',
         '    public signature ObjectIdentifiers {',
-        '        method generate_object_id() returns BoundedText24',
+        '        function generate_object_id(): BoundedText24',
         '    }',
         '    public signature TimestampValidation {',
-        '        method timestamp_has_offset(value: Timestamp) returns Boolean',
+        '        function timestamp_has_offset(value: Timestamp): Boolean',
         '    }',
     ])
     lines.append('}')
@@ -839,7 +839,7 @@ def validation_interface(domain):
              '    public signature ApplicationValidation {']
     for name, fact in sorted(HOST_VALIDATORS[domain].items()):
         lines.append('        // ' + fact['description'])
-        lines.append('        method ' + name + '(value: ' + fact['type'] + ') returns Boolean')
+        lines.append('        function ' + name + '(value: ' + fact['type'] + '): Boolean')
     return [*lines, '    }', '    requires context validation: ApplicationValidation']
 
 
@@ -855,8 +855,8 @@ def main():
                 shape = TARGETS[binding['shape']]['declaration']
                 container = binding.get('container', 'shape')
                 result = ('list<' + shape + '>' if container == 'list' else shape if container == 'object' else container.replace('shape', shape))
-                method = 'decode' + str(index)
-                body.append('        method ' + method + '(raw: T.RichJson) returns optional<' + result + '>')
+                method = 'decode_' + identifier(MODELS[binding['model']]['name'] + '_' + binding['field'])
+                body.append('        function ' + method + '(raw: T.RichJson): optional<' + result + '>')
                 query = 'decode_' + identifier(MODELS[binding['model']]['name'] + '_' + binding['field'])
                 projections.extend(['    public query ' + query + '(raw: T.RichJson) {',
                                     '        show documents.' + method + '(raw)', '    }'])
@@ -871,7 +871,7 @@ def main():
         parameters = ''
         if domain not in {'Core', 'Metrics', 'Structures', 'Domains'}:
             imports.append('import "schema-core.garns" as CorePackage')
-            parameters = '<module Core: CorePackage.OsfCore>'
+            parameters = '<component Core: CorePackage.OsfCore>'
         lines = [*imports, '', 'export module Osf' + domain + parameters + ' {']
         if HOST_DEFAULTS[domain]:
             for name, fact in sorted(HOST_DEFAULTS[domain].items()):
@@ -889,7 +889,7 @@ def main():
                     lines.append('    public signature ' + signature + ' {')
                     for name, fact in sorted(methods.items()):
                         lines.append('        // ' + fact['description'])
-                        lines.append('        method ' + name + '() returns ' + fact['type'])
+                        lines.append('        function ' + name + '(): ' + fact['type'])
                     lines.extend(['    }', '    requires context ' + context + ': ' + signature])
         if HOST_VALIDATORS[domain]:
             if set(HOST_VALIDATORS[domain]) == {'timestamp_has_offset'}:
@@ -901,7 +901,7 @@ def main():
             lines.append('    public signature RelationsHost {')
             for name, fact in sorted(local_relations.items()):
                 parameters = ', '.join(key + ': ' + value for key, value in fact['parameters'])
-                lines.append('        method ' + name + '(' + parameters + ') returns ' + fact['returns'])
+                lines.append('        function ' + name + '(' + parameters + '): ' + fact['returns'])
             lines.extend(['    }', '    requires context relations: RelationsHost'])
         lines.extend(body)
         if domain != 'Core':
@@ -913,13 +913,13 @@ def main():
         print(path.name, path.stat().st_size, len(lines), len(models))
     navigation = ['import "schema-core.garns" as CorePackage',
                   'import "schema-types.garns" as TypePackage select { OsfTypes as T }',
-                  'export module OsfCoreNavigation<module Core: CorePackage.OsfCore> {',
+                  'export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {',
                   '    public signature RelationsHost {']
     for name, fact in sorted(HOST_RELATIONS['Core'].items()):
         if name.startswith('resolve_'):
             continue
         parameters = ', '.join(key + ': ' + value for key, value in fact['parameters'])
-        navigation.append('        method ' + name + '(' + parameters + ') returns ' + fact['returns'])
+        navigation.append('        function ' + name + '(' + parameters + '): ' + fact['returns'])
     navigation.extend(['    }', '    requires context relations: RelationsHost'])
     for query in QUERIES['Core'].values():
         navigation.extend(query)
@@ -951,16 +951,15 @@ def main():
     for domain in sorted(GROUPS):
         imports.append('import "schema-' + domain.lower() + '.garns" as ' + domain + 'Package')
     imports.append('import "schema-core-navigation.garns" as CoreNavigationPackage')
-    assembly = [*imports, '', 'assembly OsfApplication {', '    instance core = CorePackage.OsfCore',
-                '    instance coreNavigation = CoreNavigationPackage.OsfCoreNavigation<core>']
+    assembly = [*imports, '', 'world OsfPersistence {', '    public create CorePackage.OsfCore as core',
+                '    public create CoreNavigationPackage.OsfCoreNavigation<core> as coreNavigation']
     for domain in sorted(GROUPS):
         if domain == 'Core':
             continue
         actual = '' if domain in {'Metrics', 'Structures', 'Domains'} else '<core>'
         instance = domain[0].lower() + domain[1:]
-        assembly.append('    instance ' + instance + ' = ' + domain + 'Package.Osf' + domain + actual)
-    assembly.extend(['}', 'export OsfApplication',
-                     'world OsfPersistence { assembly OsfApplication }'])
+        assembly.append('    public create ' + domain + 'Package.Osf' + domain + actual + ' as ' + instance)
+    assembly.extend(['}', 'export create OsfPersistence as OsfApplication'])
     (HERE / 'application.garns').write_text(wrap(assembly))
     mapping = {'schema': 'garns.public-mapping.v1', 'application': 'osf', 'models': MAPPINGS,
                'selected_assembly': {'file': 'application.garns', 'declaration': 'OsfApplication',

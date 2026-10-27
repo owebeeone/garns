@@ -1,7 +1,7 @@
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
 import "schema-core.garns" as CorePackage
 
-export module OsfAddonOsfstorage<module Core: CorePackage.OsfCore> {
+export module OsfAddonOsfstorage<component Core: CorePackage.OsfCore> {
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.
     requires value now: T.Timestamp
     requires context identities: T.ObjectIdentifiers

@@ -3,36 +3,37 @@ import "persistence_types.garns" as Types
 import "persistence_shapes.garns" as Shapes
 
 module DjangoPersistence {
+    public intent TextAtMost40 : Text requires length(value) <= 40
+    public intent TextAtMost100 : Text requires length(value) <= 100
+    public intent TextAtMost128 : Text requires length(value) <= 128
+    public intent TextAtMost150 : Text requires length(value) <= 150
+    public intent TextAtMost255 : Text requires length(value) <= 255
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
-    public intent AbstractBaseUser_password_Value : Text requires length(value) <= 128
     public record AbstractBaseUserRow {
-        password: AbstractBaseUser_password_Value
+        password: TextAtMost128
         last_login: optional<Types.PersistenceTypes.Timestamp>
     }
 
-    public intent Permission_name_Value : Text requires length(value) <= 255
-    public intent Permission_codename_Value : Text requires length(value) <= 100
     public intent Native_Permission_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record PermissionRow {
         id: Native_Permission_id key
-        name: Permission_name_Value
+        name: TextAtMost255
         content_type: identity<ContentTypeTable> inverse permission_set deletion cascade
-        codename: Permission_codename_Value
+        codename: TextAtMost100
     }
     public resource PermissionTable of PermissionRow {
         identity (id) generated
         unique U0 (content_type, codename)
     }
 
-    public intent Group_name_Value : Text requires length(value) <= 150
     public intent Native_Group_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record GroupRow {
         id: Native_Group_id key
-        name: Group_name_Value
+        name: TextAtMost150
     }
     public resource GroupTable of GroupRow {
         identity (id) generated
@@ -45,30 +46,26 @@ module DjangoPersistence {
         user_permissions: list<identity<PermissionTable>>
     }
 
-    public intent ContentType_app_label_Value : Text requires length(value) <= 100
-    public intent ContentType_model_Value : Text requires length(value) <= 100
     public intent Native_ContentType_id : Integer requires
         value >= -2147483648 and value <= 2147483647
     public record ContentTypeRow {
         id: Native_ContentType_id key
-        app_label: ContentType_app_label_Value
-        model: ContentType_model_Value
+        app_label: TextAtMost100
+        model: TextAtMost100
     }
     public resource ContentTypeTable of ContentTypeRow {
         identity (id) generated
         unique U0 (app_label, model)
     }
 
-    public intent AbstractBaseSession_session_key_Value : Text requires length(value) <= 40
     public record AbstractBaseSessionRow {
-        session_key: AbstractBaseSession_session_key_Value key
+        session_key: TextAtMost40 key
         session_data: Text
         expire_date: Types.PersistenceTypes.Timestamp
     }
 
-    public intent Session_session_key_Value : Text requires length(value) <= 40
     public record SessionRow {
-        session_key: Session_session_key_Value key
+        session_key: TextAtMost40 key
         session_data: Text
         expire_date: Types.PersistenceTypes.Timestamp
     }
@@ -107,5 +104,4 @@ module DjangoPersistence {
     }
 
 }
-instance CanonicalDjango = DjangoPersistence
-export DjangoPersistence, CanonicalDjango
+export DjangoPersistence

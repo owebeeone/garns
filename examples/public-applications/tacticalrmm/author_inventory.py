@@ -104,6 +104,12 @@ def scalar(field):
 
 def effective_default(field):
     result = field.get("default_literal", field.get("default"))
+    known_references = {
+        "TerminalShellChoices.CMD": "cmd", "TerminalShellChoices.BASH": "bash",
+        "default_task_supported_platforms": ["windows"],
+    }
+    if isinstance(result, dict) and result.get("reference") in known_references:
+        return known_references[result["reference"]]
     if result == {"reference": "list"}:
         return []
     if result == {"reference": "dict"}:
@@ -122,7 +128,8 @@ def effective_default(field):
 def container_default(field, default):
     return isinstance(default, (list, dict)) and (
         "default_literal" in field or field.get("default_syntax_kind") in {"Dict", "List", "Tuple"}
-        or field.get("default") in ({"reference": "dict"}, {"reference": "list"}))
+        or field.get("default") in ({"reference": "dict"}, {"reference": "list"},
+                                    {"reference": "default_task_supported_platforms"}))
 
 
 def names_for(models, app):
@@ -294,16 +301,24 @@ def main(app):
                         and not container_default(field, default))
             timestamp = generated in ("application update timestamp", "application insert timestamp")
             if callback or timestamp:
-                method = "initial_" + names[model["id"]] + "_" + identifier(field["name"])
+                reference = default.get("reference") if isinstance(default, dict) else None
+                if timestamp or reference == "timezone.now":
+                    method = "currentTime"
+                elif reference in {"uuid.uuid4", "uuid4"}:
+                    method = "newUuid"
+                else:
+                    method = "initial_" + names[model["id"]] + "_" + identifier(field["name"])
                 generation_methods[(model["id"], field["name"])] = method
     if generation_methods:
         lines.append("    public signature ApplicationDefaults {")
+        declared_methods = set()
         for model in models:
             for field in model["fields"]:
                 method = generation_methods.get((model["id"], field["name"]))
-                if method:
+                if method and method not in declared_methods:
                     ftype = scalar(field)
-                    lines.append("        method " + method + "() returns " + ftype)
+                    lines.append("        function " + method + "(): " + ftype)
+                    declared_methods.add(method)
         lines += ["    }", "    requires context applicationDefaults: ApplicationDefaults"]
     for model in models:
         for field in model["fields"]:
@@ -313,8 +328,8 @@ def main(app):
             logical = ("optional " if field.get("nullable") else "") + scalar(field)
             wire = ("optional " if field.get("nullable") else "") + "Text"
             lines += ["    // Host codec follows the inventoried source transform; no inverse law is assumed.",
-                      "    requires pure function encode_" + codec_name + "(value: " + logical + ") returns " + wire,
-                      "    requires pure function decode_" + codec_name + "(wire: " + wire + ") returns " + logical]
+                      "    requires pure function encode_" + codec_name + "(value: " + logical + "): " + wire,
+                      "    requires pure function decode_" + codec_name + "(wire: " + wire + "): " + logical]
     mappings = []
     current_repo = "tacticalrmm" if app == "tacticalrmm" else "CAPEv2"
     for model in models:
@@ -434,13 +449,24 @@ def main(app):
                                for c in model["constraints"]):
                         continue
                     rule_name = "validate_" + validation_kind + "_" + name + "_" + fname
-                    validation_lines.append("    requires pure function " + rule_name + "(value: "
-                                            + ftype + ") returns Boolean")
+                    if validation_kind == "blank_validation" and field["type"] in {
+                            "text", "integer", "boolean", "timestamp", "relationship"}:
+                        conditions = []
+                        if field.get("nullable"):
+                            conditions.append("value != null")
+                        if field["type"] == "text":
+                            conditions.append('value != ""')
+                        condition = " and ".join(conditions) or "true"
+                        validation_lines.append("    public predicate " + rule_name + "(value: "
+                                                + ftype + ") = " + condition)
+                    else:
+                        validation_lines.append("    requires pure function " + rule_name + "(value: "
+                                                + ftype + "): Boolean")
                     record_rules[(field["name"], validation_kind)] = rule_name
             if field.get("element_contract"):
                 rule_name = "validate_elements_" + name + "_" + fname
                 validation_lines.append("    requires pure function " + rule_name + "(value: "
-                                        + ftype + ") returns Boolean")
+                                        + ftype + "): Boolean")
                 record_rules[(field["name"], "array_element_contract")] = rule_name
             if field.get("options", {}).get("size"):
                 rule_name = "validate_array_size_" + name + "_" + fname
@@ -472,8 +498,25 @@ def main(app):
                 record_rules[(field["name"], "choices")] = rule_name
             if field.get("options", {}).get("choices") and (field["name"], "choices") not in record_rules:
                 rule_name = "validate_choices_" + name + "_" + fname
-                validation_lines.append("    requires pure function " + rule_name + "(value: "
-                                        + ftype + ") returns Boolean")
+                source_choices = {
+                    "validate_choices_LogEntry_action_flag": "value in {1, 2, 3}",
+                    "validate_choices_CoreSettings_default_shell_windows":
+                        'value in {"cmd", "powershell", "custom"}',
+                    "validate_choices_CoreSettings_default_shell_linux":
+                        'value in {"bash", "custom"}',
+                    "validate_choices_CoreSettings_default_shell_darwin":
+                        'value in {"bash", "custom"}',
+                    "validate_choices_WinUpdatePolicy_run_time_hour":
+                        "value >= 0 and value <= 23",
+                    "validate_choices_WinUpdatePolicy_run_time_day":
+                        "value >= 1 and value <= 31",
+                }
+                if rule_name in source_choices:
+                    validation_lines.append("    public predicate " + rule_name + "(value: "
+                                            + ftype + ") = " + source_choices[rule_name])
+                else:
+                    validation_lines.append("    requires pure function " + rule_name + "(value: "
+                                            + ftype + "): Boolean")
                 record_rules[(field["name"], "choices")] = rule_name
             validators = field.get("options", {}).get("validators")
             if isinstance(validators, list) and validators:
@@ -491,7 +534,7 @@ def main(app):
                                                 + ftype + ") = " + condition)
                     else:
                         validation_lines.append("    requires pure function " + vname
-                                                + "(value: " + ftype + ") returns Boolean")
+                                                + "(value: " + ftype + "): Boolean")
                     record_rules[(field["name"], "validators")] = vname
             values = field.get("database_enum_values")
             if values:

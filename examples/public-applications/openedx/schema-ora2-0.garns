@@ -1,6 +1,10 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentAssessmentBase {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
@@ -29,7 +33,7 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
 
     public record Criterion {
         id: StoredMySQLAutoField key
-        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        rubric: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.RubricRows> deletion
         cascade inverse criteria
         column_name: Valid_Criterion_column_name_Length
         label: Valid_Criterion_label_Length
@@ -45,7 +49,7 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
 
     public record CriterionOption {
         id: StoredMySQLAutoField key
-        criterion: identity<C_f1b8e597819794.CriterionRows>
+        criterion: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionRows>
         deletion cascade inverse options
         order_num: StoredMySQLPositiveIntegerField
         points: StoredMySQLPositiveIntegerField
@@ -63,9 +67,9 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public record Assessment {
         id: StoredMySQLAutoField key
         submission_uuid: Valid_Assessment_submission_uuid_Length
-        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        rubric: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.RubricRows> deletion
         cascade inverse assessment_set
-        scored_at: Instant default sourceDefaults_Assessment.default_Assessment_scored_at()
+        scored_at: Instant default djangoDefaultClock.now()
         scorer_id: Valid_Assessment_scorer_id_Length
         score_type: Valid_Assessment_score_type_Length
         feedback: Text default ""
@@ -77,19 +81,15 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public intent Valid_Assessment_scorer_id_Length: Text requires length(value) <= 40
     public intent Valid_Assessment_score_type_Length: Text requires length(value) <= 2
     public intent Valid_Assessment_feedback_Length: Text requires length(value) <= 10000
-    signature SourceDefaults_Assessment {
-        method default_Assessment_scored_at() returns Instant
-    }
-    requires context sourceDefaults_Assessment: SourceDefaults_Assessment
 
     public record AssessmentPart {
         id: StoredMySQLAutoField key
-        assessment: identity<C_f1b8e597819794.AssessmentRows>
+        assessment: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>
         deletion
             cascade inverse parts
-        criterion: identity<C_f1b8e597819794.CriterionRows>
+        criterion: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionRows>
         deletion cascade
-        option: optional<identity<C_f1b8e597819794.
+        option: optional<identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionOptionRows>>
             deletion cascade
         feedback: Text default ""
@@ -100,10 +100,10 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
 
     public record SharedFileUpload {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_SharedFileUpload.default_SharedFileUpload_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_SharedFileUpload.next_created() on create
         modified: Instant default
-            sourceDefaults_SharedFileUpload.default_SharedFileUpload_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_SharedFileUpload.next_modified() on create, change
         team_id: Valid_SharedFileUpload_team_id_Length
         course_id: Valid_SharedFileUpload_course_id_Length
@@ -124,18 +124,13 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public intent Valid_SharedFileUpload_owner_id_Length: Text requires length(value) <= 255
     public intent Valid_SharedFileUpload_file_key_Length: Text requires length(value) <= 255
     public intent Valid_SharedFileUpload_column_name_Length: Text requires length(value) <= 255
-    signature SourceDefaults_SharedFileUpload {
-        method default_SharedFileUpload_created() returns Instant
-        method default_SharedFileUpload_modified() returns Instant
-    }
-    requires context sourceDefaults_SharedFileUpload: SourceDefaults_SharedFileUpload
 
     public record HistoricalSharedFileUpload {
         id: StoredMySQLIntegerField
         created: Instant default
-            sourceDefaults_HistoricalSharedFileUpload.default_HistoricalSharedFileUpload_created()
+            djangoDefaultClock.now()
         modified: Instant default
-            sourceDefaults_HistoricalSharedFileUpload.default_HistoricalSharedFileUpload_modified()
+            djangoDefaultClock.now()
         team_id: Valid_HistoricalSharedFileUpload_team_id_ConstructorLength
         course_id: Valid_HistoricalSharedFileUpload_course_id_ConstructorLength
         item_id: Valid_HistoricalSharedFileUpload_item_id_ConstructorLength
@@ -148,7 +143,7 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_2d8829114dca65>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalSharedFileUploadRows of HistoricalSharedFileUpload {
@@ -168,21 +163,16 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
         <= 255
     public intent Valid_HistoricalSharedFileUpload_history_type_Choice: Text requires value in {"+",
         "~", "-"}
-    signature SourceDefaults_HistoricalSharedFileUpload {
-        method default_HistoricalSharedFileUpload_created() returns Instant
-        method default_HistoricalSharedFileUpload_modified() returns Instant
-    }
-    requires context sourceDefaults_HistoricalSharedFileUpload:
-        SourceDefaults_HistoricalSharedFileUpload
+
     signature Lifecycle_SharedFileUpload {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_SharedFileUpload: Lifecycle_SharedFileUpload
 
     signature Lifecycle_HistoricalSharedFileUpload {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_HistoricalSharedFileUpload: Lifecycle_HistoricalSharedFileUpload
 
@@ -210,6 +200,10 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentAssessmentPeer {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -248,7 +242,7 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         item_id: Valid_PeerWorkflow_item_id_Length
         course_id: Valid_PeerWorkflow_course_id_Length
         submission_uuid: Valid_PeerWorkflow_submission_uuid_Length
-        created_at: Instant default sourceDefaults_PeerWorkflow.default_PeerWorkflow_created_at()
+        created_at: Instant default djangoDefaultClock.now()
         completed_at: optional<Instant>
         grading_completed_at: optional<Instant>
         cancelled_at: optional<Instant>
@@ -261,21 +255,17 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
     public intent Valid_PeerWorkflow_item_id_Length: Text requires length(value) <= 255
     public intent Valid_PeerWorkflow_course_id_Length: Text requires length(value) <= 255
     public intent Valid_PeerWorkflow_submission_uuid_Length: Text requires length(value) <= 128
-    signature SourceDefaults_PeerWorkflow {
-        method default_PeerWorkflow_created_at() returns Instant
-    }
-    requires context sourceDefaults_PeerWorkflow: SourceDefaults_PeerWorkflow
 
     public record PeerWorkflowItem {
         id: StoredMySQLAutoField key
-        scorer: identity<C_1498708c42417b.PeerWorkflowRows>
+        scorer: identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.PeerWorkflowRows>
         deletion cascade inverse graded
-        author: identity<C_1498708c42417b.PeerWorkflowRows>
+        author: identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.PeerWorkflowRows>
         deletion cascade inverse graded_by
         submission_uuid: Valid_PeerWorkflowItem_submission_uuid_Length
         started_at: Instant default
-            sourceDefaults_PeerWorkflowItem.default_PeerWorkflowItem_started_at()
-        assessment: optional<identity<C_f1b8e597819794.
+            djangoDefaultClock.now()
+        assessment: optional<identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         AssessmentRows>>
             deletion cascade inverse peerworkflowitem_set
         scored: Boolean default false
@@ -284,17 +274,13 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         identity(id) generated
     }
     public intent Valid_PeerWorkflowItem_submission_uuid_Length: Text requires length(value) <= 128
-    signature SourceDefaults_PeerWorkflowItem {
-        method default_PeerWorkflowItem_started_at() returns Instant
-    }
-    requires context sourceDefaults_PeerWorkflowItem: SourceDefaults_PeerWorkflowItem
 
     public record AssessmentFeedback_assessments {
         id: StoredMySQLAutoField key
-        assessmentfeedback: identity<C_1498708c42417b.
+        assessmentfeedback: identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.
         AssessmentFeedbackRows>
             deletion cascade
-        assessment: identity<C_f1b8e597819794.AssessmentRows>
+        assessment: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>
         deletion
             cascade
     }
@@ -305,11 +291,11 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
 
     public record AssessmentFeedback_options {
         id: StoredMySQLAutoField key
-        assessmentfeedback: identity<C_1498708c42417b.
+        assessmentfeedback: identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.
         AssessmentFeedbackRows>
             deletion cascade
         assessmentfeedbackoption:
-            identity<C_1498708c42417b.AssessmentFeedbackOptionRows>
+            identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.AssessmentFeedbackOptionRows>
         deletion
             cascade
     }
@@ -318,16 +304,16 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         unique(assessmentfeedback, assessmentfeedbackoption)
     }
     public query AssessmentFeedback_assessments_Navigation(owner:
-        identity<C_1498708c42417b.AssessmentFeedbackRows>) {
-        from C_1498708c42417b.AssessmentFeedback_assessmentsRows as
+        identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.AssessmentFeedbackRows>) {
+        from OpenEdxOra2OpenassessmentAssessmentPeerOwner.AssessmentFeedback_assessmentsRows as
         edge
         where edge.assessmentfeedback == owner
         show member = edge.assessment
     }
 
     public query AssessmentFeedback_options_Navigation(owner:
-        identity<C_1498708c42417b.AssessmentFeedbackRows>) {
-        from C_1498708c42417b.AssessmentFeedback_optionsRows as
+        identity<OpenEdxOra2OpenassessmentAssessmentPeerOwner.AssessmentFeedbackRows>) {
+        from OpenEdxOra2OpenassessmentAssessmentPeerOwner.AssessmentFeedback_optionsRows as
         edge
         where edge.assessmentfeedback == owner
         show member = edge.assessmentfeedbackoption
@@ -336,6 +322,10 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentAssessmentStaff {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -350,7 +340,7 @@ export module OpenEdxOra2OpenassessmentAssessmentStaff {
         course_id: Valid_StaffWorkflow_course_id_Length
         item_id: Valid_StaffWorkflow_item_id_Length
         submission_uuid: Valid_StaffWorkflow_submission_uuid_Length
-        created_at: Instant default sourceDefaults_StaffWorkflow.default_StaffWorkflow_created_at()
+        created_at: Instant default djangoDefaultClock.now()
         grading_completed_at: optional<Instant>
         grading_started_at: optional<Instant>
         cancelled_at: optional<Instant>
@@ -365,13 +355,9 @@ export module OpenEdxOra2OpenassessmentAssessmentStaff {
     public intent Valid_StaffWorkflow_item_id_Length: Text requires length(value) <= 255
     public intent Valid_StaffWorkflow_submission_uuid_Length: Text requires length(value) <= 128
     public intent Valid_StaffWorkflow_assessment_Length: Text requires length(value) <= 128
-    signature SourceDefaults_StaffWorkflow {
-        method default_StaffWorkflow_created_at() returns Instant
-    }
-    requires context sourceDefaults_StaffWorkflow: SourceDefaults_StaffWorkflow
 
     public record TeamStaffWorkflow {
-        staffworkflow_ptr: identity<C_49a777dabd0555.
+        staffworkflow_ptr: identity<OpenEdxOra2OpenassessmentAssessmentStaffOwner.
         StaffWorkflowRows> key
             deletion cascade inverse teamstaffworkflow
         team_submission_uuid: Valid_TeamStaffWorkflow_team_submission_uuid_Length
@@ -416,14 +402,14 @@ export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
     public record StudentTrainingWorkflowItem {
         id: StoredMySQLAutoField key
         workflow:
-            identity<C_000bfde13e2f42.
+            identity<OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner.
         StudentTrainingWorkflowRows>
             deletion cascade inverse items
         order_num: StoredMySQLPositiveIntegerField
         started_at: Instant assigned lifecycle_StudentTrainingWorkflowItem.next_started_at() on
             create
         completed_at: optional<Instant> default null
-        training_example: identity<C_70b947429a2404.
+        training_example: identity<OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
         TrainingExampleRows>
             deletion cascade inverse studenttrainingworkflowitem_set
     }
@@ -432,7 +418,7 @@ export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
         unique(workflow, order_num)
     }
     signature Lifecycle_StudentTrainingWorkflowItem {
-        method next_started_at() returns Instant
+        function next_started_at() : Instant
     }
     requires context lifecycle_StudentTrainingWorkflowItem: Lifecycle_StudentTrainingWorkflowItem
 
@@ -450,7 +436,7 @@ export module OpenEdxOra2OpenassessmentAssessmentTraining {
     public record TrainingExample {
         id: StoredMySQLAutoField key
         raw_answer: Text
-        rubric: identity<C_f1b8e597819794.RubricRows> deletion
+        rubric: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.RubricRows> deletion
         cascade inverse trainingexample_set
         content_hash: Valid_TrainingExample_content_hash_Length
     }
@@ -462,10 +448,10 @@ export module OpenEdxOra2OpenassessmentAssessmentTraining {
 
     public record TrainingExample_options_selected {
         id: StoredMySQLAutoField key
-        trainingexample: identity<C_70b947429a2404.
+        trainingexample: identity<OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
         TrainingExampleRows>
             deletion cascade
-        criterionoption: identity<C_f1b8e597819794.
+        criterionoption: identity<OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionOptionRows>
             deletion cascade
     }
@@ -474,8 +460,8 @@ export module OpenEdxOra2OpenassessmentAssessmentTraining {
         unique(trainingexample, criterionoption)
     }
     public query TrainingExample_options_selected_Navigation(owner:
-        identity<C_70b947429a2404.TrainingExampleRows>) {
-        from C_70b947429a2404.
+        identity<OpenEdxOra2OpenassessmentAssessmentTrainingOwner.TrainingExampleRows>) {
+        from OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
         TrainingExample_options_selectedRows as edge
         where edge.trainingexample == owner
         show member = edge.criterionoption
@@ -484,6 +470,10 @@ export module OpenEdxOra2OpenassessmentAssessmentTraining {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -497,7 +487,7 @@ export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
         submission_uuid: Valid_SubmissionGradingLock_submission_uuid_Length
         owner_id: Valid_SubmissionGradingLock_owner_id_Length
         created_at: Instant default
-            sourceDefaults_SubmissionGradingLock.default_SubmissionGradingLock_created_at()
+            djangoDefaultClock.now()
     }
     public resource SubmissionGradingLockRows of SubmissionGradingLock {
         identity(id) generated
@@ -506,13 +496,18 @@ export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
     public intent Valid_SubmissionGradingLock_submission_uuid_Length: Text requires length(value) <=
         128
     public intent Valid_SubmissionGradingLock_owner_id_Length: Text requires length(value) <= 40
-    signature SourceDefaults_SubmissionGradingLock {
-        method default_SubmissionGradingLock_created_at() returns Instant
-    }
-    requires context sourceDefaults_SubmissionGradingLock: SourceDefaults_SubmissionGradingLock
+
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentWorkflow {
+    // UUID4 is generated each time a field default is needed.
+    signature Uuid4Factory { function next() : Text }
+    requires context uuid4Factory: Uuid4Factory
+
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
@@ -527,16 +522,16 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     public record AssessmentWorkflow {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_AssessmentWorkflow.next_created() on create
         modified: Instant default
-            sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_AssessmentWorkflow.next_modified() on create, change
         column_status: Valid_AssessmentWorkflow_column_status_ConstructorLength
         status_changed: Instant default monitor_AssessmentWorkflow.get_default() assigned
         monitor_AssessmentWorkflow.pre_save(status_changed, column_status) on create, change
         submission_uuid: Valid_AssessmentWorkflow_submission_uuid_Length
-        uuid: Text default sourceDefaults_AssessmentWorkflow.default_AssessmentWorkflow_uuid()
+        uuid: Text default uuid4Factory.next()
         course_id: Valid_AssessmentWorkflow_course_id_Length
         item_id: Valid_AssessmentWorkflow_item_id_Length
     }
@@ -548,15 +543,9 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     public intent Valid_AssessmentWorkflow_submission_uuid_Length: Text requires length(value) <= 36
     public intent Valid_AssessmentWorkflow_course_id_Length: Text requires length(value) <= 255
     public intent Valid_AssessmentWorkflow_item_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_AssessmentWorkflow {
-        method default_AssessmentWorkflow_created() returns Instant
-        method default_AssessmentWorkflow_modified() returns Instant
-        method default_AssessmentWorkflow_uuid() returns Text
-    }
-    requires context sourceDefaults_AssessmentWorkflow: SourceDefaults_AssessmentWorkflow
 
     public record TeamAssessmentWorkflow {
-        assessmentworkflow_ptr: identity<C_e23d45d9db0582.
+        assessmentworkflow_ptr: identity<OpenEdxOra2OpenassessmentWorkflowOwner.
         AssessmentWorkflowRows>
             key deletion cascade inverse teamassessmentworkflow
         team_submission_uuid: Valid_TeamAssessmentWorkflow_team_submission_uuid_Length
@@ -571,7 +560,7 @@ export module OpenEdxOra2OpenassessmentWorkflow {
 
     public record AssessmentWorkflowStep {
         id: StoredMySQLAutoField key
-        workflow: identity<C_e23d45d9db0582.AssessmentWorkflowRows>
+        workflow: identity<OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>
         deletion
             cascade inverse steps
         column_name: Valid_AssessmentWorkflowStep_column_name_Length
@@ -587,14 +576,13 @@ export module OpenEdxOra2OpenassessmentWorkflow {
 
     public record AssessmentWorkflowCancellation {
         id: StoredMySQLAutoField key
-        workflow: identity<C_e23d45d9db0582.AssessmentWorkflowRows>
+        workflow: identity<OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>
         deletion
             cascade inverse cancellations
         comments: Text
         cancelled_by_id: Valid_AssessmentWorkflowCancellation_cancelled_by_id_Length
         created_at: Instant default
-            sourceDefaults_AssessmentWorkflowCancellation.
-        default_AssessmentWorkflowCancellation_created_at()
+            djangoDefaultClock.now()
     }
     public resource AssessmentWorkflowCancellationRows of AssessmentWorkflowCancellation {
         identity(id) generated
@@ -603,19 +591,15 @@ export module OpenEdxOra2OpenassessmentWorkflow {
         <= 10000
     public intent Valid_AssessmentWorkflowCancellation_cancelled_by_id_Length: Text requires
         length(value) <= 40
-    signature SourceDefaults_AssessmentWorkflowCancellation {
-        method default_AssessmentWorkflowCancellation_created_at() returns Instant
-    }
-    requires context sourceDefaults_AssessmentWorkflowCancellation:
-        SourceDefaults_AssessmentWorkflowCancellation
 
     public record ORAReminder {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_ORAReminder.default_ORAReminder_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_ORAReminder.next_created() on create
-        modified: Instant default sourceDefaults_ORAReminder.default_ORAReminder_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_ORAReminder.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse ora_reminders
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse ora_reminders
         course_id: Valid_ORAReminder_course_id_Length
         ora_usage_key: Valid_ORAReminder_ora_usage_key_Length
         ora_name: Valid_ORAReminder_ora_name_Length default ""
@@ -641,20 +625,16 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     public intent Valid_ORAReminder_ora_name_Length: Text requires length(value) <= 255
     public intent Valid_ORAReminder_submission_uuid_Length: Text requires length(value) <= 128
     public intent Valid_ORAReminder_last_known_step_Length: Text requires length(value) <= 32
-    signature SourceDefaults_ORAReminder {
-        method default_ORAReminder_created() returns Instant
-        method default_ORAReminder_modified() returns Instant
-    }
-    requires context sourceDefaults_ORAReminder: SourceDefaults_ORAReminder
+
     signature Lifecycle_AssessmentWorkflow {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_AssessmentWorkflow: Lifecycle_AssessmentWorkflow
 
     signature Lifecycle_ORAReminder {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_ORAReminder: Lifecycle_ORAReminder
 
@@ -662,8 +642,8 @@ export module OpenEdxOra2OpenassessmentWorkflow {
         length(value) <= 100
 
     signature Monitor_AssessmentWorkflow {
-        method get_default() returns Instant
-        method pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) returns Instant
+        function get_default() : Instant
+        function pre_save(previousTimestamp: Instant, currentMonitoredValue: Text) : Instant
     }
     requires context monitor_AssessmentWorkflow: Monitor_AssessmentWorkflow
 
@@ -685,30 +665,29 @@ export module OpenEdxOra2OpenassessmentXblockLmsMixin {
     }
 }
 
-instance C_f1b8e597819794 = OpenEdxOra2OpenassessmentAssessmentBase
-export C_f1b8e597819794
+create OpenEdxOra2OpenassessmentAssessmentBase as OpenEdxOra2OpenassessmentAssessmentBaseOwner
+export OpenEdxOra2OpenassessmentAssessmentBaseOwner
 
-instance C_1498708c42417b = OpenEdxOra2OpenassessmentAssessmentPeer
-export C_1498708c42417b
+create OpenEdxOra2OpenassessmentAssessmentPeer as OpenEdxOra2OpenassessmentAssessmentPeerOwner
+export OpenEdxOra2OpenassessmentAssessmentPeerOwner
 
-instance C_49a777dabd0555 =
-        OpenEdxOra2OpenassessmentAssessmentStaff
-export C_49a777dabd0555
+create OpenEdxOra2OpenassessmentAssessmentStaff as OpenEdxOra2OpenassessmentAssessmentStaffOwner
+export OpenEdxOra2OpenassessmentAssessmentStaffOwner
 
-instance C_000bfde13e2f42 =
-        OpenEdxOra2OpenassessmentAssessmentStudentTraining
-export C_000bfde13e2f42
+create OpenEdxOra2OpenassessmentAssessmentStudentTraining as
+    OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner
+export OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner
 
-instance C_70b947429a2404 =
-        OpenEdxOra2OpenassessmentAssessmentTraining
-export C_70b947429a2404
+create OpenEdxOra2OpenassessmentAssessmentTraining as
+    OpenEdxOra2OpenassessmentAssessmentTrainingOwner
+export OpenEdxOra2OpenassessmentAssessmentTrainingOwner
 
-instance C_d1796d88584fe3 =
-        OpenEdxOra2OpenassessmentStaffgraderSubmissionLock
-export C_d1796d88584fe3
+create OpenEdxOra2OpenassessmentStaffgraderSubmissionLock as
+    OpenEdxOra2OpenassessmentStaffgraderSubmissionLockOwner
+export OpenEdxOra2OpenassessmentStaffgraderSubmissionLockOwner
 
-instance C_e23d45d9db0582 = OpenEdxOra2OpenassessmentWorkflow
-export C_e23d45d9db0582
+create OpenEdxOra2OpenassessmentWorkflow as OpenEdxOra2OpenassessmentWorkflowOwner
+export OpenEdxOra2OpenassessmentWorkflowOwner
 
-instance C_6e5dd3f411c05e = OpenEdxOra2OpenassessmentXblockLmsMixin
-export C_6e5dd3f411c05e
+create OpenEdxOra2OpenassessmentXblockLmsMixin as OpenEdxOra2OpenassessmentXblockLmsMixinOwner
+export OpenEdxOra2OpenassessmentXblockLmsMixinOwner

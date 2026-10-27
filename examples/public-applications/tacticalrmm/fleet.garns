@@ -27,15 +27,7 @@ export module TacticalFleet inherits Canonical.TacticalPersistence {
     requires task auto_approve_updates_task()
     requires task check_agent_update_schedule_task()
 
-    operation request_run(task: identity<AutomatedTask>, agent_id: optional Text) {
-        after_commit { enqueue run_win_task { pk=task.id, agent_id=agent_id } }
-    }
-    operation request_schedule(task: identity<AutomatedTask>, agent_id: optional Text) {
-        after_commit { enqueue create_win_task_schedule { pk=task.id, agent_id=agent_id } }
-    }
-    operation change_site_policy(site: identity<Site>, workstation: optional identity<Policy>,
-                                 server: optional identity<Policy>) {
-        effects { set site { workstation_policy=workstation, server_policy=server } }
-        after_commit { enqueue cache_agents_alert_template {} }
-    }
+    // Source operations dispatch the corresponding Celery tasks and update site policy.
+    // Their imperative ordering and transaction boundaries remain host obligations;
+    // the source does not establish transaction-on-commit dispatch.
 }

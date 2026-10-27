@@ -1,11 +1,11 @@
 // All further shipped SQL migration declaration/effective alternatives.
 import "postgres.garns" as Source select { OutreachPostgres }
 
-export module Migration20260721DiscoveryQualification<module Current: OutreachPostgres.Surface> {
+export module Migration20260721DiscoveryQualification<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record DiscoveryReviewDecisionsDDLRow {
@@ -143,19 +143,19 @@ export module Migration20260721DiscoveryQualification<module Current: OutreachPo
         unique (candidate_id, engine, query, rank)
     }
     signature OrmLifecycle {
-        method onUpdateDiscoveryCandidatesEffectiveUpdatedAt(
+        function onUpdateDiscoveryCandidatesEffectiveUpdatedAt(
             row: identity<DiscoveryCandidatesEffective>,
             explicitlyAssigned: Boolean
-        ) returns Unit
+        ) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }
 
-export module Migration20260721SecurityEvidenceAuthority<module Current: OutreachPostgres.Surface> {
+export module Migration20260721SecurityEvidenceAuthority<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record TenantIntegrationsDDLRow {
@@ -244,11 +244,11 @@ export module Migration20260721SecurityEvidenceAuthority<module Current: Outreac
     }
 }
 
-export module Migration20260727TenantPromptSettings<module Current: OutreachPostgres.Surface> {
+export module Migration20260727TenantPromptSettings<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record TenantPromptSettingsDDLRow {
@@ -264,11 +264,11 @@ export module Migration20260727TenantPromptSettings<module Current: OutreachPost
     }
 }
 
-export module Migration20260729CrawlCancellation<module Current: OutreachPostgres.Surface> {
+export module Migration20260729CrawlCancellation<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record CompaniesEffectiveRow {
@@ -304,19 +304,19 @@ export module Migration20260729CrawlCancellation<module Current: OutreachPostgre
         unique (user_id, domain)
     }
     signature OrmLifecycle {
-        method onUpdateCompaniesEffectiveUpdatedAt(
+        function onUpdateCompaniesEffectiveUpdatedAt(
             row: identity<CompaniesEffective>,
             explicitlyAssigned: Boolean
-        ) returns Unit
+        ) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }
 
-export module Migration20260729CrawlCoverageRecovery<module Current: OutreachPostgres.Surface> {
+export module Migration20260729CrawlCoverageRecovery<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record CrawlRunsEffectiveRow {
@@ -359,11 +359,11 @@ export module Migration20260729CrawlCoverageRecovery<module Current: OutreachPos
     }
 }
 
-export module MigrationAddVettingCrawlFields<module Current: OutreachPostgres.Surface> {
+export module MigrationAddVettingCrawlFields<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
     record CompaniesEffectiveRow {
@@ -399,10 +399,10 @@ export module MigrationAddVettingCrawlFields<module Current: OutreachPostgres.Su
         unique (user_id, domain)
     }
     signature OrmLifecycle {
-        method onUpdateCompaniesEffectiveUpdatedAt(
+        function onUpdateCompaniesEffectiveUpdatedAt(
             row: identity<CompaniesEffective>,
             explicitlyAssigned: Boolean
-        ) returns Unit
+        ) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }

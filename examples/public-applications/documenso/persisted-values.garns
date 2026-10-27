@@ -16,11 +16,11 @@ module PersistedValues {
         reason: Text
     }
     public signature PostgreSqlJsonColumnCodec {
-        method encode(column: NullableJsonColumn) returns optional Bytes
-        method decode(wire: optional Bytes) returns NullableJsonColumn throws JsonColumnCodecFailure
-        method databaseNull() returns SqlNull
-        method jsonPayload(value: JsonValue) returns JsonPayload
-        method jsonValue(payload: JsonPayload) returns JsonValue
+        function encode(column: NullableJsonColumn): optional Bytes
+        function decode(wire: optional Bytes): NullableJsonColumn throws JsonColumnCodecFailure
+        function databaseNull(): SqlNull
+        function jsonPayload(value: JsonValue): JsonPayload
+        function jsonValue(payload: JsonPayload): JsonValue
     }
     requires context postgresJsonColumnCodec: PostgreSqlJsonColumnCodec
     public enum IdentityProvider { DOCUMENSO, GOOGLE, OIDC }

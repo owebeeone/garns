@@ -1,6 +1,6 @@
 // Persistence-facing selections and host boundaries; execution stays in source providers.
 import "postgres.garns" as SQL select { OutreachPostgres }
-export module OutreachPersistenceContracts<module Db: OutreachPostgres.Surface> {
+export module OutreachPersistenceContracts<component Db: OutreachPostgres> {
     // backend/app/crud/companies.py:18. Input domain has already been normalized by the host.
     query CompanyByDomain(tenant: identity<Db.User>, normalizedDomain: Text) {
         from Db.Company as company

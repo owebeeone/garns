@@ -70,20 +70,18 @@ functions and pgcrypto/pg_trgm extensions remain provider contracts. No database
   Prisma @updatedAt fields use PrismaUpdatedAtPolicy with explicit create, nonempty-update and
   empty-update input cases: supplied timestamps win; omitted create/nonempty-update values use
   the current client clock; empty updates preserve the prior timestamp. This is a required host
-  lifecycle contract. Each actual field assignment invokes its case supplier and resolver at the
+  lifecycle contract. Each actual field assignment invokes a shared case supplier and resolver at the
   write point; it does not unconditionally assign the current clock. Host postconditions remain
   external to native method-body proof.
-- `persisted-audit.garns` selects the canonical table module in a coherent assembly and
-  PostgreSQL world, and reads actual DocumentAuditLog rows. Its AuditProjection template has a
+- `persisted-audit.garns` selects the canonical table module in a world, and reads actual DocumentAuditLog rows. Its AuditProjection template has a
   selected partial specialization: envelope audit subjects may be absent after deletion, while
   user audit subjects remain required. Actor, timestamp and payload remain generic.
 
-`domain.garns` and `operations.garns` retain the earlier reusable signing envelope/recipient
-modules and their illustrative actions, templates and same-instance dependency bundle. The
-retained actions now invoke SigningClock.now() at the operation point rather than sharing a
-module-time trusted timestamp. Their
-separate SigningWorld is an illustrative behavioral slice. The canonical 53-table world above
-is selected independently; the earlier slice does not stand in for the expanded inventory.
+The former illustrative signing slice was removed: it was not part of the
+canonical source inventory. `PersistedWorld` selects `PersistedExample`, whose
+`Data.Tables` component owns the inventoried resources. The audit query uses that
+same selected component. Provider operations remain source obligations, not
+implemented service behavior.
 
 Literal defaults and numeric/string/regex constraints are expressed where admitted. Signed
 32/64-bit domains and Decimal(65,30) persisted value bounds/scale are explicit. Zod constraints
@@ -116,25 +114,18 @@ semantics.
 From the GARNS member root, using the existing cached Lark environment:
 
 ```sh
-python -m garns check examples/public-applications/documenso --json
-python -m garns check examples/public-applications/documenso --json --require-complete
-python -m garns parse examples/public-applications/documenso
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:/Users/owebeeone/.cache/uv/archive-v0/mY6l38X45N5FrBKUv7meb \
+  python3 -m garns check examples/public-applications/documenso --json --require-complete \
+  --cache-dir /tmp/garns-rewrite-documenso-cache
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:/Users/owebeeone/.cache/uv/archive-v0/mY6l38X45N5FrBKUv7meb \
+  python3 tools/check_public_inventory.py examples/public-applications/documenso --json \
+  --check-selections --cache-dir /tmp/garns-rewrite-documenso-cache
 ```
 
-Ordinary check passes with zero diagnostics. Strict mode reports passed=true, complete=false
-and six existing open-definition obligations; its exit status is 3. They belong to the retained
-SigningTeam/Envelopes/SigningRecipients/SigningActions generic definitions. No new canonical
-module obligation is introduced. The five persisted-*.garns files also pass strict completion
-independently with zero obligations and complete=true. All three concrete reads are fully
-instantiated.
-
-The selection trace selects the partial envelope AuditProjection and the primary user audit
-projection. The canonical table instance and its concrete read use the same resource family.
-A separate comment-aware source audit matches all 53 model names, 630 field names, scalar types,
-optionality and collection markers; all 30 Prisma enum member sets match. Every inventory
-field/constraint has exactly one keyed mapping entry, and every target declaration and record
-field, read-only relation projection field or typed decoder projection field exists. GARNS source lines are at most 100 columns. These checks establish frontend and
-mapping admission, not an executable Documenso service or a strict-complete result.
+The strict frontend check passed with zero diagnostics and zero dependent obligations.
+The selected-world inventory check passed for 428 models and value shapes, 1,652 fields,
+and 809 constraints, with 129 constraint gaps recorded and 64 canonical identity references
+checked. These checks assess frontend admission and accounting, not runtime execution.
 
 The conditional timestamp policy follows the [Prisma v6 @updatedAt reference](https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference#updatedat).
 The pinned session creator supplies both dates explicitly

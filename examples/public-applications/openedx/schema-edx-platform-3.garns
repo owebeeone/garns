@@ -1,7 +1,11 @@
 import "documents.garns" as Calendar
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonStudentUser {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -16,7 +20,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record AnonymousUserId {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse anonymoususerid_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse anonymoususerid_set
         anonymous_user_id: Valid_AnonymousUserId_anonymous_user_id_Length
         course_id: Valid_AnonymousUserId_course_id_ConstructorLength
     }
@@ -28,9 +33,11 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record UserStanding {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse standing
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse standing
         account_status: Valid_UserStanding_account_status_Length
-        changed_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userstanding_set
+        changed_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+            cascade inverse userstanding_set
         standing_last_changed_at: Instant assigned
             lifecycle_UserStanding.next_standing_last_changed_at() on create, change
     }
@@ -42,7 +49,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record UserProfile {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse profile
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse profile
         column_name: Valid_UserProfile_column_name_Length
         meta: Text
         courseware: Valid_UserProfile_courseware_Length default "course.xml"
@@ -76,7 +84,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record UserSignupSource {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse usersignupsource_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse usersignupsource_set
         site: Valid_UserSignupSource_site_Length
     }
     public resource UserSignupSourceRows of UserSignupSource {
@@ -96,7 +105,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record Registration {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse registration
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse registration
         activation_key: Valid_Registration_activation_key_Length
         activation_timestamp: optional<Instant> default null
     }
@@ -109,7 +119,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record PendingNameChange {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse pendingnamechange
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse pendingnamechange
         new_name: Valid_PendingNameChange_new_name_Length
         rationale: Valid_PendingNameChange_rationale_Length
     }
@@ -122,7 +133,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record PendingEmailChange {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse pendingemailchange
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse pendingemailchange
         new_email: Valid_PendingEmailChange_new_email_Length
         activation_key: Valid_PendingEmailChange_activation_key_Length
     }
@@ -136,7 +148,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record PendingSecondaryEmailChange {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         pendingsecondaryemailchange
         new_secondary_email: Valid_PendingSecondaryEmailChange_new_secondary_email_Length
         activation_key: Valid_PendingSecondaryEmailChange_activation_key_Length
@@ -153,7 +166,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record LoginFailures {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse loginfailures_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse loginfailures_set
         failure_count: StoredMySQLIntegerField default 0
         lockout_until: optional<Instant>
     }
@@ -163,7 +177,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record CourseAccessRole {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse courseaccessrole_set
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse courseaccessrole_set
         org: Valid_CourseAccessRole_org_Length
         course_id: Valid_CourseAccessRole_course_id_ConstructorLength
         role: Valid_CourseAccessRole_role_Length
@@ -178,18 +193,19 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public record CourseAccessRoleHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CourseAccessRoleHistory.default_CourseAccessRoleHistory_created()
+            djangoDefaultClock.now()
             assigned lifecycle_CourseAccessRoleHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_CourseAccessRoleHistory.default_CourseAccessRoleHistory_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_CourseAccessRoleHistory.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         courseaccessrolehistory_set
         org: Valid_CourseAccessRoleHistory_org_Length
         course_id: Valid_CourseAccessRoleHistory_course_id_ConstructorLength
         role: Valid_CourseAccessRoleHistory_role_Length
         action_type: Valid_CourseAccessRoleHistory_action_type_Length
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach inverse courseaccessrole_history_changer
         old_values: optional<JsonValue>
     }
@@ -200,16 +216,11 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public intent Valid_CourseAccessRoleHistory_role_Length: Text requires length(value) <= 64
     public intent Valid_CourseAccessRoleHistory_action_type_Length: Text requires length(value) <=
         10
-    signature SourceDefaults_CourseAccessRoleHistory {
-        method default_CourseAccessRoleHistory_created() returns Instant
-        method default_CourseAccessRoleHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_CourseAccessRoleHistory: SourceDefaults_CourseAccessRoleHistory
 
     public record DashboardConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DashboardConfiguration.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse dashboardconfiguration_set
         enabled: Boolean default false
         recent_enrollment_time_delta: StoredMySQLPositiveIntegerField default 0
@@ -222,7 +233,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_LinkedInAddToProfileConfiguration.next_change_date()
             on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse linkedinaddtoprofileconfiguration_set
         enabled: Boolean default false
         company_identifier: Text
@@ -233,7 +244,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record EntranceExamConfiguration {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         entranceexamconfiguration_set
         course_id: Valid_EntranceExamConfiguration_course_id_ConstructorLength
         created: optional<Instant> assigned lifecycle_EntranceExamConfiguration.next_created() on
@@ -249,7 +261,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record LanguageProficiency {
         id: StoredMySQLAutoField key
-        user_profile: identity<C_afcc7d1064d464.UserProfileRows>
+        user_profile: identity<OpenEdxEdxPlatformCommonStudentUserOwner.UserProfileRows>
         deletion cascade inverse language_proficiencies
         code: Valid_LanguageProficiency_code_Length
     }
@@ -261,7 +273,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record SocialLink {
         id: StoredMySQLAutoField key
-        user_profile: identity<C_afcc7d1064d464.UserProfileRows>
+        user_profile: identity<OpenEdxEdxPlatformCommonStudentUserOwner.UserProfileRows>
         deletion cascade inverse social_links
         platform: Valid_SocialLink_platform_Length
         social_link: Valid_SocialLink_social_link_Length
@@ -276,7 +288,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_RegistrationCookieConfiguration.next_change_date()
             on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse registrationcookieconfiguration_set
         enabled: Boolean default false
         utm_cookie_name: Valid_RegistrationCookieConfiguration_utm_cookie_name_Length
@@ -292,11 +304,12 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record UserAttribute {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_UserAttribute.default_UserAttribute_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserAttribute.next_created() on create
-        modified: Instant default sourceDefaults_UserAttribute.default_UserAttribute_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserAttribute.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse attributes
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse attributes
         column_name: Valid_UserAttribute_column_name_Length
         column_value: Valid_UserAttribute_column_value_Length
     }
@@ -306,15 +319,11 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     }
     public intent Valid_UserAttribute_column_name_Length: Text requires length(value) <= 255
     public intent Valid_UserAttribute_column_value_Length: Text requires length(value) <= 255
-    signature SourceDefaults_UserAttribute {
-        method default_UserAttribute_created() returns Instant
-        method default_UserAttribute_modified() returns Instant
-    }
-    requires context sourceDefaults_UserAttribute: SourceDefaults_UserAttribute
 
     public record AccountRecovery {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse account_recovery
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse account_recovery
         secondary_email: Valid_AccountRecovery_secondary_email_ConstructorLength
         is_active: Boolean default false
     }
@@ -326,28 +335,24 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record AllowedAuthUser {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_AllowedAuthUser.default_AllowedAuthUser_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_AllowedAuthUser.next_created() on create
-        modified: Instant default sourceDefaults_AllowedAuthUser.default_AllowedAuthUser_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_AllowedAuthUser.next_modified() on create, change
-        site: identity<S0.C_31c01178f4181f.SiteRows> deletion cascade inverse allowed_auth_users
+        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+            inverse allowed_auth_users
         email: Valid_AllowedAuthUser_email_ConstructorLength
     }
     public resource AllowedAuthUserRows of AllowedAuthUser {
         identity(id) generated
         unique(email)
     }
-    signature SourceDefaults_AllowedAuthUser {
-        method default_AllowedAuthUser_created() returns Instant
-        method default_AllowedAuthUser_modified() returns Instant
-    }
-    requires context sourceDefaults_AllowedAuthUser: SourceDefaults_AllowedAuthUser
 
     public record AccountRecoveryConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_AccountRecoveryConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse accountrecoveryconfiguration_set
         enabled: Boolean default false
         csv_file: Valid_AccountRecoveryConfiguration_csv_file_ConstructorLength
@@ -358,11 +363,12 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
     public record UserCelebration {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_UserCelebration.default_UserCelebration_created()
+        created: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserCelebration.next_created() on create
-        modified: Instant default sourceDefaults_UserCelebration.default_UserCelebration_modified()
+        modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserCelebration.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> inverse celebration deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
+            celebration deletion cascade
         last_day_of_streak: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
         streak_length: StoredMySQLIntegerField default 0
         longest_ever_streak: StoredMySQLIntegerField default 0
@@ -371,109 +377,100 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user)
     }
-    signature SourceDefaults_UserCelebration {
-        method default_UserCelebration_created() returns Instant
-        method default_UserCelebration_modified() returns Instant
-    }
-    requires context sourceDefaults_UserCelebration: SourceDefaults_UserCelebration
 
     public record UserPasswordToggleHistory {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_UserPasswordToggleHistory.default_UserPasswordToggleHistory_created()
+            djangoDefaultClock.now()
             assigned lifecycle_UserPasswordToggleHistory.next_created() on create
         modified: Instant default
-            sourceDefaults_UserPasswordToggleHistory.default_UserPasswordToggleHistory_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_UserPasswordToggleHistory.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         password_toggle_history
         comment: optional<Valid_UserPasswordToggleHistory_comment_Length>
         disabled: Boolean default true
-        created_by: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        created_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+            cascade inverse
         userpasswordtogglehistory_set
     }
     public resource UserPasswordToggleHistoryRows of UserPasswordToggleHistory {
         identity(id) generated
     }
     public intent Valid_UserPasswordToggleHistory_comment_Length: Text requires length(value) <= 255
-    signature SourceDefaults_UserPasswordToggleHistory {
-        method default_UserPasswordToggleHistory_created() returns Instant
-        method default_UserPasswordToggleHistory_modified() returns Instant
-    }
-    requires context sourceDefaults_UserPasswordToggleHistory:
-        SourceDefaults_UserPasswordToggleHistory
 
     public record UserTestGroup_users {
         id: StoredMySQLAutoField key
-        usertestgroup: identity<C_afcc7d1064d464.UserTestGroupRows>
+        usertestgroup: identity<OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroupRows>
         deletion
             cascade
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
     }
     public resource UserTestGroup_usersRows of UserTestGroup_users {
         identity(id) generated
         unique(usertestgroup, user)
     }
     signature Lifecycle_UserStanding {
-        method next_standing_last_changed_at() returns Instant
+        function next_standing_last_changed_at() : Instant
     }
     requires context lifecycle_UserStanding: Lifecycle_UserStanding
 
     signature Lifecycle_CourseAccessRoleHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CourseAccessRoleHistory: Lifecycle_CourseAccessRoleHistory
 
     signature Lifecycle_DashboardConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_DashboardConfiguration: Lifecycle_DashboardConfiguration
 
     signature Lifecycle_LinkedInAddToProfileConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_LinkedInAddToProfileConfiguration:
         Lifecycle_LinkedInAddToProfileConfiguration
 
     signature Lifecycle_EntranceExamConfiguration {
-        method next_created() returns optional<Instant>
-        method next_updated() returns Instant
+        function next_created() : optional<Instant>
+        function next_updated() : Instant
     }
     requires context lifecycle_EntranceExamConfiguration: Lifecycle_EntranceExamConfiguration
 
     signature Lifecycle_RegistrationCookieConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_RegistrationCookieConfiguration:
         Lifecycle_RegistrationCookieConfiguration
 
     signature Lifecycle_UserAttribute {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserAttribute: Lifecycle_UserAttribute
 
     signature Lifecycle_AllowedAuthUser {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_AllowedAuthUser: Lifecycle_AllowedAuthUser
 
     signature Lifecycle_AccountRecoveryConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_AccountRecoveryConfiguration: Lifecycle_AccountRecoveryConfiguration
 
     signature Lifecycle_UserCelebration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserCelebration: Lifecycle_UserCelebration
 
     signature Lifecycle_UserPasswordToggleHistory {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserPasswordToggleHistory: Lifecycle_UserPasswordToggleHistory
 
@@ -491,7 +488,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN",
         "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"}
 
-    signature Validation_UserProfile_validators_phone_number { method accepts(value: Text) returns
+    signature Validation_UserProfile_validators_phone_number { function accepts(value: Text) :
         Boolean }
 
     requires context validation_UserProfile_validators_phone_number:
@@ -503,15 +500,15 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public intent SourceValidated_CourseAccessRoleHistory_action_type_choices: Text requires value
         in {"created", "updated", "deleted"}
 
-    signature Choices_LanguageProficiency_code { method values() returns list<Text> }
+    signature Choices_LanguageProficiency_code { function values() : list<Text> }
 
     requires context choices_LanguageProficiency_code: Choices_LanguageProficiency_code
 
     public intent SourceValidated_LanguageProficiency_code_choices: Text requires value in
         choices_LanguageProficiency_code.values()
 
-    signature Validation_AccountRecoveryConfiguration_validators_csv_file { method accepts(value:
-        Text) returns Boolean }
+    signature Validation_AccountRecoveryConfiguration_validators_csv_file { function accepts(value:
+        Text) : Boolean }
 
     requires context validation_AccountRecoveryConfiguration_validators_csv_file:
         Validation_AccountRecoveryConfiguration_validators_csv_file
@@ -520,8 +517,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         validation_AccountRecoveryConfiguration_validators_csv_file.accepts(value)
 
     public query UserTestGroup_users_Navigation(owner:
-        identity<C_afcc7d1064d464.UserTestGroupRows>) {
-        from C_afcc7d1064d464.UserTestGroup_usersRows as edge
+        identity<OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroupRows>) {
+        from OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroup_usersRows as edge
         where edge.usertestgroup == owner
         show member = edge.user
     }
@@ -548,5 +545,5 @@ export module OpenEdxEdxPlatformCommonStudentUser {
 
 }
 
-instance C_afcc7d1064d464 = OpenEdxEdxPlatformCommonStudentUser
-export C_afcc7d1064d464
+create OpenEdxEdxPlatformCommonStudentUser as OpenEdxEdxPlatformCommonStudentUserOwner
+export OpenEdxEdxPlatformCommonStudentUserOwner

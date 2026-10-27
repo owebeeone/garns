@@ -13,71 +13,173 @@ export module OsfCore {
     requires value waterbutler_url: T.BoundedText200
     public signature IdentityFactories {
         // Fresh UUID4 rendered as hexadecimal text.
-        method generate_client_id() returns T.BoundedText50
+        function generate_client_id(): T.BoundedText50
         // Fresh 40-character random client secret.
-        method generate_client_secret() returns T.BoundedText40
+        function generate_client_secret(): T.BoundedText40
         // Fresh five-character GUID checked against the blacklist and existing Guid rows.
-        method generate_guid() returns T.BoundedLowercaseText255
+        function generate_guid(): T.BoundedLowercaseText255
         // Fresh BSON ObjectId, represented as text.
-        method generate_object_id() returns T.BoundedText24
+        function generate_object_id(): T.BoundedText24
         // Fresh 70-character random token identifier.
-        method generate_token_id() returns T.BoundedText70
+        function generate_token_id(): T.BoundedText70
     }
     requires context identities: IdentityFactories
     public signature RegistrationProviders {
         // Look up the configured registration provider; this is a database lookup, not an ID
         // generator.
-        method default_registration_provider() returns identity<AbstractProviderRows>
+        function default_registration_provider(): identity<AbstractProviderRows>
     }
     requires context providers: RegistrationProviders
     // Adapters for actual source validators; these are not supplied implementations.
     // Invoke at the source validation boundary, after required/blank handling.
     public signature ApplicationValidation {
         // Application input check: validators.day_of_month_validator.
-        method cron_day_of_month_validator(value: Text) returns Boolean
+        function cron_day_of_month_validator(value: Text): Boolean
         // Application input check: validators.day_of_week_validator.
-        method cron_day_of_week_validator(value: Text) returns Boolean
+        function cron_day_of_week_validator(value: Text): Boolean
         // Application input check: validators.hour_validator.
-        method cron_hour_validator(value: Text) returns Boolean
+        function cron_hour_validator(value: Text): Boolean
         // Application input check: validators.minute_validator.
-        method cron_minute_validator(value: Text) returns Boolean
+        function cron_minute_validator(value: Text): Boolean
         // Application input check: validators.month_of_year_validator.
-        method cron_month_of_year_validator(value: Text) returns Boolean
+        function cron_month_of_year_validator(value: Text): Boolean
         // Check the timestamp representation includes its required timezone offset.
-        method timestamp_has_offset(value: T.Timestamp) returns Boolean
+        function timestamp_has_offset(value: T.Timestamp): Boolean
         // Application input check: username_validator.
-        method username_validator(value: Text) returns Boolean
+        function username_validator(value: Text): Boolean
         // Application input check: CommentMaxLength, string_required.
-        method validate_comment_content(value: Text) returns Boolean
+        function validate_comment_content(value: Text): Boolean
         // Application input check: validate_doi.
-        method validate_doi(value: Text) returns Boolean
+        function validate_doi(value: Text): Boolean
         // Application input check: validate_email.
-        method validate_email(value: Text) returns Boolean
+        function validate_email(value: Text): Boolean
         // Application input check: JsonschemaValidator.
-        method validate_funder_info(value: T.JsonValue) returns Boolean
+        function validate_funder_info(value: T.JsonValue): Boolean
         // Application input check: validate_history_item.
-        method validate_history_item(value: T.DateTimeAwareDocument) returns Boolean
+        function validate_history_item(value: T.DateTimeAwareDocument): Boolean
         // Application input check: validate_location.
-        method validate_location(value: T.DateTimeAwareDocument) returns Boolean
+        function validate_location(value: T.DateTimeAwareDocument): Boolean
         // Application input check: _validate_reports.
-        method validate_reports(value: T.DateTimeAwareDocument) returns Boolean
+        function validate_reports(value: T.DateTimeAwareDocument): Boolean
         // Application input check: validate_social.
-        method validate_social(value: T.DateTimeAwareDocument) returns Boolean
+        function validate_social(value: T.DateTimeAwareDocument): Boolean
         // Application input check: validate_subject_hierarchy_length.
-        method validate_subject_hierarchy_length(value: identity<SubjectRows>) returns Boolean
+        function validate_subject_hierarchy_length(value: identity<SubjectRows>): Boolean
         // Application input check: validate_title.
-        method validate_title(value: Text) returns Boolean
+        function validate_title(value: Text): Boolean
     }
     requires context validation: ApplicationValidation
     public signature RelationsHost {
-        method resolve_085db1c7d5(contentType: identity<ContentTypeRows>, objectId: T.NonNegative32)
-            returns optional<external resource>
-        method resolve_8abc397498(contentType: optional<identity<ContentTypeRows>>, objectId:
-            optional<T.NonNegative32>) returns optional<external resource>
-        method resolve_8bdfd7cb35(contentType: identity<ContentTypeRows>, objectId:
-            T.BoundedText255) returns optional<external resource>
-        method resolve_c1a24fb4f2(contentType: optional<identity<ContentTypeRows>>, objectId:
-            optional<T.BoundedText255>) returns optional<external resource>
+        function resolve_AzureBlobStorageFileNode_target(contentType: identity<ContentTypeRows>,
+            objectId: T.NonNegative32): optional<external resource>
+        function resolve_AzureBlobStorageFile_target(contentType: identity<ContentTypeRows>,
+            objectId: T.NonNegative32): optional<external resource>
+        function resolve_AzureBlobStorageFolder_target(contentType: identity<ContentTypeRows>,
+            objectId: T.NonNegative32): optional<external resource>
+        function resolve_BaseFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BaseGenericObjectPermission_content_object(contentType:
+            identity<ContentTypeRows>, objectId: T.BoundedText255): optional<external resource>
+        function resolve_BitbucketFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BitbucketFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BitbucketFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BoxFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BoxFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_BoxFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DataverseFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DataverseFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DataverseFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DomainReference_referrer(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DropboxFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DropboxFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_DropboxFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_FigshareFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_FigshareFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_FigshareFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GitLabFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GitLabFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GitLabFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GithubFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GithubFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GithubFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GoogleDriveFileNode_target(contentType: identity<ContentTypeRows>,
+            objectId: T.NonNegative32): optional<external resource>
+        function resolve_GoogleDriveFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GoogleDriveFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_GroupObjectPermissionAbstract_content_object(contentType:
+            identity<ContentTypeRows>, objectId: T.BoundedText255): optional<external resource>
+        function resolve_GroupObjectPermission_content_object(contentType:
+            identity<ContentTypeRows>, objectId: T.BoundedText255): optional<external resource>
+        function resolve_GuidVersionsThrough_referent(contentType:
+            optional<identity<ContentTypeRows>>, objectId: optional<T.NonNegative32>):
+            optional<external resource>
+        function resolve_Guid_referent(contentType: optional<identity<ContentTypeRows>>, objectId:
+            optional<T.NonNegative32>): optional<external resource>
+        function resolve_Identifier_referent(contentType: optional<identity<ContentTypeRows>>,
+            objectId: optional<T.NonNegative32>): optional<external resource>
+        function resolve_NotificationSubscription_subscribed_object(contentType:
+            optional<identity<ContentTypeRows>>, objectId: optional<T.BoundedText255>):
+            optional<external resource>
+        function resolve_OneDriveFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OneDriveFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OneDriveFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OsfStorageFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OsfStorageFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OsfStorageFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OwncloudFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OwncloudFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_OwncloudFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_S3FileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_S3File_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_S3Folder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_SchemaResponse_parent(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_TrashedFileNode_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_TrashedFile_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_TrashedFolder_target(contentType: identity<ContentTypeRows>, objectId:
+            T.NonNegative32): optional<external resource>
+        function resolve_UserObjectPermissionAbstract_content_object(contentType:
+            identity<ContentTypeRows>, objectId: T.BoundedText255): optional<external resource>
+        function resolve_UserObjectPermission_content_object(contentType: identity<ContentTypeRows>,
+            objectId: T.BoundedText255): optional<external resource>
     }
     requires context relations: RelationsHost
     // addons/azureblobstorage/models.py:14 model
@@ -97,7 +199,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_AzureBlobStorageFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -131,7 +233,7 @@ export module OsfCore {
             azureblobstoragefilenode_set deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_AzureBlobStorageFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -165,7 +267,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_AzureBlobStorageFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -255,7 +357,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BitbucketFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -289,7 +391,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BitbucketFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -323,7 +425,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BitbucketFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -356,7 +458,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BoxFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -390,7 +492,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BoxFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -424,7 +526,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BoxFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -458,7 +560,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DataverseFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -492,7 +594,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DataverseFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -526,7 +628,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DataverseFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -560,7 +662,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DropboxFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -594,7 +696,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DropboxFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -628,7 +730,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_DropboxFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -662,7 +764,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_FigshareFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -696,7 +798,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_FigshareFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -730,7 +832,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_FigshareFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -764,7 +866,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GithubFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -798,7 +900,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GithubFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -832,7 +934,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GithubFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -866,7 +968,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GitLabFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -900,7 +1002,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GitLabFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -934,7 +1036,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GitLabFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -968,7 +1070,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GoogleDriveFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1002,7 +1104,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GoogleDriveFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1036,7 +1138,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_GoogleDriveFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1070,7 +1172,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OneDriveFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1104,7 +1206,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OneDriveFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1138,7 +1240,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OneDriveFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1172,7 +1274,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OsfStorageFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1206,7 +1308,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OsfStorageFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1240,7 +1342,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OsfStorageFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1289,7 +1391,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OwncloudFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1323,7 +1425,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OwncloudFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1357,7 +1459,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_OwncloudFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1390,7 +1492,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_S3File_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1424,7 +1526,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_S3FileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1457,7 +1559,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_S3Folder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -1761,7 +1863,7 @@ export module OsfCore {
         identity content_type: identity<ContentTypeRows> { deletion cascade }
         object_pk: T.BoundedText255
         derived content_object: optional<external resource> =
-            relations.resolve_8bdfd7cb35(content_type, object_pk)
+            relations.resolve_BaseGenericObjectPermission_content_object(content_type, object_pk)
     }
     // guardian/models/models.py:12 abstract-model
     public record BaseObjectPermission {
@@ -1773,7 +1875,7 @@ export module OsfCore {
             deletion cascade }
         object_pk: T.BoundedText255
         derived content_object: optional<external resource> =
-            relations.resolve_8bdfd7cb35(content_type, object_pk)
+            relations.resolve_GroupObjectPermission_content_object(content_type, object_pk)
         identity permission: identity<PermissionRows> { inverse groupobjectpermission_set deletion
             cascade }
         identity group: identity<GroupRows> { inverse groupobjectpermission_set deletion cascade }
@@ -1787,7 +1889,7 @@ export module OsfCore {
         identity content_type: identity<ContentTypeRows> { deletion cascade }
         object_pk: T.BoundedText255
         derived content_object: optional<external resource> =
-            relations.resolve_8bdfd7cb35(content_type, object_pk)
+            relations.resolve_GroupObjectPermissionAbstract_content_object(content_type, object_pk)
         identity permission: identity<PermissionRows> { deletion cascade }
         identity group: identity<GroupRows> { deletion cascade }
     }
@@ -1802,7 +1904,7 @@ export module OsfCore {
             cascade }
         object_pk: T.BoundedText255
         derived content_object: optional<external resource> =
-            relations.resolve_8bdfd7cb35(content_type, object_pk)
+            relations.resolve_UserObjectPermission_content_object(content_type, object_pk)
         identity permission: identity<PermissionRows> { inverse userobjectpermission_set deletion
             cascade }
         identity user: identity<OSFUserRows> { inverse userobjectpermission_set deletion cascade }
@@ -1816,7 +1918,7 @@ export module OsfCore {
         identity content_type: identity<ContentTypeRows> { deletion cascade }
         object_pk: T.BoundedText255
         derived content_object: optional<external resource> =
-            relations.resolve_8bdfd7cb35(content_type, object_pk)
+            relations.resolve_UserObjectPermissionAbstract_content_object(content_type, object_pk)
         identity permission: identity<PermissionRows> { deletion cascade }
         identity user: identity<OSFUserRows> { deletion cascade }
     }
@@ -2152,8 +2254,8 @@ export module OsfCore {
         modified: T.Timestamp assigned now on create, update
         id: T.Signed32
         _id: T.BoundedLowercaseText255 default identities.generate_guid()
-        derived referent: optional<external resource> = relations.resolve_8abc397498(content_type,
-            object_id)
+        derived referent: optional<external resource> =
+            relations.resolve_Guid_referent(content_type, object_id)
         identity content_type: optional<identity<ContentTypeRows>> { inverse guid_set deletion
             cascade }
         object_id: optional<T.NonNegative32>
@@ -2170,8 +2272,8 @@ export module OsfCore {
     public record GuidVersionsThrough {
         created: T.Timestamp assigned now on create
         modified: T.Timestamp assigned now on create, update
-        derived referent: optional<external resource> = relations.resolve_8abc397498(content_type,
-            object_id)
+        derived referent: optional<external resource> =
+            relations.resolve_GuidVersionsThrough_referent(content_type, object_id)
         identity content_type: optional<identity<ContentTypeRows>> { inverse guidversionsthrough_set
             deletion cascade }
         object_id: optional<T.NonNegative32>
@@ -2721,7 +2823,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_BaseFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -2814,7 +2916,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_TrashedFile_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -2848,7 +2950,7 @@ export module OsfCore {
             deletion cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_TrashedFileNode_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -2882,7 +2984,7 @@ export module OsfCore {
             cascade }
         target_object_id: T.NonNegative32
         derived target: optional<external resource> =
-            relations.resolve_085db1c7d5(target_content_type, target_object_id)
+            relations.resolve_TrashedFolder_target(target_content_type, target_object_id)
         identity parent: optional<identity<BaseFileNodeRows>> { inverse _children deletion cascade
             default null }
         identity copied_from: optional<identity<BaseFileNodeRows>> { inverse copy_of deletion
@@ -2907,8 +3009,8 @@ export module OsfCore {
         object_id: optional<T.NonNegative32>
         identity content_type: optional<identity<ContentTypeRows>> { inverse identifier_set deletion
             cascade }
-        derived referent: optional<external resource> = relations.resolve_8abc397498(content_type,
-            object_id)
+        derived referent: optional<external resource> =
+            relations.resolve_Identifier_referent(content_type, object_id)
         category: T.BoundedText20
         value: T.BoundedText50
         deleted: optional<T.Timestamp>
@@ -3461,7 +3563,7 @@ export module OsfCore {
             deletion cascade }
         referrer_object_id: T.NonNegative32
         derived referrer: optional<external resource> =
-            relations.resolve_085db1c7d5(referrer_content_type, referrer_object_id)
+            relations.resolve_DomainReference_referrer(referrer_content_type, referrer_object_id)
         identity domain: identity<NotableDomainRows> { inverse domainreference_set deletion cascade
             }
         is_triaged: Boolean default false
@@ -3562,7 +3664,7 @@ export module OsfCore {
             notificationsubscription_set deletion cascade }
         object_id: optional<T.BoundedText255>
         derived subscribed_object: optional<external resource> =
-            relations.resolve_c1a24fb4f2(content_type, object_id)
+            relations.resolve_NotificationSubscription_subscribed_object(content_type, object_id)
         _is_digest: Boolean default false
         id: T.Signed32
     }
@@ -4526,8 +4628,8 @@ export module OsfCore {
         object_id: T.NonNegative32
         identity content_type: identity<ContentTypeRows> { inverse schemaresponse_set deletion
             cascade }
-        derived parent: optional<external resource> = relations.resolve_085db1c7d5(content_type,
-            object_id)
+        derived parent: optional<external resource> =
+            relations.resolve_SchemaResponse_parent(content_type, object_id)
         id: T.Signed32
     }
     // Input check only; the source validation call site determines enforcement.

@@ -46,7 +46,7 @@ class GrammarTests(unittest.TestCase):
             'module M { public predicate P() = exists X x where x.a and x.b or x.c }',
             'module M { public predicate P() = (exists X x where x.a) and b }',
             'module M { public operation op() { effects { if a { set x {v=1} } else { remove x } } } }',
-            'export world W { assembly Missing durability durable writers governed publication strong }',
+            'export world W { public create Missing as selected durability durable writers governed publication strong }',
         ]
         for source in cases:
             with self.subTest(source=source):

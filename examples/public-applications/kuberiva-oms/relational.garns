@@ -2,13 +2,13 @@ import "carriers.garns" as Values
 export module OmsRelational {
     public enum NumericSpecial { NaN }
     public type SqlNumericValue = ExactNumber | NumericSpecial
-    requires pure function binary64(value: SqlNumericValue) returns Float64
+    requires pure function binary64(value: SqlNumericValue): Float64
     requires pure function coerceDecimal(value: SqlNumericValue, precision: Integer,
-        scale: Integer) returns SqlNumericValue
-    requires pure function firstTrackingItems(events: JsonValue) returns JsonValue
+        scale: Integer): SqlNumericValue
+    requires pure function firstTrackingItems(events: JsonValue): JsonValue
     requires pure function sumPaymentAmounts(values: list<{amount: SqlNumericValue}>)
-        returns Float64
-    public signature UuidFactory { method freshUuidV4() returns Uuid }
+       : Float64
+    public signature UuidFactory { function freshUuidV4(): Uuid }
     requires context ids: UuidFactory
     public type Uuid = Values.OmsValues.Uuid
     public type ObjectId = Values.OmsValues.ObjectId
@@ -1668,7 +1668,7 @@ export module OmsRelational {
         where related.brand_id == owner
         show related
     }
-    requires pure function Brand_config_first(rows: list<BrandConfig>) returns optional<BrandConfig>
+    requires pure function Brand_config_first(rows: list<BrandConfig>): optional<BrandConfig>
     query Brand_config_rows(owner_id: Uuid) {
         from BrandConfigRows as related
         where related.brand_id.id == owner_id
@@ -1770,7 +1770,7 @@ export module OmsRelational {
         where related.return_id == owner
         show related
     }
-    requires pure function OrderReturn_refund_first(rows: list<Refund>) returns optional<Refund>
+    requires pure function OrderReturn_refund_first(rows: list<Refund>): optional<Refund>
     query OrderReturn_refund_rows(owner_id: Uuid) {
         from RefundRows as related
         where related.return_id.id == owner_id

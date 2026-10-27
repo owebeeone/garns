@@ -6,14 +6,14 @@ export module OutreachJobsPayloads {
     primitive ObjectId { }
 
     // backend/app/services/discovery/discover.py:165; persistence_update_contract.
-    record Payload165C21_DiscoverRow {
+    record SoftVetHasProductSchemaHasCartHasPlatformFpFetchedPagePayloadRow {
         has_product_schema: Boolean
         has_cart: Boolean
         has_platform_fp: Boolean
     }
 
     // backend/app/services/discovery/discover.py:184; persistence_update_contract.
-    record Payload184C15_DiscoverRow {
+    record SoftVetHasProductSchemaHasCartHasPlatformFpFetchFailurePayloadRow {
         has_product_schema: Boolean
         has_cart: Boolean
         has_platform_fp: Boolean
@@ -21,7 +21,8 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/discovery_service.py:79;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload79C11_DiscoveryServiceRow {
+    record
+        SummarizeVettingMetricsHttpOnlyApprovalsSearchEvidenceApprovalsPatchrightRescuesPayloadRow {
         http_only_approvals: Integer
         search_evidence_approvals: Integer
         patchright_rescues: Integer
@@ -36,7 +37,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/discovery_service.py:350;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload350C37_DiscoveryServiceRow {
+    record DiscoveryServiceDiscoverStartedAtCompletedAtTotalDurationSecondsPayloadRow {
         started_at: Text
         completed_at: Text
         total_duration_seconds: Float64
@@ -51,13 +52,14 @@ export module OutreachJobsPayloads {
         auto_rejected_domains: JsonDocument
         ai_adjudicated_domains: JsonDocument
     }
-    format Payload350C37_DiscoveryServiceWire: Payload350C37_DiscoveryServiceRow {
+    format DiscoveryServiceDiscoverStartedAtCompletedAtTotalDurationSecondsPayloadWire:
+        DiscoveryServiceDiscoverStartedAtCompletedAtTotalDurationSecondsPayloadRow {
         preserve_unknown
     }
 
     // backend/app/services/discovery/discovery_service.py:328;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload328C21_DiscoveryServiceRow {
+    record DiscoveryServiceDiscoverTotalResultsUniqueDomainsNewCandidateDomainsPayloadRow {
         total_results: Integer
         unique_domains: Integer
         new_candidate_domains: Integer
@@ -78,13 +80,14 @@ export module OutreachJobsPayloads {
         candidate_domains: list<JsonDocument>
         proxy_stats: JsonDocument
         query_executions: JsonDocument
-        execution_summary: Payload350C37_DiscoveryServiceRow
+        execution_summary:
+        DiscoveryServiceDiscoverStartedAtCompletedAtTotalDurationSecondsPayloadRow
         vetting_details: JsonDocument
     }
 
     // backend/app/services/discovery/discovery_service.py:449;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload449C19_DiscoveryServiceRow {
+    record DiscoveryServiceSaveDiscoveredDomainsTotalVettedApprovedMissingUserPayloadRow {
         total: Integer
         vetted: Integer
         approved: Integer
@@ -94,7 +97,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/discovery_service.py:615;
     // model_payload:DiscoveryCandidate.evidence.
-    record Payload615C62_DiscoveryServiceRow {
+    record DiscoveryServiceSaveDiscoveredDomainsMatchedCompanyIdMatchedDomainConfidencePayloadRow {
         matched_company_id: JsonDocument
         matched_domain: JsonDocument
         confidence: JsonDocument
@@ -102,7 +105,9 @@ export module OutreachJobsPayloads {
     }
 
     // backend/app/services/discovery/discovery_service.py:757; stored_field:vetting_details.
-    record Payload757C65_DiscoveryServiceRow {
+    record
+ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredictedOutcomePayloadRow
+        {
         discovery_observation_id: JsonDocument
         discovery_job_id: optional Text
         predicted_outcome: JsonDocument
@@ -111,13 +116,17 @@ export module OutreachJobsPayloads {
         ranking_factors: JsonDocument
         auto_approval_policy: object<Text, JsonDocument>
     }
-    format Payload757C65_DiscoveryServiceWire: Payload757C65_DiscoveryServiceRow {
+    format
+DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredictedOutcomePayloadWire
+        :
+ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredictedOutcomePayloadRow
+        {
         preserve_unknown
     }
 
     // backend/app/services/discovery/discovery_service.py:794;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload794C15_DiscoveryServiceRow {
+    record DiscoveryServiceSaveDiscoveredDomainsTotalVettedApprovedSavedResultsPayloadRow {
         total: Integer
         vetted: Integer
         approved: Integer
@@ -136,7 +145,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/proxy_manager.py:177;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload177C15_ProxyManagerRow {
+    record ProxyManagerGetProxyStatsTotalProxiesHealthyProxiesUnhealthyProxiesPayloadRow {
         total_proxies: Integer
         healthy_proxies: Integer
         unhealthy_proxies: Integer
@@ -145,17 +154,18 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/qualification_adjudicator.py:94;
     // model_payload:DiscoveryCandidate.evidence.
-    record Payload94C32_QualificationAdjudicatorRow {
+    record AdjudicateBorderlineBatchSizeAiDurationSecondsPayloadRow {
         batch_size: Integer
         ai_duration_seconds: JsonDocument
     }
-    format Payload94C32_QualificationAdjudicatorWire: Payload94C32_QualificationAdjudicatorRow {
+    format AdjudicateBorderlineBatchSizeAiDurationSecondsPayloadWire:
+        AdjudicateBorderlineBatchSizeAiDurationSecondsPayloadRow {
         preserve_unknown
     }
 
     // backend/app/services/discovery/search_engines.py:135;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload135C43_SearchEnginesRow {
+    record GoogleSearchEngineSearchApiDomainUrlTitlePayloadRow {
         domain: Text
         url: JsonDocument
         title: JsonDocument
@@ -165,7 +175,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_engines.py:255;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload255C43_SearchEnginesRow {
+    record GoogleSearchEngineSearchScrapeDomainUrlTitlePayloadRow {
         domain: Text
         url: JsonDocument
         title: JsonDocument
@@ -175,7 +185,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_engines.py:347;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload347C43_SearchEnginesRow {
+    record BingSearchEngineSearchApiDomainUrlTitlePayloadRow {
         domain: Text
         url: JsonDocument
         title: JsonDocument
@@ -185,7 +195,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_engines.py:443;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload443C39_SearchEnginesRow {
+    record BraveSearchEngineSearchDomainUrlTitlePayloadRow {
         domain: Text
         url: JsonDocument
         title: JsonDocument
@@ -195,7 +205,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_engines.py:515;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload515C47_SearchEnginesRow {
+    record BraveSearchEngineSearchScrapeDomainUrlTitlePayloadRow {
         domain: Text
         url: JsonDocument
         title: JsonDocument
@@ -205,7 +215,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_orchestrator.py:175;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload175C25_SearchOrchestratorRow {
+    record SearchUniqueDomainsExecuteRequests403422PayloadRow {
         requests: Integer
         member_1: Integer
         member_2: Integer
@@ -214,12 +224,13 @@ export module OutreachJobsPayloads {
         retry_count: Integer
         transient_network_failures: Integer
     }
-    requires pure function decodePayload175C25_SearchOrchestrator(value: JsonDocument)
-        returns Payload175C25_SearchOrchestratorRow
+    requires pure function decodeSearchUniqueDomainsExecuteRequests403422Payload(value:
+        JsonDocument)
+        : SearchUniqueDomainsExecuteRequests403422PayloadRow
 
     // backend/app/services/discovery/search_orchestrator.py:246;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload246C29_SearchOrchestratorRow {
+    record SearchUniqueDomainsEngineQueryLocalePayloadRow {
         engine: JsonDocument
         query: JsonDocument
         locale: Text
@@ -233,7 +244,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_orchestrator.py:265;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload265C30_SearchOrchestratorRow {
+    record SearchUniqueDomainsQueryEngineLocalePayloadRow {
         query: JsonDocument
         engine: JsonDocument
         locale: Text
@@ -250,7 +261,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/discovery/search_orchestrator.py:311;
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
-    record Payload311C46_SearchOrchestratorRow {
+    record SearchUniqueDomainsStoppedReasonPerEngineUniquePerEngineUniqueQuotaPayloadRow {
         stopped_reason: Text
         per_engine_unique: object<Text, Integer>
         per_engine_unique_quota: JsonDocument
@@ -271,7 +282,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:391; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload391C29_EnhancedVetRow {
+    record FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsCachedBlockPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -284,7 +295,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:381; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload381C15_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlCachedBlockPayloadRow {
         html: null
         status_code: JsonDocument
         final_url: null
@@ -294,12 +305,13 @@ export module OutreachJobsPayloads {
         deadline_exhausted: Boolean
         host_capability_cached: Boolean
         failure_class: JsonDocument
-        fetch_metrics: Payload391C29_EnhancedVetRow
+        fetch_metrics:
+        FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsCachedBlockPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:455; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload455C49_EnhancedVetRow {
+    record FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsHttpSuccessPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -312,7 +324,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:451; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload451C35_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlHttpSuccessPayloadRow {
         html: JsonDocument
         status_code: Integer
         final_url: optional Text
@@ -320,12 +332,15 @@ export module OutreachJobsPayloads {
         fetch_strategy: Text
         deadline_exhausted: Boolean
         failure_class: null
-        fetch_metrics: Payload455C49_EnhancedVetRow
+        fetch_metrics:
+        FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsHttpSuccessPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:515; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload515C57_EnhancedVetRow {
+    record
+        FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsHttpDowngradeSuccessPayloadRow
+        {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -338,7 +353,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:507; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload507C43_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlHttpDowngradeSuccessPayloadRow {
         html: JsonDocument
         status_code: Integer
         final_url: optional Text
@@ -346,12 +361,13 @@ export module OutreachJobsPayloads {
         fetch_strategy: Text
         deadline_exhausted: Boolean
         failure_class: null
-        fetch_metrics: Payload515C57_EnhancedVetRow
+        fetch_metrics:
+        FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsHttpDowngradeSuccessPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:541; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload541C25_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlBrowserUnavailablePayloadRow {
         html: null
         status_code: JsonDocument
         final_url: optional Text
@@ -361,7 +377,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:560; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload560C29_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlBrowserTimeoutPayloadRow {
         html: null
         status_code: JsonDocument
         final_url: optional Text
@@ -371,7 +387,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:567; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload567C42_EnhancedVetRow {
+    record FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsBrowserRecoveryPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -384,7 +400,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:603; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload603C25_EnhancedVetRow {
+    record FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsFetchExhaustedPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -397,7 +413,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:593; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload593C11_EnhancedVetRow {
+    record FetchHomepageHtmlStatusCodeFinalUrlFetchExhaustedPayloadRow {
         html: null
         status_code: JsonDocument
         final_url: JsonDocument
@@ -407,12 +423,13 @@ export module OutreachJobsPayloads {
         deadline_exhausted: Boolean
         host_capability_cached: Boolean
         failure_class: JsonDocument
-        fetch_metrics: Payload603C25_EnhancedVetRow
+        fetch_metrics:
+        FetchHomepageHttpDurationSecondsHttpAttemptsCanonicalRedirectsFetchExhaustedPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:715; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload715C11_EnhancedVetRow {
+    record ClassifySerpEvidenceDecisionStrongAcceptQualifyingSourcesPayloadRow {
         decision: Text
         strong_accept: Boolean
         qualifying_sources: Integer
@@ -428,14 +445,14 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:892; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload892C33_EnhancedVetRow {
+    record ScoreSiteEvidenceTargetSiteSuffixPayloadRow {
         target: Text
         site_suffix: Text
     }
 
     // backend/app/services/vetting/enhanced_vet.py:902; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload902C11_EnhancedVetRow {
+    record ScoreSiteEvidenceScoreReasonCodesEvidencePayloadRow {
         score: Float64
         reason_codes: list<JsonDocument>
         evidence: JsonDocument
@@ -443,7 +460,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1193; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1193C24_EnhancedVetRow {
+    record VetDomainDomainNameScoreSerpClassificationSecondaryEvidencePayloadRow {
         domain_name_score: Float64
         serp_classification: object<Text, JsonDocument>
         secondary_evidence: optional JsonDocument
@@ -452,13 +469,13 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1202; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1202C31_EnhancedVetRow {
+    record VetDomainQuerySpecificSerpPayloadRow {
         query_specific_serp: JsonDocument
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1208; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1208C29_EnhancedVetRow {
+    record VetDomainHttpDurationSecondsHttpAttemptsCanonicalRedirectsPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -473,28 +490,28 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1187; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1187C15_EnhancedVetRow {
+    record VetDomainDomainStatusOutcomeSearchEvidenceAcceptPayloadRow {
         domain: Text
         status: Text
         outcome: Text
         reason: Text
         reason_codes: list<Text>
-        evidence: Payload1193C24_EnhancedVetRow
+        evidence: VetDomainDomainNameScoreSerpClassificationSecondaryEvidencePayloadRow
         has_ecommerce: Boolean
         ecommerce_keywords: list<JsonDocument>
         relevance_score: Float64
-        keyword_matches: Payload1202C31_EnhancedVetRow
+        keyword_matches: VetDomainQuerySpecificSerpPayloadRow
         total_keyword_mentions: JsonDocument
         fetch_status: null
         secondary_evidence_rescue: Boolean
         serp_prequalified: Boolean
         admission_eligible: Boolean
-        fetch_metrics: Payload1208C29_EnhancedVetRow
+        fetch_metrics: VetDomainHttpDurationSecondsHttpAttemptsCanonicalRedirectsPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1241; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1241C23_EnhancedVetRow {
+    record VetDomainHtmlStatusCodeBlockedStringResponsePayloadRow {
         html: Text
         status_code: Integer
         blocked: Boolean
@@ -503,7 +520,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1242; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1242C35_EnhancedVetRow {
+    record VetDomainHtmlStatusCodeBlockedMissingResponsePayloadRow {
         html: null
         status_code: null
         blocked: Boolean
@@ -512,7 +529,7 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1264; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1264C24_EnhancedVetRow {
+    record VetDomainDomainNameScoreSerpClassificationFetchStatusPayloadRow {
         domain_name_score: Float64
         serp_classification: object<Text, JsonDocument>
         fetch_status: JsonDocument
@@ -528,21 +545,23 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1286; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1286C29_EnhancedVetRow {
+    record VetDomainTotalVettingDurationSecondsFinalEvidenceSourceFetchNeedsReviewPayloadRow {
         total_vetting_duration_seconds: Float64
         final_evidence_source: Text
     }
-    format Payload1286C29_EnhancedVetWire: Payload1286C29_EnhancedVetRow { preserve_unknown }
+    format VetDomainTotalVettingDurationSecondsFinalEvidenceSourceFetchNeedsReviewPayloadWire:
+        VetDomainTotalVettingDurationSecondsFinalEvidenceSourceFetchNeedsReviewPayloadRow {
+        preserve_unknown }
 
     // backend/app/services/vetting/enhanced_vet.py:1258; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1258C15_EnhancedVetRow {
+    record VetDomainDomainStatusOutcomeFetchNeedsReviewPayloadRow {
         domain: Text
         status: Text
         outcome: Text
         reason: Text
         reason_codes: list<Text>
-        evidence: Payload1264C24_EnhancedVetRow
+        evidence: VetDomainDomainNameScoreSerpClassificationFetchStatusPayloadRow
         has_ecommerce: Boolean
         ecommerce_keywords: list<JsonDocument>
         relevance_score: JsonDocument
@@ -552,43 +571,47 @@ export module OutreachJobsPayloads {
         secondary_evidence_rescue: Boolean
         serp_prequalified: Boolean
         admission_eligible: Boolean
-        fetch_metrics: Payload1286C29_EnhancedVetRow
+        fetch_metrics:
+        VetDomainTotalVettingDurationSecondsFinalEvidenceSourceFetchNeedsReviewPayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1280; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1280C31_EnhancedVetRow {
+    record VetDomainDomainNamePayloadRow {
         domain_name: Integer
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1332; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1332C20_EnhancedVetRow {
+    record VetDomainSerpClassificationEvidenceSourceFetchStrategyPayloadRow {
         serp_classification: object<Text, JsonDocument>
         evidence_source: Text
         fetch_strategy: JsonDocument
         final_url: JsonDocument
         fetch_metrics: JsonDocument
     }
-    format Payload1332C20_EnhancedVetWire: Payload1332C20_EnhancedVetRow { preserve_unknown }
+    format VetDomainSerpClassificationEvidenceSourceFetchStrategyPayloadWire:
+        VetDomainSerpClassificationEvidenceSourceFetchStrategyPayloadRow { preserve_unknown }
 
     // backend/app/services/vetting/enhanced_vet.py:1347; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1347C25_EnhancedVetRow {
+    record VetDomainTotalVettingDurationSecondsFinalEvidenceSourceScoredEvidencePayloadRow {
         total_vetting_duration_seconds: Float64
         final_evidence_source: Text
     }
-    format Payload1347C25_EnhancedVetWire: Payload1347C25_EnhancedVetRow { preserve_unknown }
+    format VetDomainTotalVettingDurationSecondsFinalEvidenceSourceScoredEvidencePayloadWire:
+        VetDomainTotalVettingDurationSecondsFinalEvidenceSourceScoredEvidencePayloadRow {
+        preserve_unknown }
 
     // backend/app/services/vetting/enhanced_vet.py:1326; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1326C11_EnhancedVetRow {
+    record VetDomainDomainStatusOutcomeScoredEvidencePayloadRow {
         domain: Text
         status: Text
         outcome: Text
         reason: Text
         reason_codes: JsonDocument
-        evidence: Payload1332C20_EnhancedVetRow
+        evidence: VetDomainSerpClassificationEvidenceSourceFetchStrategyPayloadRow
         has_ecommerce: JsonDocument
         ecommerce_keywords: JsonDocument
         relevance_score: Float64
@@ -598,19 +621,20 @@ export module OutreachJobsPayloads {
         secondary_evidence_rescue: Boolean
         serp_prequalified: Boolean
         admission_eligible: Boolean
-        fetch_metrics: Payload1347C25_EnhancedVetRow
+        fetch_metrics:
+        VetDomainTotalVettingDurationSecondsFinalEvidenceSourceScoredEvidencePayloadRow
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1428; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1428C36_EnhancedVetRow {
+    record VetDomainsBatchEvidenceSourceVettingSkippedPayloadRow {
         evidence_source: Text
         vetting_skipped: Boolean
     }
 
     // backend/app/services/vetting/enhanced_vet.py:1434; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1434C41_EnhancedVetRow {
+    record VetDomainsBatchHttpDurationSecondsHttpAttemptsCanonicalRedirectsPayloadRow {
         http_duration_seconds: Float64
         http_attempts: Integer
         canonical_redirects: Integer
@@ -623,24 +647,24 @@ export module OutreachJobsPayloads {
 
     // backend/app/services/vetting/enhanced_vet.py:1422; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
-    record Payload1422C35_EnhancedVetRow {
+    record VetDomainsBatchDomainStatusOutcomePayloadRow {
         domain: JsonDocument
         status: Text
         outcome: Text
         reason: Text
         reason_codes: list<Text>
-        evidence: Payload1428C36_EnhancedVetRow
+        evidence: VetDomainsBatchEvidenceSourceVettingSkippedPayloadRow
         relevance_score: Float64
         fetch_status: null
         secondary_evidence_rescue: Boolean
         serp_prequalified: Boolean
         admission_eligible: Boolean
-        fetch_metrics: Payload1434C41_EnhancedVetRow
+        fetch_metrics: VetDomainsBatchHttpDurationSecondsHttpAttemptsCanonicalRedirectsPayloadRow
     }
 
     // backend/celery_app/tasks.py:613; raw_mongo:insert_one, raw_mongo:update_one,
     // stored_field:smykm_notes.
-    record Payload613C15_TasksRow {
+    record ExtractCompanyDataPostgresCompanyNameDescriptionSmykmNotesPayloadRow {
         company_name: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
@@ -650,26 +674,26 @@ export module OutreachJobsPayloads {
 
     // backend/celery_app/tasks.py:617; raw_mongo:insert_one, raw_mongo:update_one,
     // stored_field:smykm_notes.
-    record Payload617C21_TasksRow {
+    record ExtractCompanyDataPostgresTypeValuePayloadRow {
         type: JsonDocument
         value: JsonDocument
     }
 
     // backend/celery_app/tasks.py:618; raw_mongo:insert_one, raw_mongo:update_one,
     // stored_field:smykm_notes.
-    record Payload618C25_TasksRow {
+    record ExtractCompanyDataPostgresPlatformUrlPayloadRow {
         platform: JsonDocument
         url: JsonDocument
     }
 
     // backend/celery_app/tasks.py:771; raw_mongo:update_one.
-    record Payload771C12_TasksRow {
+    record ExtractCompanyDataTaskProfileProductPayloadRow {
         profile: Integer
         product: Integer
     }
 
     // backend/celery_app/tasks.py:800; raw_mongo:update_one.
-    record Payload800C29_TasksRow {
+    record ExtractCompanyDataTaskRunBoundedLlmCacheKeyKindResultProfileCachePayloadRow {
         cache_key: JsonDocument
         kind: Text
         result: JsonDocument
@@ -677,7 +701,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:828; raw_mongo:update_one.
-    record Payload828C29_TasksRow {
+    record ExtractCompanyDataTaskRunBoundedLlmCacheKeyKindResultProductsCachePayloadRow {
         cache_key: JsonDocument
         kind: Text
         result: JsonDocument
@@ -685,7 +709,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:858; raw_mongo:insert_one.
-    record Payload858C12_TasksRow {
+    record ExtractCompanyDataTaskUserIdDomainCompanyNamePayloadRow {
         user_id: Text
         domain: JsonDocument
         company_name: JsonDocument
@@ -697,7 +721,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:879; raw_mongo:update_one.
-    record Payload879C8_TasksRow {
+    record ExtractCompanyDataTaskTypeValueSourceAddressPayloadRow {
         type: Text
         value: JsonDocument
         source: Text
@@ -707,7 +731,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:884; raw_mongo:update_one.
-    record Payload884C12_TasksRow {
+    record ExtractCompanyDataTaskTypeValueSourceContactPagePayloadRow {
         type: Text
         value: JsonDocument
         source: Text
@@ -717,7 +741,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:894; raw_mongo:update_one.
-    record Payload894C8_TasksRow {
+    record ExtractCompanyDataTaskPlatformUrlSourcePayloadRow {
         platform: JsonDocument
         url: JsonDocument
         source: Text
@@ -725,7 +749,8 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:919; raw_mongo:update_one.
-    record Payload919C32_TasksRow {
+    record
+        ExtractCompanyDataTaskRawPagesRetainedCanonicalProductPagesDeterministicProductsPayloadRow {
         raw_pages_retained: Integer
         canonical_product_pages: Integer
         deterministic_products: Integer
@@ -739,7 +764,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:901; raw_mongo:update_one.
-    record Payload901C17_TasksRow {
+    record ExtractCompanyDataTaskCompanyNameDescriptionSmykmNotesPayloadRow {
         company_name: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
@@ -753,11 +778,12 @@ export module OutreachJobsPayloads {
         crawled_at: Timestamp
         extracted_at: Timestamp
         updated_at: Timestamp
-        extraction_stats: Payload919C32_TasksRow
+        extraction_stats:
+        ExtractCompanyDataTaskRawPagesRetainedCanonicalProductPagesDeterministicProductsPayloadRow
     }
 
     // backend/celery_app/tasks.py:938; raw_mongo:insert_many.
-    record Payload938C16_TasksRow {
+    record ExtractCompanyDataTaskCompanyIdDomainNamePayloadRow {
         company_id: Text
         domain: JsonDocument
         name: JsonDocument
@@ -773,14 +799,14 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:1329; raw_mongo:insert_many.
-    record Payload1329C40_TasksRow {
+    record EmbedCompanyRagTaskDepthChunkIndexTotalChunksPayloadRow {
         depth: JsonDocument
         chunk_index: JsonDocument
         total_chunks: Integer
     }
 
     // backend/celery_app/tasks.py:1320; raw_mongo:insert_many.
-    record Payload1320C39_TasksRow {
+    record EmbedCompanyRagTaskChunkIdDomainCollectionNamePageChunkPayloadRow {
         chunk_id: Text
         domain: JsonDocument
         collection_name: Text
@@ -789,11 +815,11 @@ export module OutreachJobsPayloads {
         content: JsonDocument
         content_hash: JsonDocument
         tokens: JsonDocument
-        metadata: Payload1329C40_TasksRow
+        metadata: EmbedCompanyRagTaskDepthChunkIndexTotalChunksPayloadRow
     }
 
     // backend/celery_app/tasks.py:1390; raw_mongo:insert_many.
-    record Payload1390C40_TasksRow {
+    record EmbedCompanyRagTaskProductIdCategoryBrandPayloadRow {
         product_id: Text
         category: JsonDocument
         brand: JsonDocument
@@ -802,7 +828,7 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:1381; raw_mongo:insert_many.
-    record Payload1381C39_TasksRow {
+    record EmbedCompanyRagTaskChunkIdDomainCollectionNameProductChunkPayloadRow {
         chunk_id: Text
         domain: JsonDocument
         collection_name: Text
@@ -811,18 +837,18 @@ export module OutreachJobsPayloads {
         content: JsonDocument
         content_hash: JsonDocument
         tokens: JsonDocument
-        metadata: Payload1390C40_TasksRow
+        metadata: EmbedCompanyRagTaskProductIdCategoryBrandPayloadRow
     }
 
     // backend/celery_app/tasks.py:1437; raw_mongo:insert_many.
-    record Payload1437C44_TasksRow {
+    record EmbedCompanyRagTaskCompanyIdChunkIndexTotalChunksPayloadRow {
         company_id: Text
         chunk_index: JsonDocument
         total_chunks: Integer
     }
 
     // backend/celery_app/tasks.py:1428; raw_mongo:insert_many.
-    record Payload1428C43_TasksRow {
+    record EmbedCompanyRagTaskChunkIdDomainCollectionNameCompanyChunkPayloadRow {
         chunk_id: Text
         domain: JsonDocument
         collection_name: Text
@@ -831,11 +857,11 @@ export module OutreachJobsPayloads {
         content: JsonDocument
         content_hash: JsonDocument
         tokens: JsonDocument
-        metadata: Payload1437C44_TasksRow
+        metadata: EmbedCompanyRagTaskCompanyIdChunkIndexTotalChunksPayloadRow
     }
 
     // backend/celery_app/tasks.py:1513; raw_mongo:insert_many.
-    record Payload1513C36_TasksRow {
+    record EmbedCompanyRagTaskChunkIdDomainCollectionNameEmbeddingDocumentPayloadRow {
         chunk_id: JsonDocument
         domain: JsonDocument
         collection_name: JsonDocument
@@ -852,24 +878,24 @@ export module OutreachJobsPayloads {
     }
 
     // backend/celery_app/tasks.py:1552; raw_mongo:update_one.
-    record Payload1552C25_TasksRow {
+    record EmbedCompanyRagTaskEmbeddedAtSetEmbeddedAtPayloadRow {
         embedded_at: Timestamp
     }
 
     // backend/celery_app/tasks.py:1585; raw_mongo:update_one.
-    record Payload1585C32_TasksRow {
+    record EmbedCompanyRagTaskEmbeddingStatusEmbeddingErrorPayloadRow {
         embedding_status: Text
         embedding_error: Text
     }
 
     // backend/celery_app/tasks.py:1586; raw_mongo:update_one.
-    record Payload1586C34_TasksRow {
+    record EmbedCompanyRagTaskEmbeddedAtUnsetEmbeddedAtPayloadRow {
         embedded_at: Text
     }
 
     // backend/celery_app/tasks.py:1749; stored_field:result,
     // writer_argument:update_job_status.result.
-    record Payload1749C35_TasksRow {
+    record RevetDomainsTaskDomainStatusReasonApprovedPayloadRow {
         domain: JsonDocument
         status: Text
         reason: JsonDocument
@@ -880,7 +906,7 @@ export module OutreachJobsPayloads {
 
     // backend/celery_app/tasks.py:1759; stored_field:result,
     // writer_argument:update_job_status.result.
-    record Payload1759C35_TasksRow {
+    record RevetDomainsTaskDomainStatusReasonRejectedPayloadRow {
         domain: JsonDocument
         status: Text
         reason: JsonDocument
@@ -891,7 +917,7 @@ export module OutreachJobsPayloads {
 
     // backend/celery_app/tasks.py:1768; stored_field:result,
     // writer_argument:update_job_status.result.
-    record Payload1768C17_TasksRow {
+    record RevetDomainsTaskTotalDomainsApprovedDomainsRejectedDomainsPayloadRow {
         total_domains: Integer
         approved_domains: Integer
         rejected_domains: Integer
@@ -901,7 +927,7 @@ export module OutreachJobsPayloads {
 
     // backend/celery_app/tasks.py:1916; stored_field:result,
     // writer_argument:update_job_status.result.
-    record Payload1916C17_TasksRow {
+    record RecrawlDomainsTaskTotalDomainsCrawledDomainsSkippedDomainsPayloadRow {
         total_domains: Integer
         crawled_domains: JsonDocument
         skipped_domains: JsonDocument

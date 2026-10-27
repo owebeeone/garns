@@ -14,21 +14,21 @@ export module OpenEdxFieldHooks {
 // Hooks is nested in this module and captures those bindings; it takes no separate arguments.
 export module DjangoFieldContract<type Native, type Stored> {
     public signature Hooks {
-        method get_default(field: OpenEdxFieldHooks.Address) returns optional<Native>
-        method clean(field: OpenEdxFieldHooks.Address, value: Native,
-            model_instance: OpenEdxFieldHooks.NativeModel) returns Native
+        function get_default(field: OpenEdxFieldHooks.Address) : optional<Native>
+        function clean(field: OpenEdxFieldHooks.Address, value: Native,
+            model_instance: OpenEdxFieldHooks.NativeModel) : Native
             throws OpenEdxFieldHooks.ValidationFailure
-        method get_db_prep_value(field: OpenEdxFieldHooks.Address, value: Native,
-            connection: OpenEdxFieldHooks.Connection) returns Stored
+        function get_db_prep_value(field: OpenEdxFieldHooks.Address, value: Native,
+            connection: OpenEdxFieldHooks.Connection) : Stored
             throws OpenEdxFieldHooks.EncodingFailure
-        method pre_save(field: OpenEdxFieldHooks.Address,
-            model_instance: OpenEdxFieldHooks.NativeModel, add: Boolean) returns Native
+        function pre_save(field: OpenEdxFieldHooks.Address,
+            model_instance: OpenEdxFieldHooks.NativeModel, add: Boolean) : Native
             throws OpenEdxFieldHooks.EncodingFailure
-        method get_db_prep_save(field: OpenEdxFieldHooks.Address, value: Native,
-            connection: OpenEdxFieldHooks.Connection) returns Stored
+        function get_db_prep_save(field: OpenEdxFieldHooks.Address, value: Native,
+            connection: OpenEdxFieldHooks.Connection) : Stored
             throws OpenEdxFieldHooks.EncodingFailure
-        method from_db_value(field: OpenEdxFieldHooks.Address, value: Stored,
-            expression: Text, connection: OpenEdxFieldHooks.Connection) returns Native
+        function from_db_value(field: OpenEdxFieldHooks.Address, value: Stored,
+            expression: Text, connection: OpenEdxFieldHooks.Connection) : Native
             throws OpenEdxFieldHooks.DecodingFailure
     }
     // Declare an application-supplied value named provider, with this instance's Hooks type.
@@ -39,12 +39,12 @@ export module DjangoFieldContract<type Native, type Stored> {
 // This nested Hooks interface likewise captures this module's Native and Stored arguments.
 export module XBlockFieldContract<type Native, type Stored> {
     public signature Hooks {
-        method defaultValue(field: OpenEdxFieldHooks.Address) returns optional<Native>
-        method enforce_type(field: OpenEdxFieldHooks.Address, value: Native) returns Native
+        function defaultValue(field: OpenEdxFieldHooks.Address) : optional<Native>
+        function enforce_type(field: OpenEdxFieldHooks.Address, value: Native) : Native
             throws OpenEdxFieldHooks.ValidationFailure
-        method to_json(field: OpenEdxFieldHooks.Address, value: Native) returns Stored
+        function to_json(field: OpenEdxFieldHooks.Address, value: Native) : Stored
             throws OpenEdxFieldHooks.EncodingFailure
-        method from_json(field: OpenEdxFieldHooks.Address, value: Stored) returns Native
+        function from_json(field: OpenEdxFieldHooks.Address, value: Stored) : Native
             throws OpenEdxFieldHooks.DecodingFailure
     }
     requires context provider: Hooks

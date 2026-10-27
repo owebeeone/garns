@@ -178,7 +178,7 @@ class Resolver:
             if body:
                 for child in children(body):
                     self._collect(child, symbol.members, path)
-            elif kind in {'assembly_decl', 'resource_decl', 'signature_decl', 'enum_decl',
+            elif kind in {'resource_decl', 'signature_decl', 'enum_decl',
                            'world_decl', 'build_decl', 'deployment_decl', 'profile_decl'}:
                 for child in children(node):
                     if child.get('node') not in {'name', 'template_parameters'}:
@@ -382,7 +382,7 @@ class Resolver:
         if symbol.kind in {'context_alias', 'shared'}:
             path = first(symbol.node, 'path')
             if symbol.kind == 'shared':
-                # The using path is a selected instance, not a newly allocated base.
+                # Direct sharing names an existing selected component.
                 target = self.resolve_path(tokens(path)[::2], symbol.scope, ref.env, node)
             else:
                 target = self.resolve_path(tokens(path)[::2], symbol.scope, ref.env, node)
@@ -429,7 +429,7 @@ class Resolver:
                 if known:
                     return known
             return self.deferred(ref, name, node, scope)
-        if name == 'Surface' and symbol.kind in {'module', 'assembly'}:
+        if name == 'Surface' and symbol.kind in {'module'}:
             if symbol.specializations and not all(f.uid in ref.env for f in symbol.formals):
                 self.error('E_FAMILY_SURFACE', 'unspecialized family has no implicit common '
                            'surface; require an explicit interface', node, scope, [symbol])

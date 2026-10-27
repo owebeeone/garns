@@ -1,17 +1,17 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 export module OutreachLegacyMongo {
-    requires pure function validEmail(value: Text) returns Boolean
+    requires pure function validEmail(value: Text) : Boolean
     intent EmailAddress: Text requires validEmail(value)
-    requires pure function normalizeEmail(value: Text) returns EmailAddress
+    requires pure function normalizeEmail(value: Text) : EmailAddress
 
     primitive Timestamp { }
-    signature ServerDefaultClock { method now() returns Timestamp }
+    signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
-    signature PythonDefaultClock { method now() returns Timestamp }
+    signature PythonDefaultClock { function now() : Timestamp }
     requires context pythonDefaultClock: PythonDefaultClock
-    requires pure function encodeTimestamp(value: Timestamp) returns Text
+    requires pure function encodeTimestamp(value: Timestamp) : Text
     primitive ObjectId { }
-    requires pure function encodeObjectId(value: ObjectId) returns Text
+    requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
         | list<JsonDocument> | object<Text, JsonDocument>
 

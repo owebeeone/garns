@@ -1,7 +1,7 @@
 {
   "schema": "garns.public-applications.v1",
-  "inspection_date": "2026-10-26",
-  "validation": "Supported per-application semantic frontend, canonical strict schema checks, exact accounting/selected-family regression and independent source review; no runtime execution proof",
+  "inspection_date": "2026-10-27",
+  "validation": "Strict revised syntax and selected-world frontend checks, exact inventory/provider targets and bounded source review; no runtime or full semantic-equivalence proof",
   "applications": [
     {
       "id": "kobo",
@@ -19,7 +19,6 @@
         "kobo/reports.garns",
         "kobo/schema_documents.garns",
         "kobo/structured_values.garns",
-        "kobo/survey.garns",
         "kobo/values.garns",
         "kobo/worlds.garns"
       ],
@@ -41,18 +40,17 @@
         }
       ],
       "artifacts": {
-        "kobo/billing.garns": "8590b165be820c6b250c2f9f534efa0c69806dbb31e8d55fbd8893a23c77d0f5",
+        "kobo/billing.garns": "e170b793b78b08f4930b28a23061a5c8dec5b336cbb1c68100319d2944854e84",
         "kobo/choice_domains.garns": "004eb3ba6f12d57c995c7dc382c1e29d824151b09a78f9654c05dc8449e58c0a",
         "kobo/documents.garns": "617621928ad87d7b2988dc220d090e215a3ecca1bc7f59d0fb9d0ecfbca0a26f",
         "kobo/enums.garns": "d891c6d44c67a3c2957f2c4a407ca9f492404de261223dc48d7ad36174841c26",
         "kobo/public_documents.garns": "452475bcfb5de61d3ce798f23178b8625558519cc171bd26e9e50cdb0b7f4c1d",
-        "kobo/relational.garns": "92d85a6005e55c189f4494fe3f11fea5c3dbbdb03470e7522f1dc0e69c30fcc2",
+        "kobo/relational.garns": "c6b3d95d1c1c4b4637eec46d67aee463128994b68d170c7078207098d7804fb6",
         "kobo/reports.garns": "03e07b7bcb071fe25045712c1cb86fc822d798cd421cc6714b5a116346baf74d",
         "kobo/schema_documents.garns": "4a0f5f45002914644fb317452d35f3e30250532998d5157ef694c997a161542a",
         "kobo/structured_values.garns": "4fd6d423e436c0bc1ebab48340e751f99ec27086d0373e67f019badd9b46003c",
-        "kobo/survey.garns": "d6dab1fe4478a039f422795f3c861bb463c9e9846da924fb419b52a52dc21b58",
         "kobo/values.garns": "83c148a70ec43adfd2cc3b56f6ff77c9d82e202fbbb8ec917a9a9d2186d674ea",
-        "kobo/worlds.garns": "73f191a94ffb1c144fea55f7d30e739a010e37ed149c1ee6f31cb3dc61954a8a"
+        "kobo/worlds.garns": "2c3d67b184cf173e3a57c22aae8555499dc3a5c776aa55532604d2e2b9497b4e"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -64,18 +62,18 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 12,
-        "declarations": 5937,
+        "files": 11,
+        "declarations": 5842,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.997
+        "selected_specializations": []
       },
       "evidence_artifacts": {
         "kobo/FINDINGS.md": "444cbbda30b622e0bdab9cb39788b3b7cec849ead7a260f8ea904685d2ee21a3",
-        "kobo/README.md": "a2507232f721cd4964dfa2ff83c6f3a5a172e7601545e89f38e871b615340efa",
-        "kobo/audit.json": "f4b2edefa86dd008b248f7787a84630eb2801f5b9ec3072e29b1a5297da87eff",
-        "kobo/evidence.json": "52c0f7a9799223ae7f3930beb59dedbec7a3cd583d276afe04633a0171a1eb33",
-        "kobo/inventory.json": "6af676dbe6064e4fee2e3b3f75ff9f7ddb2972b4a142edfbd3ea4836ab2fa26b",
-        "kobo/mapping.json": "998f7efb48d89d6f68bd7bd5c3b9b93178e434ad98794e572f53efb00db2547d"
+        "kobo/README.md": "16565b07b01cf5c3241be09891245e10d79e0d34c49f57711c4da64d78122f1e",
+        "kobo/audit.json": "0eeceba18f4d920637d6654ff96ea44417bdadd494ce6fd1b4b8487d4abee7ab",
+        "kobo/evidence.json": "e0293822f31668f86846cc3fe6d4c09b35d237b388337fbe05a727a9e41345ab",
+        "kobo/inventory.json": "a9441c22521e7ad54ad594ccbdce02ebcda25181f0224fa60204b4511d0b094c",
+        "kobo/mapping.json": "6c48199388274b002c108412ae83775f5989cea6915cdb83339fafd5eb9a2373"
       },
       "inventory": {
         "path": "kobo/inventory.json",
@@ -108,8 +106,8 @@
         },
         "selected_resources": 197,
         "selected_worlds": [
-          "KoboBillingWorld",
-          "KoboCoreWorld"
+          "KoboBillingExample",
+          "KoboCoreExample"
         ],
         "canonical_identity_references_checked": 193,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -136,11 +134,11 @@
         }
       ],
       "artifacts": {
-        "tacticalrmm/application.garns": "2fa950a008210fe06220fa4a08c71e3dc2ba44fef9fb15a8586cfa179bb1bdf5",
-        "tacticalrmm/documents.garns": "74065edec76e9677e7929190b1c76c269956531d4c4634712070fa7cc2c5867d",
-        "tacticalrmm/fleet.garns": "41a0542be8db6b5fa8f5babf059efe1b887d018ec5aa0e934f6edacba6525f8d",
-        "tacticalrmm/mesh-providers.garns": "dd98b13c588f7399de0a2b989fbc880b08014320605a16c919e7e214738bf6ee",
-        "tacticalrmm/persistence.garns": "b02565a8d517a350c3068105fa4312d9223066ceabd7fdb9ef568826e313aa9b"
+        "tacticalrmm/application.garns": "01fce5caa9e39790ed56edb443c36603a9d74652c7274f854ddda536b79e4b19",
+        "tacticalrmm/documents.garns": "a6a0152faf029d687aa38ef0a8f184ad91afe101b3d89e1320b965b05400746d",
+        "tacticalrmm/fleet.garns": "e691164caf28cc48c01570187685a983bf1565945b634aeb85c148ec39b8172e",
+        "tacticalrmm/mesh-providers.garns": "4a284518e64f810833016447bf6ac8550e4aacb123ec94d773ef3d038bd80d49",
+        "tacticalrmm/persistence.garns": "803eee13ac01a134d7475ee0c89283ce4c270b6983e14b365a13e57eba0de435"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -153,23 +151,23 @@
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
         "files": 5,
-        "declarations": 5302,
+        "declarations": 4287,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 21.953
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "tacticalrmm/README.md": "dd9911210bc0fe17e963e50b28a9e0e5e9741dad1eb6efa2202d25627e5b2d33",
-        "tacticalrmm/author_documents.py": "c1976a6ad07d55fe8367751597393f7781f62dad1dd630e31d272a3d738fb930",
-        "tacticalrmm/author_inventory.py": "8292d369de3197d02e8b4ad8e46f735601620bfd45a4865aeb60a5fc34a3cd4a",
+        "tacticalrmm/README.md": "09c5e4611ac96328ae225ea72fb87eb2ac65bcfaa0d3059ccdda6566862c48bb",
+        "tacticalrmm/author_documents.py": "6f632f84d057af4c0f4886fb819a3f6c09ebda9fc9927ae91a5a78d8fc2f29c1",
+        "tacticalrmm/author_inventory.py": "a0c1ddfc1234ea14d4883c1088aeb62ab550bdce80e1c51f36774a75f454fa6a",
         "tacticalrmm/document_inventory.py": "45423bdb8dbf74215453f5982bb2fdad5e1f57448dabd45faf601346d5361835",
         "tacticalrmm/inventory.json": "d7d9674bf10ae55679589e353fde250b62420ee722914e8fe77a1fa09aea51de",
         "tacticalrmm/inventory_builder.py": "12de7d56a94509e3a776969db8d39aff49a0cee62eb9db923db594d32338d0dd",
         "tacticalrmm/inventory_domains.py": "3fbc373b3888be43ba0df95ba4ed345f3366204e7ec624cbf6deae0d6939f63a",
-        "tacticalrmm/mapping.json": "314c296b1f9b2cc24ab6129d7454ed43a2a69380b232ac8547772e7bf0ba8f6e",
-        "tacticalrmm/mesh_provider_inventory.py": "c7815e313bea7e477a9cf0c181490843bf6db140ce6849bd7b48abf23990ee78",
+        "tacticalrmm/mapping.json": "e6b46f0892f82dc793ee4d8e5ca2f642e76889459598f4bfefb8e81b044b79a4",
+        "tacticalrmm/mesh_provider_inventory.py": "616d73faeb7fb608268fec8b57c0528eb502e72efc5d8f200321be5da1588693",
         "tacticalrmm/reconcile_inventory.py": "3913276bfc8e99c084ebfa2f9dfd2927a4f2b744c7931988f835e5f592660871",
         "tacticalrmm/reviewed_profiles.py": "c0fab1a3df298932524e7cd7f30a2cfdf214f169596c7f0f739e901159644307",
-        "tacticalrmm/select_inventory.py": "deba5e2c24a48f69561f092f50cac1b67a92f08a79cddde8a45921d471801498"
+        "tacticalrmm/select_inventory.py": "baa2c54d0a8d055222c35ec2bd8246e64057159e58c0ee149247594275651c2e"
       },
       "inventory": {
         "path": "tacticalrmm/inventory.json",
@@ -194,10 +192,10 @@
         },
         "selected_resources": 88,
         "selected_worlds": [
-          "MeshMariaDBWorld",
-          "MeshPostgreSQLWorld",
-          "MeshSQLiteWorld",
-          "TacticalWorld"
+          "MeshMariaDBApplication",
+          "MeshPostgreSQLApplication",
+          "MeshSQLiteApplication",
+          "TacticalApplication"
         ],
         "canonical_identity_references_checked": 94,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -213,7 +211,6 @@
         "kuberiva-oms/carriers.garns",
         "kuberiva-oms/deployment.garns",
         "kuberiva-oms/documents.garns",
-        "kuberiva-oms/domain.garns",
         "kuberiva-oms/providers.garns",
         "kuberiva-oms/relational.garns"
       ],
@@ -225,12 +222,11 @@
         }
       ],
       "artifacts": {
-        "kuberiva-oms/carriers.garns": "2b4d52cecd785c0bfda55454e3bde52507509f96ee3458feb31b090f96e985e8",
-        "kuberiva-oms/deployment.garns": "93722a604c242dfbb2a37b3d48e1949744b88b7e8f3edb3f1b5f5fd5cccac53f",
-        "kuberiva-oms/documents.garns": "cb3fb581c09c4c69682922cfeeb1face1841e1b09bd03acd455a2369cb6b713e",
-        "kuberiva-oms/domain.garns": "16e15221a614397c38af5b12b24c32e09d9150f342bd448d5a4e6d8ab3ce064a",
+        "kuberiva-oms/carriers.garns": "7dddae7adfe58fa85cee124a764f9389921c6ad793992b8e4fb58ad564b9e26c",
+        "kuberiva-oms/deployment.garns": "dd2d4b83489a758801efbf60e9f7156d5b9dab92b4a5e9da8cf9239dbe2533cc",
+        "kuberiva-oms/documents.garns": "f1e8ea3834fd37f660401c2b4164792533565eae79a349ca7599afb8e7e621c3",
         "kuberiva-oms/providers.garns": "96b4f1fb615543a982762d414c692358d087998fce3f3bc75cf407f6afd5b29f",
-        "kuberiva-oms/relational.garns": "7b8e332003edb5db8d6b73d5e80176c08865e2e35b6b016593c9aa9266e8055d"
+        "kuberiva-oms/relational.garns": "d5e9435f5981e6a2ae51d752815b239b530ae122596fa428227e0058158aaee6"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -242,14 +238,14 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 6,
-        "declarations": 1972,
+        "files": 5,
+        "declarations": 1900,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.239
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "kuberiva-oms/FINDINGS.md": "fe3cbf495b3a3631a993ad56dd421de66ddebe65b4eae56bcb975c77b51aa8b6",
-        "kuberiva-oms/README.md": "f6325e6294fea9f37babbea58bb84e7352da3c23ee832c725c11b2ca74df81cf",
+        "kuberiva-oms/FINDINGS.md": "f560fefe27a05db6fb7886316668deb0dee266c915738a91d4fb561459bb21c9",
+        "kuberiva-oms/README.md": "0d4af92a81a0921e19abb40d5018a233163bde0ca117af4c860c1f5d7611a831",
         "kuberiva-oms/audit_inventory.py": "525153cfe22fbb1a33da615f2030c318522a2cc868ae88bc1107265e49f939fd",
         "kuberiva-oms/inventory.json": "794e9421242b52036c7ee77b3933326ce76a7cd6bda10a0dca2508dcf83a01bf",
         "kuberiva-oms/mapping.json": "953a63e1583dacababc4b0c4f7d105605c13cbdb544950e23d9e518d3db4322b"
@@ -279,11 +275,11 @@
         },
         "selected_resources": 60,
         "selected_worlds": [
-          "OmsCacheWorld",
-          "OmsMongoWorld",
-          "OmsObjectWorld",
-          "OmsSearchWorld",
-          "OmsSqlWorld"
+          "OmsMongo",
+          "OmsObjectStorage",
+          "OmsRedisCache",
+          "OmsSearchProjection",
+          "OmsSql"
         ],
         "canonical_identity_references_checked": 73,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -309,10 +305,10 @@
         }
       ],
       "artifacts": {
-        "cape/analysis.garns": "93cae5d224950dd16c78d622e339782d34b5bfb4a9c1228b7455bcd27deb2d27",
-        "cape/application.garns": "f47d41e4c067ac95c26c6a459ae8bcb07c1ac3fed9fcb37789d30eff7462d98a",
-        "cape/documents.garns": "5cc730152a58da236dd0a5df83558f55c85b8d04d8392f2757eb7e903e4c5b2c",
-        "cape/persistence.garns": "787455b6d4e1dc3cd6d2fe8e18774cabc478cf4a162ae3b0604ac8eb04e507a2"
+        "cape/analysis.garns": "077ccb36002ac844fad431f8bf5c8778332100272d4f38683257454ba7a818c7",
+        "cape/application.garns": "1620a611a63ce3513b4faf68b9953c44fa5813ffaa87093e10dba4854ea2efaa",
+        "cape/documents.garns": "1893c4f70b6bd67cf9b2488b7907d84931741b64831ae21bb0d5a51a31134826",
+        "cape/persistence.garns": "e1783583436a3c28f7e9968af18c8e58ac1ddb468a68830732c9bc77a6c77108"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -325,14 +321,14 @@
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
         "files": 4,
-        "declarations": 1544,
+        "declarations": 1417,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 5.078
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "cape/README.md": "866bd5f79c82d53ba78f5870e260293bb0c9c64435ea904d3c4c2a83608c16de",
+        "cape/README.md": "ebb87c774de726282b037d36fcbfbe19bf8d7436dbdeb5825d523996573807ce",
         "cape/inventory.json": "1fa4f391022e09357aaf8a30c1fff3502da7da227e40cca51359144997d20bac",
-        "cape/mapping.json": "400516f1d54a156c4c9917dfc98d7899d9c1f2d36701ee7edfd443d7c1cfa588"
+        "cape/mapping.json": "c31c3a9bd5644be4156511f8cae339bb80c88d8f7d7e546fcc74c600096b186b"
       },
       "inventory": {
         "path": "cape/inventory.json",
@@ -356,7 +352,7 @@
         },
         "selected_resources": 42,
         "selected_worlds": [
-          "CapeWorld"
+          "CapeApplication"
         ],
         "canonical_identity_references_checked": 42,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -384,8 +380,8 @@
       ],
       "artifacts": {
         "oms-adapter-jira/documents.garns": "d22eaeec630925851a2e15a2960afff784e30bbe4d7baa56efb2aa6b05d2a1e3",
-        "oms-adapter-jira/mappings.garns": "9c25df0c57a2b21326a80fccf9de9d6a7e103569c0c4fef836ce75724892ddb3",
-        "oms-adapter-jira/program.garns": "f27b6fb48864f4e37ffee342285a29de5c13bd461c1265ee1b7b503c9f918623",
+        "oms-adapter-jira/mappings.garns": "fc44f62f3297d15133774d242c6f23e58ffe32733949f4493a54702c242346ef",
+        "oms-adapter-jira/program.garns": "93231619aefbdad2670833b3b1bb8f122ec83ca691fbecec29f2daf6f70a43c5",
         "oms-adapter-jira/providers.garns": "1640bc71e9fedca98be25bcb543eed47faa1679e7aeafa7499ef34de76b2ee94",
         "oms-adapter-jira/wire.garns": "e5a7f6ab37c402a66ac1b07c5fc710c0b7534611fb2974c31ddd884f25811e1d"
       },
@@ -400,15 +396,15 @@
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
         "files": 5,
-        "declarations": 359,
+        "declarations": 353,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.088
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "oms-adapter-jira/AUDIT.md": "14be08ad2c16a5a82ef5c7534fa6009772872bb535fd90134e075d01fbf7a7f0",
-        "oms-adapter-jira/README.md": "7c18f3036e7f14edbd79f2c3f040b946f9ef5c78c7e4940b224407eec7955385",
+        "oms-adapter-jira/AUDIT.md": "5992d1d713566cb02b1741a1bf60a0e86818795d86b56d940af45d5e83a842b6",
+        "oms-adapter-jira/README.md": "07a129a02e71507d9531a1b0688a1966dea70b15f9e42bdef923e4510647a5c8",
         "oms-adapter-jira/inventory.json": "981d3b7892f68ff7c2f0b595f03f6f7ddb398fef387376a6bb2a4cfdaebc9667",
-        "oms-adapter-jira/mapping.json": "5b2c0231322b20aee1600f003059120b746847eb26ae4a7417a5fa29aca478cf"
+        "oms-adapter-jira/mapping.json": "6c0fb0b15ab3943220e96738c633f22fea47c3957a8239b44e41fb1952569e39"
       },
       "inventory": {
         "path": "oms-adapter-jira/inventory.json",
@@ -433,7 +429,7 @@
         },
         "selected_resources": 5,
         "selected_worlds": [
-          "OmsAdapterWorld"
+          "OmsAdapterProgram"
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -448,7 +444,6 @@
       "files": [
         "b2b-outreach/assemblies.garns",
         "b2b-outreach/contracts.garns",
-        "b2b-outreach/domain.garns",
         "b2b-outreach/legacy-mongo.garns",
         "b2b-outreach/migration-overlays.garns",
         "b2b-outreach/migration-profiles.garns",
@@ -469,20 +464,19 @@
         }
       ],
       "artifacts": {
-        "b2b-outreach/assemblies.garns": "ff4f2090dee8f776699f47ad9f5bf6d25135137baa6e3ee95ab194b1b99cb977",
-        "b2b-outreach/contracts.garns": "bd5840b9c74824752fffc4666105aaef1df9f0a77f3cb17dc2c85a5f5d688656",
-        "b2b-outreach/domain.garns": "0e0c75780d2a4932d141d679082e57062e6f468654cb3e774a234bcd839c2903",
-        "b2b-outreach/legacy-mongo.garns": "7200fe5937590c1df19de20c06cb90e42f18dfa6acfde892767c8729136e6a64",
-        "b2b-outreach/migration-overlays.garns": "a58a44887d638dae9855159ebeba9049d47498cb4c16e5563b5d9453ef7bab4e",
-        "b2b-outreach/migration-profiles.garns": "55684d29205f63251630a05ba75a05de6b25b38f5d0f1afff76b2f8f1f311182",
-        "b2b-outreach/migrations.garns": "646daee392a1f8bd0135f0636f543f47603d67acdb243a622347adfc217951cd",
-        "b2b-outreach/payload-crawl.garns": "e972b46f187d31f0d41f1c5b7ad2352aa4859c467d1ac2d2b4cdfe2ef49d8de1",
-        "b2b-outreach/payload-extraction.garns": "c2b02e71eb2b6247a47c64b2b2e83faca8760e00f75e97caad7bb7a6811db859",
-        "b2b-outreach/payload-jobs.garns": "494dc72a2162666c3501bd70abaec18541ea990e3cccb2cccc80dee6de1b643c",
-        "b2b-outreach/payload-providers.garns": "58426cc2e14c40373ea285d2b4db3d27c5abd98fc9899a7402ab3f6525debe32",
-        "b2b-outreach/payload-shapes.garns": "e72992b37a6360ff6975c4afc8304ab2a55a5e10fa569350920acdfdcc64ed50",
-        "b2b-outreach/postgres.garns": "7096500d5d6527d5daeabb6d5ddbfb381e6832a892b5d197cd32472f9fc70890",
-        "b2b-outreach/storage-shapes.garns": "cb6f9ed691d930935baf3a07a4991cbb0f5af9d4e43ac310f8a3ad3a3dc58d31"
+        "b2b-outreach/assemblies.garns": "c5310b37eed07b333c897a19e5a44a1ec9d515483925b598749405f7a5883939",
+        "b2b-outreach/contracts.garns": "ebf5c5fde6cf6ffe8d8082086a43992181982ef9f91ee07fb7beda8135ffc664",
+        "b2b-outreach/legacy-mongo.garns": "ba3f17623e7e2af3d15cc8b7b7792bf5e5174bb3a85a618b8c9c6c928b80e486",
+        "b2b-outreach/migration-overlays.garns": "e50593ea9ff7e988af2e1c7c65cf851c606140a39a3bf29aa2ac3132d69004a9",
+        "b2b-outreach/migration-profiles.garns": "0f1db1629a2f7b86c0d4d051cbf210038223edc8a77749f32590b84816e88797",
+        "b2b-outreach/migrations.garns": "d3bcbdb1c0c89bcd34a67dff980660fa44f1773acc62e5a0b644f6617e38bee3",
+        "b2b-outreach/payload-crawl.garns": "d56e9e2bcc115dcc984d4cd5a056bdd8a7d7fffa07264b5f95af996b6a48f45d",
+        "b2b-outreach/payload-extraction.garns": "f841aee1273ef97c44068f80f7dcb197d3aae12c957827f662957523b79b3cd1",
+        "b2b-outreach/payload-jobs.garns": "80ab22032c4a6318d14c535d5a06d3e9c02afecae01c0b9ff31e4b74815e55c8",
+        "b2b-outreach/payload-providers.garns": "4a69a235ec68b6402693b2fcb848dda274cd67cedc3f295ab1b47e9c6a774da5",
+        "b2b-outreach/payload-shapes.garns": "8aa9ffdc58884e08c47de8af934f56a2bfa3f41b46f0a83399a067b3771d37bc",
+        "b2b-outreach/postgres.garns": "debe455d29ab2b406872240e6729afe506fe719a6f5e8802eee9703e981808a2",
+        "b2b-outreach/storage-shapes.garns": "3234a0ed9476a2afa791caf2456cf2242ecb5e33891c7ff057fd15b1b2ce8bdb"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -494,16 +488,16 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 14,
-        "declarations": 2868,
+        "files": 13,
+        "declarations": 2809,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.319
+        "selected_specializations": []
       },
       "evidence_artifacts": {
         "b2b-outreach/FINDINGS.md": "f4f00a447dddd20d13390f1158a030c5589b3c990743c8abb94b9f957772594a",
-        "b2b-outreach/README.md": "2ab9565d9c5752bd698cb386fa7ad56f83103041cd845fc9ac5013181be50b07",
+        "b2b-outreach/README.md": "a13fd2c0116023d9928d7cca4da074f4382d370fe5aa05b2b8ca1cee5d9b7162",
         "b2b-outreach/inventory.json": "459daec96108cb36d49797af0b91935ab84ce73d64d434fd06200cbce90553c7",
-        "b2b-outreach/mapping.json": "15c7bf896a3868f94b927040850db477ffe5cdf832fd94b0ae8286b8f8565c57"
+        "b2b-outreach/mapping.json": "2cfdb7da0f6f48c8dc1c9cffece3f7024362db32ea8ab9a1ec70afa64910028c"
       },
       "inventory": {
         "path": "b2b-outreach/inventory.json",
@@ -538,18 +532,18 @@
         },
         "selected_resources": 83,
         "selected_worlds": [
-          "AuthorityCompanyWorld",
-          "CurrentPostgresWorld",
-          "HistoricalDDLWorld",
-          "LegacyMongoWorld",
-          "Migration20260721DiscoveryQualificationSelectionWorld",
-          "Migration20260721SecurityEvidenceAuthoritySelectionWorld",
-          "Migration20260727TenantPromptSettingsSelectionWorld",
-          "Migration20260729CrawlCancellationSelectionWorld",
-          "Migration20260729CrawlCoverageRecoverySelectionWorld",
-          "MigrationAddVettingCrawlFieldsSelectionWorld",
-          "RelevanceCompanyWorld",
-          "SupplementalStorageWorld"
+          "AuthorityCompanyState",
+          "HistoricalDDLVariant",
+          "LegacyMongoAlternative",
+          "Migration20260721DiscoveryQualificationSelection",
+          "Migration20260721SecurityEvidenceAuthoritySelection",
+          "Migration20260727TenantPromptSettingsSelection",
+          "Migration20260729CrawlCancellationSelection",
+          "Migration20260729CrawlCoverageRecoverySelection",
+          "MigrationAddVettingCrawlFieldsSelection",
+          "PostgresApplication",
+          "RelevanceCompanyState",
+          "SupplementalStorageShapes"
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -562,7 +556,6 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "tenantmind/README.md",
       "files": [
-        "tenantmind/domain.garns",
         "tenantmind/persistence.garns"
       ],
       "sources": [
@@ -573,8 +566,7 @@
         }
       ],
       "artifacts": {
-        "tenantmind/domain.garns": "39347f7a1a0d43a8da7448b8c67c0db09300f3f4088d3a9105ae2dd2f28b5385",
-        "tenantmind/persistence.garns": "d8aca230129e3802db70d43350d16d5dd1ae71e3b76a60aa6e018b64846c15e9"
+        "tenantmind/persistence.garns": "cbeda46a69a5d9e9f5e1ab49b156430a4d47c026980d8fd10220fc465da3abec"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -586,15 +578,15 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 2,
-        "declarations": 200,
+        "files": 1,
+        "declarations": 147,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 1.935
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "tenantmind/README.md": "35891ee87770154116b8196439abcf76de3bc30fd7dbc60725bd5fa61afd582f",
+        "tenantmind/README.md": "7abca965895ca474f319093075e3c19ec9d2631e373a977a6b046dd235e38b28",
         "tenantmind/inventory.json": "afb2b43acd5bac13c5c6ef4a66ca28bda25e37a186ed9c96d4c343d227de44ee",
-        "tenantmind/mapping.json": "d194c6619a6e916b3569986b46b8a45b9cb44a4dc320bd0dd090beb6a9b599bc"
+        "tenantmind/mapping.json": "1eacc3c00e25f17ba3896ba998f21d269a6a74bcc136575a3ed77cdd8ded541c"
       },
       "inventory": {
         "path": "tenantmind/inventory.json",
@@ -615,7 +607,7 @@
         },
         "selected_resources": 8,
         "selected_worlds": [
-          "TenantMindSourceWorld"
+          "TenantMindSource"
         ],
         "canonical_identity_references_checked": 0,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -743,112 +735,112 @@
         }
       ],
       "artifacts": {
-        "openedx/catalogue.garns": "ca639504da61aa8ddd0d3378c7c751107a76320bb496f0a0cf51cf7e5a01987c",
-        "openedx/documents.garns": "19ff7fde933b374236da984127ab71bc2a45cde177f4b6b0dc825c1a27bd7e62",
-        "openedx/field-contracts.garns": "ec8343b1c71c8432d5edd3cc815d78143b0fee5b6692640e785ffcba9be06dfa",
-        "openedx/field-profiles-django-0.garns": "fbce354c97c9d78b69eb7c074f7b469eb03550f557c57e30c0997eea8cd9611c",
-        "openedx/field-profiles-django-celery-results-0.garns": "359f8412265ca27a09c2530ded4e43d40cd0a2746768ae9883bbc63df386659c",
-        "openedx/field-profiles-django-config-models-0.garns": "b200dce31843c8c91b6d2802b6e1e3b84eba1dfcc5fcf92b8bcf77fd6c6484fc",
-        "openedx/field-profiles-django-model-utils-0.garns": "27b6d2bcb2f0acfe325fd611ae6947271f2a3fefe9745e692a3b002e742b9f34",
-        "openedx/field-profiles-django-oauth-toolkit-0.garns": "3af7c50d1751c5b61a148d114234ccc388f78d236fd26231b8266862e78a245f",
-        "openedx/field-profiles-django-user-tasks-0.garns": "4bc03fcedf32e25c9a03d8db36338359a5f135d9d9e188764018032b9758ef69",
-        "openedx/field-profiles-django-waffle-0.garns": "e7d7ad14ffd9241dd8b9b7d0fa930c736395478c57e2c8919148893117988a4e",
-        "openedx/field-profiles-edx-completion-0.garns": "ced10601aabb2a841ccbc58b8e5559a841b398e88ba4998c4cf51165cd456958",
-        "openedx/field-profiles-edx-enterprise-0.garns": "0dc63ae87b77f3a4d36eabb0b3ef4415ad558b99d465cd61a8f91a00c613c2fb",
-        "openedx/field-profiles-edx-enterprise-1.garns": "4badb1fe8ef30d5a1aacf5b490cced96df83a94326b02ad8bc1a6556289ebf7d",
-        "openedx/field-profiles-edx-enterprise-2.garns": "70d14c33543286c0a8774118746947ed838cee9a5db7436dd47f73aa7ca4718d",
-        "openedx/field-profiles-edx-enterprise-3.garns": "e10fb0bfa548e807234193773a430e34d48fe56957f97f3fabb17563aa459c57",
-        "openedx/field-profiles-edx-enterprise-4.garns": "67a0eace63405e2fa854897e4717b17c3462a06b3b047c11c63220b1822f0c77",
-        "openedx/field-profiles-edx-milestones-0.garns": "86d6d921c31ab2a5fe8792c62d1264c08906d9134a7645b75b87f2f104aedf1a",
-        "openedx/field-profiles-edx-organizations-0.garns": "eda66d2bfd8dfeeafc190b5eb8febdec43cd535bec963d6f3a06d1f6d422da25",
-        "openedx/field-profiles-edx-platform-0.garns": "17ea42da715dcc4ea2d98ddcbb31630e5c7d1fdd4cbc463456d82e5cacbd545d",
-        "openedx/field-profiles-edx-platform-1.garns": "31cf1975fc3736992e3afc38a257fa06d7d2cdf788dc126533dec702bac8f684",
-        "openedx/field-profiles-edx-platform-10.garns": "dc67bf0e67b996546c80d793d262aef62ede1e3e39617deb30e96dd2945d1d90",
-        "openedx/field-profiles-edx-platform-11.garns": "03f41953cb4a70ec9a69e9de6ea98c2464fa35c68c6807962863586e391a96bb",
-        "openedx/field-profiles-edx-platform-12.garns": "95e304373d2ebb977129c8c25f4256ae697e396698c8d9d0f227999ec0ae5ad1",
-        "openedx/field-profiles-edx-platform-13.garns": "f8024c68fbe04823445f4e75ef391f2e144a719e8711e019cd28a8e778586316",
-        "openedx/field-profiles-edx-platform-14.garns": "6b08822ae4f6368f408a1726cf77481d10d97dbdb41230d6c43eff4053132561",
-        "openedx/field-profiles-edx-platform-15.garns": "dd8ede6cfbf860e6a1dfaadd0a0bbfefaa2ba2a2ea2f9cef355fd5c245127114",
-        "openedx/field-profiles-edx-platform-16.garns": "0abd01f88a5ea11bfcabb98b3f45f5b4582d0511c409160a5f7d16fda2733044",
-        "openedx/field-profiles-edx-platform-17.garns": "a85b4ee7c500697863f75ae3b75fc1cc557e1df6d9c2eeaf2affa5d80dfcc973",
-        "openedx/field-profiles-edx-platform-18.garns": "be59799839c22d7641e06adfdaf476fb3191ad86126055b62eac24c898ca3cd8",
-        "openedx/field-profiles-edx-platform-2.garns": "3ebfcf2c8d45e884365a281442ac987e1ec6599cc118331ce430a1f79c2d5de8",
-        "openedx/field-profiles-edx-platform-3.garns": "5bc4e0c95bce64698d89a3c8906d76bf658a2cc3da70ad9f4028f84cca179e94",
-        "openedx/field-profiles-edx-platform-4.garns": "c6de54b7cab4c2cba76cee8fdb7cf5f07642357ccc8cc2f4e835b91346f07c4e",
-        "openedx/field-profiles-edx-platform-5.garns": "29563dafe992a4a33614056e9f7b8a65024de68acad38e2a7e5dbd73f63faaf4",
-        "openedx/field-profiles-edx-platform-6.garns": "dc30a6abc44071552f20a2ccaf28abf05ea1f1bd1f0c01ca01a0ce89ba6e2043",
-        "openedx/field-profiles-edx-platform-7.garns": "446140b91fd389f4d42af8990ea46a73a16a164aac4918be24794f2609f26fad",
-        "openedx/field-profiles-edx-platform-8.garns": "0de72a74dfd91e6818ee7a534de669d91ea5135de6fe278f5172c53db19200ba",
-        "openedx/field-profiles-edx-platform-9.garns": "2fbd525b33f60673a62999640d0071db0e2b06676a83a7ed844a709d96449fe3",
-        "openedx/field-profiles-edx-proctoring-0.garns": "235228681cdb218a8b830eca270f252257e35b7d9939e9051fe46d5edf1fc05b",
-        "openedx/field-profiles-edx-rbac-0.garns": "b116b3e99acd37a8f8602db478a1719c4a5b9cde271a41ae509dee381bc411cc",
-        "openedx/field-profiles-edx-submissions-0.garns": "04b1a38403486947e1a4869d7ba5266834e532b23cada31d93867f0b83341b70",
-        "openedx/field-profiles-edx-when-0.garns": "4240926c5a1a9a64622fdacbb2ef78f47bbb487c55339029ffb2a449546f7cd5",
-        "openedx/field-profiles-lti-consumer-xblock-0.garns": "224945242289a5f173b1af6c3ef39649dad1c2bd93d9e57174172fea6124deca",
-        "openedx/field-profiles-openedx-authz-0.garns": "bcaf62f4468632e33f93b7aba539a7aed2cc2de1770ddcabfc6625167b3836c3",
-        "openedx/field-profiles-openedx-core-0.garns": "34723a25f4d8ee0fa94ca3b961483d93c5b419c4d00d078f473bfc61d8d31e41",
-        "openedx/field-profiles-openedx-core-1.garns": "1de4b1e725b68985dd3628e2e120d3ae52effd2c107612e24be944c1487e8768",
-        "openedx/field-profiles-openedx-django-wiki-0.garns": "cd8ae01a93b29272c479151dde8f336d464ae77009fdc6e86b7bc43525c6b547",
-        "openedx/field-profiles-ora2-0.garns": "8eff4970258c7e76e56a99a800efdd01dcd0ac8252ab6df5b93e7ae3c7a56fb1",
-        "openedx/field-profiles-ora2-1.garns": "9fd16bdd22cf2842f604371513aa8ef9f28e2f87742c5d8d9be55523e3e4a2b7",
-        "openedx/field-profiles-pylti1p3-0.garns": "34e2671536734fec99eba1cae15b0b05a0cb6d67bb9fa81761ca820b7d8a2f5d",
-        "openedx/field-profiles-social-auth-app-django-0.garns": "1ff0b9666847086dd55f78d5adb7cfada3a60a510976e762b06da991c37fb459",
-        "openedx/field-profiles-xblock-0.garns": "a6d570311f49be65b44d95a77ab1826db87541f9379775232555e06a3b7e02a3",
-        "openedx/field-profiles-xblocks-contrib-0.garns": "8766e835a74e7a2bf3462bbc721fc4bfa6abf876dfb52fbefb054b29b7013d83",
-        "openedx/forum-shapes.garns": "4caefc6251e6e99e2303af4ffe17082151ae80b3c628da4853e221ecb5e606b3",
-        "openedx/learning.garns": "bd994215a80288427459aaae4be91869095ac9e1e4f1274c5cd207949c6b5923",
-        "openedx/schema-celery-failures.garns": "57e82f799a59a020aed56ca54e0f04c94fe43672a5b29702517ce8d4bb1a7d4c",
-        "openedx/schema-django-0.garns": "4f7cd49391b2b2556eb453a520e8669ce588cc8f8d26322a0c2ba90a63f4d54e",
-        "openedx/schema-django-celery-results-0.garns": "98b913d04b2de0605c59d8e9aeff0d72710f80d29f74c656a0d27002ce3408ed",
-        "openedx/schema-django-config-models-0.garns": "340639906d76f3de3c8c5ee6e6eba3a2df29c69e6a1f0843fd44adfff9cdd0c9",
-        "openedx/schema-django-model-utils-0.garns": "559efbc1b605592948f2d9073719680306dcfb77aa964965945cd88f8376ffee",
-        "openedx/schema-django-oauth-toolkit-0.garns": "bcc65d7d0c586e83ae266f099f1821c1d2dbee41dc15a9c3b08801249ef275d8",
-        "openedx/schema-django-user-tasks-0.garns": "39465e831c010f86eae550e3322c0f19ae5208301638fa10af10bfebca3e33f3",
-        "openedx/schema-django-waffle-0.garns": "d5860b2b74a08fc7e0bacc6a1c6671ad4146615edf4ce3d35d30cb22c9541478",
-        "openedx/schema-edx-completion-0.garns": "91d2ac1ff11581caef1b4ba9ec1481d653dc689355ab95c259a0f8ea96ea2102",
-        "openedx/schema-edx-enterprise-0.garns": "cbcd9a4e7597aba27dac129dd8fd65bd7cca08b7f20098051c883b78000ce634",
-        "openedx/schema-edx-enterprise-1.garns": "8f760fa3734724bf0623e7db9e4a216bd35239e4306a6e1aafffb9eb670e09d0",
-        "openedx/schema-edx-enterprise-2.garns": "dcbe593073a7212fbdb5e63d001d99fdf3c5dd69fada92d3730b25c83791902e",
-        "openedx/schema-edx-enterprise-3.garns": "4b7ef136bbdbd0f0f2e315c14d47803405b761dd6435927e9b64ecf799407654",
-        "openedx/schema-edx-enterprise-4.garns": "f49400d483373a189175490e6f67d036c3858e0b9df238907ee47d9412fdadba",
-        "openedx/schema-edx-milestones-0.garns": "6ace6dcf843ae112e802f6a8618354beca71e069012f9de25e2372ac2d0aae5b",
-        "openedx/schema-edx-organizations-0.garns": "84c8a5e39e6c189ff2f0f2a54f3000854f557bb9ef4a58ee56ab1fa71074700e",
-        "openedx/schema-edx-platform-0.garns": "12465c0e25c0c7f99391de94867e9384ead5e75fbebb95af2cae2971319443ac",
-        "openedx/schema-edx-platform-1.garns": "9c4a810480ceea978b3a0a4e85ffe0faa523474af2f4d2af940f93442b3a418f",
-        "openedx/schema-edx-platform-10.garns": "d5b73f69e9f4f50f40d905884d8709f030d13df9a9b95cca2b73e80a1e2f9ca6",
-        "openedx/schema-edx-platform-11.garns": "36fbdc304ac4ccd3ca57fac3334bc726f7b8caa198c433a8ca41c3e55491efcf",
-        "openedx/schema-edx-platform-12.garns": "fce7214adde5e8551c7e21511a01e8edde162c9b983bfa671d9ba872f677449b",
-        "openedx/schema-edx-platform-13.garns": "caa94554ebed2884dd5230af46a6333d3e3247d3235640c5699457b81b364a93",
-        "openedx/schema-edx-platform-14.garns": "57a091a3dc0cf33d2c3609504e947cbeb1d1de3c996357b0883f62487c64fc39",
-        "openedx/schema-edx-platform-15.garns": "8fc06cb12422180aec739fdcafe717dbd651ad7cd6d82c976f1952f00a97e3ce",
-        "openedx/schema-edx-platform-16.garns": "68963f63abd0892736571634903e6a40481ec0de73ba659d4e12ee290708dff3",
-        "openedx/schema-edx-platform-17.garns": "9e7ea124886e4fe40714c87465e36741cb925167f027955a5f710ac94d4de7a6",
-        "openedx/schema-edx-platform-18.garns": "fc59415de7b6ac0a183a3d24c9d5515bc400c3ac9873f4c6dbe656a53435fa8a",
-        "openedx/schema-edx-platform-2.garns": "6e3b658cec2b473cbc05b5fe6f437432fca188ab42219baffd8856aac8a4bb7c",
-        "openedx/schema-edx-platform-3.garns": "040e9c59571c5940dd9e745cc9d9c48d15d39adf5a46c5fd3f7ff9762c36394f",
-        "openedx/schema-edx-platform-4.garns": "877464c12d9d952bd99bd09ac6ac04e39262f7c4bed44d3025bf0a1866e0cfd8",
-        "openedx/schema-edx-platform-5.garns": "73f5ddf6e07ef6889323d192ee59941c9097008c2658477553d2bbd7c8dd8f80",
-        "openedx/schema-edx-platform-6.garns": "e35f7de828acd41e2c2e7fda70d33adcf5e2bb4ab97e8fdd1efd2a2646e5e600",
-        "openedx/schema-edx-platform-7.garns": "c096b4b08ce997117da8eb9510149652af8c1bafb52c9a28dbed923ac0b1dc8f",
-        "openedx/schema-edx-platform-8.garns": "267ad47e980e408473754a751a606514def7fb5d264603789b16a67cad9e8d5c",
-        "openedx/schema-edx-platform-9.garns": "db1f58c93a6683d7aea2811b09ff81348386faa3234539d6e89ef0e2a88bf838",
-        "openedx/schema-edx-proctoring-0.garns": "f2e561f25a06b5204a75e6e652b6860d9437b9e059800f44d12e27bbf23546f6",
-        "openedx/schema-edx-rbac-0.garns": "240672cd5503157ff936cb51d9603038a984bd986ec210729a67647e7631d047",
-        "openedx/schema-edx-submissions-0.garns": "a2763dd5cad3862aae92556c932163475875e293e85445085b5c2f4552fd253b",
-        "openedx/schema-edx-when-0.garns": "b24c5f288e3bfdb43bd154c72424078f43719506842303aa20b6b202a020dbd3",
-        "openedx/schema-forum.garns": "c237ed9406aa76322662cd181d11c2b2111279b971ad4558a6e6ac72347bac3d",
-        "openedx/schema-lti-consumer-xblock-0.garns": "545c59c0c5259c153bfdca6d0160da56087959573c5b0b5348b84ee7dcd30eb7",
-        "openedx/schema-openedx-authz-0.garns": "9c8748f6d14a8dbf76e1f716deaf31921fdef7e22bd2a0476daf702621c3b14f",
-        "openedx/schema-openedx-core-0.garns": "f827279a4ba92ac3d99f3da24ba19362180cf9e037494d81276586c1d2b36156",
-        "openedx/schema-openedx-core-1.garns": "abb74b73d09e12340b0f26529d32e7b80fa970f5ae417e3730cc663c12510b5b",
-        "openedx/schema-openedx-django-wiki-0.garns": "6dbdefdca78d44db5eddcaccbaaf85c4a991adca669f3869ac9785275f18b982",
-        "openedx/schema-ora2-0.garns": "39947284b498cb08cc8fdadd94718589b93caf4835d7b8a2e40ab75f7f0940e0",
-        "openedx/schema-ora2-1.garns": "8b573ec98330bc13dad0fb9e929130952ccae00c23af488b28d669911c779800",
-        "openedx/schema-pylti1p3-0.garns": "6370bd15132c8ae09bcc07b6543f6f74c6b0d29d44565c350a0a9dabf25b4bde",
-        "openedx/schema-social-auth-app-django-0.garns": "d29fbffe14830bd6e65170bc52d5d72501d8da1df46f9da69290933f3e816944",
-        "openedx/schema-sorl-thumbnail-0.garns": "4c85ba7834fb4a910b161eecc928340578afe7aec942145138c30089b6f4d60f",
-        "openedx/schema-xblock-0.garns": "dd211d219b7cbfa5b1b12dbeae9286ff99de5784b482172fce91844f5e305919",
-        "openedx/schema-xblocks-contrib-0.garns": "288f183282d055b8dae0e30df984de7d773b20c8715d77a8d2384d76b3ccc92f"
+        "openedx/catalogue.garns": "55bdb77d28435b46b4359a65074449dfe2d760d6f6126f711f551ae6a0c5e3ae",
+        "openedx/documents.garns": "8572c55359efbbf7545d930b758aba70092418664c0ab6957771b4d219ba49b5",
+        "openedx/field-contracts.garns": "6c0096b78efd4c5c049a6aaf387e404b1f368eec50441d1d0eab9264eb119abb",
+        "openedx/field-profiles-django-0.garns": "b293b40b484fbbd8179f0647033b0adaa8ef58df8f38920197be6986a0234a74",
+        "openedx/field-profiles-django-celery-results-0.garns": "37af0380930802ef177a95eaff191532d1b3efd98f525ce74b72e8b051d5f43a",
+        "openedx/field-profiles-django-config-models-0.garns": "a251211ebe6fa69048023348eec0cd06c5be99832e18e2bf56a5940136f177d7",
+        "openedx/field-profiles-django-model-utils-0.garns": "548c99c8de65b8459caff02f8813e2a0454e0ad7335dec121c884ca97ad28940",
+        "openedx/field-profiles-django-oauth-toolkit-0.garns": "d52b513f17a0dbf01356d6cd648fa4435d67c1ff3c9999974b838b0ac4c94cbf",
+        "openedx/field-profiles-django-user-tasks-0.garns": "0a573427acc8c8faffd7a9f94b8a02ee4761220d7865c7c6a3bd03797b236eda",
+        "openedx/field-profiles-django-waffle-0.garns": "167669e2b050b891278b3ccd5381d54211731ebfbc8211cc34c91106df2adda9",
+        "openedx/field-profiles-edx-completion-0.garns": "80d59c8671e495ae75eb72eb2732b12dd4e8d1e14ea180a625074307fba03a07",
+        "openedx/field-profiles-edx-enterprise-0.garns": "748d5bee728d02035e70a015fb1287432979a1551b2f925052c8d0280b3d69cf",
+        "openedx/field-profiles-edx-enterprise-1.garns": "bccdbf1f934862492a08eff3b3a60733ae8b4df3f2ee1b60103f79394050e092",
+        "openedx/field-profiles-edx-enterprise-2.garns": "8748accf563c9591bdf2fc57be7fa5989822d4abb0d317b235576ef9896012fe",
+        "openedx/field-profiles-edx-enterprise-3.garns": "96b645df06e61036479f014b4fa3c4a338af9e38e040d1310bf9b555616d6bff",
+        "openedx/field-profiles-edx-enterprise-4.garns": "5d8c689c17bba7eb7bef225f72522f2954e247249bfae2f99d2d9368d7e0c445",
+        "openedx/field-profiles-edx-milestones-0.garns": "e3ecd97e0708dcd49b2c1c8e4fbacf31eb9856efcfbe140b0b4b146eb9f1c152",
+        "openedx/field-profiles-edx-organizations-0.garns": "4c210f2ec9f783e159bc364bb80c16bb750a498b8f37bf9501f32e06e7b9dcaa",
+        "openedx/field-profiles-edx-platform-0.garns": "fa9d6c81c2d6bcce50989fded0f0ffd92f6567f889ac6edbb037f0d9122e36df",
+        "openedx/field-profiles-edx-platform-1.garns": "244c4233ae9ddfd686e7a6134f744fb00c618b9fd356ecfcc192e4193644b458",
+        "openedx/field-profiles-edx-platform-10.garns": "66caf580be92e68bb896e221a9a9cd81e3e7ed71ab83cf11ad8c4ab90cbb22a7",
+        "openedx/field-profiles-edx-platform-11.garns": "eebdfb01c31411c6e9b1b5ef34184616148b6b5a10236e2ba34b57bffc25568e",
+        "openedx/field-profiles-edx-platform-12.garns": "ae1302270e13e8e6b542176b7de48755d500091391feb74aec1c56d2ce5870e4",
+        "openedx/field-profiles-edx-platform-13.garns": "4b4862c9662a64b4d12ba680aa87981ab7254a6e0f99c206d5e974ccaa6cf2ee",
+        "openedx/field-profiles-edx-platform-14.garns": "38d3b0c246ec856a3d6f146b06cf7b6411c6a01a0008ceddfe5d0d139c222afb",
+        "openedx/field-profiles-edx-platform-15.garns": "56e8479dc344c14e4de5c368ae1449df62400bb359b08815fda170335fac6d1b",
+        "openedx/field-profiles-edx-platform-16.garns": "3262ac80c07f41f54fedb3307c04ab27c10404a28fc073c03498a965098c9d43",
+        "openedx/field-profiles-edx-platform-17.garns": "fbcf3289e1c3bc6ac7cda3682760cd2cf96df381d7ce0211e6f8ce46ed4f2b05",
+        "openedx/field-profiles-edx-platform-18.garns": "531e00a874b9d6a40afdb263e040869b902b828be2bdf9edc67f9d5ec3e2b05c",
+        "openedx/field-profiles-edx-platform-2.garns": "d35142d7d987e10f57aeca4d39accb951aa96c8ef1409d35387e6c9723c4cb88",
+        "openedx/field-profiles-edx-platform-3.garns": "9196d59480f58590ee8a4820ba9c6ecc58029bd8af3908bcb6bf84239091a5e6",
+        "openedx/field-profiles-edx-platform-4.garns": "22b7c916b5bcf355e4928f126bd949e7c88befca5fb030bc05414c6fbe03b79d",
+        "openedx/field-profiles-edx-platform-5.garns": "0c18ae7f940aab9bf4d06d43803d034cdc4705551b74d5c20945e4d7e1fd0867",
+        "openedx/field-profiles-edx-platform-6.garns": "fe8e22cb205e93496323a46cf54c5cbf112ba5ce3dc04356818cb3978bafd05b",
+        "openedx/field-profiles-edx-platform-7.garns": "df6ceea389d1f2d9e341519c3d898a1647857c218a55090e75a3301b9eb7dc02",
+        "openedx/field-profiles-edx-platform-8.garns": "dcd778a5a3825f824ed9fea12410f86319297f86b8aafb0674c1820d8696def4",
+        "openedx/field-profiles-edx-platform-9.garns": "8a0fd439ee55666ee4144352e247caa80e2a8d3ed70c9e717d409f4e28668e1c",
+        "openedx/field-profiles-edx-proctoring-0.garns": "655902320add38ee71d7feeee44dd2be024f179b0d0fb6847a67228e5e89554b",
+        "openedx/field-profiles-edx-rbac-0.garns": "6dd5de74e8fe89342950c3d37432a549aaeeaf3670fbaf52def958c79171bd0d",
+        "openedx/field-profiles-edx-submissions-0.garns": "7e62a74769b4c513f1eb4715deb8a18729524b1ed8a8c3123e1e69d346171621",
+        "openedx/field-profiles-edx-when-0.garns": "22d5ad6400465cac3831846432c0b6221a902a4cbf1a15b13cfd0242ee2714e7",
+        "openedx/field-profiles-lti-consumer-xblock-0.garns": "c80947921fbd23e384d1ca4aaf8b3b419344558aa72829d3633b4b61500892c7",
+        "openedx/field-profiles-openedx-authz-0.garns": "f13841649f21ae5ea806ca37dfb7aa06aa0b61e7d0d07cb4d7e4a7eb2a673ecc",
+        "openedx/field-profiles-openedx-core-0.garns": "fa390cf5856113ade06c123cdf2d95161527a4ec5c6b755d5f2106671ef7209a",
+        "openedx/field-profiles-openedx-core-1.garns": "378105ca076936a7c9d53b3d8b973ea17e62d89ea6b1928e116084d1c898b2fb",
+        "openedx/field-profiles-openedx-django-wiki-0.garns": "1f05580f3305a70249dd1fbc839de0f09f43eda7354df10161f95c641be8238d",
+        "openedx/field-profiles-ora2-0.garns": "9c71e8f504af5d04ca6b431e7826240e399429f715c5d1f3624ebf71b6837089",
+        "openedx/field-profiles-ora2-1.garns": "b63a0d9acdd74d481bb7ebf7017c6d78b06d5fa7db8230d9a729d6cde30f8d5c",
+        "openedx/field-profiles-pylti1p3-0.garns": "bdd7f73587b2582c8ebbf17a00f1ecfce544659e7665c8a7b9fb5d13050a6b55",
+        "openedx/field-profiles-social-auth-app-django-0.garns": "a9eea1add8db3562b4ef70c68bfef4735bdde7d229b6b5e1aab2c1583d6c69cf",
+        "openedx/field-profiles-xblock-0.garns": "88fb38e6fdcf7e4f771dc834d8171b64e8dad880bf736a635ed95aa3f01ee92a",
+        "openedx/field-profiles-xblocks-contrib-0.garns": "48ce8e8b2d4a3138ffbba279d0ab631b297c69bfb5877412cee1eb30129d168e",
+        "openedx/forum-shapes.garns": "e141ec8e85c1a58fc38a707628d1a77d44dbfbc91b8a580f1e7962bffa1d0d72",
+        "openedx/learning.garns": "3196a6f0d22fa939c3501f52fb2a8864337298e02a91ac84ec9679019e2c119c",
+        "openedx/schema-celery-failures.garns": "82d9cf6cad9506b3cf3c89781d7e36073e108e23651382a68f3f6959333cf6db",
+        "openedx/schema-django-0.garns": "964329c6a332e26ade70820ef76fbf46d85db3e743625e87341f20f0a36fb8e9",
+        "openedx/schema-django-celery-results-0.garns": "bf94f76d021f6f89e6337ca4dbd0bdb9d3f4cc769d1712bca6e852c10edd7808",
+        "openedx/schema-django-config-models-0.garns": "1291571704d7dc8a042c5bc3a351b1a7c36cc3b7c0fde56cd68e448f83a0c1d0",
+        "openedx/schema-django-model-utils-0.garns": "c62f02b1c04024a3ca454e105fddb24d866d11078334b0045157d00058a61632",
+        "openedx/schema-django-oauth-toolkit-0.garns": "baa3f905d458ee1c1e0b6b8636e7e4f647a851ad20d2c6397a2bcaa6fcaf076a",
+        "openedx/schema-django-user-tasks-0.garns": "323aed682fc01bfae0536c8eadb7bae10d25348f314bfdb9d30b1f348a572646",
+        "openedx/schema-django-waffle-0.garns": "fa76e0054338cb00784ead09f102a0af1a7a1e811e19c18e5a62186d2f227b9a",
+        "openedx/schema-edx-completion-0.garns": "c9cda893d8e7175a541d5870cc84eb77689a04ee0ff786480edba60e3112466d",
+        "openedx/schema-edx-enterprise-0.garns": "8002f6e827e6e426a75f25a104e3b88dec81c57d3dcec786af33484665184a11",
+        "openedx/schema-edx-enterprise-1.garns": "2857e42e63d60fdd29bfa83eb6e0c368cd5261654d7862249822bc742b3ee018",
+        "openedx/schema-edx-enterprise-2.garns": "8dea01352405b433637f6b37610af71a187f4f1008ab676faa8657a52c103fab",
+        "openedx/schema-edx-enterprise-3.garns": "65f896c2266117e38ca98d2e6c0bbfe2fe86ff802009cbe292ea47994383f84f",
+        "openedx/schema-edx-enterprise-4.garns": "12bcb76e23ffcb779b5e94b17c338e3444de904ecec7f3d111f031145dd4da08",
+        "openedx/schema-edx-milestones-0.garns": "452e618b5a0c671ce975642a33d504e4508413200470ae9e0576f433683d28a8",
+        "openedx/schema-edx-organizations-0.garns": "5a23e8aa79b7aea113656dd6c4bb18cbb933294a9f32bce4905a4619b2bcad0d",
+        "openedx/schema-edx-platform-0.garns": "59f4431e74cb324a1395c0dafc5dc4d6f77ef6d63d0e81789756cc0b533430d6",
+        "openedx/schema-edx-platform-1.garns": "16b11fd786fb6332719164ba42557edeaa1ca9d1671631d404bb966811916804",
+        "openedx/schema-edx-platform-10.garns": "c7029da4705df0d4b0b9deb4b16aedd9fb4c1f9e92f5c9020776aac11fc2dd0b",
+        "openedx/schema-edx-platform-11.garns": "25128d47350de817404f980ed8493aaddb16d8004abfa928c6b58532d0655968",
+        "openedx/schema-edx-platform-12.garns": "6e8b978c7faea180f5967aa295608f29635b897da19af27233228c23ae425e5f",
+        "openedx/schema-edx-platform-13.garns": "0432fe24f8a48db9fe3d61f74049314aeedaa94f4ece93619a50375bbc34189e",
+        "openedx/schema-edx-platform-14.garns": "1643b193e41b086d7517ed100eec4253cddc8fc4fe3ba757dfc519736e663701",
+        "openedx/schema-edx-platform-15.garns": "8fef2618ac697513f12db018c869cdcb19ee62031b7f950f37b61c2066c1d479",
+        "openedx/schema-edx-platform-16.garns": "338ab621df44351c194977634fec9d093d16de1b0694f1654cbbfe63b0a111c1",
+        "openedx/schema-edx-platform-17.garns": "4bf9a7ba80668621b6efed969cb009e0d744c748857ec94c9a554f10f72be97e",
+        "openedx/schema-edx-platform-18.garns": "4da291caa6350daadba88983ffd7cce21fd87bb3d3d1cb43bbdb844bcb2980cc",
+        "openedx/schema-edx-platform-2.garns": "4c6d9aaa7627bb4314e9c192d410bc4a41ba780ff6a61b7572daba21a80d5d6a",
+        "openedx/schema-edx-platform-3.garns": "1c45a0da01dd3f3b26adc8389ae01669b06e46dec47d24bc5a6cd53ee52c06c3",
+        "openedx/schema-edx-platform-4.garns": "ae193ff67480218d727c5c2c04a669ee0455bef43d0e497c741c08be13b57146",
+        "openedx/schema-edx-platform-5.garns": "feb1ee5bf74c0105df655f69f0d3a97f99f2cb264bb11922aa9ca05f9b5470dc",
+        "openedx/schema-edx-platform-6.garns": "901c98acb0f7f997900821b67ce8b8b89518b25c7e2782dda0a6c617f5445aef",
+        "openedx/schema-edx-platform-7.garns": "5ac7c59b40ef4646716a4628f44c3a9a6b1b566079b52129f1887dc1d8902216",
+        "openedx/schema-edx-platform-8.garns": "18445db83d555fccacefe32ced11123ece7dbf33e3382803ae53f294ea520c23",
+        "openedx/schema-edx-platform-9.garns": "e0108bb21d27091cf6625cd720aef0d48cd4479610bf1d3ca3295b78d63f1865",
+        "openedx/schema-edx-proctoring-0.garns": "f5cd3b466dc85d58645ecb9fc7612a84b079c238f8ac341e885878273223fd55",
+        "openedx/schema-edx-rbac-0.garns": "e95297ce97a062017e9d324e2f6dfcf7fb87848baf5d44ff64f2b0c5b0c24e64",
+        "openedx/schema-edx-submissions-0.garns": "4aea907248935c4d6cdd38247cf89d50cd1d2d5a96a593f0200633e05b0984c6",
+        "openedx/schema-edx-when-0.garns": "6b8d1a91ce6fc515001beb480966254587d0a57881cccf71de71820fbc0b0078",
+        "openedx/schema-forum.garns": "8c79c2eda3cdbcb2f7ed61f6411c856f722023ddc17a079ee5b92e537ba0b495",
+        "openedx/schema-lti-consumer-xblock-0.garns": "226877c55afaeebbcddd604ba0ffd14d30a76fb633676cb2803776ee122924b9",
+        "openedx/schema-openedx-authz-0.garns": "0783abca2af6a5727c516dded413ee83cd89031c57e5cb151ca39b32319af7a3",
+        "openedx/schema-openedx-core-0.garns": "84d57a3dff1898b45787dcf0897e82b6e60f294f1d5dc5761cb8c1da49338036",
+        "openedx/schema-openedx-core-1.garns": "67b30a49519014ffe957bfd6531b36515468ff8b796f1cfc1a758b9758cea687",
+        "openedx/schema-openedx-django-wiki-0.garns": "bf2632b243d77b38275da2d90bc589b6cd8746498d824ff122a560785fecc9be",
+        "openedx/schema-ora2-0.garns": "e86f45fef8b3723075b6bff7376d153c0c175a2409ffb9365ed2c12c313e17f2",
+        "openedx/schema-ora2-1.garns": "0f7dc0915bcf7b957608fdcc19fd070bddba2fc8955d0b5e22b94e24107106b7",
+        "openedx/schema-pylti1p3-0.garns": "3c3390155d1c7d6b61cb845672fd7296eeafb3c3785f9fb30c78b94736ad03eb",
+        "openedx/schema-social-auth-app-django-0.garns": "5b2bbfddaf0a5428cc08fbf8c8073c16ba70faaca49cd5e317167b9bc3b3a074",
+        "openedx/schema-sorl-thumbnail-0.garns": "b930dc5773aa22947f92ae877e327a5f66d50c982b87757e9c82182eac2f7ca6",
+        "openedx/schema-xblock-0.garns": "2c2ad0126e495276bab0007a93d52081412bcaa5a3ac8048d8326354b152b0f4",
+        "openedx/schema-xblocks-contrib-0.garns": "45644f1f36a9b73b260a09d657a8341e3e337d9b85b8582fc86fe03a1d41c448"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -861,16 +853,17 @@
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
         "files": 106,
-        "declarations": 15586,
+        "declarations": 14624,
         "timeout_seconds": 420,
-        "measured_cached_check_seconds": 2.667
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "openedx/AUDIT.md": "758fcdb70ae937aef96934d98ca382aa88bc18bbe3f334aa50b3563dc9bf39b7",
-        "openedx/README.md": "543956b333db5f03a1146ea60ba3303e0ba2f2204f24a4d4267ad5fce7d517bc",
-        "openedx/evidence.json": "d248517e4334f09d0f696ab0a539a9d633f13f6281ae597a1aa170ea468f4839",
-        "openedx/inventory.json": "3e10ee50532d7c9d8618204b899ab5eac0213bdbb37e30ea0637ecad0d353559",
-        "openedx/mapping.json": "9c803fe9d00aa1ec0f0ece4c77a173fc19c6e1cbe389499a85cf017fd6c82840"
+        "openedx/AUDIT.md": "139f210fc30e9fb6004fe70e39e7434595f8bd4c6b35b3f8732ebbb43250a953",
+        "openedx/README.md": "412e0f8f71fc5dd3aa6b70d84b3f7b6b09f85e76275f25e1dbd08399209e904a",
+        "openedx/REWRITE_FINDINGS.md": "8b45276f7b5ad5276623a9df9606404347f95501246de69cbe8533d2e5deee72",
+        "openedx/evidence.json": "50de4af46cb9d272ef766eeff6af61ffba7806fe4567dd4c8947a9277b68c7d4",
+        "openedx/inventory.json": "949a1ed130d3a0278381429297a8dc1bc8d5834355345d63ba9c1c2f6914c7e6",
+        "openedx/mapping.json": "5ec8fd4509dadba33acd498205e8cb80495098c0e80cf6578e8a85fce6062d07"
       },
       "inventory": {
         "path": "openedx/inventory.json",
@@ -879,7 +872,8 @@
         "accounting_counts": {
           "models": 766,
           "fields": 6453,
-          "fields_without_recorded_gaps": 6453,
+          "fields_without_recorded_gaps": 5319,
+          "fields_with_gaps": 1134,
           "constraints": 5121,
           "constraints_without_recorded_gaps": 3563,
           "constraints_with_gaps": 1558
@@ -930,7 +924,6 @@
       "assessment": "osf/README.md",
       "files": [
         "osf/application.garns",
-        "osf/research.garns",
         "osf/schema-addonbitbucket.garns",
         "osf/schema-addonboa.garns",
         "osf/schema-addonbox.garns",
@@ -964,32 +957,31 @@
         }
       ],
       "artifacts": {
-        "osf/application.garns": "9532c71d3a1021ad330c843deb56b601185824bd373b90cfeb798a6f7020681a",
-        "osf/research.garns": "33ed889858bb2a64228bd031c262f73d749525a2b36f8f08c1ecabece5eef8e5",
-        "osf/schema-addonbitbucket.garns": "1e0460c347ca7cbbc3a4d6de46c3d1de84541b5a9bc1273dd54fd164f096acee",
-        "osf/schema-addonboa.garns": "1beeeb5c6f7778339303ed0c5bc6265f76aceee1762ff7cf42e5b2e7a6d6cca0",
-        "osf/schema-addonbox.garns": "8b80cafaae3fdae2e96b6f8c2a89b0b7d9a9ee6fc7d2cd997abfee5dd47b215c",
-        "osf/schema-addondataverse.garns": "3e076e5be8a6463276bff85b823930fce77aeaf8568a8eb4c6c19592b29154b9",
-        "osf/schema-addondropbox.garns": "0ab4e22a7dfe7c91e492c1c5d7adeb1480755994234e09d9a94308d74b339800",
-        "osf/schema-addonfigshare.garns": "677bab20df408933b66d5130d443b2188e8724bb44de49b73d6d2d739bb97eec",
-        "osf/schema-addonforward.garns": "bfd2cf059549564b95e3e6a9380caec71275f5454fb40e7b957a3177bd67a2e5",
-        "osf/schema-addongithub.garns": "61e6dbf51f3242674c4c5c7ff703733cd3f55c255aa28ceec1f874d61c110353",
-        "osf/schema-addongitlab.garns": "5125f56de147a201b8d54328ca3d09eaca722f37340e738db20f1d44fb4a7ccf",
-        "osf/schema-addongoogledrive.garns": "7b4c863b100e6fbac7a18ab90c218542db8052227f0b61319de242eaa36f29cf",
-        "osf/schema-addonmendeley.garns": "d61cd56e39a5b001cbc330fd5132191a3f158242acc2b451a5372071df31816d",
-        "osf/schema-addononedrive.garns": "98f04c198f36c5c1e8abc3c7fd6321c026517a2e250a6b0a019921790ef943bd",
-        "osf/schema-addonosfstorage.garns": "e5bd8ad25976a60c8d19a73bc740eabad2be706d778d05bef4274c4f134af379",
-        "osf/schema-addonowncloud.garns": "5d5f7a31b79cd3347f096552ede179476494ea1f53d589e72a7c0c812c24d8ec",
-        "osf/schema-addons3.garns": "845db3d25e99d4ca467b64a4b4f53a3166c330242c0bd29403145298b4a68013",
-        "osf/schema-addontwofactor.garns": "61d90c0635c5c9ac4fb14b683481914fd71edd5e7b017b0f8ed54d13a042f71c",
-        "osf/schema-addonwiki.garns": "6601bf0095d0070e8eb75990d66c697ea726abad970b0cac625046d68d3dbe5f",
-        "osf/schema-addonzotero.garns": "c57b36ac03a6b2f8dbfde4a0e811e6b653333521223e83d139e122520daa97ba",
-        "osf/schema-core-navigation.garns": "76ec5ac167f055abeb55e9f1d93d9b198cb9d18daa6cf430ea3117d696f38709",
-        "osf/schema-core.garns": "f349e5928998157789e50277ce066f5f33c2d3c6eb6a098a76ef0b7d6d283d41",
-        "osf/schema-domains.garns": "41fce4c8abb8f0e4dcb4d44045a80bde7df2be55adf7e5d360794220cbcdbe62",
+        "osf/application.garns": "963bc92d42058218137484df2ce7da49616eae461b4cd026b6eb458887ce04b4",
+        "osf/schema-addonbitbucket.garns": "f205577c4eb9d855ec2c9bc6c71776d7d35cae9c217500389c6b8132f395dcbb",
+        "osf/schema-addonboa.garns": "6c914ecf0349e6532f72a5a6dce31f7e983b133b81916ef2fef28152b20ebf60",
+        "osf/schema-addonbox.garns": "1294cfb2581ee961c1f4768dd64e12a90469c08b001b02c5da3f08190b51bdd6",
+        "osf/schema-addondataverse.garns": "3c7a84682fdd18699267248047aebf2f2c5e8a9b0f87af603cfcbc32c8bb201a",
+        "osf/schema-addondropbox.garns": "c30abd4dd6cf1a64fad8531126318b131676db596864aa4c8b46261551503332",
+        "osf/schema-addonfigshare.garns": "8b1b20603b309a97077ca3d55d838e7a5631c082b0520c767ad6d488d5e0cef2",
+        "osf/schema-addonforward.garns": "b8bb14cf83263cceaff6990a16005584181abfc4a4aaf6ac3bb68f303e01ffd0",
+        "osf/schema-addongithub.garns": "d1fd54d6b5cf2ed8e8d7a03444b8f5a44695eca766d89dba6fa147a8d4ce7f3e",
+        "osf/schema-addongitlab.garns": "61ee1434597a98de6a3877ae0dbb0a9f413b65de5ec0bb6e0f390ff101cd8514",
+        "osf/schema-addongoogledrive.garns": "a91bdbd6e0d189f47bf60ad81c891ea9cda521f2378e6f4737d3a251e831f5da",
+        "osf/schema-addonmendeley.garns": "dbe548fc79fe6d3c5cfda966dfb95b9d301d9157d3a1e4c1c77008def18c542d",
+        "osf/schema-addononedrive.garns": "116b96d80d31aa9bf12e0f42ea0dfbb0a0df620323fae0723dd9b3684c30d3d1",
+        "osf/schema-addonosfstorage.garns": "017b000024e9d1f3501c99c1bd20a7fa7e1a8d9ae140da871d6711f54b8fc17a",
+        "osf/schema-addonowncloud.garns": "245a70fa3a6a626f4b0349e4c50a122fbfe24aec418115d5798d20b07993c6e6",
+        "osf/schema-addons3.garns": "e4017245eadf0b99fd5874b2073a3b7b333f31f7c0678b3c038d939e383341a7",
+        "osf/schema-addontwofactor.garns": "2a6f07c7e4ae4573215404c8819c9949a1e5dd9314994f4f2468b6df637ce5b6",
+        "osf/schema-addonwiki.garns": "db5d32c74b79739b617896584f2c45b679d92d9c128dd752227106c25f2ebd23",
+        "osf/schema-addonzotero.garns": "3b1b21c6e8b7eb81b01cfd6b19f70eb2c92143ef5fef8a01d801e4c1b461ab44",
+        "osf/schema-core-navigation.garns": "ddafa57d325501ef689dee93b953b25f57a70cff925faee60cdde62d582771e2",
+        "osf/schema-core.garns": "51c10875d682f65b4537989ba11cad89d863043fd365186d855f03b732451696",
+        "osf/schema-domains.garns": "dabd74d231ca69883d0d287b3cd32afe75ca6f2a4fd310ffa95956c7b4442bd6",
         "osf/schema-metrics.garns": "5744ffe6ad1332ee94b1b23bcead7f7c81a0fa00039f9bbff418118a4b7287c6",
-        "osf/schema-structures.garns": "7c04eebeeea38a6c3376b8f25c46f073c9da41559c89ad58548a8ff530ea70e4",
-        "osf/schema-types.garns": "5edf60848a387bf77e4d3f99e3c19de86effafd0794425271c8bfefa04497c14"
+        "osf/schema-structures.garns": "dffc112bd46d2d04d548bd9a632a9fa24a246225a499ff2e5d9fe5796907c0e3",
+        "osf/schema-types.garns": "b500573318823b58638776c3a3d70cb27e1e99b5b2d8375ba9e15cdece12047f"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -1001,22 +993,23 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 26,
-        "declarations": 5698,
-        "timeout_seconds": 120
+        "files": 25,
+        "declarations": 5657,
+        "timeout_seconds": 120,
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "osf/FINDINGS.md": "bf8ac75710b0b1900c49e6fa135d988add60b225750b47fe7ca390d69dc3c211",
-        "osf/README.md": "7267df4f5823c5c891502a92c36ccdd3e5b5661f1e86ab07d82fb939c0b2aed0",
-        "osf/audit.json": "a8a69df79c4efc3b79195ebcd09b923549926560898616bc7648deeb63457b47",
-        "osf/evidence.json": "20168e5f94dee5590badc0e7ae9e47595a84e0739ff92aa459dae2471da62be8",
+        "osf/FINDINGS.md": "a75417d90f93dd204d997927c66b0ecf04aeebfc2850a321fd74d9e8d7b295b7",
+        "osf/README.md": "83aaaf9b98bb2b8a850cbb0122045fb93ededa2096e91043d1eb79001adf19d6",
+        "osf/audit.json": "433cdd9e9619032bb4d7fe87e11491d7867de854f3171d26605c30f90af7e5ba",
+        "osf/evidence.json": "5eea428742e741e2894bc3874cadcbc40e9c839457e68e9360f44627dbcc85fc",
         "osf/inventory.json": "d361dca775d15a0bfc8fe60fdf5f177a22b22db2acf9d70b6208f900cb52eac9",
-        "osf/mapping.json": "0c40d0a5cd0c83c0ca08cce0b3fa8cb429d6abfb3906a227a3c43d8273190e67",
+        "osf/mapping.json": "a2fe25bd3da718742a08ec58d672a38b3c871c3996f7fe004ffead4b3bddb87a",
         "osf/tools/build_inventory.py": "71b20d484dbbfb57ac3c6e771dffb270e385ffd5994885b3443a8fed44790d90",
         "osf/tools/enrich_inventory.py": "3a2e9441ccae171891cb8a10bfb1d0ad4e90e5d0f29f97f846caa3c9d3cdd16a",
         "osf/tools/finalize_evidence.py": "489f2632cd451ccaaf11b67593723a692e322dc52d1ce5c3dde9e8b23b087025",
-        "osf/tools/render_schema.py": "4a4fae5d6fa69f20e41d39ccac788b6f549172e50dd6f7d52b80842e260b82bf",
-        "osf/tools/test_render_contracts.py": "e636941873ed55a14ddb117d55eef4053aa941913e7630b9025ef61e52e0e4ef",
+        "osf/tools/render_schema.py": "103e7773ba37afeefff6283f8baa54def64a34cacac185d12c2dc1537fafd484",
+        "osf/tools/test_render_contracts.py": "497a3a4bf550464fb25f9663fa37cb6a4b7d630bee78054551968c06bdd6c538",
         "osf/tools/validation_rules.py": "bf13ad119af142dc44afa4d6ba888a8056002895be8a250cbdf4ce142c7c2776"
       },
       "inventory": {
@@ -1043,7 +1036,7 @@
         },
         "selected_resources": 219,
         "selected_worlds": [
-          "OsfPersistence"
+          "OsfApplication"
         ],
         "canonical_identity_references_checked": 348,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -1056,7 +1049,6 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "veo312/README.md",
       "files": [
-        "veo312/domain.garns",
         "veo312/persistence.garns"
       ],
       "sources": [
@@ -1067,8 +1059,7 @@
         }
       ],
       "artifacts": {
-        "veo312/domain.garns": "2ef8589fa889a898cd05998fe2191d5ff738d1962a9b4b4883bee7f3e0858b34",
-        "veo312/persistence.garns": "0ac2138c00dd3ddca5f8dac63f2cf8c474563791d764fd786ffff7dbdd76416f"
+        "veo312/persistence.garns": "882edde2cdf5042f9bafb096c7204359cf7ee9f5a45712eb677d6af8cfc89cd5"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
@@ -1080,15 +1071,15 @@
         "dependent_obligations": 0,
         "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 2,
-        "declarations": 208,
+        "files": 1,
+        "declarations": 145,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.084
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "veo312/README.md": "74398dd37bf5eb22a54a9a53ca95c1f28ace1666c63b10a4f89b98b6352a1fc4",
+        "veo312/README.md": "9701896d5944d15567f5e481239daa51833b8dc0ddaf0d236e0dbc63ca33c94b",
         "veo312/inventory.json": "c47ab4ca3cf1ab93810af726b1355620aa4535552bd622fd693a55cd382f2a18",
-        "veo312/mapping.json": "7cbdf05b15bdd8bf737cf0dc43ac7f7228069a44d7096cda6a904c518d77d935"
+        "veo312/mapping.json": "2ee842d4a6994e608705b3b2022ad9c068839e92862209a115591b97f9a89d1c"
       },
       "inventory": {
         "path": "veo312/inventory.json",
@@ -1110,7 +1101,7 @@
         },
         "selected_resources": 12,
         "selected_worlds": [
-          "VeoSourceWorld"
+          "VeoSource"
         ],
         "canonical_identity_references_checked": 11,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -1124,9 +1115,7 @@
       "assessment": "plane/README.md",
       "files": [
         "plane/complete.garns",
-        "plane/domain.garns",
         "plane/framework.garns",
-        "plane/operations.garns",
         "plane/persistence.garns",
         "plane/persistence_shapes.garns",
         "plane/persistence_types.garns",
@@ -1140,29 +1129,26 @@
         }
       ],
       "artifacts": {
-        "plane/complete.garns": "d9d904dc444926a009eef56c4fedc712223761bae145147d34a723347b312bfb",
-        "plane/domain.garns": "f08dd1dbc110860b5dd53e96da30d8191b9e066be3d961f12888e21ea852571f",
-        "plane/framework.garns": "bf7faafa02e59fbe1d102fecfa82e07eeccbee9010ca61e83d675892f9ce2be3",
-        "plane/operations.garns": "51a0e788e732ebd61da830b84949848d954a7c9a76abff5597fddd25c29a3bfb",
-        "plane/persistence.garns": "f00cb742dd346ef0512dd4c43c44ea830cc78b84779a5c7a9311dba695a269a2",
+        "plane/complete.garns": "94a56d226f10f1ecdb3ff5bc65372f17b78e5c3d079ce6dd2488214c635dc120",
+        "plane/framework.garns": "9be82646a609949549572338a7d0ae1bf5f8654deca099443ffbe5a4635902dc",
+        "plane/persistence.garns": "e7551183c178a1a568dab9f6294ec2952996509bd82cba58c02198ce02759fef",
         "plane/persistence_shapes.garns": "d2ffc31eaa3120988649d08c12352928210b099e7a1dc15b9cdfba70ea980290",
-        "plane/persistence_types.garns": "16417fee8a369013d87c14e1a47bbe9f12c7f4424532c9b1d8e75fbb5410d616",
-        "plane/scheduler.garns": "c98887ccabcf5422e3482118cc8b15bd949cfa1be8089c2a25f0ec6e7b974031"
+        "plane/persistence_types.garns": "7666c7bc312a5c096072f3806c0554d3f0288df459c5c9dd655e8220d3d857ba",
+        "plane/scheduler.garns": "60f3412d6dfe12568203c6d0772c16ac4a2c848635e41d77ce331f4303702cab"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
         "check_exit_status": 0,
-        "strict_exit_status": 3,
+        "strict_exit_status": 0,
         "diagnostics": 0,
         "passed": true,
-        "complete": false,
-        "dependent_obligations": 3,
-        "obligation_scope": "retained open generic definition sites",
+        "complete": true,
+        "dependent_obligations": 0,
+        "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 8,
-        "declarations": 2978,
+        "files": 6,
+        "declarations": 2644,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.453,
         "canonical_schema": {
           "entrypoint": "plane/complete.garns",
           "check_exit_status": 0,
@@ -1173,12 +1159,13 @@
           "dependent_obligations": 0,
           "files": 6,
           "declarations": 2823
-        }
+        },
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "plane/README.md": "242df464091f22c7705bff935a3d8782e6a8fef5977652bb7ab66085d89c7495",
-        "plane/inventory.json": "c82771013e04bf3be3e03b5b0903b4a2682f6623ef032071e8717acebea82486",
-        "plane/mapping.json": "1fbf8f6eb8987d9db5cd631253c62fcd2dec461c6273e54b26753048d74b8db6"
+        "plane/README.md": "5f30c20ea1feb251c8ce5a1e4780f172ec715f0f2f1a754fbd785158ce0cd165",
+        "plane/inventory.json": "5521857e2a466fa494352dfe6bffd467df2c9318f195b7a3e3e776ccd08e60f2",
+        "plane/mapping.json": "fa8b45008ed6f67b08825a38e81cfba947cec12cd8985011f0bb0476c1ea9065"
       },
       "inventory": {
         "path": "plane/inventory.json",
@@ -1201,8 +1188,7 @@
         },
         "selected_resources": 110,
         "selected_worlds": [
-          "CompletePlaneWorld",
-          "PlaneWorld"
+          "CompletePlaneSource"
         ],
         "canonical_identity_references_checked": 474,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
@@ -1215,8 +1201,6 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "documenso/README.md",
       "files": [
-        "documenso/domain.garns",
-        "documenso/operations.garns",
         "documenso/persisted-audit.garns",
         "documenso/persisted-contract-values.garns",
         "documenso/persisted-schema.garns",
@@ -1231,28 +1215,25 @@
         }
       ],
       "artifacts": {
-        "documenso/domain.garns": "9f6e2a74d4d8704acaaed4085cea3baab58ea3c17a57f5d21e6fc0a64a27978b",
-        "documenso/operations.garns": "df12f7e764961c87638535e96117849c0b3f58568839af2eb30c76ad6ba640ed",
-        "documenso/persisted-audit.garns": "82922d69c216f6339d96050c6fadc3ca6f864b170e7efe65dbcd110f56f40670",
-        "documenso/persisted-contract-values.garns": "6df15005d5aab791968f0dc4b50642e8f8edd244dcc3a200ff4746662dea8968",
-        "documenso/persisted-schema.garns": "2ef55b3f7d25fd2f33af22742a99ef142b8ebdb51add9dca28abfb6cefbff877",
-        "documenso/persisted-shapes.garns": "09c4cdfa2e645d4fefaff0ec72b298a5e7879982b99eca5b3c186868c98a7e98",
-        "documenso/persisted-values.garns": "fdb45967a4dc201b5d54dda34972c757ceabe02648b0e522e7910642d412d7cd"
+        "documenso/persisted-audit.garns": "01d555d5c77a77230a305eae8a4bc7c838cc9b3c0c1ed2be2a80abd7c8fd99fa",
+        "documenso/persisted-contract-values.garns": "78eae13db8204f5617eed8abe61dc33400a8315077bb2775c234b22f4863aa99",
+        "documenso/persisted-schema.garns": "5214f800c25bb8a47e3c27065a74b294df0e03239225cb75c0da29a56dc751f6",
+        "documenso/persisted-shapes.garns": "a22181ec4e6cbb0879a9d33f23f9a9bba453c435e9310fd23f2c87e12ed08c28",
+        "documenso/persisted-values.garns": "5d6eaa8b282f57a3d21a8ac9e9889a327ba415663ba7e9059960767dcb0aaa23"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
         "check_exit_status": 0,
-        "strict_exit_status": 3,
+        "strict_exit_status": 0,
         "diagnostics": 0,
         "passed": true,
-        "complete": false,
-        "dependent_obligations": 6,
-        "obligation_scope": "retained open generic definition sites",
+        "complete": true,
+        "dependent_obligations": 0,
+        "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 7,
-        "declarations": 2732,
+        "files": 5,
+        "declarations": 2539,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 6.239,
         "canonical_schema": {
           "entrypoint": "documenso/persisted-audit.garns",
           "check_exit_status": 0,
@@ -1269,10 +1250,10 @@
         ]
       },
       "evidence_artifacts": {
-        "documenso/FINDINGS.md": "ba4db807eaf93fc07813aabccdf419530238f6620f4905d15b693ba1fb2a72bd",
-        "documenso/README.md": "426ba92d4f2438cc1d8d3f7e5ba80258ec8bdc3498854f2a0a00ad19df22ce8f",
-        "documenso/inventory.json": "2d58fc3a2d4e980dee28d1a1b0ae0d5d1915effb1bc6e71111000f538797553a",
-        "documenso/mapping.json": "0d67a88f9c7295f4eda52983c99a536580573568485194b2f4104687c2c82a68"
+        "documenso/FINDINGS.md": "afda5ee66e6424e553ca8d908ff7e73dd6e11550b777c8eedef23df047547a3d",
+        "documenso/README.md": "cdce5b1abc02653d9853dffbd6c787eafc67e08241523ca5aa2c68ba633414e5",
+        "documenso/inventory.json": "35e05de9166a4f97f67d8e6ec6c217ff53f86659730eda72f0ca05a73f5238dd",
+        "documenso/mapping.json": "3e2bbd6e8f270a632eb2caed1d60026fefcedbce1b256e610f50afd180cf3d0c"
       },
       "inventory": {
         "path": "documenso/inventory.json",
@@ -1294,17 +1275,17 @@
         },
         "selected_resources": 53,
         "selected_worlds": [
-          "PersistedWorld",
-          "SigningWorld"
+          "PersistedExample"
         ],
         "canonical_identity_references_checked": 64,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
       },
       "template_evidence": {
         "primary": "PersistedExample.Data.UserAudit.Event",
-        "partial": "PersistedExample.Data.DocumentAudit.Event",
+        "partial": "PersistedExample.Data.DocumentAuditEvent",
         "bundle": "PersistedBundle; PersistedReads<Data>",
-        "regression": "test_selected_full_and_partial_bodies_have_actual_specialized_members"
+        "regression": "test_source_audit_specialization_has_actual_members",
+        "lookup_scope": "Public DocumentAuditEvent alias and private UserAudit reflected in its defining module scope"
       }
     },
     {
@@ -1314,8 +1295,6 @@
       "coverage": "comprehensive-declared-profile-accounted-with-explicit-semantic-gaps",
       "assessment": "t2/README.md",
       "files": [
-        "t2/domain.garns",
-        "t2/operations.garns",
         "t2/persistence.garns"
       ],
       "sources": [
@@ -1326,24 +1305,21 @@
         }
       ],
       "artifacts": {
-        "t2/domain.garns": "a05262b1e9cead813dfce4f6a68536a15b94ad5dd1e9a61e22cb91aa1328d62b",
-        "t2/operations.garns": "27c2198ee9144b5a13ca15b4ccb679162cbec924a050cf468310190d2a907de0",
-        "t2/persistence.garns": "2011901337adec097e3ea0ccedbf512828a8e2083dea7b42ea429925782e47df"
+        "t2/persistence.garns": "dc6d4d624b26150c12229dbf44d71640e132a702965d720cb0546236956c0fc5"
       },
       "frontend": {
         "schema": "garns.frontend.v1",
         "check_exit_status": 0,
-        "strict_exit_status": 3,
+        "strict_exit_status": 0,
         "diagnostics": 0,
         "passed": true,
-        "complete": false,
-        "dependent_obligations": 3,
-        "obligation_scope": "retained open generic definition sites",
+        "complete": true,
+        "dependent_obligations": 0,
+        "obligation_scope": "none",
         "concrete_read_dependencies_fully_instantiated": true,
-        "files": 3,
-        "declarations": 285,
+        "files": 1,
+        "declarations": 169,
         "timeout_seconds": 120,
-        "measured_cached_check_seconds": 0.099,
         "canonical_schema": {
           "entrypoint": "t2/persistence.garns",
           "check_exit_status": 0,
@@ -1355,15 +1331,13 @@
           "files": 1,
           "declarations": 169
         },
-        "selected_specializations": [
-          "Expiring"
-        ]
+        "selected_specializations": []
       },
       "evidence_artifacts": {
-        "t2/AUDIT.md": "b60c85616398e8bb86571b8de4620ea391a53b97a9014de8640cdccc78500430",
-        "t2/README.md": "8a1e36f4c8e3b93d84ce282fca1841821d897e957f45f6a7923f1398e40a0e48",
-        "t2/inventory.json": "7526f9ff579172e537ef0b5b1c10861154c86cab5dcc94583c7c66e645cc2d80",
-        "t2/mapping.json": "c01be7e7b1bc683214ce0ce0f0fdc850e73f3dbb5ae71e9f0fccbf756914b3bf"
+        "t2/AUDIT.md": "d7c17b2705dfec6b3379f05dc7187064be12af9d04bd0b4bc7c186a1a2d0cc4e",
+        "t2/README.md": "8f7ddce90cf60379e35e2906b4770486ef194ed2a6bb6ce208ee78064068c7f2",
+        "t2/inventory.json": "b8ee991afa3fc5b2d5f1f8bf377f3419c2bb0383f0bedae1032fd1ac3ce18c77",
+        "t2/mapping.json": "eecca4027e66ba5d4a7483736829814f76892d8cff0a0994ff14e9ba2c414536"
       },
       "inventory": {
         "path": "t2/inventory.json",
@@ -1385,18 +1359,10 @@
         },
         "selected_resources": 4,
         "selected_worlds": [
-          "StoreWorld",
-          "T2SourceWorld"
+          "NativeStoreModels"
         ],
         "canonical_identity_references_checked": 1,
         "interpretation": "Entries include persisted owners, abstract/value/projection shapes and documented historical/optional variants. Counts with gaps are explicit annotations, not automatically native language deficiencies. Accounting does not prove arbitrary source equivalence or backend execution."
-      },
-      "template_evidence": {
-        "primary": "StoreExample.Dependencies.Expiration",
-        "partial": "StoreExample.ReservationDeclarationClocks.before",
-        "full": "StoreExample.DeclarationFamilyClocks.CartClocks",
-        "bundle": "StoreBundle",
-        "regression": "test_selected_full_and_partial_bodies_have_actual_specialized_members"
       }
     }
   ],
@@ -1409,41 +1375,89 @@
     "qualification": "Complete source accounting is distinct from native GARNS expression of all physical policies, host implementation and arbitrary business runtime."
   },
   "regression": {
-    "full_campaign": {
-      "test_methods": 159,
-      "elapsed_seconds": 923.005,
-      "initial_failures": 1,
-      "failure_scope": "stale hashes for two shared Tactical/CAPE authoring helpers; no schema/inventory/mapping mismatch"
+    "historical_pre_migration": {
+      "full_campaign": {
+        "test_methods": 159,
+        "elapsed_seconds": 923.005,
+        "initial_failures": 1,
+        "failure_scope": "stale hashes for two shared Tactical/CAPE authoring helpers; no schema/inventory/mapping mismatch"
+      },
+      "repair": "refreshed the two final authoring-helper evidence hashes",
+      "affected_method_recheck": {
+        "method": "test_comprehensive_accounting_and_selected_resource_families",
+        "applications": 13,
+        "passed": true,
+        "elapsed_seconds": 214.659,
+        "parse_cache": "supported content-addressed cache"
+      },
+      "remaining_known_failures": 0,
+      "record": "REVIEW.md",
+      "osf_defaults_and_validation": {
+        "scope": "OSF only; earlier full-campaign results are historical, not rerun for this edit",
+        "strict_frontend": {
+          "passed": true,
+          "complete": true,
+          "diagnostics": 0
+        },
+        "accounting_and_selections": {
+          "passed": true,
+          "diagnostics": 0
+        },
+        "renderer_regressions": {
+          "passed": true,
+          "tests": 10,
+          "command": "python3.13 examples/public-applications/osf/tools/test_render_contracts.py -v"
+        },
+        "deterministic_regeneration": true,
+        "inventory_and_resource_identities_preserved": true,
+        "record": "osf/README.md"
+      }
     },
-    "repair": "refreshed the two final authoring-helper evidence hashes",
-    "affected_method_recheck": {
-      "method": "test_comprehensive_accounting_and_selected_resource_families",
-      "applications": 13,
-      "passed": true,
-      "elapsed_seconds": 214.659,
-      "parse_cache": "supported content-addressed cache"
-    },
-    "remaining_known_failures": 0,
-    "record": "REVIEW.md",
-    "osf_defaults_and_validation": {
-      "scope": "OSF only; earlier full-campaign results are historical, not rerun for this edit",
-      "strict_frontend": {
-        "passed": true,
-        "complete": true,
-        "diagnostics": 0
+    "current_migration": {
+      "shared_regressions": {
+        "tests": 207,
+        "passed": true
       },
-      "accounting_and_selections": {
-        "passed": true,
-        "diagnostics": 0
+      "tightened_provider_guard": {
+        "tests": 17,
+        "passed": true
       },
-      "renderer_regressions": {
-        "passed": true,
-        "tests": 10,
-        "command": "python3.13 examples/public-applications/osf/tools/test_render_contracts.py -v"
+      "corpus_campaign": {
+        "tests": 5,
+        "passed": 4,
+        "stale_assertions": 1,
+        "repair": "Removed an assertion about deleted synthetic T2 clocks; retained source-backed Documenso audit specialization assertions through its public alias and own-module reflection. Synthetic full/partial tests remain in test_specialization.py.",
+        "affected_method_recheck": {
+          "test": "test_source_audit_specialization_has_actual_members",
+          "passed": true,
+          "tests": 1
+        },
+        "remaining_known_failures": 0
       },
-      "deterministic_regeneration": true,
-      "inventory_and_resource_identities_preserved": true,
-      "record": "osf/README.md"
+      "linked_specification_regressions": 107,
+      "documentation_integrity_tests": 34,
+      "native_semantics_complete": false
     }
+  },
+  "validation_inputs": {
+    "garns/grammar.lark": "079c3cfe55cf889373887f15749d14ddcd4f5ff4f83a7e356a0f178c3253dcf3",
+    "tools/check_public_inventory.py": "459222af6c5d37ada92a9995df30fcdb6bae378eea21bc9b6f97e1216a258357",
+    "tests/test_public_applications.py": "e45ff5112def3d2b5c7922b40d79d9bddd9bbac82a58c6c6c45f7404775694fa",
+    "tests/test_public_inventory.py": "95a57ae44b6049784ccf362ad594de518a491326b92229ba3ed5a62e2960b0e6",
+    "tests/test_syntax_migration.py": "d6cc3f9f5cdd28bc5c6dd1b1d012f60a2c9ec18bf4df018ad7962e42f2d5076d",
+    "garns/frontend/__init__.py": "01caf41fbfcba4c287c8e9e0f79835ca7cf216f01d41aa0f58b4cedc2975d34a",
+    "garns/frontend/associations.py": "2c4d603687cf93eba88f5909a9333b72417145b63f8b9d921617ec4f3148dcd7",
+    "garns/frontend/collection_queries.py": "6b2acd40bb67c43fee52349d395b65d63594a700299d29286dc5283343a607ce",
+    "garns/frontend/collection_types.py": "f96c78ccbfc6a0071a7952ee3528c8c18eebc534f596029f0a585bf45f977efa",
+    "garns/frontend/collections.py": "5ee9ff8e8be51c7c12576eaad2179b52af3e2326ed864542a8c5f1614facd3f7",
+    "garns/frontend/composition.py": "65ccdb089fa4761af3d09a287a41175999e8b0923d362624e13c153e631ae7d3",
+    "garns/frontend/loader.py": "9abbdec1a6c9c7f8bb99f875dca7fe0518e32ee158d5ae51c19444c315af9cac",
+    "garns/frontend/model.py": "b4293740769caf86ea73707ac7c56933634613f91b715cc1461548cf653c8a4f",
+    "garns/frontend/protocols.py": "4e7ef93d93c65894146d24bc4454814e4a55618eb7ec322efa62133204deade5",
+    "garns/frontend/representations.py": "feeb3a5d59fa98b591acc9dd5ebbf57465b56860f9b9fe875c4947516cf4f905",
+    "garns/frontend/resolver.py": "93616f81bb5adae0f23fce397ac45c2846c022400de639d805ce69955cdba6fe",
+    "garns/frontend/semantics.py": "7a103d8ccc21d4aec14c85367d316438972a107b805a0852b12ae215d6c3884c",
+    "garns/frontend/specialization.py": "67dd6c41d38a706483f55b8b2bb6b5a8d95d72e218198abe794dce0b53e0fe60",
+    "garns/frontend/templates.py": "ea7337ac5b26ff0b501a7d93c4210a8909b732d6ed585ca345504cd9a929406b"
   }
 }

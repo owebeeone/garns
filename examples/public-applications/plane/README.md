@@ -44,14 +44,13 @@ contributes no table here. Framework AutoField/BigAutoField selection and implic
 are recorded from the pinned source/configuration.
 
 `persistence.garns` owns the connected Plane resource graph. `framework.garns` owns contributed
-Django resources; `scheduler.garns` owns beat resources. `persistence_types.garns` supplies exact
-scalar carriers, recursive JSON and typed host protocols. `persistence_shapes.garns` expresses
-known JSON defaults as records. `complete.garns` selects all concrete canonical resources in
-`CompletePlaneExample` / `CompletePlaneWorld`. Its shared aliases use `CanonicalPlane`,
-`CanonicalDjango` and `CanonicalScheduler`; cross-module references use those same instances,
-so declarations do not accidentally allocate a second nominal identity family. Ten canonical
-association queries navigate actual through rows without duplicate stored columns. Mapping entries
-identify both the selected instance and assembly resource path.
+Django resources; `scheduler.garns` owns beat resources. `persistence_types.garns` supplies
+scalar carriers, recursive JSON and typed host protocols; `persistence_shapes.garns` expresses
+known JSON defaults. `complete.garns` selects `CompletePlaneSource`, a world containing the
+Django, Plane and scheduler components. Plane receives the selected Django component so its
+authentication foreign keys refer to the same resource identities. Ten association queries
+navigate actual through rows without duplicate stored columns. Mapping entries identify selected
+resource paths.
 
 Source SQL nullability, primary/unique keys, conditional uniqueness, native integer ranges,
 nonnegative integer checks, decimal precision, varchar limits and foreign identities are
@@ -63,8 +62,11 @@ metadata. Source delete collector policies and relationship inverses are explici
 
 Literal defaults retain their values. Per-insert UUIDs, timestamps, filenames, and source helper
 callbacks use invoked typed host factory methods at the relevant lifecycle boundary. They are
-not fixed module values or pure wall-clock/random functions. Exact codec, validation-policy,
-object-path and lifecycle provider bindings remain host obligations. Declaring these logical
+not fixed module values or pure wall-clock/random functions. The random-color defaults share the
+source `get_random_color` callable, and the webhook, exporter and API token defaults share
+`generate_token`; the API label uses its separate `generate_label_token` callable. Celery timezone
+comes from its configuration-dependent provider. Each invocation is evaluated at the field default
+event. Exact codec, validation-policy, object-path and lifecycle provider bindings remain host obligations. Declaring these logical
 contracts does not provide an ORM or a database driver.
 
 There are 620 explicit mapping gaps: 618 physical index facts and two source `DO_NOTHING`
@@ -80,14 +82,9 @@ Dictionary-only and unqualified call candidates are excluded. Evidence from 167 
 is retained separately from current declarations. This inventory does not translate every
 imperative handler, prove dynamic dispatch completeness, or replace source/runtime review.
 
-The retained `domain.garns` and `operations.garns` provide an illustrative action facade:
-Membership and IssueGrouping templates factor repeated relationships, while PlaneBundle supplies
-one shared family. Move, assignment, archive and comment actions take persisted identities and
-explicit permission snapshots; invoked Clock context supplies operation timestamps. Board and
-AssignedToMe query dependencies are explicit. AssignedToMe scans assignments and joins the
-unique issue identity, preserving multiple assignees per issue. This facade's simplified roles
-and selected workflow policies are examples; exhaustive source state mapping belongs to the
-canonical persistence files rather than these illustrative projections.
+The source contract inventory records persistence-facing query, mutation, job and provider
+boundaries. These remain source references and unimplemented obligations, not claims of executable
+handlers, authorization or runtime guarantees. The previous illustrative facade has been removed.
 
 Backend source evidence in `settings/common.py`, `celery.py` and `bgtasks/` identifies PostgreSQL,
 Redis, S3-compatible object storage and AMQP/Celery workers, including activity, notifications,
@@ -96,40 +93,13 @@ PostgreSQL advisory lock. Declarative uniqueness does not implement that lock, t
 permission refresh, transactional execution, object storage, or those provider adapters.
 These are runtime realization limits, distinct from the 620 native-expression gaps above.
 
-From the `garns` member root, the supported validation commands are:
-
-```sh
-python -m garns check examples/public-applications/plane --json
-python -m garns check examples/public-applications/plane --json --require-complete
-python tools/check_public_inventory.py examples/public-applications/plane --check-selections
-```
-
-The admitted frontend check covers eight GARNS files and 2,978 declarations: ordinary check
-exits 0 with `passed=true`, zero diagnostics and `complete=false`. Strict mode exits 3 for
-three retained open-definition obligations: PlaneWork's `require module Tenancy.S == S`,
-PlanePlanning's `require module Work.S == S`, and PlaneActions.Board's
-`<instantiated read dependencies>`. All 22 read-dependency records, including Board, AssignedToMe
-and canonical association
-navigations, are `fully_instantiated=true`; no obligation originates in a canonical concrete
-persistence instance. These counts describe frontend evidence, not backend execution or proof of
-complete
-source discovery. The cached Lark environment supplies the existing supported route; no
-frontend or dependency modification was needed.
-
-The inventory accounting check with `--check-selections` exits 0 with zero diagnostics.
-All 110 canonical resources are reachable from `CompletePlaneWorld`; the feature dictionaries
-are bijective with the 1,796 inventoried fields and 4,282 constraints, including recorded gaps.
-
-The canonical persistence entry point also passes strict completion independently:
-
-```sh
-python -m garns check examples/public-applications/plane/complete.garns --json --require-complete
-```
-
-This command exits 0 with `passed=true`, `complete=true`, zero diagnostics and zero dependent
-obligations, selecting `CompletePlaneWorld`. It admits the canonical persistence program and its
-imports; the whole-directory check still includes the three open illustrative template
-obligations recorded above. `inventory.json` records both admission results separately.
+From the `garns` member root, use `python -m garns check examples/public-applications/plane
+--json --require-complete` and `python tools/check_public_inventory.py
+examples/public-applications/plane --json --check-selections` with the pinned Lark environment.
+These checks concern frontend admission and static accounting; they do not execute upstream code.
+The cached strict frontend check passed with six files, 2,644 declarations and no diagnostics or
+open obligations. Selected accounting passed with all 110 resources reachable and no diagnostics;
+the 620 recorded constraint gaps remain.
 
 IssueActivity and IssueComment attachment arrays bind each stored URL element to Text with a
 200-character limit, matching the implicit Django URLField varchar width. URL validation and

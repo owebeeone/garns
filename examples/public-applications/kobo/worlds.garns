@@ -10,19 +10,38 @@ import "schema_documents.garns" as J
 import "choice_domains.garns" as C
 
 module KoboCoreBundle {
-    instance S = V.KoboValues
-    instance Enums = E.KoboEnumerations
-    instance PublicShapes = P.KoboPublicDocuments<S>
-    instance Structured = T.KoboStructuredValues<S>
-    instance Reports = RP.KoboReports
-    instance Store = R.KoboRelational<S>
-    instance Docs = D.KoboDocuments<S>
-    instance Shapes = J.KoboSchemaDocuments<S>
-    instance Validation = C.KoboChoiceValidation<S>
+    public create V.KoboValues as S
+    public create E.KoboEnumerations as Enums
+    public create P.KoboPublicDocuments<S> as PublicShapes
+    public create T.KoboStructuredValues<S> as Structured
+    public create RP.KoboReports as Reports
+    public create R.KoboRelational<S> as Store
+    public create D.KoboDocuments<S> as Docs
+    public create J.KoboSchemaDocuments<S> as Shapes
+    public create C.KoboChoiceValidation<S> as Validation
 }
 
 // Selected source resources drive these original persistence-facing projections.
-module KoboPersistenceQueries<module Core: KoboCoreBundle.Surface> {
+module KoboPersistenceQueries<component Core: KoboCoreBundle> {
+    // Source-hosted import/export jobs and deployment refresh are obligations;
+    // their authorization, scheduling, storage and error behavior remain external.
+    requires task exportInBackground(exportTaskUid: Text)
+    requires task importInBackground(importTaskUid: Text)
+    query submissionsForForm(form: identity<Core.Store.KpiXFormRows>) {
+        select {
+            from Core.Store.KpiInstanceRows as submission
+            where submission.f_xform == form
+            show id=submission.f_id, payload=submission.f_json, status=submission.f_status
+        }
+    }
+    query explicitGrants(asset: identity<Core.Store.KpiAssetRows>,
+        user: identity<Core.Store.KpiUserRows>) {
+        select {
+            from Core.Store.KpiObjectPermissionRows as grant
+            where grant.f_asset == asset and grant.f_user == user
+            show permission=grant.f_permission, denied=grant.f_deny, inherited=grant.f_inherited
+        }
+    }
     query reportForUsername(username: Text) {
         select {
             from Core.Reports.KpiUserReportsRows as report
@@ -53,24 +72,14 @@ module KoboPersistenceQueries<module Core: KoboCoreBundle.Surface> {
     }
 }
 
-assembly KoboCoreExample {
-    instance Core = KoboCoreBundle
-    instance Reads = KoboPersistenceQueries<Core>
+world KoboCoreWorld {
+    public create KoboCoreBundle as Core
+    public create KoboPersistenceQueries<Core> as Reads
 }
-assembly KoboBillingExample {
-    instance Core = KoboCoreBundle
-    instance Billing = B.KoboBilling<Core.Store>
-    instance Reads = KoboPersistenceQueries<Core>
+world KoboBillingWorld {
+    public create KoboCoreBundle as Core
+    public create B.KoboBilling<Core.Store> as Billing
+    public create KoboPersistenceQueries<Core> as Reads
 }
-export world KoboCoreWorld {
-    assembly KoboCoreExample
-    durability durable
-    writers governed
-    publication local_atomic
-}
-export world KoboBillingWorld {
-    assembly KoboBillingExample
-    durability durable
-    writers governed
-    publication local_atomic
-}
+export create KoboCoreWorld as KoboCoreExample
+export create KoboBillingWorld as KoboBillingExample

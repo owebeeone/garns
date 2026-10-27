@@ -23,14 +23,16 @@ module AuditProjection<Values.PersistedValues.EnvelopeId, Actor, Timestamp, Payl
 }
 
 module PersistedBundle {
-    instance Tables = Schema.PersistedSchema
-    instance DocumentAudit = AuditProjection<Values.PersistedValues.EnvelopeId, Tables.V.UserId,
-                                             Tables.V.Instant, Tables.H.DocumentAuditPayload>
+    public create Schema.PersistedSchema as Tables
+    create AuditProjection<Values.PersistedValues.EnvelopeId, Tables.V.UserId,
+                                             Tables.V.Instant,
+                                             Tables.H.DocumentAuditPayload> as DocumentAudit
     public type DocumentAuditEvent = DocumentAudit.Event
-    instance UserAudit = AuditProjection<Tables.V.UserId, Tables.V.UserId,
-                                         Tables.V.Instant, Tables.V.UserSecurityAuditLogType>
+    create AuditProjection<Tables.V.UserId, Tables.V.UserId,
+                                         Tables.V.Instant,
+                                         Tables.V.UserSecurityAuditLogType> as UserAudit
 }
-module PersistedReads<module D: PersistedBundle.Surface> {
+module PersistedReads<component D: PersistedBundle.Surface> {
     query DocumentAuditHistory(envelopeId: identity<D.Tables.EnvelopeRows>) {
         from D.Tables.DocumentAuditLogRows as event
         where event.envelopeId == envelopeId
@@ -39,20 +41,9 @@ module PersistedReads<module D: PersistedBundle.Surface> {
         bounded 100
     }
 }
-assembly PersistedExample {
-    instance Data = PersistedBundle
-    instance Reads = PersistedReads<Data>
+world PersistedWorld {
+    public create PersistedBundle as Data
+    create PersistedReads<Data> as Reads
 }
-export world PersistedWorld {
-    assembly PersistedExample
-    durability durable
-    writers governed
-    publication strong
-}
-deployment PersistedIllustration {
-    world PersistedWorld
-    store Main = postgres
-    authority Main for PersistedExample.Data.Tables.*
-    publication local_atomic
-}
+export create PersistedWorld as PersistedExample
 export AuditProjection, PersistedBundle, PersistedReads

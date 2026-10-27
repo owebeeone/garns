@@ -1,35 +1,39 @@
-import "schema-edx-platform-14.garns" as R0
+import "schema-edx-platform-14.garns" as EdxPlatform14Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_14 {
-    instance Profile_005b7989362cbc = F.DjangoFieldContract<R0.C_994c529cab07bb.Instant, R0.
-        C_994c529cab07bb.Instant>
-    instance Profile_fe62d1c3bbbac4 = F.DjangoFieldContract<R0.C_994c529cab07bb.Instant, R0.
-        C_994c529cab07bb.Instant>
-    instance Profile_df3a2ccd6b8852 = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_05170a11a5a515 = F.DjangoFieldContract<identity<R0.C_994c529cab07bb.
-        RetirementStateRows>, identity<R0.C_994c529cab07bb.RetirementStateRows>>
-    instance Profile_94f73bbc440cae = F.DjangoFieldContract<R0.C_994c529cab07bb.Instant, R0.
-        C_994c529cab07bb.Instant>
-    instance Profile_b4c70f02b6d687 = F.DjangoFieldContract<R0.C_66bc3ddaa9dafb.Instant, R0.
-        C_66bc3ddaa9dafb.Instant>
-    instance Profile_5414d008eefa33 = F.DjangoFieldContract<R0.C_66bc3ddaa9dafb.Instant, R0.
-        C_66bc3ddaa9dafb.Instant>
-    instance Profile_108d1670e73c08 = F.DjangoFieldContract<R0.C_66bc3ddaa9dafb.Instant, R0.
-        C_66bc3ddaa9dafb.Instant>
-    instance Profile_ac4853fdcbe012 = F.DjangoFieldContract<R0.C_95465c4ae56b14.Instant, R0.
-        C_95465c4ae56b14.Instant>
-    instance Profile_dbfd49b36f7a3f = F.DjangoFieldContract<R0.C_5c28ac74f14e95.Instant, R0.
-        C_5c28ac74f14e95.Instant>
-    instance Profile_44bbfbd4ee6237 = F.DjangoFieldContract<R0.C_ff0de9c936685b.Instant, R0.
-        C_ff0de9c936685b.Instant>
-    instance Profile_f571515bd02301 = F.DjangoFieldContract<optional<R0.C_ff0de9c936685b.Instant>,
-        optional<R0.C_ff0de9c936685b.Instant>>
-    instance Profile_13f21c938969b8 = F.DjangoFieldContract<R0.C_3d649ff01e2ade.Instant, R0.
-        C_3d649ff01e2ade.Instant>
-    instance Profile_ef1691a5ff8a1f = F.DjangoFieldContract<optional<R0.C_3d649ff01e2ade.Instant>,
-        optional<R0.C_3d649ff01e2ade.Instant>>
-    instance Profile_f764b141253c1c = F.DjangoFieldContract<R0.C_da8ea7b941198e.Instant, R0.
-        C_da8ea7b941198e.Instant>
+    create
+        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
+        EdxPlatform14Schema.
+        OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant> as UserOrgTag_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
+        EdxPlatform14Schema.
+        OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant> as UserOrgTag_modifiedField
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform14Schema.
+            OpenEdxEdxPlatformOpenedxCoreUserApiOwner.
+        RetirementStateRows>,
+            identity<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.
+                RetirementStateRows>> as UserRetirementStatus_current_stateField
+
+
+    create
+        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
+            Instant, EdxPlatform14Schema.
+        OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.Instant> as
+            MigrationEnqueuedCourse_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
+            Instant, EdxPlatform14Schema.
+        OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.Instant> as
+            MigrationEnqueuedCourse_modifiedField
+
+
+
+
+
+
+
 }

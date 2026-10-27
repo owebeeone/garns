@@ -44,7 +44,7 @@ def kind_domain(kind):
     if kind == 'type':
         return TYPE_KINDS | {'type'}
     if kind == 'module':
-        return {'module', 'assembly', 'instance'}
+        return {'module', 'instance'}
     if kind == 'component':
         return {'component', 'module'}
     if kind == 'policy':

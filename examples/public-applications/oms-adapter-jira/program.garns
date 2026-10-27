@@ -3,20 +3,19 @@ import "wire.garns" as W
 import "documents.garns" as D
 import "providers.garns" as P
 
-assembly OmsAdapterProgram {
-    instance Mappings = M.OMSJiraMappings
-    instance Wire = W.OMSWire
-    instance Documents = D.OMSDocuments
-    instance Providers = P.OMSProviders
-}
-export world OmsAdapterWorld {
-    assembly OmsAdapterProgram
+world OmsAdapterWorld {
+    public create M.OMSJiraMappings as Mappings
+    public create W.OMSWire as Wire
+    public create D.OMSDocuments as Documents
+    public create P.OMSProviders as Providers
     durability durable
     writers governed
     publication strong
 }
+export create OmsAdapterWorld as OmsAdapterProgram
+
 deployment OmsAdapterStorage {
-    world OmsAdapterWorld
+    world OmsAdapterProgram
     store Sql = postgres
     authority Sql for OmsAdapterProgram.Mappings.*, OmsAdapterProgram.Providers.AlembicVersions
 }

@@ -1,8 +1,16 @@
-import "schema-django-0.garns" as S0
-import "schema-edx-enterprise-1.garns" as S9
-import "schema-edx-enterprise-3.garns" as S11
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
+import "schema-edx-enterprise-3.garns" as EdxEnterprise3Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
+    // UUID4 is generated each time a field default is needed.
+    signature UuidModuleFactory { function next() : Text }
+    requires context uuidModuleFactory: UuidModuleFactory
+
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -17,7 +25,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BlackboardGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse blackboardglobalconfiguration_set
         enabled: Boolean default false
         app_key: Valid_BlackboardGlobalConfiguration_app_key_Length default ""
@@ -34,16 +42,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     public record BlackboardEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
-        default_BlackboardEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
-        default_BlackboardEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_BlackboardEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse blackboardenterprisecustomerconfiguration_set deletion
         cascade
         idp_id: Valid_BlackboardEnterpriseCustomerConfiguration_idp_id_Length default ""
@@ -70,8 +76,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         VarcharBound_54fb3c03159a76 default ""
         refresh_token: Valid_BlackboardEnterpriseCustomerConfiguration_refresh_token_Length
         uuid: Text default
-            sourceDefaults_BlackboardEnterpriseCustomerConfiguration.
-        default_BlackboardEnterpriseCustomerConfiguration_uuid()
+            uuidModuleFactory.next()
     }
     public resource BlackboardEnterpriseCustomerConfigurationRows of
         BlackboardEnterpriseCustomerConfiguration {
@@ -92,23 +97,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         requires length(value) <= 255
     public intent Valid_BlackboardEnterpriseCustomerConfiguration_refresh_token_Length: Text
         requires length(value) <= 255
-    signature SourceDefaults_BlackboardEnterpriseCustomerConfiguration {
-        method default_BlackboardEnterpriseCustomerConfiguration_created() returns Instant
-        method default_BlackboardEnterpriseCustomerConfiguration_modified() returns Instant
-        method default_BlackboardEnterpriseCustomerConfiguration_uuid() returns Text
-    }
-    requires context sourceDefaults_BlackboardEnterpriseCustomerConfiguration:
-        SourceDefaults_BlackboardEnterpriseCustomerConfiguration
 
     public record BlackboardLearnerAssessmentDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit.
-        default_BlackboardLearnerAssessmentDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit.
-        default_BlackboardLearnerAssessmentDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email:
@@ -138,7 +134,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         friendly_status_message:
         optional<VarcharBound_f912b73504e786> default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse
         blackboardlearnerassessmentdatatransmissionaudit
         blackboard_user_email:
@@ -173,22 +170,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     public intent
         VarcharBound_85397c9992f026: Text
         requires length(value) <= 255
-    signature SourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit {
-        method default_BlackboardLearnerAssessmentDataTransmissionAudit_created() returns Instant
-        method default_BlackboardLearnerAssessmentDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit:
-        SourceDefaults_BlackboardLearnerAssessmentDataTransmissionAudit
 
     public record BlackboardLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_BlackboardLearnerDataTransmissionAudit.
-        default_BlackboardLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_BlackboardLearnerDataTransmissionAudit.
-        default_BlackboardLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length>
@@ -213,7 +202,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         optional<VarcharBound_39c45dca801889>
         default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse blackboardlearnerdatatransmissionaudit
         blackboard_user_email:
         VarcharBound_6e2e05bef4eab6
@@ -249,36 +239,31 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     public intent
         VarcharBound_44682b4612effe: Text
         requires length(value) <= 10
-    signature SourceDefaults_BlackboardLearnerDataTransmissionAudit {
-        method default_BlackboardLearnerDataTransmissionAudit_created() returns Instant
-        method default_BlackboardLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_BlackboardLearnerDataTransmissionAudit:
-        SourceDefaults_BlackboardLearnerDataTransmissionAudit
+
     signature Lifecycle_BlackboardGlobalConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_BlackboardGlobalConfiguration:
         Lifecycle_BlackboardGlobalConfiguration
 
     signature Lifecycle_BlackboardEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_BlackboardEnterpriseCustomerConfiguration:
         Lifecycle_BlackboardEnterpriseCustomerConfiguration
 
     signature Lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit:
         Lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit
 
     signature Lifecycle_BlackboardLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_BlackboardLearnerDataTransmissionAudit:
         Lifecycle_BlackboardLearnerDataTransmissionAudit
@@ -296,6 +281,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
+    // UUID4 is generated each time a field default is needed.
+    signature UuidModuleFactory { function next() : Text }
+    requires context uuidModuleFactory: UuidModuleFactory
+
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
@@ -311,16 +304,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
     public record CanvasEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
-        default_CanvasEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
-        default_CanvasEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_CanvasEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse canvasenterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_CanvasEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -347,8 +338,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         ""
         refresh_token: Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length
         uuid: Text default
-            sourceDefaults_CanvasEnterpriseCustomerConfiguration.
-        default_CanvasEnterpriseCustomerConfiguration_uuid()
+            uuidModuleFactory.next()
     }
     public resource CanvasEnterpriseCustomerConfigurationRows of
         CanvasEnterpriseCustomerConfiguration {
@@ -369,23 +359,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         length(value) <= 255
     public intent Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_CanvasEnterpriseCustomerConfiguration {
-        method default_CanvasEnterpriseCustomerConfiguration_created() returns Instant
-        method default_CanvasEnterpriseCustomerConfiguration_modified() returns Instant
-        method default_CanvasEnterpriseCustomerConfiguration_uuid() returns Text
-    }
-    requires context sourceDefaults_CanvasEnterpriseCustomerConfiguration:
-        SourceDefaults_CanvasEnterpriseCustomerConfiguration
 
     public record CanvasLearnerAssessmentDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit.
-        default_CanvasLearnerAssessmentDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerAssessmentDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit.
-        default_CanvasLearnerAssessmentDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length>
@@ -413,7 +394,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         optional<VarcharBound_40a3f7103459d0>
         default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse
         canvaslearnerassessmentdatatransmissionaudit
         canvas_user_email:
@@ -446,22 +428,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         Text requires length(value) <= 255
     public intent VarcharBound_23cf3be9c8dace: Text
         requires length(value) <= 255
-    signature SourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit {
-        method default_CanvasLearnerAssessmentDataTransmissionAudit_created() returns Instant
-        method default_CanvasLearnerAssessmentDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit:
-        SourceDefaults_CanvasLearnerAssessmentDataTransmissionAudit
 
     public record CanvasLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CanvasLearnerDataTransmissionAudit.
-        default_CanvasLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_CanvasLearnerDataTransmissionAudit.
-        default_CanvasLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_CanvasLearnerDataTransmissionAudit_user_email_Length>
@@ -485,7 +459,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         optional<VarcharBound_cfbee5a53b510b> default
         null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse canvaslearnerdatatransmissionaudit
         canvas_user_email: Valid_CanvasLearnerDataTransmissionAudit_canvas_user_email_Length
         canvas_completed_timestamp:
@@ -520,30 +495,25 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         length(value) <= 255
     public intent VarcharBound_81a645c0e18b00: Text
         requires length(value) <= 10
-    signature SourceDefaults_CanvasLearnerDataTransmissionAudit {
-        method default_CanvasLearnerDataTransmissionAudit_created() returns Instant
-        method default_CanvasLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_CanvasLearnerDataTransmissionAudit:
-        SourceDefaults_CanvasLearnerDataTransmissionAudit
+
     signature Lifecycle_CanvasEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_CanvasEnterpriseCustomerConfiguration:
         Lifecycle_CanvasEnterpriseCustomerConfiguration
 
     signature Lifecycle_CanvasLearnerAssessmentDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CanvasLearnerAssessmentDataTransmissionAudit:
         Lifecycle_CanvasLearnerAssessmentDataTransmissionAudit
 
     signature Lifecycle_CanvasLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CanvasLearnerDataTransmissionAudit:
         Lifecycle_CanvasLearnerDataTransmissionAudit
@@ -561,6 +531,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
@@ -575,7 +549,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CornerstoneGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse cornerstoneglobalconfiguration_set
         enabled: Boolean default false
         completion_status_api_path:
@@ -601,17 +575,15 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     public record CornerstoneEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CornerstoneEnterpriseCustomerConfiguration.
-        default_CornerstoneEnterpriseCustomerConfiguration_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_created() on create
         modified: Instant default
-            sourceDefaults_CornerstoneEnterpriseCustomerConfiguration.
-        default_CornerstoneEnterpriseCustomerConfiguration_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_modified() on create, change
         deleted_at: optional<Instant>
         display_name: Valid_CornerstoneEnterpriseCustomerConfiguration_display_name_Length default
         ""
-        enterprise_customer: identity<S9.C_56caec6136267f.
+        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse cornerstoneenterprisecustomerconfiguration_set deletion
         cascade
         idp_id: Valid_CornerstoneEnterpriseCustomerConfiguration_idp_id_Length default ""
@@ -652,22 +624,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         requires length(value) <= 255
     public intent Valid_CornerstoneEnterpriseCustomerConfiguration_session_token_Length: Text
         requires length(value) <= 255
-    signature SourceDefaults_CornerstoneEnterpriseCustomerConfiguration {
-        method default_CornerstoneEnterpriseCustomerConfiguration_created() returns Instant
-        method default_CornerstoneEnterpriseCustomerConfiguration_modified() returns Instant
-    }
-    requires context sourceDefaults_CornerstoneEnterpriseCustomerConfiguration:
-        SourceDefaults_CornerstoneEnterpriseCustomerConfiguration
 
     public record CornerstoneLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_CornerstoneLearnerDataTransmissionAudit.
-        default_CornerstoneLearnerDataTransmissionAudit_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CornerstoneLearnerDataTransmissionAudit.next_created() on create
         modified: Instant default
-            sourceDefaults_CornerstoneLearnerDataTransmissionAudit.
-        default_CornerstoneLearnerDataTransmissionAudit_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_CornerstoneLearnerDataTransmissionAudit.next_modified() on create, change
         enterprise_customer_uuid: optional<Text>
         user_email: optional<Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length>
@@ -692,9 +656,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         optional<VarcharBound_7dab2449537514>
         default null
         api_record:
-            optional<identity<S11.C_c1c1ecb17378d6.
+            optional<identity<EdxEnterprise3Schema.
+                OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse cornerstonelearnerdatatransmissionaudit
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         cornerstone_transmission_audit
         user_guid: Valid_CornerstoneLearnerDataTransmissionAudit_user_guid_Length
         session_token: Valid_CornerstoneLearnerDataTransmissionAudit_session_token_Length
@@ -735,12 +701,6 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         length(value) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_subdomain_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_CornerstoneLearnerDataTransmissionAudit {
-        method default_CornerstoneLearnerDataTransmissionAudit_created() returns Instant
-        method default_CornerstoneLearnerDataTransmissionAudit_modified() returns Instant
-    }
-    requires context sourceDefaults_CornerstoneLearnerDataTransmissionAudit:
-        SourceDefaults_CornerstoneLearnerDataTransmissionAudit
 
     public record CornerstoneCourseKey {
         internal_course_id: Valid_CornerstoneCourseKey_internal_course_id_Length key
@@ -754,22 +714,22 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     public intent Valid_CornerstoneCourseKey_external_course_id_Length: Text requires length(value)
         <= 255
     signature Lifecycle_CornerstoneGlobalConfiguration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CornerstoneGlobalConfiguration:
         Lifecycle_CornerstoneGlobalConfiguration
 
     signature Lifecycle_CornerstoneEnterpriseCustomerConfiguration {
-        method next_created() returns Instant
-        method next_modified() returns Instant
-        method next_last_modified_at() returns optional<Instant>
+        function next_created() : Instant
+        function next_modified() : Instant
+        function next_last_modified_at() : optional<Instant>
     }
     requires context lifecycle_CornerstoneEnterpriseCustomerConfiguration:
         Lifecycle_CornerstoneEnterpriseCustomerConfiguration
 
     signature Lifecycle_CornerstoneLearnerDataTransmissionAudit {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_CornerstoneLearnerDataTransmissionAudit:
         Lifecycle_CornerstoneLearnerDataTransmissionAudit
@@ -780,14 +740,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
 
 }
 
-instance C_7eddafc4817a3c =
-        OpenEdxEdxEnterpriseIntegratedChannelsBlackboard
-export C_7eddafc4817a3c
+create OpenEdxEdxEnterpriseIntegratedChannelsBlackboard as
+    OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner
 
-instance C_7e71ba7686a062 =
-        OpenEdxEdxEnterpriseIntegratedChannelsCanvas
-export C_7e71ba7686a062
+create OpenEdxEdxEnterpriseIntegratedChannelsCanvas as
+    OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner
 
-instance C_606a533580e74a =
-        OpenEdxEdxEnterpriseIntegratedChannelsCornerstone
-export C_606a533580e74a
+create OpenEdxEdxEnterpriseIntegratedChannelsCornerstone as
+    OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner
+export OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner

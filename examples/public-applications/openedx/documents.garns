@@ -155,9 +155,9 @@ export module OpenEdxDocuments {
         value.raw_possible >= 0 and value.raw_earned >= 0
         and value.raw_earned <= value.raw_possible
     public signature DocumentCodecs {
-        method legacyOrderedKey(value: LegacyLocation) returns Binary
-        method assetOrderedKey(value: AssetId) returns Binary
-        method cleanTeams(value: object<Text, JsonValue>) returns TeamsConfig
+        function legacyOrderedKey(value: LegacyLocation) : Binary
+        function assetOrderedKey(value: AssetId) : Binary
+        function cleanTeams(value: object<Text, JsonValue>) : TeamsConfig
     }
     public record DecimalInput {
         negative: Boolean
@@ -167,13 +167,13 @@ export module OpenEdxDocuments {
     }
 
     public signature BookmarkPathPairCodec {
-        method decode(value: BookmarkPathPair) returns BookmarkPathItem
-        method encode(value: BookmarkPathItem) returns BookmarkPathPair
+        function decode(value: BookmarkPathPair) : BookmarkPathItem
+        function encode(value: BookmarkPathItem) : BookmarkPathPair
     }
 
     public signature TextbookPairCodec {
-        method decode(value: TextbookPair) returns Textbook
-        method encode(value: Textbook) returns TextbookPair
+        function decode(value: TextbookPair) : Textbook
+        function encode(value: Textbook) : TextbookPair
     }
 
     public record CalendarDate {

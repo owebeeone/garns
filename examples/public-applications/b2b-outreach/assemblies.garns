@@ -20,80 +20,74 @@ import "migration-overlays.garns" as Alter select {
 }
 import "storage-shapes.garns" as Shapes select { OutreachStorageShapes }
 import "payload-shapes.garns" as Payloads select { OutreachPayloadShapes }
-assembly PostgresApplication {
-    instance Data = OutreachPostgres
-    instance Boundaries = OutreachPersistenceContracts<Data>
+world CurrentPostgresWorld {
+    public create OutreachPostgres as Data
+    public create OutreachPersistenceContracts<Data> as Boundaries
 }
-assembly LegacyMongoAlternative {
-    instance Data = OutreachLegacyMongo
+export create CurrentPostgresWorld as PostgresApplication
+world LegacyMongoWorld {
+    public create OutreachLegacyMongo as Data
 }
-assembly HistoricalDDLVariant {
-    // Only preexisting table identity types are consumed by the DDL template.
-    instance ExistingTableTypes = OutreachPostgres
-    instance DDL = OutreachMigrationDDL<ExistingTableTypes>
+export create LegacyMongoWorld as LegacyMongoAlternative
+world HistoricalDDLWorld {
+    // This profile selects the preexisting table owner referenced by historical foreign keys.
+    public create OutreachPostgres as ExistingTables
+    public create OutreachMigrationDDL<ExistingTables> as DDL
 }
-assembly SupplementalStorageShapes {
-    instance CrawlPayloads = OutreachCrawlPayloads
-    instance ExtractionPayloads = OutreachExtractionPayloads
-    instance JobsPayloads = OutreachJobsPayloads
-    instance ProvidersPayloads = OutreachProvidersPayloads
+export create HistoricalDDLWorld as HistoricalDDLVariant
+world SupplementalStorageWorld {
+    public create OutreachCrawlPayloads as CrawlPayloads
+    public create OutreachExtractionPayloads as ExtractionPayloads
+    public create OutreachJobsPayloads as JobsPayloads
+    public create OutreachProvidersPayloads as ProvidersPayloads
 
-    instance Storage = OutreachStorageShapes
-    instance PayloadVariants = OutreachPayloadShapes
+    public create OutreachStorageShapes as Storage
+    public create OutreachPayloadShapes as PayloadVariants
 }
-assembly AuthorityCompanyState {
-    instance ExistingTableTypes = OutreachPostgres
-    instance EffectiveCompany = OutreachAuthorityMigrationState<ExistingTableTypes>
+export create SupplementalStorageWorld as SupplementalStorageShapes
+world AuthorityCompanyWorld {
+    public create OutreachPostgres as ExistingTables
+    public create OutreachAuthorityMigrationState<ExistingTables> as EffectiveCompany
 }
-assembly RelevanceCompanyState {
-    instance ExistingTableTypes = OutreachPostgres
-    instance EffectiveCompany = OutreachRelevanceMigrationState<ExistingTableTypes>
+export create AuthorityCompanyWorld as AuthorityCompanyState
+world RelevanceCompanyWorld {
+    public create OutreachPostgres as ExistingTables
+    public create OutreachRelevanceMigrationState<ExistingTables> as EffectiveCompany
 }
-world CurrentPostgresWorld { assembly PostgresApplication }
-world LegacyMongoWorld { assembly LegacyMongoAlternative }
-world HistoricalDDLWorld { assembly HistoricalDDLVariant }
-world SupplementalStorageWorld { assembly SupplementalStorageShapes }
-world AuthorityCompanyWorld { assembly AuthorityCompanyState }
-world RelevanceCompanyWorld { assembly RelevanceCompanyState }
-assembly Migration20260721DiscoveryQualificationSelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = Migration20260721DiscoveryQualification<ExistingTableTypes>
-}
+export create RelevanceCompanyWorld as RelevanceCompanyState
 world Migration20260721DiscoveryQualificationSelectionWorld {
-    assembly Migration20260721DiscoveryQualificationSelection
+    public create OutreachPostgres as ExistingTables
+    public create Migration20260721DiscoveryQualification<ExistingTables> as State
 }
-assembly Migration20260721SecurityEvidenceAuthoritySelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = Migration20260721SecurityEvidenceAuthority<ExistingTableTypes>
-}
+export create Migration20260721DiscoveryQualificationSelectionWorld as
+    Migration20260721DiscoveryQualificationSelection
 world Migration20260721SecurityEvidenceAuthoritySelectionWorld {
-    assembly Migration20260721SecurityEvidenceAuthoritySelection
+    public create OutreachPostgres as ExistingTables
+    public create Migration20260721SecurityEvidenceAuthority<ExistingTables> as State
 }
-assembly Migration20260727TenantPromptSettingsSelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = Migration20260727TenantPromptSettings<ExistingTableTypes>
-}
+export create Migration20260721SecurityEvidenceAuthoritySelectionWorld as
+    Migration20260721SecurityEvidenceAuthoritySelection
 world Migration20260727TenantPromptSettingsSelectionWorld {
-    assembly Migration20260727TenantPromptSettingsSelection
+    public create OutreachPostgres as ExistingTables
+    public create Migration20260727TenantPromptSettings<ExistingTables> as State
 }
-assembly Migration20260729CrawlCancellationSelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = Migration20260729CrawlCancellation<ExistingTableTypes>
-}
+export create Migration20260727TenantPromptSettingsSelectionWorld as
+    Migration20260727TenantPromptSettingsSelection
 world Migration20260729CrawlCancellationSelectionWorld {
-    assembly Migration20260729CrawlCancellationSelection
+    public create OutreachPostgres as ExistingTables
+    public create Migration20260729CrawlCancellation<ExistingTables> as State
 }
-assembly Migration20260729CrawlCoverageRecoverySelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = Migration20260729CrawlCoverageRecovery<ExistingTableTypes>
-}
+export create Migration20260729CrawlCancellationSelectionWorld as
+    Migration20260729CrawlCancellationSelection
 world Migration20260729CrawlCoverageRecoverySelectionWorld {
-    assembly Migration20260729CrawlCoverageRecoverySelection
+    public create OutreachPostgres as ExistingTables
+    public create Migration20260729CrawlCoverageRecovery<ExistingTables> as State
 }
-assembly MigrationAddVettingCrawlFieldsSelection {
-    instance ExistingTableTypes = OutreachPostgres
-    instance State = MigrationAddVettingCrawlFields<ExistingTableTypes>
-}
+export create Migration20260729CrawlCoverageRecoverySelectionWorld as
+    Migration20260729CrawlCoverageRecoverySelection
 world MigrationAddVettingCrawlFieldsSelectionWorld {
-    assembly MigrationAddVettingCrawlFieldsSelection
+    public create OutreachPostgres as ExistingTables
+    public create MigrationAddVettingCrawlFields<ExistingTables> as State
 }
+export create MigrationAddVettingCrawlFieldsSelectionWorld as
+    MigrationAddVettingCrawlFieldsSelection

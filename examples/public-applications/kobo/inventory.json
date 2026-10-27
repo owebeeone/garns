@@ -334,7 +334,7 @@
       "core": "KoboCoreExample.Core.Store",
       "billing": "KoboBillingExample.Billing",
       "same_instance_dependency": "Billing receives Core.Store; all document/validation modules receive the exact Core.S instance",
-      "legacy_slice": "survey.garns retained as a separately admitted bounded behavior example; canonical full models map to relational/billing modules"
+      "legacy_slice": "Earlier bounded survey schema removed; canonical models map to relational/billing modules and source evidence remains in evidence.json."
     },
     "public_document_schema_roots": [
       "kpi/schema_extensions/v2/assets",
@@ -244841,35 +244841,36 @@
   "host_lifecycle_factories": [
     {
       "file": "relational.garns",
-      "name": "sourceFactory1",
+      "name": "currentTimeDefault",
       "source": "timezone.now",
       "result": "S.Timestamp",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory2",
+      "name": "currentTimeOnSave",
       "source": "django.utils.timezone.now",
       "result": "S.Timestamp",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory3",
+      "name": "celeryTimezone",
       "source": "crontab_schedule_celery_timezone",
       "result": "Text",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory4",
+      "name": "periodicTasksKey",
       "source": "1",
       "result": "S.beat_PeriodicTasksId",
-      "args": []
+      "args": [],
+      "representation": "literal default 1"
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory5",
+      "name": "preserveOrGenerateUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "Text",
       "args": [
@@ -244885,14 +244886,14 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory6",
+      "name": "defaultTimestamp",
       "source": "_get_default_datetime",
       "result": "S.Timestamp",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory7",
+      "name": "dataCollectorGroupUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_DataCollectorGroupId",
       "args": [
@@ -244908,7 +244909,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory8",
+      "name": "dataCollectorUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_DataCollectorId",
       "args": [
@@ -244924,7 +244925,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory9",
+      "name": "identityProviderUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_IdentityProviderId",
       "args": [
@@ -244940,7 +244941,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory10",
+      "name": "scimGroupUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_ScimGroupId",
       "args": [
@@ -244956,7 +244957,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory11",
+      "name": "organizationUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_OrganizationId",
       "args": [
@@ -244972,7 +244973,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory12",
+      "name": "questionFeatureUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_QuestionAdvancedFeatureId",
       "args": [
@@ -244988,7 +244989,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory13",
+      "name": "bulkActionUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_SubsequenceBulkActionId",
       "args": [
@@ -245004,7 +245005,7 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory14",
+      "name": "bulkActionItemUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "S.kpi_SubsequenceBulkActionItemId",
       "args": [
@@ -245020,70 +245021,70 @@
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory15",
+      "name": "generateToken",
       "source": "partial(token_urlsafe, nbytes=NUM_KEY_BYTES)",
       "result": "Text",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory16",
+      "name": "generateClientId",
       "source": "generate_client_id",
       "result": "Text",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory17",
+      "name": "generateClientSecret",
       "source": "generate_client_secret",
       "result": "Text",
       "args": []
     },
     {
       "file": "relational.garns",
-      "name": "sourceFactory18",
+      "name": "generateUuid",
       "source": "uuid.uuid4",
       "result": "Text",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory1",
+      "name": "currentTimeOnSave",
       "source": "django.utils.timezone.now",
       "result": "Core.S.Timestamp",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory2",
+      "name": "generateApiKeyId",
       "source": "generate_api_key_id",
       "result": "Text",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory3",
+      "name": "generateIdempotencyUuid",
       "source": "uuid.uuid4",
       "result": "Core.S.djstripe_IdempotencyKeyId",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory4",
+      "name": "generateWebhookUuid",
       "source": "uuid4",
       "result": "Text",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory5",
+      "name": "djstripeVersion",
       "source": "_get_version",
       "result": "Text",
       "args": []
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory6",
+      "name": "planAddOnUid",
       "source": "KpiUidField.pre_save preserve nonempty or ShortUUID.random(21)",
       "result": "Core.S.kpi_PlanAddOnId",
       "args": [
@@ -245099,7 +245100,7 @@
     },
     {
       "file": "billing.garns",
-      "name": "sourceFactory7",
+      "name": "defaultAddOnLimits",
       "source": "get_default_add_on_limits",
       "result": "Core.S.JsonValue",
       "args": []

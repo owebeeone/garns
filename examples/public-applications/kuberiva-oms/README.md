@@ -56,7 +56,7 @@ legacy deployed layouts are not guessed from additive statements. See [findings]
 `mapping.json` accounts for every source model, field and constraint. Targets identify actual
 record fields, resource keys/uniqueness clauses, queries and their owner parameter, nominal domain
 bindings, rules or typed lifecycle events. No field is silently omitted. Selection metadata
-identifies the canonical assembly, world and actual resource instance.
+identifies each selected world and actual resource component.
 
 - `carriers.garns` defines UUID/ObjectId and native date/decimal codecs, recursive JSON and BSON.
 - `relational.garns` owns all 46 SQL resources in one identity family. It represents declared keys,
@@ -71,8 +71,6 @@ identifies the canonical assembly, world and actual resource instance.
   `OmsCacheWorld`, and `OmsSearchProjection.provider` in `OmsSearchWorld`. These separate worlds
   preserve incompatible storage/transaction boundaries. Search owns its immutable document shapes
   and source rows; its nested line shape is shared from the document module.
-- `domain.garns` preserves the earlier, explicitly illustrative fulfillment study. Its proposed
-  safeguards and simplified operations are separate from the exhaustive canonical source model.
 
 Factories generate UUID/ObjectId values separately on each omitted insert. PostgreSQL `now()` uses
 transaction time. ORM-only onupdate, parent-delete cascade and delete-orphan behavior uses typed,
@@ -127,10 +125,8 @@ python examples/public-applications/kuberiva-oms/audit_inventory.py \
   ../scratch/public-applications/OMS
 ```
 
-The strict frontend check returned exit 0, `passed: true`, `complete: true`, six files, 1,972
-declarations, zero diagnostics and no dependent obligations. The closure audit independently
-checks the pinned source and all ORM members, value domains, named tables, Mongo collections,
-model/feature bijections and authored formatting. The shared accounting check verifies exact
-target existence and canonical world reachability. These checks admit supported static semantics;
-they do not prove upstream behavioral equivalence or execute providers. All GARNS lines are at
-most 100 columns and have no trailing whitespace. No content was discarded to pass compilation.
+The strict frontend check passed with five files, 1,900 declarations, zero diagnostics and no
+remaining obligations. The selected-world accounting check passed for 168 models, 1,376 fields and
+1,922 constraints, including the 169 recorded native-policy gaps. These checks validate static
+admission and target reachability; they do not prove upstream behavioral equivalence or execute providers. The original source closure
+audit describes the pinned checkout and was not rerun as part of this syntax rewrite.

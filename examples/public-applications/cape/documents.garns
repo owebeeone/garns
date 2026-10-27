@@ -11,10 +11,10 @@ export module CapeDocuments {
         | BsonId | BsonBinary | BsonTimestamp
         | list<DocumentValue> | object<Text, DocumentValue>
     public intent EpochMillis: Integer
-    requires pure function encodeBsonId(id: BsonId) returns Bytes
-    requires pure function decodeBsonId(bytes: Bytes) returns BsonId
-    requires pure function encodeBsonTime(time: BsonTimestamp) returns Bytes
-    requires pure function decodeBsonTime(bytes: Bytes) returns BsonTimestamp
+    requires pure function encodeBsonId(id: BsonId): Bytes
+    requires pure function decodeBsonId(bytes: Bytes): BsonId
+    requires pure function encodeBsonTime(time: BsonTimestamp): Bytes
+    requires pure function decodeBsonTime(bytes: Bytes): BsonTimestamp
     // Presence is a wire-key fact; null remains an ordinary present BSON value.
     public record DocumentField { present: Boolean value: DocumentValue }
     public record RootField_ttps {
@@ -92,22 +92,21 @@ export module CapeDocuments {
         value: DocumentValue
         projected: optional Integer
     }
-    requires pure function projectAnalysisRoot(raw: object<Text, DocumentValue>)
-        returns AnalysisReportRoot
-    requires pure function readDocumentField(raw: object<Text, DocumentValue>, key: Text)
-        returns DocumentField
+    requires pure function projectAnalysisRoot(raw: object<Text, DocumentValue>): AnalysisReportRoot
+    requires pure function readDocumentField(
+        raw: object<Text, DocumentValue>, key: Text): DocumentField
 
-    public record Shape_CAPE_430_20 {
+    public record CapePayloadsConfigsShape {
         payloads: list<DocumentValue>
         configs: list<DocumentValue>
     }
 
-    public record Shape_CAPE_297_37 {
+    public record CapeCategoryFileShape {
         category: DocumentValue
         file: DocumentValue
     }
 
-    public record Shape_amsi_etw_36_15 {
+    public record AmsiEtwTimestampThreadIdProcessIdShape {
         timestamp: optional Text
         thread_id: DocumentValue
         process_id: DocumentValue
@@ -124,7 +123,7 @@ export module CapeDocuments {
         hash: DocumentValue
     }
 
-    public record Shape_analysisinfo_134_15 {
+    public record AnalysisinfoVersionStartedEndedShape {
         version: DocumentValue
         started: DocumentValue
         ended: DocumentValue
@@ -144,7 +143,7 @@ export module CapeDocuments {
         CAPE_current_commit: DocumentValue
     }
 
-    public record Shape_behavior_404_15 {
+    public record BehaviorTimestampThreadIdCallerShape {
         timestamp: DocumentValue
         thread_id: optional Text
         caller: DocumentValue
@@ -154,7 +153,7 @@ export module CapeDocuments {
         status: optional Boolean
     }
 
-    public record Shape_behavior_815_15 {
+    public record BehaviorFilesReadFilesWriteFilesShape {
         files: DocumentValue
         read_files: DocumentValue
         write_files: DocumentValue
@@ -170,8 +169,8 @@ export module CapeDocuments {
         started_services: DocumentValue
     }
 
-    public record Shape_behavior_1391_15 {
-        endpoint_map: optional Mutation_behavior_1028_event_data
+    public record BehaviorEndpointMapHttpHostMapDnsIntentsShape {
+        endpoint_map: optional BehaviorModuleActionChange
         http_host_map: DocumentValue
         dns_intents: DocumentValue
         http_requests: DocumentValue
@@ -179,23 +178,23 @@ export module CapeDocuments {
         com_activations: DocumentValue
     }
 
-    public record Shape_behavior_1516_19 {
+    public record BehaviorEmptyProcessList {
         processes: list<DocumentValue>
     }
 
-    public record Shape_behavior_376_23 {
+    public record BehaviorNameShape {
         name: DocumentValue
     }
 
-    public record Shape_behavior_1056_20 {
+    public record BehaviorEventObjectTimestampShape {
         event: DocumentValue
         object: DocumentValue
         timestamp: DocumentValue
         eid: DocumentValue
-        data: optional Mutation_behavior_1028_event_data
+        data: optional BehaviorModuleActionChange
     }
 
-    public record Shape_behavior_1144_12 {
+    public record BehaviorNamePidCategoryShape {
         name: DocumentValue
         pid: DocumentValue
         category: DocumentValue
@@ -203,7 +202,7 @@ export module CapeDocuments {
         message: DocumentValue
     }
 
-    public record Shape_behavior_1172_12 {
+    public record BehaviorNamePidParentIdShape {
         name: DocumentValue
         pid: DocumentValue
         parent_id: DocumentValue
@@ -213,11 +212,11 @@ export module CapeDocuments {
         environ: DocumentValue
     }
 
-    public record Shape_behavior_1518_23 {
+    public record BehaviorCollectedProcessList {
         processes: DocumentValue
     }
 
-    public record Shape_behavior_489_16 {
+    public record BehaviorProcessIdProcessNameParentIdShape {
         process_id: DocumentValue
         process_name: DocumentValue
         parent_id: DocumentValue
@@ -226,22 +225,22 @@ export module CapeDocuments {
         calls: DocumentValue
         threads: DocumentValue
         environ: DocumentValue
-        file_activities: optional Shape_behavior_498_39
+        file_activities: optional BehaviorReadFilesWriteFilesDeleteFilesShape
     }
 
-    public record Shape_behavior_498_39 {
+    public record BehaviorReadFilesWriteFilesDeleteFilesShape {
         read_files: list<DocumentValue>
         write_files: list<DocumentValue>
         delete_files: list<DocumentValue>
     }
 
-    public record Shape_behavior_1359_20 {
-        process: optional Mutation_behavior_1028_event_data
+    public record BehaviorProcessTsEpochApiShape {
+        process: optional BehaviorModuleActionChange
         ts_epoch: DocumentValue
         api: DocumentValue
     }
 
-    public record Shape_behavior_1431_20 {
+    public record BehaviorBufferSizeObservation {
         process_name: DocumentValue
         pid: DocumentValue
         api_call: optional Text
@@ -249,7 +248,7 @@ export module CapeDocuments {
         buffer_size: DocumentValue
     }
 
-    public record Shape_behavior_1445_20 {
+    public record BehaviorCryptKeyObservation {
         process_name: DocumentValue
         pid: DocumentValue
         api_call: optional Text
@@ -257,14 +256,14 @@ export module CapeDocuments {
         crypt_key: DocumentValue
     }
 
-    public record Shape_behavior_1458_20 {
+    public record BehaviorEncryptedMessageObservation {
         process_name: DocumentValue
         pid: DocumentValue
         api_call: optional Text
         buffer: DocumentValue
     }
 
-    public record Shape_behavior_1270_48 {
+    public record BehaviorClsidProgidActivatorPidShape {
         clsid: DocumentValue
         progid: DocumentValue
         activator_pid: DocumentValue
@@ -272,7 +271,7 @@ export module CapeDocuments {
         target_binary: DocumentValue
     }
 
-    public record Shape_behavior_1322_24 {
+    public record BehaviorUrlHostProcessIdShape {
         url: DocumentValue
         host: DocumentValue
         process_id: DocumentValue
@@ -280,18 +279,18 @@ export module CapeDocuments {
         time: DocumentValue
     }
 
-    public record Shape_boxjs_116_18 {
+    public record BoxjsUrlsResourcesIocShape {
         urls: DocumentValue
         resources: DocumentValue
         IOC: DocumentValue
     }
 
-    public record Shape_debug_22_16 {
+    public record DebugLogErrorsShape {
         log: optional Text
         errors: list<DocumentValue>
     }
 
-    public record Shape_network_1716_11 {
+    public record NetworkSrcSportDstDportOffsetShape {
         src: DocumentValue
         sport: DocumentValue
         dst: DocumentValue
@@ -300,37 +299,37 @@ export module CapeDocuments {
         time: DocumentValue
     }
 
-    public record Shape_network_440_16 {
+    public record NetworkSrcDstTypeShape {
         src: DocumentValue
         dst: DocumentValue
         type: DocumentValue
     }
 
-    public record Shape_network_974_18 {
+    public record NetworkHttpExHttpsExSmtpExShape {
         http_ex: list<DocumentValue>
         https_ex: list<DocumentValue>
         smtp_ex: list<DocumentValue>
     }
 
-    public record Shape_network_1639_18 {
+    public record NetworkPcapSha256Shape {
         pcap_sha256: DocumentValue
     }
 
-    public record Shape_network_586_35 {
+    public record NetworkDomainIpShape {
         domain: DocumentValue
         ip: DocumentValue
     }
 
-    public record Shape_network_620_20 {
+    public record NetworkCountShape {
         count: optional Integer
     }
 
-    public record Shape_network_695_12 {
+    public record NetworkServerRandomSessionIdShape {
         server_random: DocumentValue
         session_id: DocumentValue
     }
 
-    public record Shape_network_377_16 {
+    public record NetworkIpCountryNameAsnShape {
         ip: DocumentValue
         country_name: DocumentValue
         asn: DocumentValue
@@ -340,18 +339,18 @@ export module CapeDocuments {
         ports: DocumentValue
     }
 
-    public record Shape_network_546_22 {
+    public record DnsNegativeAnswer {
         type: optional Text
         data: optional Text
     }
 
-    public record Shape_network_1283_23 {
+    public record NetworkTRelProcessRequestShape {
         t_rel: DocumentValue
         process: DocumentValue
         request: DocumentValue
     }
 
-    public record Shape_network_1483_24 {
+    public record NetworkRequestAnswersTypeShape {
         request: DocumentValue
         answers: list<DocumentValue>
         type: optional Text
@@ -361,7 +360,7 @@ export module CapeDocuments {
         first_seen: DocumentValue
     }
 
-    public record Shape_network_1546_24 {
+    public record NetworkHttpRequestAttribution {
         host: DocumentValue
         port: DocumentValue
         uri: DocumentValue
@@ -373,7 +372,7 @@ export module CapeDocuments {
         first_seen: DocumentValue
     }
 
-    public record Shape_network_1569_24 {
+    public record NetworkHttpHostAttribution {
         host: DocumentValue
         port: optional Integer
         uri: DocumentValue
@@ -384,7 +383,7 @@ export module CapeDocuments {
         process_name: DocumentValue
     }
 
-    public record Shape_network_1593_24 {
+    public record NetworkSrcSportDstDportSourceShape {
         src: optional Text
         sport: optional Integer
         dst: DocumentValue
@@ -394,27 +393,27 @@ export module CapeDocuments {
         process_name: DocumentValue
     }
 
-    public record Shape_network_503_26 {
+    public record DnsAddressAnswer {
         type: optional Text
     }
 
-    public record Shape_network_714_42 {
+    public record NetworkDstRawShape {
         dst: DocumentValue
         raw: DocumentValue
     }
 
-    public record Shape_network_1033_20 {
+    public record NetworkSrcDstSportShape {
         src: DocumentValue
         dst: DocumentValue
         sport: DocumentValue
         dport: DocumentValue
         protocol: DocumentValue
-        req: optional Shape_network_1039_31
-        resp: optional Shape_network_1049_32
+        req: optional NetworkHostnameMailFromMailToShape
+        resp: optional NetworkBannerShape
         first_seen: DocumentValue
     }
 
-    public record Shape_network_1063_27 {
+    public record NetworkSrcSportDstDportProtocolShape {
         src: DocumentValue
         sport: DocumentValue
         dst: DocumentValue
@@ -429,11 +428,11 @@ export module CapeDocuments {
         first_seen: DocumentValue
     }
 
-    public record Shape_network_509_26 {
+    public record DnsIpv6AddressAnswer {
         type: optional Text
     }
 
-    public record Shape_network_1039_31 {
+    public record NetworkHostnameMailFromMailToShape {
         hostname: DocumentValue
         mail_from: DocumentValue
         mail_to: DocumentValue
@@ -444,11 +443,11 @@ export module CapeDocuments {
         mail_body: DocumentValue
     }
 
-    public record Shape_network_1049_32 {
+    public record NetworkBannerShape {
         banner: DocumentValue
     }
 
-    public record Shape_network_1453_32 {
+    public record NetworkHostDportPortShape {
         host: DocumentValue
         dport: DocumentValue
         port: DocumentValue
@@ -466,19 +465,19 @@ export module CapeDocuments {
         process_name: DocumentValue
     }
 
-    public record Shape_network_515_26 {
+    public record DnsCanonicalNameAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_1089_42 {
+    public record NetworkPathMd5Sha1Shape {
         path: DocumentValue
         md5: optional Text
         sha1: optional Text
         sha256: optional Text
     }
 
-    public record Shape_network_1117_43 {
+    public record NetworkMd5Sha1Sha256Shape {
         md5: optional Text
         sha1: optional Text
         sha256: optional Text
@@ -486,37 +485,37 @@ export module CapeDocuments {
         path: DocumentValue
     }
 
-    public record Shape_network_517_26 {
+    public record DnsMailExchangeAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_519_26 {
+    public record DnsPointerAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_521_26 {
+    public record DnsNameServerAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_523_26 {
+    public record DnsAuthorityAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_538_26 {
+    public record DnsHostInfoAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_540_26 {
+    public record DnsTextAnswer {
         type: optional Text
         data: DocumentValue
     }
 
-    public record Shape_network_etw_203_16 {
+    public record NetworkEtwPidProcessNameSrcIpShape {
         pid: optional Text
         process_name: DocumentValue
         src_ip: DocumentValue
@@ -526,13 +525,13 @@ export module CapeDocuments {
         source: DocumentValue
     }
 
-    public record Shape_network_etw_588_18 {
+    public record EtwProcessConnectionsShape {
         process_connections: list<DocumentValue>
-        connections_by_pid: optional Mutation_network_etw_587_results_
-        connections_by_dst: optional Mutation_network_etw_587_results_
+        connections_by_pid: optional EtwProcessConnectionsChange
+        connections_by_dst: optional EtwProcessConnectionsChange
     }
 
-    public record Shape_network_etw_300_19 {
+    public record NetworkEtwPidProcessNameSrcPortShape {
         pid: DocumentValue
         process_name: DocumentValue
         src_port: optional Text
@@ -542,13 +541,13 @@ export module CapeDocuments {
         resolved_hostname: DocumentValue
     }
 
-    public record Shape_network_etw_345_26 {
+    public record NetworkEtwPidProcessNameSourceShape {
         pid: DocumentValue
         process_name: DocumentValue
         source: DocumentValue
     }
 
-    public record Shape_network_etw_387_23 {
+    public record EtwAddressProcessMatch {
         pid: DocumentValue
         process_name: DocumentValue
         dst_port: DocumentValue
@@ -556,7 +555,7 @@ export module CapeDocuments {
         source: DocumentValue
     }
 
-    public record Shape_network_etw_399_23 {
+    public record NetworkEtwPidProcessNameDstPortShape {
         pid: DocumentValue
         process_name: DocumentValue
         dst_port: optional Text
@@ -565,13 +564,13 @@ export module CapeDocuments {
         resolved_hostname: DocumentValue
     }
 
-    public record Shape_network_etw_781_37 {
+    public record NetworkEtwDstIpDstPortProtocolShape {
         dst_ip: DocumentValue
         dst_port: DocumentValue
         protocol: DocumentValue
     }
 
-    public record Shape_network_etw_786_46 {
+    public record EtwDestinationProcessConnection {
         pid: DocumentValue
         process_name: DocumentValue
         dst_port: DocumentValue
@@ -579,7 +578,7 @@ export module CapeDocuments {
         source: DocumentValue
     }
 
-    public record Shape_network_etw_919_29 {
+    public record NetworkEtwPidProcessNameProcessPathShape {
         pid: DocumentValue
         process_name: DocumentValue
         process_path: DocumentValue
@@ -588,7 +587,7 @@ export module CapeDocuments {
         parent_image: DocumentValue
     }
 
-    public record Shape_network_etw_540_39 {
+    public record EtwJsonConnection {
         pid: optional Text
         process_name: DocumentValue
         process_path: optional Text
@@ -602,7 +601,7 @@ export module CapeDocuments {
         source: optional Text
     }
 
-    public record Shape_network_etw_499_51 {
+    public record EtwCsvConnection {
         pid: DocumentValue
         process_name: DocumentValue
         process_path: DocumentValue
@@ -616,29 +615,29 @@ export module CapeDocuments {
         source: optional Text
     }
 
-    public record Shape_pcapng_33_15 {
+    public record PcapngSha256Shape {
         sha256: DocumentValue
     }
 
-    public record Shape_linux_78_26 {
+    public record LinuxSystemTapProcess {
         pid: DocumentValue
         ppid: DocumentValue
         process_name: DocumentValue
         first_seen: DocumentValue
     }
 
-    public record Shape_linux_147_26 {
+    public record LinuxStraceProcess {
         pid: DocumentValue
         ppid: DocumentValue
         process_name: DocumentValue
         first_seen: DocumentValue
     }
 
-    public record Shape_polarproxy_89_18 {
+    public record PolarproxyPcapSha256Shape {
         pcap_sha256: DocumentValue
     }
 
-    public record Shape_procmemory_106_23 {
+    public record ProcmemoryPathSha256PidShape {
         path: DocumentValue
         sha256: DocumentValue
         pid: optional Integer
@@ -649,7 +648,7 @@ export module CapeDocuments {
         address_space: DocumentValue
     }
 
-    public record Shape_reversinglabs_99_21 {
+    public record ReversinglabsNameMd5Sha1Shape {
         name: DocumentValue
         md5: DocumentValue
         sha1: DocumentValue
@@ -664,28 +663,28 @@ export module CapeDocuments {
         permalink: DocumentValue
     }
 
-    public record Shape_reversinglabs_71_15 {
+    public record ReversingLabsLookupError {
         error: optional Boolean
         msg: DocumentValue
     }
 
-    public record Shape_reversinglabs_76_15 {
+    public record ReversingLabsEmptyResults {
         error: optional Boolean
         msg: optional Text
     }
 
-    public record Shape_reversinglabs_64_15 {
+    public record ReversingLabsConnectionError {
         error: optional Boolean
         msg: DocumentValue
     }
 
-    public record Shape_similarity_123_17 {
+    public record SimilarityEnabledEnginesResultsBySha256Shape {
         enabled_engines: list<DocumentValue>
-        results: optional Shape_similarity_270_28
-        by_sha256: optional Shape_similarity_270_28
+        results: optional SimilarityFamilySimilarityEngineShape
+        by_sha256: optional SimilarityFamilySimilarityEngineShape
     }
 
-    public record Shape_similarity_223_15 {
+    public record SimilarityPathSha256FilenameShape {
         path: DocumentValue
         sha256: DocumentValue
         filename: DocumentValue
@@ -696,7 +695,7 @@ export module CapeDocuments {
         artifact: DocumentValue
     }
 
-    public record Shape_similarity_170_19 {
+    public record SimilarityFileSha256SourceShape {
         file: DocumentValue
         sha256: DocumentValue
         source: DocumentValue
@@ -705,18 +704,18 @@ export module CapeDocuments {
         matches: list<DocumentValue>
     }
 
-    public record Shape_similarity_270_28 {
+    public record SimilarityFamilySimilarityEngineShape {
         family: DocumentValue
         similarity: DocumentValue
         engine: DocumentValue
         sha256: DocumentValue
     }
 
-    public record Shape_strace_503_17 {
+    public record StraceProcessesShape {
         processes: DocumentValue
     }
 
-    public record Shape_strace_452_12 {
+    public record StraceNamePidParentIdShape {
         name: DocumentValue
         pid: DocumentValue
         parent_id: DocumentValue
@@ -724,7 +723,7 @@ export module CapeDocuments {
         children: list<DocumentValue>
     }
 
-    public record Shape_strace_147_16 {
+    public record StraceTimestampCategoryApiShape {
         timestamp: DocumentValue
         category: DocumentValue
         api: DocumentValue
@@ -732,7 +731,7 @@ export module CapeDocuments {
         arguments: list<DocumentValue>
     }
 
-    public record Shape_strace_393_16 {
+    public record StraceProcessIdProcessNameModulePathShape {
         process_id: DocumentValue
         process_name: DocumentValue
         module_path: DocumentValue
@@ -741,51 +740,51 @@ export module CapeDocuments {
         calls: DocumentValue
     }
 
-    public record Shape_strace_191_20 {
+    public record StraceTimeSyscallFdShape {
         time: DocumentValue
         syscall: DocumentValue
         fd: DocumentValue
     }
 
-    public record Shape_strace_114_24 {
+    public record StraceNameValueShape {
         name: DocumentValue
         value: DocumentValue
     }
 
-    public record Shape_strace_260_24 {
+    public record StraceOpenedFileLifetime {
         filename: DocumentValue
         time_opened: DocumentValue
         time_closed: DocumentValue
     }
 
-    public record Shape_strace_161_28 {
+    public record StraceOpenFileDescriptor {
         time: DocumentValue
         syscall: DocumentValue
         fd: DocumentValue
         filename: DocumentValue
     }
 
-    public record Shape_strace_170_28 {
+    public record StraceOpenAtFileDescriptor {
         time: DocumentValue
         syscall: DocumentValue
         fd: DocumentValue
         filename: DocumentValue
     }
 
-    public record Shape_strace_179_28 {
+    public record StraceTimeSyscallOldfdShape {
         time: DocumentValue
         syscall: DocumentValue
         oldfd: DocumentValue
         fd: DocumentValue
     }
 
-    public record Shape_strace_270_32 {
+    public record StraceDuplicatedFileLifetime {
         filename: DocumentValue
         time_opened: DocumentValue
         time_closed: DocumentValue
     }
 
-    public record Shape_suricata_125_19 {
+    public record SuricataAlertsTlsPerfShape {
         alerts: list<DocumentValue>
         tls: list<DocumentValue>
         perf: list<DocumentValue>
@@ -803,14 +802,14 @@ export module CapeDocuments {
         dns_log_full_path: DocumentValue
     }
 
-    public record Shape_suricata_322_31 {
+    public record SuricataGidRevSeverityShape {
         gid: DocumentValue
         rev: DocumentValue
         severity: DocumentValue
         sid: DocumentValue
     }
 
-    public record Shape_suricata_345_31 {
+    public record SuricataHttpEvent {
         srcport: DocumentValue
         srcip: DocumentValue
         dstport: DocumentValue
@@ -818,7 +817,7 @@ export module CapeDocuments {
         timestamp: DocumentValue
     }
 
-    public record Shape_suricata_403_31 {
+    public record SuricataTlsEvent {
         srcport: DocumentValue
         srcip: DocumentValue
         dstport: DocumentValue
@@ -826,7 +825,7 @@ export module CapeDocuments {
         timestamp: DocumentValue
     }
 
-    public record Shape_suricata_420_31 {
+    public record SuricataHttpHostHttpUriHttpRefererShape {
         http_host: DocumentValue
         http_uri: DocumentValue
         http_referer: DocumentValue
@@ -838,114 +837,114 @@ export module CapeDocuments {
         sha256: DocumentValue
         md5: DocumentValue
         filename: DocumentValue
-        file_info: optional Mutation_suricata_98_suricata_
+        file_info: optional SuricataAlertsHttpTlsChange
     }
 
-    public record Shape_threatintelligence_140_15 {
-        providers: optional Shape_threatintelligence_141_25
-        indicators: optional Shape_threatintelligence_146_26
+    public record ThreatintelligenceProvidersIndicatorsFamiliesShape {
+        providers: optional ThreatintelligenceIndicatorFamilyActorShape
+        indicators: optional ThreatintelligenceByIndicatorCountShape
         families: DocumentValue
         actors: DocumentValue
         promoted_detections: DocumentValue
-        stats: optional Shape_threatintelligence_150_21
+        stats: optional ThreatintelligenceIndicatorsWithIntelFamiliesActorsShape
     }
 
-    public record Shape_threatintelligence_141_25 {
+    public record ThreatintelligenceIndicatorFamilyActorShape {
         indicator: list<DocumentValue>
         family: list<DocumentValue>
         actor: list<DocumentValue>
     }
 
-    public record Shape_threatintelligence_146_26 {
+    public record ThreatintelligenceByIndicatorCountShape {
         by_indicator: DocumentValue
         count: optional Integer
     }
 
-    public record Shape_threatintelligence_150_21 {
+    public record ThreatintelligenceIndicatorsWithIntelFamiliesActorsShape {
         indicators_with_intel: optional Integer
         families: optional Integer
         actors: optional Integer
     }
 
-    public record Shape_threatintelligence_433_32 {
+    public record ThreatintelligenceFamilyIndicatorThreatTypeShape {
         family: DocumentValue
         indicator: DocumentValue
         threat_type: DocumentValue
         confidence_level: DocumentValue
     }
 
-    public record Shape_url_analysis_38_37 {
+    public record UrlAnalysisCategoryShape {
         category: optional Text
     }
 
-    public record Shape_mongodb_244_21 {
-        info_id: optional Mutation_mongodb_464_report_info
+    public record MongodbInfoIdShape {
+        info_id: optional MongodbIdChange
     }
 
-    public record Shape_mongodb_523_33 {
+    public record MongodbProcessesProcesstreeSummaryShape {
         processes: list<DocumentValue>
         processtree: list<DocumentValue>
-        summary: optional Mutation_mongodb_464_report_info
+        summary: optional MongodbIdChange
     }
 
-    public record Shape_mongodb_243_25 {
+    public record MongodbInfoJobIdShape {
         info_job_id: DocumentValue
     }
 
-    public record Shape_mongodb_452_46 {
+    public record MongoInitialInfoInsert {
         info: DocumentValue
     }
 
-    public record Shape_mongodb_481_46 {
+    public record MongodbVersionShape {
         version: DocumentValue
     }
 
-    public record Shape_mongodb_378_25 {
+    public record MongodbInfoTenantIdInfoUserIdInfoVisibilityShape {
         info_tenant_id: DocumentValue
         info_user_id: DocumentValue
         info_visibility: DocumentValue
     }
 
-    public record Shape_mongodb_458_71 {
+    public record MongoUpdateInfoContext {
         info: DocumentValue
     }
 
-    public record Shape_plugins_324_60 {
+    public record ProcessingPluginTiming {
         name: DocumentValue
         time: optional Float64
     }
 
-    public record Shape_plugins_610_16 {
+    public record SignatureTiming {
         name: DocumentValue
         time: optional Float64
     }
 
-    public record Shape_plugins_884_16 {
+    public record ReportingPluginTiming {
         name: DocumentValue
         time: optional Float64
     }
 
-    public record Shape_plugins_375_20 {
+    public record TemporaryProcessingTiming {
         name: DocumentValue
         time: DocumentValue
     }
 
-    public record Shape_plugins_739_64 {
+    public record EventedSignatureTiming {
         name: DocumentValue
         time: optional Float64
     }
 
-    public record Shape_plugins_726_49 {
+    public record EventedSignatureTtp {
         ttp: DocumentValue
         signature: DocumentValue
     }
 
-    public record Shape_plugins_759_49 {
+    public record LegacySignatureTtp {
         ttp: DocumentValue
         signature: DocumentValue
     }
 
-    public record Shape_abstracts_1747_15 {
+    public record AbstractsNameDescriptionCategoriesShape {
         name: DocumentValue
         description: DocumentValue
         categories: DocumentValue
@@ -959,7 +958,7 @@ export module CapeDocuments {
         families: DocumentValue
     }
 
-    public record Shape_objects_825_15 {
+    public record ObjectsCrc32Md5Sha1Shape {
         crc32: DocumentValue
         md5: DocumentValue
         sha1: DocumentValue
@@ -971,7 +970,7 @@ export module CapeDocuments {
         sha3_384: DocumentValue
     }
 
-    public record Shape_objects_842_16 {
+    public record ObjectsNamePathGuestPathsShape {
         name: DocumentValue
         path: DocumentValue
         guest_paths: DocumentValue
@@ -991,62 +990,62 @@ export module CapeDocuments {
         sha3_384: DocumentValue
     }
 
-    public record Mutation_CAPE_170_self_results_ {
-        target: optional Shape_CAPE_297_37
+    public record CapeProcessedFileTargetChange {
+        target: optional CapeCategoryFileShape
     }
 
-    public record Mutation_CAPE_432_self_results_ {
+    public record CapeRunTargetChange {
         target: DocumentValue
     }
 
-    public record Mutation_antiransomware_116_self_results_ {
+    public record AntiransomwareRansomExcludeFilesChange {
         ransom_exclude_files: list<DocumentValue>
     }
 
-    public record Mutation_behavior_225_nextcall_ {
+    public record BehaviorIdChange {
         id: DocumentValue
     }
 
-    public record Mutation_behavior_345_call_ {
+    public record BehaviorArgumentsRepeatedReturnChange {
         arguments: list<DocumentValue>
         repeated: DocumentValue
         return: DocumentValue
         pretty_return: DocumentValue
     }
 
-    public record Mutation_behavior_1511_self_results_ {
+    public record BehaviorCapaSummaryChange {
         capa_summary: DocumentValue
     }
 
-    public record Mutation_behavior_1028_event_data {
+    public record BehaviorModuleActionChange {
         module: DocumentValue
         action: DocumentValue
     }
 
-    public record Mutation_debug_17_debug_ {
+    public record DebugLogChange {
         log: DocumentValue
     }
 
-    public record Mutation_decryptpcap_126_result_ {
+    public record SslProxyCaptureHashesChange {
         decrypted_pcap_sha256: DocumentValue
         mixed_pcap_sha256: DocumentValue
     }
 
-    public record Mutation_decryptpcap_156_result_ {
+    public record KeyLogCaptureHashesChange {
         decrypted_pcap_sha256: DocumentValue
         mixed_pcap_sha256: DocumentValue
     }
 
-    public record Mutation_deduplication_169_self_results_ {
+    public record DeduplicationQrUrlsChange {
         qr_urls: list<DocumentValue>
     }
 
-    public record Mutation_memory_166_results_ {
+    public record MemoryMemoryPathMemoryStringsPathChange {
         memory_path: DocumentValue
         memory_strings_path: DocumentValue
     }
 
-    public record Mutation_network_754_self_results_ {
+    public record NetworkHostsDomainsTcpChange {
         hosts: DocumentValue
         domains: DocumentValue
         tcp: list<DocumentValue>
@@ -1057,109 +1056,109 @@ export module CapeDocuments {
         smtp: DocumentValue
         irc: DocumentValue
         dead_hosts: list<DocumentValue>
-        sorted: optional Mutation_network_1610_results_
+        sorted: optional NetworkSortedPcapSha256Change
     }
 
-    public record Mutation_network_754_self_results_sorted {
+    public record NetworkTcpUdpChange {
         tcp: list<DocumentValue>
         udp: list<DocumentValue>
     }
 
-    public record Mutation_network_1157_net_map_ {
+    public record NetworkWinhttpSessionsHttpHostMapDnsIntentsChange {
         winhttp_sessions: list<DocumentValue>
         http_host_map: DocumentValue
         dns_intents: DocumentValue
     }
 
-    public record Mutation_network_1610_results_ {
+    public record NetworkSortedPcapSha256Change {
         sorted_pcap_sha256: DocumentValue
     }
 
-    public record Mutation_network_etw_587_results_ {
+    public record EtwProcessConnectionsChange {
         process_connections: list<DocumentValue>
         connections_by_pid: DocumentValue
         connections_by_dst: DocumentValue
     }
 
-    public record Mutation_script_log_processing_20_output_ {
+    public record ScriptLogProcessingPreScriptLogDuringScriptLogChange {
         pre_script_log: DocumentValue
         during_script_log: DocumentValue
     }
 
-    public record Mutation_suricata_98_suricata_ {
+    public record SuricataAlertsHttpTlsChange {
         alerts: DocumentValue
         http: DocumentValue
         tls: DocumentValue
         eve_log_full_path: DocumentValue
     }
 
-    public record Mutation_url_analysis_21_target_info_ {
+    public record UrlAnalysisUrlChange {
         url: DocumentValue
     }
 
-    public record Mutation_url_analysis_21_self_results_ {
-        target: optional Shape_url_analysis_38_37
+    public record UrlAnalysisTargetUrlChange {
+        target: optional UrlAnalysisCategoryShape
         url: DocumentValue
     }
 
-    public record Mutation_usage_24_usage_ {
+    public record UsageLogCpuUsageMemUsageChange {
         log: DocumentValue
         cpu_usage: list<DocumentValue>
         mem_usage: list<DocumentValue>
         file: DocumentValue
     }
 
-    public record Mutation_report_doc_62_report_ {
+    public record ReportDocShotsNetworkMlistCntChange {
         shots: list<DocumentValue>
-        network: optional Mutation_report_doc_62_report_behavior
+        network: optional ReportDocProcessesProcesstreeChange
         mlist_cnt: optional Integer
         f_mlist_cnt: optional Integer
     }
 
-    public record Mutation_report_doc_62_report_behavior {
+    public record ReportDocProcessesProcesstreeChange {
         processes: list<DocumentValue>
         processtree: DocumentValue
     }
 
-    public record Mutation_mongodb_464_report_behavior {
+    public record MongodbProcessesProcesstreeChange {
         processes: DocumentValue
         processtree: list<DocumentValue>
     }
 
-    public record Mutation_mongodb_464_report_ {
-        network: optional Mutation_mongodb_464_report_info
-        behavior: optional Shape_mongodb_523_33
+    public record MongodbNetworkBehaviorChange {
+        network: optional MongodbIdChange
+        behavior: optional MongodbProcessesProcesstreeSummaryShape
     }
 
-    public record Mutation_mongodb_464_report_info {
+    public record MongodbIdChange {
         id: optional Integer
     }
 
-    public record Mutation_elasticsearchdb_78_report_info {
+    public record ElasticsearchdbStartedEndedChange {
         started: DocumentValue
         ended: DocumentValue
     }
 
-    public record Mutation_elasticsearchdb_144_report_ {
-        behavior: optional Mutation_elasticsearchdb_144_report_behavior
+    public record ElasticsearchdbBehaviorChange {
+        behavior: optional ElasticsearchdbProcessesChange
     }
 
-    public record Mutation_elasticsearchdb_144_report_behavior {
+    public record ElasticsearchdbProcessesChange {
         processes: DocumentValue
     }
 
-    public record Mutation_plugins_338_self_results_ {
-        temp_processing_stats: optional Mutation_plugins_947_self_results_
+    public record PluginsTempProcessingStatsChange {
+        temp_processing_stats: optional PluginsFeedsChange
     }
 
-    public record Mutation_plugins_629_self_results_ {
+    public record PluginsSignaturesMalscoreTtpsChange {
         signatures: list<DocumentValue>
         malscore: DocumentValue
         ttps: DocumentValue
         malstatus: DocumentValue
     }
 
-    public record Mutation_plugins_947_self_results_ {
+    public record PluginsFeedsChange {
         feeds: DocumentValue
     }
 

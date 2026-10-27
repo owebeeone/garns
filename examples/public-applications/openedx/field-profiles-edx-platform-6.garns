@@ -1,40 +1,49 @@
-import "schema-edx-platform-6.garns" as R0
-import "schema-edx-platform-8.garns" as R1
+import "schema-edx-platform-6.garns" as EdxPlatform6Schema
+import "schema-edx-platform-8.garns" as EdxPlatform8Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-
 module FieldProfiles_edx_platform_6 {
-    instance Profile_be16fceeb80526 = F.DjangoFieldContract<R0.C_521128ff55e350.Instant, R0.
-        C_521128ff55e350.Instant>
-    instance Profile_385c333ebb25d8 = F.DjangoFieldContract<R0.C_521128ff55e350.Instant, R0.
-        C_521128ff55e350.Instant>
-    instance Profile_2b6617cfd58a6c = F.DjangoFieldContract<R0.C_521128ff55e350.Instant, R0.
-        C_521128ff55e350.Instant>
-    instance Profile_d0d6505e186728 = F.DjangoFieldContract<identity<R1.C_7dc612fc3e2953.
-        InstructorTaskRows>, identity<R1.C_7dc612fc3e2953.InstructorTaskRows>>
-    instance Profile_5532c5dd2c88e1 = F.DjangoFieldContract<identity<R0.C_521128ff55e350.
-        GeneratedCertificateRows>, identity<R0.C_521128ff55e350.GeneratedCertificateRows>>
-    instance Profile_4322afcd22d715 = F.DjangoFieldContract<identity<R0.C_521128ff55e350.
-        ExampleCertificateSetRows>, identity<R0.C_521128ff55e350.ExampleCertificateSetRows>>
-    instance Profile_02f61522247480 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_474d4646f028a1 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_76b7ac677e7919 = F.DjangoFieldContract<identity<R0.C_521128ff55e350.
-        GeneratedCertificateRows>, identity<R0.C_521128ff55e350.GeneratedCertificateRows>>
-    instance Profile_a1836d14940925 = F.DjangoFieldContract<R0.C_2673103d5bf3c3.Instant, R0.
-        C_2673103d5bf3c3.
-        Instant>
-    instance Profile_13dcb2a7e89d22 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_185f62a8e0fe4b = F.DjangoFieldContract<R0.C_f9d30a0a6c1ad4.Instant, R0.
-        C_f9d30a0a6c1ad4.Instant>
-    instance Profile_237fbfd6422193 = F.DjangoFieldContract<R0.C_f9d30a0a6c1ad4.Instant, R0.
-        C_f9d30a0a6c1ad4.Instant>
-    instance Profile_8cfc7f1b0ce9e2 = F.DjangoFieldContract<identity<R0.C_f9d30a0a6c1ad4.
-        CourseGoalRows>, identity<R0.C_f9d30a0a6c1ad4.CourseGoalRows>>
-    instance Profile_c45be75b9eddaf = F.DjangoFieldContract<Integer, Integer>
-    instance Profile_21278346990d46 = F.DjangoFieldContract<R0.C_f9d30a0a6c1ad4.Instant, R0.
-        C_f9d30a0a6c1ad4.Instant>
-    instance Profile_359361e29ec568 = F.DjangoFieldContract<R0.C_521128ff55e350.Instant, R0.
-        C_521128ff55e350.Instant>
-    instance Profile_37fd3ea65be8b9 = F.DjangoFieldContract<R0.C_f9d30a0a6c1ad4.Instant, R0.
-        C_f9d30a0a6c1ad4.Instant>
+    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
+        EdxPlatform6Schema.
+        OpenEdxEdxPlatformLmsCertificatesOwner.Instant> as CertificateAllowlist_createdField
+    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
+        EdxPlatform6Schema.
+        OpenEdxEdxPlatformLmsCertificatesOwner.Instant> as CertificateAllowlist_modifiedField
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
+        InstructorTaskRows>,
+            identity<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows>
+                > as CertificateGenerationHistory_instructor_taskField
+    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+        GeneratedCertificateRows>,
+            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+                GeneratedCertificateRows>> as CertificateInvalidation_generated_certificateField
+    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+        ExampleCertificateSetRows>,
+            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+                ExampleCertificateSetRows>> as ExampleCertificate_example_cert_setField
+    create F.DjangoFieldContract<optional<Text>, optional<Text>> as
+        CertificateTemplate_course_keyField
+
+    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+        GeneratedCertificateRows>,
+            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+                GeneratedCertificateRows>> as CertificateDateOverride_generated_certificateField
+
+
+    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
+        EdxPlatform6Schema.
+        OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant> as CourseGoalReminderStatus_createdField
+    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
+        EdxPlatform6Schema.
+        OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant> as CourseGoalReminderStatus_modifiedField
+    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.
+        CourseGoalRows>,
+            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.CourseGoalRows>> as
+            CourseGoalReminderStatus_goalField
+
+
+
+
 }

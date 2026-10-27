@@ -60,18 +60,7 @@ or changing dependencies is outside scope and is not needed for static schema ad
 A selected read-only source whose record uses the following qualified intent produced `E_NAME:
 unresolved identifier value` at the intent's call argument on 2026-10-26:
 
-```garns
-module Domains {
-    requires pure function native(value: Text) returns Boolean
-    public intent Timestamp: Text requires native(value)
-}
-module Docs { public record Row { id: Text; at: Domains.Timestamp } }
-module Search { public source Rows of Docs.Row { key(id) } }
-assembly Live { instance provider = Search }
-world W { assembly Live; writers governed; publication local_atomic }
-```
-
-The small synthetic reproduction was checked with the supported strict frontend command. It needs
+The historical synthetic reproduction using the then-current syntax was checked with the supported strict frontend command. It needs
 no upstream code or dependencies beyond the existing compiler environment. An equivalent named
 predicate is accepted with `passed: true`, `complete: true` and zero diagnostics:
 

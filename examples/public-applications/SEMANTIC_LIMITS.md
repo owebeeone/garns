@@ -9,7 +9,7 @@ evidence, not an alternative authoritative input for backend lowering.
 | Category | What is represented | Remaining responsibility |
 | --- | --- | --- |
 | Native logical schema | Records, value shapes, identities, typed references, defaults, admitted uniqueness/checks and selected module families | Compiler checks its admitted static rules; source equivalence still needs review. |
-| Declared host contract | Typed invoked codecs, allocators, clocks, ORM lifecycle policies, dynamic validation/provider boundaries | Host implementation must satisfy the documented source postconditions. A method signature alone does not prove execution or a disconnected field binding. |
+| Declared host contract | Typed invoked codecs, allocators, clocks, ORM lifecycle policies, dynamic validation/provider boundaries | Host implementation must satisfy the documented source postconditions. A function signature alone does not prove execution or a disconnected field binding. |
 | Native store policy gap | Physical indexes/access methods, provider collation/layout, unsupported referential timing/update rules | These facts cannot be silently inferred from inventory JSON by a future backend. They require an explicit language/lowering amendment or a separately declared provider boundary. |
 | Source behavior or defect | Application prechecks, writer/reader mismatch, advisory validation and omitted runtime behavior | Preserve the observed source locus. Do not strengthen these into database invariants or describe them all as grammar deficiencies. |
 | Profile provenance | Abstract/inactive contributions, historical migrations, alternative providers | Keep their source facts and selections distinct; do not combine incompatible physical schemas into a fictitious deployment. |
@@ -56,9 +56,9 @@ implementation, not missing persisted fields.
 | B2B outreach | Physical indexes and SQL NO ACTION timing | Legacy/current migration profiles, encrypted payload codecs and excluded framework-only state. |
 | TenantMind AI | Qdrant realization is not native provider lowering | Tenant database namespace and BSON presence codecs are explicit; prechecks, observed strings, MIME behavior and a writer/reader mismatch remain source facts. |
 | Open edX | Physical indexes and key-column collations | MySQL-profile field contracts, XBlock/BSON codecs and locally installed forum persistence; legacy forum Mongo is migration input. |
-| OSF | Physical indexes and ORM layout/management options | Typed-model discriminators share their actual tables; direct assembly selection avoids a documented frontend rebasing defect. |
+| OSF | Physical indexes and ORM layout/management options | Typed-model discriminators share their actual tables; explicit selected-component sharing retains their actual resource identities. |
 | Veo312 | Physical indexes | Abstract inheritance accounting and query ordering are not missing table constraints. |
-| Plane | Physical indexes and DO_NOTHING referential timing | Literal/fresh defaults and array storage domains are declared; original behavioral examples retain open generic definitions. |
+| Plane | Physical indexes and DO_NOTHING referential timing | Literal/fresh defaults and array storage domains are declared; invented behavioral examples are removed; source workflow implementations remain separate. |
 | Documenso | Physical indexes, ON UPDATE actions and ordered decoded-list uniqueness | Typed decoder/coercion and SQL NULL/JSON null codecs have explicit host postconditions; source nullable insert omission remains SQL NULL. |
 | T2 | Physical allocator/JDBC/BSON/Jackson codec and ORM lifecycle/fetch policies | Fresh invoked clocks, constructor contracts and cross-store workflow boundaries; no cross-store atomicity claim. |
 

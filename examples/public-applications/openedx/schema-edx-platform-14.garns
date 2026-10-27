@@ -1,7 +1,11 @@
-import "schema-django-0.garns" as S0
-import "schema-edx-platform-10.garns" as S17
+import "schema-django-0.garns" as Django0Schema
+import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreUserApi {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
@@ -13,7 +17,8 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
 
     public record UserPreference {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse preferences
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse preferences
         column_key: Valid_UserPreference_column_key_Length
         column_value: Text
     }
@@ -25,7 +30,7 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
 
     public record UserCourseTag {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         column_key: Valid_UserCourseTag_column_key_Length
         course_id: Valid_UserCourseTag_course_id_Length
         column_value: Text
@@ -39,11 +44,11 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
 
     public record UserOrgTag {
         id: StoredMySQLAutoField key
-        created: Instant default sourceDefaults_UserOrgTag.default_UserOrgTag_created() assigned
+        created: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserOrgTag.next_created() on create
-        modified: Instant default sourceDefaults_UserOrgTag.default_UserOrgTag_modified() assigned
+        modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserOrgTag.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         column_key: Valid_UserOrgTag_column_key_Length
         org: Valid_UserOrgTag_org_Length
         column_value: Text
@@ -54,11 +59,6 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
     }
     public intent Valid_UserOrgTag_column_key_Length: Text requires length(value) <= 255
     public intent Valid_UserOrgTag_org_Length: Text requires length(value) <= 255
-    signature SourceDefaults_UserOrgTag {
-        method default_UserOrgTag_created() returns Instant
-        method default_UserOrgTag_modified() returns Instant
-    }
-    requires context sourceDefaults_UserOrgTag: SourceDefaults_UserOrgTag
 
     public record RetirementState {
         id: StoredMySQLAutoField key
@@ -77,14 +77,13 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
     public record UserRetirementPartnerReportingStatus {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_UserRetirementPartnerReportingStatus.
-        default_UserRetirementPartnerReportingStatus_created() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_UserRetirementPartnerReportingStatus.next_created() on create
         modified: Instant default
-            sourceDefaults_UserRetirementPartnerReportingStatus.
-        default_UserRetirementPartnerReportingStatus_modified() assigned
+            djangoDefaultClock.now() assigned
         lifecycle_UserRetirementPartnerReportingStatus.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         userretirementpartnerreportingstatus
         original_username: Valid_UserRetirementPartnerReportingStatus_original_username_Length
         original_email: ConstructorLength_8b11a48667420a
@@ -100,51 +99,42 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
         length(value) <= 150
     public intent Valid_UserRetirementPartnerReportingStatus_original_name_Length: Text requires
         length(value) <= 255
-    signature SourceDefaults_UserRetirementPartnerReportingStatus {
-        method default_UserRetirementPartnerReportingStatus_created() returns Instant
-        method default_UserRetirementPartnerReportingStatus_modified() returns Instant
-    }
-    requires context sourceDefaults_UserRetirementPartnerReportingStatus:
-        SourceDefaults_UserRetirementPartnerReportingStatus
 
     public record UserRetirementRequest {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_UserRetirementRequest.default_UserRetirementRequest_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRetirementRequest.next_created() on create
         modified: Instant default
-            sourceDefaults_UserRetirementRequest.default_UserRetirementRequest_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRetirementRequest.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userretirementrequest
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse userretirementrequest
     }
     public resource UserRetirementRequestRows of UserRetirementRequest {
         identity(id) generated
         unique(user)
     }
-    signature SourceDefaults_UserRetirementRequest {
-        method default_UserRetirementRequest_created() returns Instant
-        method default_UserRetirementRequest_modified() returns Instant
-    }
-    requires context sourceDefaults_UserRetirementRequest: SourceDefaults_UserRetirementRequest
 
     public record UserRetirementStatus {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_UserRetirementStatus.default_UserRetirementStatus_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRetirementStatus.next_created() on create
         modified: Instant default
-            sourceDefaults_UserRetirementStatus.default_UserRetirementStatus_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UserRetirementStatus.next_modified() on create, change
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse userretirementstatus
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse userretirementstatus
         original_username: Valid_UserRetirementStatus_original_username_Length
         original_email: Valid_UserRetirementStatus_original_email_ConstructorLength
         original_name: Valid_UserRetirementStatus_original_name_Length
         retired_username: Valid_UserRetirementStatus_retired_username_Length
         retired_email: Valid_UserRetirementStatus_retired_email_ConstructorLength
-        current_state: identity<C_994c529cab07bb.RetirementStateRows>
+        current_state: identity<OpenEdxEdxPlatformOpenedxCoreUserApiOwner.RetirementStateRows>
         deletion
             cascade inverse current_state
-        last_state: identity<C_994c529cab07bb.RetirementStateRows>
+        last_state: identity<OpenEdxEdxPlatformOpenedxCoreUserApiOwner.RetirementStateRows>
         deletion
             cascade inverse last_state
         responses: Text
@@ -159,17 +149,12 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
         255
     public intent Valid_UserRetirementStatus_retired_username_Length: Text requires length(value) <=
         150
-    signature SourceDefaults_UserRetirementStatus {
-        method default_UserRetirementStatus_created() returns Instant
-        method default_UserRetirementStatus_modified() returns Instant
-    }
-    requires context sourceDefaults_UserRetirementStatus: SourceDefaults_UserRetirementStatus
 
     public record BulkUserRetirementConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BulkUserRetirementConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse bulkuserretirementconfig_set
         enabled: Boolean default false
         csv_file: Valid_BulkUserRetirementConfig_csv_file_ConstructorLength
@@ -178,36 +163,36 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
         identity(id) generated
     }
     signature Lifecycle_UserOrgTag {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserOrgTag: Lifecycle_UserOrgTag
 
     signature Lifecycle_UserRetirementPartnerReportingStatus {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserRetirementPartnerReportingStatus:
         Lifecycle_UserRetirementPartnerReportingStatus
 
     signature Lifecycle_UserRetirementRequest {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserRetirementRequest: Lifecycle_UserRetirementRequest
 
     signature Lifecycle_UserRetirementStatus {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UserRetirementStatus: Lifecycle_UserRetirementStatus
 
     signature Lifecycle_BulkUserRetirementConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_BulkUserRetirementConfig: Lifecycle_BulkUserRetirementConfig
 
-    signature Validation_UserPreference_validators_column_key { method accepts(value: Text) returns
+    signature Validation_UserPreference_validators_column_key { function accepts(value: Text) :
         Boolean }
 
     requires context validation_UserPreference_validators_column_key:
@@ -216,8 +201,9 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
     public intent SourceValidated_UserPreference_validators_column_key: Text requires
         validation_UserPreference_validators_column_key.accepts(value)
 
-    signature Validation_BulkUserRetirementConfig_validators_csv_file { method accepts(value: Text)
-        returns Boolean }
+    signature Validation_BulkUserRetirementConfig_validators_csv_file { function accepts(value:
+        Text)
+        : Boolean }
 
     requires context validation_BulkUserRetirementConfig_validators_csv_file:
         Validation_BulkUserRetirementConfig_validators_csv_file
@@ -240,6 +226,10 @@ export module OpenEdxEdxPlatformOpenedxCoreUserApi {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
+    // Django timezone.now is evaluated when the field default is needed.
+    signature DjangoDefaultClock { function now() : Instant }
+    requires context djangoDefaultClock: DjangoDefaultClock
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
     public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
@@ -253,7 +243,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
     public record HLSPlaybackEnabledFlag {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_HLSPlaybackEnabledFlag.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse hlsplaybackenabledflag_set
         enabled: Boolean default false
         enabled_for_all_courses: Boolean default false
@@ -266,7 +256,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseHLSPlaybackEnabledFlag.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursehlsplaybackenabledflag_set
         enabled: Boolean default false
         course_id: Valid_CourseHLSPlaybackEnabledFlag_course_id_Length
@@ -281,7 +271,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseYoutubeBlockedFlag.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse courseyoutubeblockedflag_set
         enabled: Boolean default false
         course_id: Valid_CourseYoutubeBlockedFlag_course_id_Length
@@ -296,7 +286,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VideoTranscriptEnabledFlag.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse videotranscriptenabledflag_set
         enabled: Boolean default false
         enabled_for_all_courses: Boolean default false
@@ -309,7 +299,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseVideoTranscriptEnabledFlag.next_change_date()
             on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursevideotranscriptenabledflag_set
         enabled: Boolean default false
         course_id: Valid_CourseVideoTranscriptEnabledFlag_course_id_Length
@@ -324,7 +314,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_TranscriptMigrationSetting.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse transcriptmigrationsetting_set
         enabled: Boolean default false
         force_update: Boolean default false
@@ -340,10 +330,10 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
 
     public record MigrationEnqueuedCourse {
         created: Instant default
-            sourceDefaults_MigrationEnqueuedCourse.default_MigrationEnqueuedCourse_created()
+            djangoDefaultClock.now()
             assigned lifecycle_MigrationEnqueuedCourse.next_created() on create
         modified: Instant default
-            sourceDefaults_MigrationEnqueuedCourse.default_MigrationEnqueuedCourse_modified()
+            djangoDefaultClock.now()
             assigned lifecycle_MigrationEnqueuedCourse.next_modified() on create, change
         course_id: Valid_MigrationEnqueuedCourse_course_id_Length key
         command_run: StoredMySQLPositiveIntegerField default 0
@@ -352,16 +342,11 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
         identity(course_id) supplied
     }
     public intent Valid_MigrationEnqueuedCourse_course_id_Length: Text requires length(value) <= 255
-    signature SourceDefaults_MigrationEnqueuedCourse {
-        method default_MigrationEnqueuedCourse_created() returns Instant
-        method default_MigrationEnqueuedCourse_modified() returns Instant
-    }
-    requires context sourceDefaults_MigrationEnqueuedCourse: SourceDefaults_MigrationEnqueuedCourse
 
     public record VideoThumbnailSetting {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VideoThumbnailSetting.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse videothumbnailsetting_set
         enabled: Boolean default false
         command_run: StoredMySQLPositiveIntegerField default 0
@@ -379,10 +364,10 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
     public record UpdatedCourseVideos {
         id: StoredMySQLAutoField key
         created: Instant default
-            sourceDefaults_UpdatedCourseVideos.default_UpdatedCourseVideos_created() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UpdatedCourseVideos.next_created() on create
         modified: Instant default
-            sourceDefaults_UpdatedCourseVideos.default_UpdatedCourseVideos_modified() assigned
+            djangoDefaultClock.now() assigned
             lifecycle_UpdatedCourseVideos.next_modified() on create, change
         course_id: Valid_UpdatedCourseVideos_course_id_Length
         edx_video_id: Valid_UpdatedCourseVideos_edx_video_id_Length
@@ -394,56 +379,52 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoConfig {
     }
     public intent Valid_UpdatedCourseVideos_course_id_Length: Text requires length(value) <= 255
     public intent Valid_UpdatedCourseVideos_edx_video_id_Length: Text requires length(value) <= 100
-    signature SourceDefaults_UpdatedCourseVideos {
-        method default_UpdatedCourseVideos_created() returns Instant
-        method default_UpdatedCourseVideos_modified() returns Instant
-    }
-    requires context sourceDefaults_UpdatedCourseVideos: SourceDefaults_UpdatedCourseVideos
+
     signature Lifecycle_HLSPlaybackEnabledFlag {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_HLSPlaybackEnabledFlag: Lifecycle_HLSPlaybackEnabledFlag
 
     signature Lifecycle_CourseHLSPlaybackEnabledFlag {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseHLSPlaybackEnabledFlag: Lifecycle_CourseHLSPlaybackEnabledFlag
 
     signature Lifecycle_CourseYoutubeBlockedFlag {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseYoutubeBlockedFlag: Lifecycle_CourseYoutubeBlockedFlag
 
     signature Lifecycle_VideoTranscriptEnabledFlag {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_VideoTranscriptEnabledFlag: Lifecycle_VideoTranscriptEnabledFlag
 
     signature Lifecycle_CourseVideoTranscriptEnabledFlag {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseVideoTranscriptEnabledFlag:
         Lifecycle_CourseVideoTranscriptEnabledFlag
 
     signature Lifecycle_TranscriptMigrationSetting {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_TranscriptMigrationSetting: Lifecycle_TranscriptMigrationSetting
 
     signature Lifecycle_MigrationEnqueuedCourse {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_MigrationEnqueuedCourse: Lifecycle_MigrationEnqueuedCourse
 
     signature Lifecycle_VideoThumbnailSetting {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_VideoThumbnailSetting: Lifecycle_VideoThumbnailSetting
 
     signature Lifecycle_UpdatedCourseVideos {
-        method next_created() returns Instant
-        method next_modified() returns Instant
+        function next_created() : Instant
+        function next_modified() : Instant
     }
     requires context lifecycle_UpdatedCourseVideos: Lifecycle_UpdatedCourseVideos
 
@@ -461,7 +442,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoPipeline {
     public record VEMPipelineIntegration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VEMPipelineIntegration.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse vempipelineintegration_set
         enabled: Boolean default false
         client_name: Valid_VEMPipelineIntegration_client_name_Length default "VEM-Prod"
@@ -481,7 +462,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoPipeline {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VideoUploadsEnabledByDefault.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse videouploadsenabledbydefault_set
         enabled: Boolean default false
         enabled_for_all_courses: Boolean default false
@@ -494,7 +475,7 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoPipeline {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CourseVideoUploadsEnabledByDefault.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursevideouploadsenabledbydefault_set
         enabled: Boolean default false
         course_id: Valid_CourseVideoUploadsEnabledByDefault_course_id_Length
@@ -505,17 +486,17 @@ export module OpenEdxEdxPlatformOpenedxCoreVideoPipeline {
     public intent Valid_CourseVideoUploadsEnabledByDefault_course_id_Length: Text requires
         length(value) <= 255
     signature Lifecycle_VEMPipelineIntegration {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_VEMPipelineIntegration: Lifecycle_VEMPipelineIntegration
 
     signature Lifecycle_VideoUploadsEnabledByDefault {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_VideoUploadsEnabledByDefault: Lifecycle_VideoUploadsEnabledByDefault
 
     signature Lifecycle_CourseVideoUploadsEnabledByDefault {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseVideoUploadsEnabledByDefault:
         Lifecycle_CourseVideoUploadsEnabledByDefault
@@ -538,7 +519,7 @@ export module OpenEdxEdxPlatformOpenedxCoreWaffleUtils {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_WaffleFlagCourseOverrideModel.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse waffleflagcourseoverridemodel_set
         enabled: Boolean default false
         waffle_flag: Valid_WaffleFlagCourseOverrideModel_waffle_flag_Length
@@ -558,7 +539,7 @@ export module OpenEdxEdxPlatformOpenedxCoreWaffleUtils {
     public intent Valid_WaffleFlagCourseOverrideModel_override_choice_Length: Text requires
         length(value) <= 3
     signature SourceDefaults_WaffleFlagCourseOverrideModel {
-        method default_WaffleFlagCourseOverrideModel_override_choice() returns Text
+        function default_WaffleFlagCourseOverrideModel_override_choice() : Text
     }
     requires context sourceDefaults_WaffleFlagCourseOverrideModel:
         SourceDefaults_WaffleFlagCourseOverrideModel
@@ -567,7 +548,7 @@ export module OpenEdxEdxPlatformOpenedxCoreWaffleUtils {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_WaffleFlagOrgOverrideModel.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse waffleflagorgoverridemodel_set
         enabled: Boolean default false
         waffle_flag: Valid_WaffleFlagOrgOverrideModel_waffle_flag_Length
@@ -586,18 +567,18 @@ export module OpenEdxEdxPlatformOpenedxCoreWaffleUtils {
     public intent Valid_WaffleFlagOrgOverrideModel_override_choice_Length: Text requires
         length(value) <= 3
     signature SourceDefaults_WaffleFlagOrgOverrideModel {
-        method default_WaffleFlagOrgOverrideModel_override_choice() returns Text
+        function default_WaffleFlagOrgOverrideModel_override_choice() : Text
     }
     requires context sourceDefaults_WaffleFlagOrgOverrideModel:
         SourceDefaults_WaffleFlagOrgOverrideModel
     signature Lifecycle_WaffleFlagCourseOverrideModel {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_WaffleFlagCourseOverrideModel:
         Lifecycle_WaffleFlagCourseOverrideModel
 
     signature Lifecycle_WaffleFlagOrgOverrideModel {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_WaffleFlagOrgOverrideModel: Lifecycle_WaffleFlagOrgOverrideModel
 
@@ -633,7 +614,8 @@ export module OpenEdxEdxPlatformOpenedxFeaturesCalendarSync {
 
     public record UserCalendarSyncConfig {
         id: StoredMySQLAutoField key
-        user: identity<S0.C_defb84e7dd9f5f.UserRows> deletion cascade inverse
+        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+            inverse
         usercalendarsyncconfig_set
         course_key: Valid_UserCalendarSyncConfig_course_key_Length
         enabled: Boolean default false
@@ -655,7 +637,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesCalendarSync {
         history_date: Instant
         history_change_reason: optional<ConstructorLength_5a1276f1bc03c8>
         history_type: Text
-        history_user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalUserCalendarSyncConfigRows of HistoricalUserCalendarSyncConfig {
@@ -685,15 +667,17 @@ export module OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating {
     public record ContentTypeGatingConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ContentTypeGatingConfig.next_change_date() on create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse contenttypegatingconfig_set
         enabled: optional<Boolean> default null
-        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+            deletion
         cascade inverse contenttypegatingconfig_set
         org: optional<Valid_ContentTypeGatingConfig_org_Length>
         org_course: optional<Valid_ContentTypeGatingConfig_org_course_Length>
         course:
-            optional<identity<S17.C_0a68f44fa071a8.
+            optional<identity<EdxPlatform10Schema.
+                OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse contenttypegatingconfig_set
         enabled_as_of: optional<Instant> default null
         studio_override_enabled: optional<Boolean> default null
@@ -705,12 +689,13 @@ export module OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating {
     public intent Valid_ContentTypeGatingConfig_org_course_Length: Text requires length(value) <=
         255
     signature Lifecycle_ContentTypeGatingConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_ContentTypeGatingConfig: Lifecycle_ContentTypeGatingConfig
 
-    signature Validation_ContentTypeGatingConfig_validators_org_course { method accepts(value: Text)
-        returns Boolean }
+    signature Validation_ContentTypeGatingConfig_validators_org_course { function accepts(value:
+        Text)
+        : Boolean }
 
     requires context validation_ContentTypeGatingConfig_validators_org_course:
         Validation_ContentTypeGatingConfig_validators_org_course
@@ -733,15 +718,17 @@ export module OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseDurationLimitConfig.next_change_date() on
             create
-        changed_by: optional<identity<S0.C_defb84e7dd9f5f.UserRows>>
+        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursedurationlimitconfig_set
         enabled: optional<Boolean> default null
-        site: optional<identity<S0.C_31c01178f4181f.SiteRows>> deletion
+        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+            deletion
         cascade inverse coursedurationlimitconfig_set
         org: optional<Valid_CourseDurationLimitConfig_org_Length>
         org_course: optional<Valid_CourseDurationLimitConfig_org_course_Length>
         course:
-            optional<identity<S17.C_0a68f44fa071a8.
+            optional<identity<EdxPlatform10Schema.
+                OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse coursedurationlimitconfig_set
         enabled_as_of: optional<Instant> default null
     }
@@ -752,12 +739,12 @@ export module OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits {
     public intent Valid_CourseDurationLimitConfig_org_course_Length: Text requires length(value) <=
         255
     signature Lifecycle_CourseDurationLimitConfig {
-        method next_change_date() returns Instant
+        function next_change_date() : Instant
     }
     requires context lifecycle_CourseDurationLimitConfig: Lifecycle_CourseDurationLimitConfig
 
-    signature Validation_CourseDurationLimitConfig_validators_org_course { method accepts(value:
-        Text) returns Boolean }
+    signature Validation_CourseDurationLimitConfig_validators_org_course { function accepts(value:
+        Text) : Boolean }
 
     requires context validation_CourseDurationLimitConfig_validators_org_course:
         Validation_CourseDurationLimitConfig_validators_org_course
@@ -767,33 +754,30 @@ export module OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits {
 
 }
 
-instance C_994c529cab07bb = OpenEdxEdxPlatformOpenedxCoreUserApi
-export C_994c529cab07bb
+create OpenEdxEdxPlatformOpenedxCoreUserApi as OpenEdxEdxPlatformOpenedxCoreUserApiOwner
+export OpenEdxEdxPlatformOpenedxCoreUserApiOwner
 
-instance C_66bc3ddaa9dafb =
-        OpenEdxEdxPlatformOpenedxCoreVideoConfig
-export C_66bc3ddaa9dafb
+create OpenEdxEdxPlatformOpenedxCoreVideoConfig as OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner
+export OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner
 
-instance C_95465c4ae56b14 =
-        OpenEdxEdxPlatformOpenedxCoreVideoPipeline
-export C_95465c4ae56b14
+create OpenEdxEdxPlatformOpenedxCoreVideoPipeline as OpenEdxEdxPlatformOpenedxCoreVideoPipelineOwner
+export OpenEdxEdxPlatformOpenedxCoreVideoPipelineOwner
 
-instance C_5c28ac74f14e95 =
-        OpenEdxEdxPlatformOpenedxCoreWaffleUtils
-export C_5c28ac74f14e95
+create OpenEdxEdxPlatformOpenedxCoreWaffleUtils as OpenEdxEdxPlatformOpenedxCoreWaffleUtilsOwner
+export OpenEdxEdxPlatformOpenedxCoreWaffleUtilsOwner
 
-instance C_b780e7c237a661 =
-        OpenEdxEdxPlatformOpenedxCoreLibLicenseMixin
-export C_b780e7c237a661
+create OpenEdxEdxPlatformOpenedxCoreLibLicenseMixin as
+    OpenEdxEdxPlatformOpenedxCoreLibLicenseMixinOwner
+export OpenEdxEdxPlatformOpenedxCoreLibLicenseMixinOwner
 
-instance C_da8ea7b941198e =
-        OpenEdxEdxPlatformOpenedxFeaturesCalendarSync
-export C_da8ea7b941198e
+create OpenEdxEdxPlatformOpenedxFeaturesCalendarSync as
+    OpenEdxEdxPlatformOpenedxFeaturesCalendarSyncOwner
+export OpenEdxEdxPlatformOpenedxFeaturesCalendarSyncOwner
 
-instance C_ff0de9c936685b =
-        OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating
-export C_ff0de9c936685b
+create OpenEdxEdxPlatformOpenedxFeaturesContentTypeGating as
+    OpenEdxEdxPlatformOpenedxFeaturesContentTypeGatingOwner
+export OpenEdxEdxPlatformOpenedxFeaturesContentTypeGatingOwner
 
-instance C_3d649ff01e2ade =
-        OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits
-export C_3d649ff01e2ade
+create OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimits as
+    OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimitsOwner
+export OpenEdxEdxPlatformOpenedxFeaturesCourseDurationLimitsOwner

@@ -46,7 +46,7 @@ S3-compatible adapters, separately from the report document model.
 
 `persistence.garns` supplies canonical row resources and physical joins. `analysis.garns` inherits
 that family for source-supported task/sample/lineage queries, timestamped task mutations and
-scheduler/report host roles. `application.garns` selects that family in a durable world and places
+scheduler/report host roles. `application.garns` creates that family in the selected durable `CapeApplication` world and places
 resources on their actual core, web or distributed store. Read-only M2M queries use authoritative
 join rows; ORM navigation is not an additional array column.
 
@@ -56,6 +56,8 @@ file metadata and persisted statistics/feeds contributions. `lib/cuckoo/core/plu
 wraps Processing.run output under its plugin key; line 367 merges it into results. report_doc copies
 that report, creates screenshot/count fields and replaces process calls with chunk references.
 This path distinguishes persisted payloads from unrelated report formatter/API dictionaries.
+Document shape and mutation names describe their producer or fields; source locations remain in
+the mapping and inventory rather than being part of GARNS declaration names.
 Native recursive DocumentValue includes nominal BSON binary, ID and time carriers: report_doc
 explicitly preserves Binary and can produce bytes during UTF-8 normalization. Actual SQL JSON
 columns retain the separate pure recursive Json contract.
@@ -70,7 +72,13 @@ admitting their known shape, otherwise remain null while the raw value survives.
 postconditions are declared obligations, not an implemented reporting engine. `reportTaskId` returns
 null for absent/noninteger info.id, so the report query does not manufacture an identifier.
 
-Literal defaults and per-row host factories are represented explicitly. SQLAlchemy native Enum
+Literal defaults and per-row host factories are represented explicitly. The task status default
+is the source constant `pending`; shared text predicates describe Django field validation,
+without adding a database constraint. Non-null Boolean, integer, timestamp and identity carriers
+exclude Django empty values by their types; their mapping notes retain field-validation locus.
+JSON blank validation remains a host contract because empty lists and objects are meaningful.
+Clock contracts distinguish Django time, naive UTC, and the distributed local clock; each call
+remains at its declared default or lifecycle event, with supplied-value behavior unchanged. SQLAlchemy native Enum
 admission is a PostgreSQL/provider protocol; the SQLite fallback is not assigned an invented enum
 CHECK. Django choices and validators are validation contracts, not automatic database state rules.
 SQLAlchemy FK ondelete comes from the actual ForeignKey, while relationship cascade/delete-orphan
@@ -114,8 +122,10 @@ python -m garns check examples/public-applications/cape --json --require-complet
 python tools/check_public_inventory.py examples/public-applications/cape --check-selections
 ```
 
-Strict frontend admission and inventory/selection accounting pass with zero diagnostics. The
-frontend program is complete under `--require-complete`. Frontend admission checks names,
+Strict frontend admission passed with no diagnostics and no dependent obligations. The
+selected-world inventory audit passed for 205 models, 1,018 fields, and 1,319 constraints,
+including 126 recorded constraint gaps. All 42 mapped resource identities are reachable
+from the selected world. Frontend admission checks names,
 identities, types, query dependencies and declared effects; accounting checks actual targets and
 selected-world reachability. Neither proves exhaustive source fidelity or runtime enforcement.
 No upstream installer, script, database, VM or analysis was run. GARNS lines are at most 100 columns.

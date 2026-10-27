@@ -1,23 +1,22 @@
 import "relational.garns" as R
 
 // Optional billing integration shares the selected core resource owner and scalar family.
-export module KoboBilling<module Core: R.KoboRelational.Surface> {
+export module KoboBilling<public component Core: R.KoboRelational> {
     public signature SourceLifecycle {
-        method sourceFactory1() returns Core.S.Timestamp
-        method sourceFactory2() returns Text
-        method sourceFactory3() returns Core.S.djstripe_IdempotencyKeyId
-        method sourceFactory4() returns Text
-        method sourceFactory5() returns Text
-        method sourceFactory6(current: Core.S.kpi_PlanAddOnId, prefix: Text)
-            returns Core.S.kpi_PlanAddOnId
-        method sourceFactory7() returns Core.S.JsonValue
+        function currentTimeOnSave(): Core.S.Timestamp
+        function generateApiKeyId(): Text
+        function generateIdempotencyUuid(): Core.S.djstripe_IdempotencyKeyId
+        function generateWebhookUuid(): Text
+        function djstripeVersion(): Text
+        function planAddOnUid(current: Core.S.kpi_PlanAddOnId, prefix: Text): Core.S.kpi_PlanAddOnId
+        function defaultAddOnLimits(): Core.S.JsonValue
     }
     requires context lifecycle: SourceLifecycle
     public record DjstripeAccount {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_AccountId key
         f_id: Core.S.djstripe_Account_idKey
@@ -56,13 +55,13 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeAPIKey {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_APIKeyId key
         f_id: Text
-            default lifecycle.sourceFactory2()
+            default lifecycle.generateApiKeyId()
         f_djstripe_owner_account: optional<Core.S.djstripe_Account_idKey>
         f_livemode: Boolean
         f_created: optional<Core.S.Timestamp>
@@ -83,16 +82,16 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeStripeBaseModel {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
     }
     public record DjstripeStripeModel {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Integer key
         f_id: Text
@@ -106,11 +105,11 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIdempotencyKey {
         f_uuid: Core.S.djstripe_IdempotencyKeyId key
-            default lifecycle.sourceFactory3()
+            default lifecycle.generateIdempotencyUuid()
         f_action: Text
         f_livemode: Boolean
         f_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         rule: length(f_action) <= 100
         rule: length(f_uuid) <= 36
     }
@@ -148,9 +147,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeCoupon {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CouponId key
         f_id: Text
@@ -189,9 +188,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePromotionCode {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PromotionCodeId key
         f_id: Text
@@ -209,9 +208,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeDiscount {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_DiscountId key
         f_id: Text
@@ -240,9 +239,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeBaseInvoice {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Integer key
         f_id: Text
@@ -339,9 +338,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeInvoice {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_InvoiceId key
         f_id: Core.S.djstripe_Invoice_idKey
@@ -446,9 +445,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeUpcomingInvoice {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UpcomingInvoiceId key
         f_id: Text
@@ -554,9 +553,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeInvoiceItem {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_InvoiceItemId key
         f_id: Core.S.djstripe_InvoiceItem_idKey
@@ -595,9 +594,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeLineItem {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_LineItemId key
         f_id: Text
@@ -650,9 +649,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePlan {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PlanId key
         f_id: Text
@@ -696,9 +695,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSubscription {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionId key
         f_id: Core.S.djstripe_Subscription_idKey
@@ -754,9 +753,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSubscriptionItem {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionItemId key
         f_id: Core.S.djstripe_SubscriptionItem_idKey
@@ -784,9 +783,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSubscriptionSchedule {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionScheduleId key
         f_id: Text
@@ -819,9 +818,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeShippingRate {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ShippingRateId key
         f_id: Text
@@ -849,9 +848,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeTaxCode {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxCodeId key
         f_id: Core.S.djstripe_TaxCode_idKey
@@ -871,9 +870,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeTaxId {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxIdId key
         f_id: Text
@@ -898,9 +897,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeTaxRate {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxRateId key
         f_id: Core.S.djstripe_TaxRate_idKey
@@ -931,9 +930,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeUsageRecord {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UsageRecordId key
         f_id: Text
@@ -958,9 +957,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeUsageRecordSummary {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UsageRecordSummaryId key
         f_id: Text
@@ -986,9 +985,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSession {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SessionId key
         f_id: Core.S.djstripe_Session_idKey
@@ -1048,9 +1047,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeApplicationFee {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ApplicationFeeId key
         f_id: Core.S.djstripe_ApplicationFee_idKey
@@ -1078,9 +1077,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeApplicationFeeRefund {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ApplicationFeeRefundId key
         f_id: Text
@@ -1104,9 +1103,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeCountrySpec {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_id: Core.S.djstripe_CountrySpecId key
         f_default_currency: Text
@@ -1123,9 +1122,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeTransfer {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TransferId key
         f_id: Core.S.djstripe_Transfer_idKey
@@ -1159,9 +1158,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeTransferReversal {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TransferReversalId key
         f_id: Text
@@ -1185,9 +1184,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeBalanceTransaction {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_BalanceTransactionId key
         f_id: Core.S.djstripe_BalanceTransaction_idKey
@@ -1224,9 +1223,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeCharge {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ChargeId key
         f_id: Core.S.djstripe_Charge_idKey
@@ -1294,9 +1293,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeMandate {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_MandateId key
         f_id: Text
@@ -1323,9 +1322,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeProduct {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ProductId key
         f_id: Core.S.djstripe_Product_idKey
@@ -1361,9 +1360,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeCustomer {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CustomerId key
         f_id: Core.S.djstripe_Customer_idKey
@@ -1412,9 +1411,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeDispute {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_DisputeId key
         f_id: Core.S.djstripe_Dispute_idKey
@@ -1447,9 +1446,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeEvent {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_EventId key
         f_id: Core.S.djstripe_Event_idKey
@@ -1475,9 +1474,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeFile {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FileId key
         f_id: Core.S.djstripe_File_idKey
@@ -1505,9 +1504,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeFileLink {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FileLinkId key
         f_id: Text
@@ -1529,9 +1528,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePaymentIntent {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PaymentIntentId key
         f_id: Core.S.djstripe_PaymentIntent_idKey
@@ -1586,9 +1585,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSetupIntent {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SetupIntentId key
         f_id: Core.S.djstripe_SetupIntent_idKey
@@ -1622,9 +1621,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePayout {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PayoutId key
         f_id: Text
@@ -1668,9 +1667,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePrice {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PriceId key
         f_id: Text
@@ -1709,9 +1708,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeRefund {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_RefundId key
         f_id: Text
@@ -1744,9 +1743,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeFeature {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FeatureId key
         f_id: Text
@@ -1764,9 +1763,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeActiveEntitlement {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ActiveEntitlementId key
         f_id: Text
@@ -1784,9 +1783,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeVerificationSession {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_VerificationSessionId key
         f_id: Text
@@ -1812,9 +1811,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeVerificationReport {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_VerificationReportId key
         f_id: Core.S.djstripe_VerificationReport_idKey
@@ -1838,9 +1837,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIssuingAuthorization {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingAuthorizationId key
         f_id: Text
@@ -1858,9 +1857,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIssuingCard {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingCardId key
         f_id: Text
@@ -1878,9 +1877,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIssuingCardholder {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingCardholderId key
         f_id: Text
@@ -1898,9 +1897,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIssuingDispute {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingDisputeId key
         f_id: Text
@@ -1918,9 +1917,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeIssuingTransaction {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingTransactionId key
         f_id: Text
@@ -1947,9 +1946,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeBankAccount {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_BankAccountId key
         f_id: Core.S.djstripe_BankAccount_idKey
@@ -1988,9 +1987,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeCard {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CardId key
         f_id: Text
@@ -2049,9 +2048,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSource {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SourceId key
         f_id: Core.S.djstripe_Source_idKey
@@ -2090,9 +2089,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeSourceTransaction {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SourceTransactionId key
         f_id: Text
@@ -2118,9 +2117,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripePaymentMethod {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PaymentMethodId key
         f_id: Core.S.djstripe_PaymentMethod_idKey
@@ -2172,9 +2171,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeEarlyFraudWarning {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_EarlyFraudWarningId key
         f_id: Text
@@ -2192,9 +2191,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeReview {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ReviewId key
         f_id: Text
@@ -2212,9 +2211,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeScheduledQueryRun {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ScheduledQueryRunId key
         f_id: Text
@@ -2242,9 +2241,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record DjstripeWebhookEndpoint {
         f_djstripe_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_djstripe_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_djstripe_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_djstripe_updated
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_WebhookEndpointId key
         f_id: Core.S.djstripe_WebhookEndpoint_idKey
@@ -2260,7 +2259,7 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
         f_url: Text
         f_application: Text
         f_djstripe_uuid: Text
-            default lifecycle.sourceFactory4()
+            default lifecycle.generateWebhookUuid()
         f_djstripe_tolerance: Integer
             default 300
         f_djstripe_validation_method: Text default "verify_signature"
@@ -2291,11 +2290,11 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
         f_traceback: Text
         f_event: optional<Core.S.djstripe_Event_idKey>
         f_djstripe_version: Text
-            default lifecycle.sourceFactory5()
+            default lifecycle.djstripeVersion()
         f_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_updated: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_updated
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
         f_stripe_trigger_account: optional<Core.S.djstripe_Account_idKey>
         f_webhook_endpoint: optional<Core.S.djstripe_WebhookEndpoint_idKey>
         rule: length(f_exception) <= 128
@@ -2308,15 +2307,15 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
     }
     public record KpiPlanAddOn {
         f_id: Core.S.kpi_PlanAddOnId key
-            assigned lifecycle.sourceFactory6(f_id, "addon_") on create
+            assigned lifecycle.planAddOnUid(f_id, "addon_") on create
             default ""
         f_created: Core.S.Timestamp
         f_organization: optional<identity<Core.KpiOrganizationRows>>
             inverse planaddon_set deletion detach
         f_usage_limits: Core.S.JsonValue
-            default lifecycle.sourceFactory7()
+            default lifecycle.defaultAddOnLimits()
         f_limits_remaining: Core.S.JsonValue
-            default lifecycle.sourceFactory7()
+            default lifecycle.defaultAddOnLimits()
         f_product: optional<Core.S.djstripe_Product_idKey>
         f_charge: Core.S.djstripe_Charge_idKey
         rule: length(f_id) <= 27
@@ -2331,9 +2330,9 @@ export module KoboBilling<module Core: R.KoboRelational.Surface> {
         f_days: Integer default 0
         f_limit_type: Text
         f_date_created: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create
+            assigned lifecycle.currentTimeOnSave() on create
         f_date_modified: Core.S.Timestamp
-            assigned lifecycle.sourceFactory1() on create, sourceUpdateIncludes_date_modified
+            assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_date_modified
         rule: f_days >= 0
         rule: length(f_limit_type) <= 20
         rule: f_id >= -2147483648 and f_id <= 2147483647

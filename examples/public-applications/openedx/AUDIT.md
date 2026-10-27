@@ -43,8 +43,8 @@ and vendor-operation factories separately. There are zero unmatched current mode
 mismatches, dependency cycles or unhandled operation forms. This compares current source state;
 it does not claim database migration execution or equivalence across every deployment history.
 
-All 6,453 field mappings and 5,121 constraint mappings have exact source-key accounting. There are
-no field gaps or unfinished authoring gaps. The 1,558 remaining native-expression gaps comprise
+All 6,453 field mappings and 5,121 constraint mappings have exact source-key accounting. That historical assessment did not inspect field-provider declaration bindings; see
+`REWRITE_FINDINGS.md` for gaps discovered during the rewrite. The 1,558 remaining native-expression gaps comprise
 1,385 physical index entries and 173 physical collation entries. GARNS has no native physical
 index/access-method or vendor column-collation declaration. Logical keys, uniqueness and domains
 are authored separately, so these gaps do not replace supported logical constraints.
@@ -55,8 +55,8 @@ identities, with zero family mismatches. Scalar source references with db_constr
 claim a nominal database foreign-key guarantee. Mapping selection and world reachability also
 pass the shared source accounting checker.
 
-Final strict frontend admission passes 106 files with zero diagnostics and zero dependent
-obligations. The final changed-source CLI run completed in 108.43 seconds with a configured parse
+Before the syntax rewrite, strict frontend admission passed 106 files with zero diagnostics and zero dependent
+obligations. This historical result does not verify the rewritten files. The final changed-source CLI run completed in 108.43 seconds with a configured parse
 cache.
 A prior mixed-cache run took 6.26 seconds and warm runs were about four seconds. These are
 observed cached or changed-source timings, not a fully uncached benchmark. Source discovery and
@@ -74,3 +74,23 @@ state, certificate reads and a certificate-generation host task. Enrollment cour
 not invent a CourseOverview FK; StudentModule learning context can be a library; unenrollment
 changes active state. Host code owns authentication, signals, transaction behavior and access
 checks. Expanded recoverable contracts are a source catalogue, not every imperative workflow.
+
+The rewrite found and corrected 2,220 baseline field-provider file/module references that
+pointed to a different file from the original profile declaration. Another 1,134 field
+entries referenced 196 profile IDs that had no declaration; these now carry explicit
+provider-binding gaps with original IDs and source receivers. A separate local reference
+check found declarations for all 5,028 remaining modeled provider entries. The shared
+checker historically did not validate these field-provider records; see
+`REWRITE_FINDINGS.md` for the evidence and limits of this reconciliation.
+
+After the rewrite and line wrapping, strict frontend admission passed for 106 files with
+zero diagnostics and zero dependent obligations. The strengthened selected inventory
+check passed for 766 entries, 6,453 fields and 5,121 constraints; it checked 614 selected
+resources and 674 canonical identity references. It records 1,134 fields with provider
+binding gaps and 1,558 constraints with physical-schema gaps. Both checks are static;
+they do not execute the application or providers.
+
+Following the source-backed clock and UUID default consolidation, the strict frontend
+and strengthened selected inventory checks both passed again with the same counts and no
+diagnostics. Default calls retain invocation-time evaluation; lifecycle assignments and
+all documented provider and physical-schema gaps remain explicit.

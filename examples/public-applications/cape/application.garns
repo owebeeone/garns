@@ -1,13 +1,14 @@
 import "analysis.garns" as Analysis
 
 // The selected inherited family shares logical identities across behavior and rows.
-assembly CapeApplication { instance analysis = Analysis.CapeAnalysis }
 world CapeWorld {
-    assembly CapeApplication
+    public create Analysis.CapeAnalysis as analysis
     durability durable
     writers governed
     publication local_atomic
 }
+
+export create CapeWorld as CapeApplication
 
 representation_catalogue CapeSQLProviders {
     backend SQLite {}
@@ -17,7 +18,7 @@ representation_catalogue CapeSQLProviders {
 // web/web/settings.py keeps web auth in siteauth.sqlite independently of core DSN.
 // conf/default/distributed.conf.default gives dist.db an independent connection.
 deployment CapeSQLite {
-    world CapeWorld
+    world CapeApplication
     store core = SQLite
     store web = SQLite
     store distributed = SQLite
@@ -65,7 +66,7 @@ deployment CapeSQLite {
     authority distributed for CapeApplication.analysis.worker_exitnodes
 }
 deployment CapePostgreSQL {
-    world CapeWorld
+    world CapeApplication
     store core = PostgreSQL
     store web = SQLite
     store distributed = PostgreSQL

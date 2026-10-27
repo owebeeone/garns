@@ -85,30 +85,7 @@ export module OMSJiraMappings {
     requires task process_mp_trigger()
     requires task process_jira_webhook(issue_id: optional SqlInteger, data: Json)
 
-    // Endpoint response 204 does not wait for the external Jira/Marketplace work.
-    operation trigger_mp() {
-        after_commit { enqueue process_mp_trigger {} }
-    }
-    operation receive_jira_webhook(issue_id: optional SqlInteger, data: Json) {
-        after_commit { enqueue process_jira_webhook { issue_id=issue_id, data=data } }
-    }
-    // This depicts the local cursor mutation after external host execution.
-    // There is no claim of a distributed transaction or exactly-once delivery.
-    operation advance_cursor(bookkeeping: identity<Bookkeeping>, timestamp: Timestamp) {
-        effects { set bookkeeping { last_event_timestamp=timestamp } }
-    }
-    operation bind_project(mp_id: SqlInteger, jira_id: SqlInteger) {
-        effects { new Project { mp_id=mp_id, jira_id=jira_id } }
-    }
-    operation bind_item(mp_id: SqlInteger, jira_id: SqlInteger, project_id: SqlInteger) {
-        effects { new ProjectItem { mp_id=mp_id, jira_id=jira_id, project_id=project_id } }
-    }
-    operation bind_comment(mp_id: SqlInteger, jira_id: SqlInteger,
-                           parent_type: CommentType, parent_id: SqlInteger) {
-        effects {
-            new Comment {
-                mp_id=mp_id, jira_id=jira_id, parent_type=parent_type, parent_id=parent_id
-            }
-        }
-    }
+    // The HTTP endpoints enqueue immediately and return 204. The tasks perform
+    // external work; cursor and mapping writes follow their source conditions.
+    // These are source obligations, not an atomic SQL/queue operation.
 }

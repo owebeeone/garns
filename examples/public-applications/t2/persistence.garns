@@ -49,7 +49,7 @@ export module T2Persistence {
     }
     public resource OrderItems of OrderItem { identity(orderId) generated }
     // Context is host-bound; clients cannot supply an authoritative creation timestamp.
-    public signature ClockProvider { method now() returns MillisecondInstant }
+    public signature ClockProvider { function now(): MillisecondInstant }
     requires context clock: ClockProvider
     operation create_cart(session: SessionKey, content: object<Text, Int32>) {
         effects {
@@ -111,7 +111,7 @@ export module T2Persistence {
         minCPUUsageTotal: Float64
         availableCores: Int32
     }
-    public signature InvalidRatioHandler { method accept(value: Float64) returns Unit }
+    public signature InvalidRatioHandler { function accept(value: Float64): Unit }
     public record CPUUsageRequest {
         timeUnit: optional Text
         intervalLength: optional Int64
@@ -156,58 +156,58 @@ export module T2Persistence {
     }
     // Host-bound, non-pure constructor/conversion contracts; no public creation timestamp input.
     public signature ConstructorHost {
-        method inventoryNoArgs() returns InventoryDraft
-        method inventory(id: optional ProductKey, name: optional Text, description: optional Text,
-                         units: Int32, price: Float64) returns InventoryDraft
-        method inventoryWithReservations(id: optional ProductKey, name: optional Text,
+        function inventoryNoArgs(): InventoryDraft
+        function inventory(id: optional ProductKey, name: optional Text, description: optional Text,
+                         units: Int32, price: Float64): InventoryDraft
+        function inventoryWithReservations(id: optional ProductKey, name: optional Text,
             description: optional Text, units: Int32, price: Float64,
-            reservations: list<ReservationDraft>) returns InventoryDraft
-        method reservationNoArgs() returns ReservationDraft
-        method reservation(units: Int32, userId: optional SessionKey,
-                           item: optional InventoryDraft) returns ReservationDraft
-        method reservationFromStoredValue(units: Int32, creationDate: optional MillisecondInstant,
-            userId: optional SessionKey, item: optional InventoryDraft) returns ReservationDraft
-        method cartNoArgs() returns CartDraft
-        method cartForSession(id: optional SessionKey) returns CartDraft
-        method cartWithContent(id: optional SessionKey, content: optional object<Text, Int32>)
-            returns CartDraft
-        method cartFromStoredValue(id: optional SessionKey, content: optional object<Text, Int32>,
-                                  creationDate: optional MillisecondInstant) returns CartDraft
-        method orderNoArgs() returns OrderDraft
-        method orderForSession(session: optional SessionKey) returns OrderDraft
-        method cartContentNoArgs() returns CartContent
-        method cartContent(content: optional object<Text, Int32>) returns CartContent
-        method productNoArgs() returns Product
-        method product(id: optional ProductKey, name: optional Text, description: optional Text,
-                       units: Int32, price: Float64) returns Product
-        method productWithoutId(name: optional Text, description: optional Text,
-                                units: Int32, price: Float64) returns Product
-        method paymentNoArgs() returns PaymentData
-        method payment(cardNumber: optional Text, cardOwner: optional Text, checksum: optional Text,
-                       total: Float64) returns PaymentData
-        method itemNoArgs() returns ItemToAdd
-        method item(productId: optional ProductKey, units: Int32) returns ItemToAdd
-        method paymentDetailsNoArgs() returns PaymentDetails
-        method paymentDetails(cardNumber: optional Text, cardOwner: optional Text,
-                              checksum: optional Text) returns PaymentDetails
-        method orderRequestNoArgs() returns OrderRequest
-        method orderRequest(cardNumber: optional Text, cardOwner: optional Text,
-                            checksum: optional Text, sessionId: optional SessionKey)
-            returns OrderRequest
-        method updateRequestNoArgs() returns UpdateCartRequest
-        method updateRequest(content: optional object<Text, Int32>) returns UpdateCartRequest
-        method cpuUsageNoArgs() returns CPUUsage
-        method cpuUsage(timeUnit: optional Text, intervalLength: Int64, minCPUPercentage: Float64)
-            returns CPUUsage
-        method cpuUsageWithHandler(timeUnit: optional Text, intervalLength: Int64,
-            minCPUPercentage: Float64, handler: optional InvalidRatioHandler) returns CPUUsage
-        method cpuUsageWithMode(timeUnit: optional Text, intervalLength: Int64,
-            minCPUPercentage: Float64, handler: optional InvalidRatioHandler, human: Boolean)
-            returns CPUUsage
-        method cpuRequestNoArgs() returns CPUUsageRequest
-        method cpuRequestFromRatio(request: CPUUsageRequest) returns CPUUsage
-        method cpuRequestFromHumanPercentage(request: CPUUsageRequest) returns CPUUsage
-        method memorySnapshot() returns MemoryInfo
+            reservations: list<ReservationDraft>): InventoryDraft
+        function reservationNoArgs(): ReservationDraft
+        function reservation(units: Int32, userId: optional SessionKey,
+                           item: optional InventoryDraft): ReservationDraft
+        function reservationFromStoredValue(units: Int32, creationDate: optional MillisecondInstant,
+            userId: optional SessionKey, item: optional InventoryDraft): ReservationDraft
+        function cartNoArgs(): CartDraft
+        function cartForSession(id: optional SessionKey): CartDraft
+        function cartWithContent(id: optional SessionKey,
+                                 content: optional object<Text, Int32>): CartDraft
+        function cartFromStoredValue(id: optional SessionKey, content: optional object<Text, Int32>,
+                                  creationDate: optional MillisecondInstant): CartDraft
+        function orderNoArgs(): OrderDraft
+        function orderForSession(session: optional SessionKey): OrderDraft
+        function cartContentNoArgs(): CartContent
+        function cartContent(content: optional object<Text, Int32>): CartContent
+        function productNoArgs(): Product
+        function product(id: optional ProductKey, name: optional Text, description: optional Text,
+                       units: Int32, price: Float64): Product
+        function productWithoutId(name: optional Text, description: optional Text,
+                                units: Int32, price: Float64): Product
+        function paymentNoArgs(): PaymentData
+        function payment(cardNumber: optional Text, cardOwner: optional Text,
+                         checksum: optional Text,
+                       total: Float64): PaymentData
+        function itemNoArgs(): ItemToAdd
+        function item(productId: optional ProductKey, units: Int32): ItemToAdd
+        function paymentDetailsNoArgs(): PaymentDetails
+        function paymentDetails(cardNumber: optional Text, cardOwner: optional Text,
+                              checksum: optional Text): PaymentDetails
+        function orderRequestNoArgs(): OrderRequest
+        function orderRequest(cardNumber: optional Text, cardOwner: optional Text,
+                            checksum: optional Text, sessionId: optional SessionKey): OrderRequest
+        function updateRequestNoArgs(): UpdateCartRequest
+        function updateRequest(content: optional object<Text, Int32>): UpdateCartRequest
+        function cpuUsageNoArgs(): CPUUsage
+        function cpuUsage(timeUnit: optional Text, intervalLength: Int64,
+                          minCPUPercentage: Float64): CPUUsage
+        function cpuUsageWithHandler(timeUnit: optional Text, intervalLength: Int64,
+            minCPUPercentage: Float64, handler: optional InvalidRatioHandler): CPUUsage
+        function cpuUsageWithMode(timeUnit: optional Text, intervalLength: Int64,
+            minCPUPercentage: Float64, handler: optional InvalidRatioHandler,
+            human: Boolean): CPUUsage
+        function cpuRequestNoArgs(): CPUUsageRequest
+        function cpuRequestFromRatio(request: CPUUsageRequest): CPUUsage
+        function cpuRequestFromHumanPercentage(request: CPUUsageRequest): CPUUsage
+        function memorySnapshot(): MemoryInfo
     }
     requires context constructors: ConstructorHost
 
@@ -226,25 +226,31 @@ export module T2Persistence {
     operation delete_cart(cart: identity<CartItems>) {
         effects { remove cart }
     }
+    // Source service obligations: checkout creates an order, pays, commits reservations,
+    // then deletes the cart. On payment failure it rejects the order and retains the cart
+    // and reservations. The source has no transaction spanning both stores and payment.
+    // Cart content saves do not renew creationDate; reservation unit updates do renew it.
+    // Both timeout collectors schedule when taskRate > 0 and remove dates before cutoff.
+    // Repository calls and these service workflows require a host implementation.
     public signature RepositoryHost {
-        method saveInventory(item: InventoryItem) returns InventoryItem
-        method saveReservation(reservation: Reservation) returns Reservation
-        method saveCart(cart: CartItem) returns CartItem
-        method saveOrder(order: OrderItem) returns OrderItem
-        method expireCarts(cutoff: MillisecondInstant) returns Unit
-        method expireReservations(cutoff: MillisecondInstant) returns Unit
+        function saveInventory(item: InventoryItem): InventoryItem
+        function saveReservation(reservation: Reservation): Reservation
+        function saveCart(cart: CartItem): CartItem
+        function saveOrder(order: OrderItem): OrderItem
+        function expireCarts(cutoff: MillisecondInstant): Unit
+        function expireReservations(cutoff: MillisecondInstant): Unit
     }
 }
 
-assembly NativeStoreModels { instance Data = T2Persistence }
-export world T2SourceWorld {
-    assembly NativeStoreModels
+world T2SourceWorld {
+    public create T2Persistence as Data
     durability durable
     writers governed
     publication strong
 }
+export create T2SourceWorld as NativeStoreModels
 deployment T2NativeStorage {
-    world T2SourceWorld
+    world NativeStoreModels
     store Relational = postgres
     store Documents = mongo
     authority Relational for NativeStoreModels.Data.InventoryItems,

@@ -78,16 +78,16 @@ export module MeshMariaDB {
         identity(id) supplied
     }
 }
-assembly MeshMariaDBApplication { instance data = MeshMariaDB }
 world MeshMariaDBWorld {
-    assembly MeshMariaDBApplication
+    public create MeshMariaDB as data
     durability durable
     writers governed
     publication local_atomic
 }
+export create MeshMariaDBWorld as MeshMariaDBApplication
 representation_catalogue MeshMariaDBProviders { backend MariaDB {} }
 deployment MeshMariaDBDeployment {
-    world MeshMariaDBWorld
+    world MeshMariaDBApplication
     store database = MariaDB
     authority database for MeshMariaDBApplication.data.*
 }
@@ -166,16 +166,16 @@ export module MeshSQLite {
         unique(id)
     }
 }
-assembly MeshSQLiteApplication { instance data = MeshSQLite }
 world MeshSQLiteWorld {
-    assembly MeshSQLiteApplication
+    public create MeshSQLite as data
     durability durable
     writers governed
     publication local_atomic
 }
+export create MeshSQLiteWorld as MeshSQLiteApplication
 representation_catalogue MeshSQLiteProviders { backend SQLite {} }
 deployment MeshSQLiteDeployment {
-    world MeshSQLiteWorld
+    world MeshSQLiteApplication
     store database = SQLite
     authority database for MeshSQLiteApplication.data.*
 }
@@ -258,16 +258,16 @@ export module MeshPostgreSQL {
         identity(id) supplied
     }
 }
-assembly MeshPostgreSQLApplication { instance data = MeshPostgreSQL }
 world MeshPostgreSQLWorld {
-    assembly MeshPostgreSQLApplication
+    public create MeshPostgreSQL as data
     durability durable
     writers governed
     publication local_atomic
 }
+export create MeshPostgreSQLWorld as MeshPostgreSQLApplication
 representation_catalogue MeshPostgreSQLProviders { backend PostgreSQL {} }
 deployment MeshPostgreSQLDeployment {
-    world MeshPostgreSQLWorld
+    world MeshPostgreSQLApplication
     store database = PostgreSQL
     authority database for MeshPostgreSQLApplication.data.*
 }

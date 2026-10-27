@@ -22,30 +22,29 @@ import "schema-metrics.garns" as MetricsPackage
 import "schema-structures.garns" as StructuresPackage
 import "schema-core-navigation.garns" as CoreNavigationPackage
 
-assembly OsfApplication {
-    instance core = CorePackage.OsfCore
-    instance coreNavigation = CoreNavigationPackage.OsfCoreNavigation<core>
-    instance addonBitbucket = AddonBitbucketPackage.OsfAddonBitbucket<core>
-    instance addonBoa = AddonBoaPackage.OsfAddonBoa<core>
-    instance addonBox = AddonBoxPackage.OsfAddonBox<core>
-    instance addonDataverse = AddonDataversePackage.OsfAddonDataverse<core>
-    instance addonDropbox = AddonDropboxPackage.OsfAddonDropbox<core>
-    instance addonFigshare = AddonFigsharePackage.OsfAddonFigshare<core>
-    instance addonForward = AddonForwardPackage.OsfAddonForward<core>
-    instance addonGithub = AddonGithubPackage.OsfAddonGithub<core>
-    instance addonGitlab = AddonGitlabPackage.OsfAddonGitlab<core>
-    instance addonGoogledrive = AddonGoogledrivePackage.OsfAddonGoogledrive<core>
-    instance addonMendeley = AddonMendeleyPackage.OsfAddonMendeley<core>
-    instance addonOnedrive = AddonOnedrivePackage.OsfAddonOnedrive<core>
-    instance addonOsfstorage = AddonOsfstoragePackage.OsfAddonOsfstorage<core>
-    instance addonOwncloud = AddonOwncloudPackage.OsfAddonOwncloud<core>
-    instance addonS3 = AddonS3Package.OsfAddonS3<core>
-    instance addonTwofactor = AddonTwofactorPackage.OsfAddonTwofactor<core>
-    instance addonWiki = AddonWikiPackage.OsfAddonWiki<core>
-    instance addonZotero = AddonZoteroPackage.OsfAddonZotero<core>
-    instance domains = DomainsPackage.OsfDomains
-    instance metrics = MetricsPackage.OsfMetrics
-    instance structures = StructuresPackage.OsfStructures
+world OsfPersistence {
+    public create CorePackage.OsfCore as core
+    public create CoreNavigationPackage.OsfCoreNavigation<core> as coreNavigation
+    public create AddonBitbucketPackage.OsfAddonBitbucket<core> as addonBitbucket
+    public create AddonBoaPackage.OsfAddonBoa<core> as addonBoa
+    public create AddonBoxPackage.OsfAddonBox<core> as addonBox
+    public create AddonDataversePackage.OsfAddonDataverse<core> as addonDataverse
+    public create AddonDropboxPackage.OsfAddonDropbox<core> as addonDropbox
+    public create AddonFigsharePackage.OsfAddonFigshare<core> as addonFigshare
+    public create AddonForwardPackage.OsfAddonForward<core> as addonForward
+    public create AddonGithubPackage.OsfAddonGithub<core> as addonGithub
+    public create AddonGitlabPackage.OsfAddonGitlab<core> as addonGitlab
+    public create AddonGoogledrivePackage.OsfAddonGoogledrive<core> as addonGoogledrive
+    public create AddonMendeleyPackage.OsfAddonMendeley<core> as addonMendeley
+    public create AddonOnedrivePackage.OsfAddonOnedrive<core> as addonOnedrive
+    public create AddonOsfstoragePackage.OsfAddonOsfstorage<core> as addonOsfstorage
+    public create AddonOwncloudPackage.OsfAddonOwncloud<core> as addonOwncloud
+    public create AddonS3Package.OsfAddonS3<core> as addonS3
+    public create AddonTwofactorPackage.OsfAddonTwofactor<core> as addonTwofactor
+    public create AddonWikiPackage.OsfAddonWiki<core> as addonWiki
+    public create AddonZoteroPackage.OsfAddonZotero<core> as addonZotero
+    public create DomainsPackage.OsfDomains as domains
+    public create MetricsPackage.OsfMetrics as metrics
+    public create StructuresPackage.OsfStructures as structures
 }
-export OsfApplication
-world OsfPersistence { assembly OsfApplication }
+export create OsfPersistence as OsfApplication

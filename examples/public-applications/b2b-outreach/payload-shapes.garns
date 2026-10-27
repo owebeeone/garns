@@ -4,7 +4,7 @@ export module OutreachPayloadShapes {
         | list<JsonDocument> | object<Text, JsonDocument>
 
     // backend/app/api/v1/endpoints/companies.py:1081; run.metrics.
-    record CompaniesPayload1081Row {
+    record ImportCrawlPagesRunMetricsPayloadRow {
         attempted: Integer
         acquired: Integer
         missed: Integer
@@ -12,17 +12,17 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/api/v1/endpoints/companies.py:793; latest_run.metrics.cancelled.
-    record CompaniesPayload793Row {
+    record StopCompanyCrawlLatestRunMetricsCancelledPayloadRow {
         reason: Text
     }
 
     // backend/app/api/v1/endpoints/companies.py:791; latest_run.metrics.
-    record CompaniesPayload791Row {
-        cancelled: CompaniesPayload793Row
+    record StopCompanyCrawlLatestRunMetricsPayloadRow {
+        cancelled: StopCompanyCrawlLatestRunMetricsCancelledPayloadRow
     }
 
     // backend/app/api/v1/endpoints/companies.py:1074; evidence.
-    record CompaniesPayload1074Row {
+    record ImportCrawlPagesEvidencePayloadRow {
         source_type: JsonDocument
         source_note: JsonDocument
         document_type: JsonDocument
@@ -30,7 +30,7 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/api/v1/endpoints/discovery.py:227; config.
-    record DiscoveryPayload227Row {
+    record RevetDomainsConfigPayloadRow {
         operation: Text
         domains: JsonDocument
         min_ecommerce_keywords: JsonDocument
@@ -39,7 +39,7 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/api/v1/endpoints/discovery.py:590; config.
-    record DiscoveryPayload590Row {
+    record RecrawlDomainsConfigPayloadRow {
         operation: Text
         domains: JsonDocument
         force: JsonDocument
@@ -48,19 +48,19 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:370; metrics.freshness.
-    record SqlCrawlingRepoPayload370Row {
+    record FinalizeRunMetricsFreshnessPayloadRow {
         fetched_at: Text
         stale_page_ratio: Float64
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:378; metrics.evidence_quality.
-    record SqlCrawlingRepoPayload378Row {
+    record FinalizeRunMetricsEvidenceQualityPayloadRow {
         passed: JsonDocument
         gaps: JsonDocument
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:360; metrics.
-    record SqlCrawlingRepoPayload360Row {
+    record FinalizeRunMetricsPayloadRow {
         attempted: JsonDocument
         discovered: JsonDocument
         acquired: JsonDocument
@@ -69,44 +69,44 @@ export module OutreachPayloadShapes {
         retry_pending: JsonDocument
         coverage_ratio: JsonDocument
         block_ratio: JsonDocument
-        freshness: SqlCrawlingRepoPayload370Row
+        freshness: FinalizeRunMetricsFreshnessPayloadRow
         product_route_coverage: JsonDocument
         frontier_states: JsonDocument
         miss_reasons: JsonDocument
         hit_cap: JsonDocument
-        evidence_quality: SqlCrawlingRepoPayload378Row
+        evidence_quality: FinalizeRunMetricsEvidenceQualityPayloadRow
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:285; run.metrics.recovery.
-    record SqlCrawlingRepoPayload285Row {
+    record RecoverStaleRunsRunMetricsRecoveryPayloadRow {
         reason: Text
         recovered_at: Text
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:283; run.metrics.
-    record SqlCrawlingRepoPayload283Row {
-        recovery: SqlCrawlingRepoPayload285Row
+    record RecoverStaleRunsRunMetricsPayloadRow {
+        recovery: RecoverStaleRunsRunMetricsRecoveryPayloadRow
     }
 
     // backend/app/services/crawling/crawl.py:1085; run.metrics.
-    record CrawlPayload1085Row {
+    record CrawlOnePostgresSitemapMetricsPayloadRow {
         sitemap: JsonDocument
     }
 
     // backend/app/services/crawling/crawl.py:1261; run.metrics.rate_limit.
-    record CrawlPayload1261Row {
+    record CrawlOnePostgresRunMetricsRateLimitPayloadRow {
         circuit_open: Boolean
         responses: JsonDocument
         policy: Text
     }
 
     // backend/app/services/crawling/crawl.py:1259; run.metrics.
-    record CrawlPayload1259Row {
-        rate_limit: CrawlPayload1261Row
+    record CrawlOnePostgresRateLimitMetricsPayloadRow {
+        rate_limit: CrawlOnePostgresRunMetricsRateLimitPayloadRow
     }
 
     // backend/app/services/crawling/crawl.py:1222; evidence.
-    record CrawlPayload1222Row {
+    record CrawlOnePostgresEvidencePayloadRow {
         links: JsonDocument
         fetch_strategy: JsonDocument
         document_type: JsonDocument
@@ -115,7 +115,7 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/services/discovery/discovery_service.py:539; auto_policy.
-    record DiscoveryServicePayload539Row {
+    record DiscoveryServiceSaveDiscoveredDomainsAutoPolicyPayloadRow {
         enabled: Boolean
         minimum_evidence_score: JsonDocument
         minimum_discovery_score: Float64
@@ -127,17 +127,17 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/services/discovery/discovery_service.py:638; auto_approval_policy.
-    record DiscoveryServicePayload638Row {
+    record DiscoveryServiceSaveDiscoveredDomainsAutoApprovalPolicyPayloadRow {
         ai_adjudication_used: Boolean
     }
 
     // backend/app/services/discovery/discovery_service.py:672; identity_signals.
-    record DiscoveryServicePayload672Row {
+    record DiscoveryServiceSaveDiscoveredDomainsIdentitySignalsPayloadRow {
         registrable_domain: JsonDocument
     }
 
     // backend/app/services/discovery/search_orchestrator.py:290; factors.
-    record SearchOrchestratorPayload290Row {
+    record SearchUniqueDomainsFactorsPayloadRow {
         appearances: Integer
         engine_count: Integer
         query_count: Integer
@@ -149,55 +149,55 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/services/enrichment/contact_enricher.py:637; profile.main_contacts.
-    record ContactEnricherPayload637Row {
+    record EnrichCompanyProfileMainContactsPayloadRow {
         email: list<JsonDocument>
         phone: list<JsonDocument>
         email_verification: JsonDocument
     }
 
     // backend/app/services/enrichment/contact_enricher.py:632; profile.
-    record ContactEnricherPayload632Row {
+    record EnrichCompanyProfilePayloadRow {
         domain: JsonDocument
         company: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
-        main_contacts: ContactEnricherPayload637Row
+        main_contacts: EnrichCompanyProfileMainContactsPayloadRow
         social_media: JsonDocument
     }
 
     // backend/app/services/rag/sql_store.py:49; profile.
-    record SqlStorePayload49Row {
+    record EmbedCompanyProfilePayloadRow {
         company_name: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
     }
 
     // backend/app/services/rag/sql_store.py:119; run.metrics.
-    record SqlStorePayload119Row {
+    record EmbedCompanyRunMetricsPayloadRow {
         chunks: Integer
         pages: Integer
         products: Integer
     }
 
     // backend/app/services/rag/sql_store.py:60; config.
-    record SqlStorePayload60Row {
+    record EmbedCompanyConfigPayloadRow {
         model: JsonDocument
     }
 
     // backend/app/services/rag/sql_store.py:77; fact_value.
-    record SqlStorePayload77Row {
+    record EmbedCompanyFactValuePayloadRow {
         content_hash: JsonDocument
         collection: JsonDocument
     }
 
     // backend/app/services/rag/sql_store.py:80; evidence.
-    record SqlStorePayload80Row {
+    record EmbedCompanyEvidencePayloadRow {
         title: JsonDocument
         metadata: JsonDocument
     }
 
     // backend/app/services/vetting/host_capability.py:51; state.
-    record HostCapabilityPayload51Row {
+    record HostCapabilityStoreRecordFailureStatePayloadRow {
         consecutive_failures: JsonDocument
         last_failure_class: JsonDocument
         last_status_code: JsonDocument
@@ -207,14 +207,14 @@ export module OutreachPayloadShapes {
     }
 
     // backend/app/services/vetting/host_capability.py:73; state.
-    record HostCapabilityPayload73Row {
+    record HostCapabilityStoreRecordSuccessStatePayloadRow {
         consecutive_failures: Integer
         last_success_at: Float64
         working_protocol: JsonDocument
     }
 
     // backend/scripts/migrate_mongodb_to_postgres.py:150; organization.profile.
-    record MigrateMongodbToPostgresPayload150Row {
+    record EnsureCompanyOrganizationProfilePayloadRow {
         legacy_mongo_id: Text
         description: JsonDocument
         enrichment_status: JsonDocument
@@ -222,19 +222,24 @@ export module OutreachPayloadShapes {
     }
 
     // backend/scripts/migrate_mongodb_to_postgres.py:110; profile.
-    record MigrateMongodbToPostgresPayload110Row {
+    record EnsureWebsiteProfilePayloadRow {
     }
 
     // backend/scripts/migrate_mongodb_to_postgres.py:315; evidence.
-    record MigrateMongodbToPostgresPayload315Row {
+    record MigrateCrawlEvidencePayloadRow {
         legacy_mongo_id: Text
         fetch_strategy: JsonDocument
         fallback_reason: JsonDocument
     }
-    format CompaniesPayload791Wire: CompaniesPayload791Row { preserve_unknown }
-    format SqlCrawlingRepoPayload360Wire: SqlCrawlingRepoPayload360Row { preserve_unknown }
-    format SqlCrawlingRepoPayload283Wire: SqlCrawlingRepoPayload283Row { preserve_unknown }
-    format CrawlPayload1259Wire: CrawlPayload1259Row { preserve_unknown }
-    format DiscoveryServicePayload638Wire: DiscoveryServicePayload638Row { preserve_unknown }
-    format HostCapabilityPayload51Wire: HostCapabilityPayload51Row { preserve_unknown }
+    format StopCompanyCrawlLatestRunMetricsPayloadWire: StopCompanyCrawlLatestRunMetricsPayloadRow {
+        preserve_unknown }
+    format FinalizeRunMetricsPayloadWire: FinalizeRunMetricsPayloadRow { preserve_unknown }
+    format RecoverStaleRunsRunMetricsPayloadWire: RecoverStaleRunsRunMetricsPayloadRow {
+        preserve_unknown }
+    format CrawlOnePostgresRateLimitMetricsPayloadWire: CrawlOnePostgresRateLimitMetricsPayloadRow {
+        preserve_unknown }
+    format DiscoveryServiceSaveDiscoveredDomainsAutoApprovalPolicyPayloadWire:
+        DiscoveryServiceSaveDiscoveredDomainsAutoApprovalPolicyPayloadRow { preserve_unknown }
+    format HostCapabilityStoreRecordFailureStatePayloadWire:
+        HostCapabilityStoreRecordFailureStatePayloadRow { preserve_unknown }
 }

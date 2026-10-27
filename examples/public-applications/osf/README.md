@@ -6,8 +6,7 @@ The root license is Apache-2.0. The existing public depth-one checkout and pinne
 references were inspected without installing packages, running upstream scripts, starting OSF,
 replaying migrations, importing repository history, or reading application/study/user data.
 
-The canonical program is [application.garns](application.garns): `OsfApplication`, selected directly
-in `OsfPersistence`. Its domain modules model 418 current declarations and value shapes,
+The canonical program is [application.garns](application.garns): `OsfPersistence`, selected as `OsfApplication`. Its domain modules model 418 current declarations and value shapes,
 4,602 field facts and 5,195 constraint facts. These are source-feature counts, including inherited
 and virtual descriptors; they are not counts of distinct SQL columns. Every inventoried field and
 constraint has an entry in [mapping.json](mapping.json), with actual declaration/field/query targets
@@ -63,8 +62,7 @@ application revision and previously recorded slice source hashes are preserved i
 ## Schema and identity decisions
 
 `schema-core.garns` owns the canonical relational identity family. Every addon module and
-`OsfCoreNavigation<core>` receives that same actual core instance. Direct assembly selection preserves sibling module argument identities;
-[FINDINGS.md](FINDINGS.md) records the nested-assembly resolver limitation and admitted workaround.
+`OsfCoreNavigation<core>` receives that same actual core instance. The selected world creates the core and passes that same component to every addon and navigation module.
 The latter module holds association
 queries and virtual descriptor providers, keeping the authored files inside the existing frontend
 input budget. `schema-metrics.garns` models document identities outside document `_source` fields.
@@ -163,10 +161,7 @@ and profile education/employment JSON repeat an `endYear` dependency key, so nor
 keeps the final dependency. The authored facts preserve effective source behavior and distinguish
 it from intended URL/profile validation. Neither finding blocks the persistence inventory.
 
-`research.garns` retains the original nine-record/eight-resource bounded projection, with its
-small query/host/task examples. It is separate from the canonical expanded `OsfPersistence`
-program and does not define its identity family or justify any comprehensive coverage claim.
-Its scalar identifiers and opaque authorization adapter are historical example boundaries.
+The former bounded research projection was removed; the source-backed canonical modules and contract ledger carry the application facts.
 
 ## Verification
 
@@ -177,25 +172,13 @@ python -m garns check examples/public-applications/osf --json --require-complete
 python tools/check_public_inventory.py examples/public-applications/osf --json --check-selections
 ```
 
-The final strict frontend check returned `passed: true`, `complete: true`, zero diagnostics and
-zero dependent obligations. The accounting/selection audit also passed with zero diagnostics:
-4,602 field mappings, 4,470 modeled constraints, 725 explicitly recorded realization gaps,
-and all 219 canonical resources selected. `evidence.json` and `audit.json` retain those results.
-The accounting audit checks exact model/field/constraint bijections, authored targets and selected
-resource reachability in the coherent world; source fidelity still depends on the separately
-reviewed source facts. Strict frontend completion covers the admitted syntax/name/type/template,
-relation and collection contracts. It is not database execution, host binding, application startup,
-permission enforcement or proof that every business workflow was translated. All GARNS lines
-fit 100 columns. Ten focused renderer regressions also pass, covering literal defaults, timestamps,
-unknown-default rejection, direct bounds, whole-document arguments and quoted-string wrapping.
-The renderer requires Python 3.13 to read current upstream Python syntax without executing it:
+The current rewrite is checked with the commands above using the per-application cache. The
+accounting audit checks field and constraint mappings and selected resource reachability; source
+fidelity depends on the reviewed source facts. Frontend admission is not database execution,
+host binding, application startup, permission enforcement or proof that every workflow was
+translated. Local renderer regressions run with:
 
 ```sh
 python3.13 examples/public-applications/osf/tools/render_schema.py
 python3.13 examples/public-applications/osf/tools/test_render_contracts.py -v
 ```
-
-The existing cached parser dependency is exposed with `PYTHONPATH`; no package installation,
-compiler patch or runtime change was needed. Only OSF artifacts and their shared coverage-manifest
-entry were updated. The source inventory, canonical resource families and other application
-examples were preserved.

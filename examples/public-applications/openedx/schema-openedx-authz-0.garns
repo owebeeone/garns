@@ -1,4 +1,4 @@
-import "schema-django-0.garns" as S0
+import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
@@ -36,13 +36,13 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
     public intent Valid_AuthzCourseAuthoringMigrationRun_column_status_Length: Text requires
         length(value) <= 20
     signature SourceDefaults_AuthzCourseAuthoringMigrationRun {
-        method default_AuthzCourseAuthoringMigrationRun_column_status() returns Text
+        function default_AuthzCourseAuthoringMigrationRun_column_status() : Text
     }
     requires context sourceDefaults_AuthzCourseAuthoringMigrationRun:
         SourceDefaults_AuthzCourseAuthoringMigrationRun
     signature Lifecycle_AuthzCourseAuthoringMigrationRun {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzCourseAuthoringMigrationRun:
         Lifecycle_AuthzCourseAuthoringMigrationRun
@@ -69,8 +69,8 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzBase {
         updated_at: Instant assigned lifecycle_TimeStampedModel.next_updated_at() on create, change
     }
     signature Lifecycle_TimeStampedModel {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_TimeStampedModel: Lifecycle_TimeStampedModel
 
@@ -113,9 +113,9 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
         updated_at: Instant assigned lifecycle_ExtendedCasbinRule.next_updated_at() on create,
             change
         metadata: optional<JsonValue>
-        scope: optional<identity<C_436524304b69b1.ScopeRows>> deletion
+        scope: optional<identity<OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows>> deletion
         cascade inverse casbin_rules
-        subject: optional<identity<C_436524304b69b1.SubjectRows>>
+        subject: optional<identity<OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.SubjectRows>>
         deletion
             cascade inverse casbin_rules
     }
@@ -145,12 +145,12 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
     public intent Valid_RoleAssignmentAudit_role_Length: Text requires length(value) <= 255
     public intent Valid_RoleAssignmentAudit_scope_Length: Text requires length(value) <= 255
     signature Lifecycle_ExtendedCasbinRule {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_ExtendedCasbinRule: Lifecycle_ExtendedCasbinRule
 
-    signature Choices_RoleAssignmentAudit_column_operation { method values() returns list<Text> }
+    signature Choices_RoleAssignmentAudit_column_operation { function values() : list<Text> }
 
     requires context choices_RoleAssignmentAudit_column_operation:
         Choices_RoleAssignmentAudit_column_operation
@@ -161,6 +161,10 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzEngine {
+    // UUID4 is generated each time a field default is needed.
+    signature Uuid4Factory { function next() : Text }
+    requires context uuid4Factory: Uuid4Factory
+
     public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
         2147483647
 
@@ -171,15 +175,12 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzEngine {
 
     public record PolicyCacheControl {
         id: StoredMySQLAutoField key
-        version: Text default sourceDefaults_PolicyCacheControl.default_PolicyCacheControl_version()
+        version: Text default uuid4Factory.next()
     }
     public resource PolicyCacheControlRows of PolicyCacheControl {
         identity(id) generated
     }
-    signature SourceDefaults_PolicyCacheControl {
-        method default_PolicyCacheControl_version() returns Text
-    }
-    requires context sourceDefaults_PolicyCacheControl: SourceDefaults_PolicyCacheControl
+
     public intent Valid_PolicyCacheControl_version_ConstructorLength: Text requires length(value) <=
         32
 
@@ -249,7 +250,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         display_name: Valid_AuthzPermissionDefinition_display_name_Length
         description: Text default ""
         category:
-            optional<identity<C_34e231d9c44b4f.
+            optional<identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzPermissionCategoryRows>>
             deletion detach inverse permissions
         scopes: list<Text> default []
@@ -292,10 +293,10 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         created_at: Instant assigned lifecycle_AuthzRolePermission.next_created_at() on create
         updated_at: Instant assigned lifecycle_AuthzRolePermission.next_updated_at() on create,
             change
-        role: identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>
+        role: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRoleDefinitionRows>
         deletion
             cascade inverse role_permissions
-        permission: identity<C_34e231d9c44b4f.
+        permission: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzPermissionDefinitionRows>
             deletion cascade inverse role_permissions
         scope: Valid_AuthzRolePermission_scope_Length
@@ -307,7 +308,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     public intent Valid_AuthzRolePermission_scope_Length: Text requires length(value) <= 255
 
     public record _BaseSourceLink {
-        column_source: identity<C_34e231d9c44b4f.
+        column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzSchemaSourceRows>
             deletion cascade inverse _basesourcelink_set
         origin_kind: Valid__BaseSourceLink_origin_kind_Length default
@@ -316,19 +317,19 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     }
     public intent Valid__BaseSourceLink_origin_kind_Length: Text requires length(value) <= 16
     signature SourceDefaults__BaseSourceLink {
-        method default__BaseSourceLink_origin_kind() returns Text
+        function default__BaseSourceLink_origin_kind() : Text
     }
     requires context sourceDefaults__BaseSourceLink: SourceDefaults__BaseSourceLink
 
     public record AuthzCategorySource {
         id: StoredMySQLAutoField key
-        column_source: identity<C_34e231d9c44b4f.
+        column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzSchemaSourceRows>
             deletion cascade inverse authzcategorysource_set
         origin_kind: Valid_AuthzCategorySource_origin_kind_Length default
             sourceDefaults_AuthzCategorySource.default_AuthzCategorySource_origin_kind()
         priority: StoredMySQLIntegerField default 0
-        category: identity<C_34e231d9c44b4f.
+        category: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzPermissionCategoryRows>
             deletion cascade inverse authzcategorysource_set
     }
@@ -338,19 +339,19 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     }
     public intent Valid_AuthzCategorySource_origin_kind_Length: Text requires length(value) <= 16
     signature SourceDefaults_AuthzCategorySource {
-        method default_AuthzCategorySource_origin_kind() returns Text
+        function default_AuthzCategorySource_origin_kind() : Text
     }
     requires context sourceDefaults_AuthzCategorySource: SourceDefaults_AuthzCategorySource
 
     public record AuthzPermissionSource {
         id: StoredMySQLAutoField key
-        column_source: identity<C_34e231d9c44b4f.
+        column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzSchemaSourceRows>
             deletion cascade inverse authzpermissionsource_set
         origin_kind: Valid_AuthzPermissionSource_origin_kind_Length default
             sourceDefaults_AuthzPermissionSource.default_AuthzPermissionSource_origin_kind()
         priority: StoredMySQLIntegerField default 0
-        permission: identity<C_34e231d9c44b4f.
+        permission: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzPermissionDefinitionRows>
             deletion cascade inverse authzpermissionsource_set
     }
@@ -360,19 +361,19 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     }
     public intent Valid_AuthzPermissionSource_origin_kind_Length: Text requires length(value) <= 16
     signature SourceDefaults_AuthzPermissionSource {
-        method default_AuthzPermissionSource_origin_kind() returns Text
+        function default_AuthzPermissionSource_origin_kind() : Text
     }
     requires context sourceDefaults_AuthzPermissionSource: SourceDefaults_AuthzPermissionSource
 
     public record AuthzRoleSource {
         id: StoredMySQLAutoField key
-        column_source: identity<C_34e231d9c44b4f.
+        column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzSchemaSourceRows>
             deletion cascade inverse authzrolesource_set
         origin_kind: Valid_AuthzRoleSource_origin_kind_Length default
             sourceDefaults_AuthzRoleSource.default_AuthzRoleSource_origin_kind()
         priority: StoredMySQLIntegerField default 0
-        role: identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>
+        role: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRoleDefinitionRows>
         deletion
             cascade inverse authzrolesource_set
     }
@@ -382,19 +383,19 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     }
     public intent Valid_AuthzRoleSource_origin_kind_Length: Text requires length(value) <= 16
     signature SourceDefaults_AuthzRoleSource {
-        method default_AuthzRoleSource_origin_kind() returns Text
+        function default_AuthzRoleSource_origin_kind() : Text
     }
     requires context sourceDefaults_AuthzRoleSource: SourceDefaults_AuthzRoleSource
 
     public record AuthzRolePermissionSource {
         id: StoredMySQLAutoField key
-        column_source: identity<C_34e231d9c44b4f.
+        column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzSchemaSourceRows>
             deletion cascade inverse authzrolepermissionsource_set
         origin_kind: Valid_AuthzRolePermissionSource_origin_kind_Length default
             sourceDefaults_AuthzRolePermissionSource.default_AuthzRolePermissionSource_origin_kind()
         priority: StoredMySQLIntegerField default 0
-        role_permission: identity<C_34e231d9c44b4f.
+        role_permission: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
         AuthzRolePermissionRows>
             deletion cascade inverse authzrolepermissionsource_set
     }
@@ -405,37 +406,37 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     public intent Valid_AuthzRolePermissionSource_origin_kind_Length: Text requires length(value) <=
         16
     signature SourceDefaults_AuthzRolePermissionSource {
-        method default_AuthzRolePermissionSource_origin_kind() returns Text
+        function default_AuthzRolePermissionSource_origin_kind() : Text
     }
     requires context sourceDefaults_AuthzRolePermissionSource:
         SourceDefaults_AuthzRolePermissionSource
     signature Lifecycle_AuthzSchemaSource {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzSchemaSource: Lifecycle_AuthzSchemaSource
 
     signature Lifecycle_AuthzPermissionCategory {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzPermissionCategory: Lifecycle_AuthzPermissionCategory
 
     signature Lifecycle_AuthzPermissionDefinition {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzPermissionDefinition: Lifecycle_AuthzPermissionDefinition
 
     signature Lifecycle_AuthzRoleDefinition {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzRoleDefinition: Lifecycle_AuthzRoleDefinition
 
     signature Lifecycle_AuthzRolePermission {
-        method next_created_at() returns Instant
-        method next_updated_at() returns Instant
+        function next_created_at() : Instant
+        function next_updated_at() : Instant
     }
     requires context lifecycle_AuthzRolePermission: Lifecycle_AuthzRolePermission
 
@@ -455,29 +456,29 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         in {"base", "extension"}
 
     public query AuthzPermissionCategory_sources_Navigation(owner:
-        identity<C_34e231d9c44b4f.AuthzPermissionCategoryRows>) {
-        from C_34e231d9c44b4f.AuthzCategorySourceRows as edge
+        identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzPermissionCategoryRows>) {
+        from OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzCategorySourceRows as edge
         where edge.category == owner
         show member = edge.column_source
     }
 
     public query AuthzPermissionDefinition_sources_Navigation(owner:
-        identity<C_34e231d9c44b4f.AuthzPermissionDefinitionRows>) {
-        from C_34e231d9c44b4f.AuthzPermissionSourceRows as edge
+        identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzPermissionDefinitionRows>) {
+        from OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzPermissionSourceRows as edge
         where edge.permission == owner
         show member = edge.column_source
     }
 
     public query AuthzRoleDefinition_sources_Navigation(owner:
-        identity<C_34e231d9c44b4f.AuthzRoleDefinitionRows>) {
-        from C_34e231d9c44b4f.AuthzRoleSourceRows as edge
+        identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRoleDefinitionRows>) {
+        from OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRoleSourceRows as edge
         where edge.role == owner
         show member = edge.column_source
     }
 
     public query AuthzRolePermission_sources_Navigation(owner:
-        identity<C_34e231d9c44b4f.AuthzRolePermissionRows>) {
-        from C_34e231d9c44b4f.AuthzRolePermissionSourceRows as edge
+        identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRolePermissionRows>) {
+        from OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.AuthzRolePermissionSourceRows as edge
         where edge.role_permission == owner
         show member = edge.column_source
     }
@@ -491,7 +492,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzScopes {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record ContentLibraryScope {
-        scope_ptr: identity<C_436524304b69b1.ScopeRows> key deletion
+        scope_ptr: identity<OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows> key deletion
         cascade inverse contentlibraryscope
         content_library: optional<Integer> deletion cascade inverse authz_scopes
     }
@@ -501,7 +502,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzScopes {
     }
 
     public record CourseScope {
-        scope_ptr: identity<C_436524304b69b1.ScopeRows> key deletion
+        scope_ptr: identity<OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows> key deletion
         cascade inverse coursescope
         course_overview: optional<Integer> deletion cascade inverse authz_scopes
     }
@@ -518,9 +519,10 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSubjects {
         | list<JsonValue> | object<Text, JsonValue>
 
     public record UserSubject {
-        subject_ptr: identity<C_436524304b69b1.SubjectRows> key
+        subject_ptr: identity<OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.SubjectRows> key
         deletion cascade inverse usersubject
-        user: optional<identity<S0.C_defb84e7dd9f5f.UserRows>> deletion
+        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            deletion
         cascade inverse authz_subjects
     }
     public resource UserSubjectRows of UserSubject {
@@ -529,24 +531,24 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSubjects {
     }
 }
 
-instance C_1f8b8163ac94ef =
-        OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration
-export C_1f8b8163ac94ef
+create OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration as
+    OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner
 
-instance C_1cdc4917e25552 = OpenEdxOpenedxAuthzOpenedxAuthzBase
-export C_1cdc4917e25552
+create OpenEdxOpenedxAuthzOpenedxAuthzBase as OpenEdxOpenedxAuthzOpenedxAuthzBaseOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzBaseOwner
 
-instance C_436524304b69b1 = OpenEdxOpenedxAuthzOpenedxAuthzCore
-export C_436524304b69b1
+create OpenEdxOpenedxAuthzOpenedxAuthzCore as OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner
 
-instance C_86d9489a3d03f4 = OpenEdxOpenedxAuthzOpenedxAuthzEngine
-export C_86d9489a3d03f4
+create OpenEdxOpenedxAuthzOpenedxAuthzEngine as OpenEdxOpenedxAuthzOpenedxAuthzEngineOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzEngineOwner
 
-instance C_34e231d9c44b4f = OpenEdxOpenedxAuthzOpenedxAuthzSchema
-export C_34e231d9c44b4f
+create OpenEdxOpenedxAuthzOpenedxAuthzSchema as OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner
 
-instance C_dc6656633cfdba = OpenEdxOpenedxAuthzOpenedxAuthzScopes
-export C_dc6656633cfdba
+create OpenEdxOpenedxAuthzOpenedxAuthzScopes as OpenEdxOpenedxAuthzOpenedxAuthzScopesOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzScopesOwner
 
-instance C_657f212e6ccfa7 = OpenEdxOpenedxAuthzOpenedxAuthzSubjects
-export C_657f212e6ccfa7
+create OpenEdxOpenedxAuthzOpenedxAuthzSubjects as OpenEdxOpenedxAuthzOpenedxAuthzSubjectsOwner
+export OpenEdxOpenedxAuthzOpenedxAuthzSubjectsOwner

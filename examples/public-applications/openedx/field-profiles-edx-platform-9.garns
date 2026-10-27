@@ -1,57 +1,76 @@
-import "schema-edx-platform-9.garns" as R0
+import "schema-edx-platform-9.garns" as EdxPlatform9Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
-import "documents.garns" as S0
-
+import "documents.garns" as DocumentsSchema
 module FieldProfiles_edx_platform_9 {
-    instance Profile_cc74c7965bf321 = F.DjangoFieldContract<Text, Text>
-    instance Profile_8dfbf5db5ae647 = F.DjangoFieldContract<R0.C_fc8805497ee7e2.Instant, R0.
-        C_fc8805497ee7e2.Instant>
-    instance Profile_09f216a8ffbe09 = F.DjangoFieldContract<R0.C_fc8805497ee7e2.Instant, R0.
-        C_fc8805497ee7e2.Instant>
-    instance Profile_056ef4b29324e9 = F.DjangoFieldContract<optional<R0.C_fc8805497ee7e2.Instant>,
-        optional<R0.C_fc8805497ee7e2.Instant>>
-    instance Profile_56c04ccceeb260 = F.DjangoFieldContract<optional<identity<R0.C_fc8805497ee7e2.
+    create F.DjangoFieldContract<Text, Text> as StatusModel_statusField
+    create F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant,
+        EdxPlatform9Schema.
+        OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant> as
+            IDVerificationAttempt_status_changedField
+
+
+    create
+        F.DjangoFieldContract<optional<identity<EdxPlatform9Schema.
+            OpenEdxEdxPlatformLmsVerifyStudentOwner.
         SoftwareSecurePhotoVerificationRows>>,
-        optional<identity<R0.C_fc8805497ee7e2.
-        SoftwareSecurePhotoVerificationRows>>>
-    instance Profile_7e4b761b96063c = F.DjangoFieldContract<R0.C_fc8805497ee7e2.Instant, R0.
-        C_fc8805497ee7e2.Instant>
-    instance Profile_3caebcdbee8751 = F.DjangoFieldContract<R0.C_fc8805497ee7e2.Instant, R0.
-        C_fc8805497ee7e2.Instant>
-    instance Profile_a5a962bf4ab1f4 = F.DjangoFieldContract<R0.C_60308f3da8f648.Instant, R0.
-        C_60308f3da8f648.Instant>
-    instance Profile_12d69800dddf17 = F.DjangoFieldContract<R0.C_60308f3da8f648.Instant, R0.
-        C_60308f3da8f648.Instant>
-    instance Profile_f748e8749a159a = F.DjangoFieldContract<object<Text, R0.C_60308f3da8f648.
-        JsonValue>, Text>
-    instance Profile_f496f4abcb9620 = F.DjangoFieldContract<optional<Text>, optional<Text>>
-    instance Profile_23ee93569a6961 = F.DjangoFieldContract<R0.C_60308f3da8f648.Instant, R0.
-        C_60308f3da8f648.Instant>
-    instance Profile_c7e9f369747fcc = F.DjangoFieldContract<identity<R0.C_60308f3da8f648.
-        UserAgreementRows>, identity<R0.C_60308f3da8f648.UserAgreementRows>>
-    instance Profile_a60d0edde6dcfa = F.DjangoFieldContract<R0.C_582a2b58f23326.Instant, R0.
-        C_582a2b58f23326.Instant>
-    instance Profile_b27cbfcab9e8af = F.DjangoFieldContract<R0.C_582a2b58f23326.Instant, R0.
-        C_582a2b58f23326.Instant>
-    instance Profile_4e4c7481231a8d = F.DjangoFieldContract<R0.C_582a2b58f23326.Instant, R0.
-        C_582a2b58f23326.Instant>
-    instance Profile_d10b9fe311513b = F.DjangoFieldContract<R0.C_21b9ce9e9ecedc.Instant, R0.
-        C_21b9ce9e9ecedc.Instant>
-    instance Profile_9ff6ce83cc0a94 = F.DjangoFieldContract<R0.C_21b9ce9e9ecedc.Instant, R0.
-        C_21b9ce9e9ecedc.Instant>
-    instance Profile_300a9b12daf53c = F.DjangoFieldContract<list<Documents.OpenEdxDocuments.
-        BookmarkPathPair>, Text>
-    instance Profile_3caff8eaf5a405 = F.DjangoFieldContract<identity<R0.C_21b9ce9e9ecedc.
-        XBlockCacheRows>, identity<R0.C_21b9ce9e9ecedc.XBlockCacheRows>>
-    instance Profile_27aea16883294c = F.DjangoFieldContract<list<list<Documents.OpenEdxDocuments.
-        BookmarkPathPair>>, Text>
-    instance Profile_766b22527e4b64 = F.DjangoFieldContract<R0.C_73465d7e3f877a.Instant, R0.
-        C_73465d7e3f877a.Instant>
-    instance Profile_75f0fd7c59e3b1 = F.DjangoFieldContract<R0.C_fcf22efce9468b.Instant, R0.
-        C_fcf22efce9468b.Instant>
-    instance Profile_2f0547b0ffde6e = F.DjangoFieldContract<R0.C_10f7538388f201.Instant, R0.
-        C_10f7538388f201.Instant>
-    instance Profile_e50e9eb0093aa9 = F.DjangoFieldContract<R0.C_60308f3da8f648.Instant, R0.
-        C_60308f3da8f648.Instant>
+        optional<identity<EdxPlatform9Schema.OpenEdxEdxPlatformLmsVerifyStudentOwner.
+        SoftwareSecurePhotoVerificationRows>>> as
+            SoftwareSecurePhotoVerification_copy_id_photo_fromField
+    create F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant,
+        EdxPlatform9Schema.
+        OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant> as VerificationDeadline_createdField
+    create F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant,
+        EdxPlatform9Schema.
+        OpenEdxEdxPlatformLmsVerifyStudentOwner.Instant> as VerificationDeadline_modifiedField
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.
+            Instant, EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.Instant> as IntegritySignature_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.
+            Instant, EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.Instant> as IntegritySignature_modifiedField
+    create F.DjangoFieldContract<object<Text,
+        EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.
+        JsonValue>, Text> as LTIPIITool_lti_toolsField
+
+
+    create
+        F.DjangoFieldContract<identity<EdxPlatform9Schema.
+            OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.
+        UserAgreementRows>,
+            identity<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.
+                UserAgreementRows>> as UserAgreementRecord_agreementField
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreApiAdminOwner.Instant,
+        EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreApiAdminOwner.Instant> as ApiAccessRequest_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreApiAdminOwner.Instant,
+        EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreApiAdminOwner.Instant> as ApiAccessRequest_modifiedField
+
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.
+            Instant, EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.Instant> as Bookmark_createdField
+    create
+        F.DjangoFieldContract<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.
+            Instant, EdxPlatform9Schema.
+        OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.Instant> as Bookmark_modifiedField
+    create F.DjangoFieldContract<list<Documents.OpenEdxDocuments.
+        BookmarkPathPair>, Text> as Bookmark__pathField
+    create
+        F.DjangoFieldContract<identity<EdxPlatform9Schema.
+            OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.
+        XBlockCacheRows>,
+            identity<EdxPlatform9Schema.OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.XBlockCacheRows>
+                > as Bookmark_xblock_cacheField
+    create F.DjangoFieldContract<list<list<Documents.OpenEdxDocuments.
+        BookmarkPathPair>>, Text> as XBlockCache__pathsField
+
+
+
+
 }
