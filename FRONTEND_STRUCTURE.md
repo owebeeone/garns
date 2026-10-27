@@ -49,6 +49,31 @@ The checked-in example imports `Base<T>`, defines `Child<U> inherits Base<list<U
 
 Inheritance validation rejects cycles, unresolved/non-module bases, missing arguments and ambiguous inherited members. Replacing an inherited member needs the explicit allowed override contract; final or non-replaceable members cannot be silently replaced. Template-module arguments, surfaces, forwarding and selected resource identities remain distinct from copying or allocating runtime data.
 
+## Relationship ownership and aliases
+
+Inverse navigation follows the caller's visible component selections, including
+imports, aliases, component contracts, owned children and inherited modules. It
+does not search every component previously checked by the resolver. A child
+resource contributes an inverse only when its relationship endpoint matches the
+exact selected parent resource. Re-export aliases are deduplicated; two distinct
+matching relationships produce `E_INVERSE_AMBIGUOUS`. Reading an inverse records
+the selected child resource as a dependency. Discovery does not depend on the
+order in which children or queries are declared.
+
+Use `component` template parameters when two paths must preserve the same selected
+module. The earlier joined-query alias reproduction used the removed instance
+syntax and `module` parameters. Under current composition rules, `module`
+parameters project a selected component to its definition; they do not promise
+selected identity. The equivalent example using component parameters already
+passes the current frontend. Regression tests cover the joined query, direct and
+forwarded scalar aliases, rejection of a different component's nominal type,
+and rejection of a different nominal intent within the same component. No type
+erasure or relaxation of module/component distinctions is needed.
+
+See `tests/test_relationship_instances.py` for synthetic regressions, including
+two creations of the same template, inherited and optional relationships,
+generic consumers, visibility boundaries and cross-instance rejection.
+
 ## Source ownership
 
 | Component | Responsibility |
@@ -61,6 +86,7 @@ Inheritance validation rejects cycles, unresolved/non-module bases, missing argu
 | `frontend/templates.py` | Argument binding, defaults, substitution, kinds and compatibility |
 | `frontend/specialization.py` | Owner-scoped families, pattern selection and ambiguity |
 | `frontend/semantics.py` | Expressions, declarations, inheritance and override contracts |
+| `frontend/associations.py` | Scoped inverse discovery, exact relationship endpoints, alias deduplication and inverse read dependencies |
 | Other frontend modules | Supporting static collection, relation, representation and protocol checks called by those stages |
 | `validator.py` | Supported check command and report/exit semantics |
 
