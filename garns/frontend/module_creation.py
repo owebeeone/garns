@@ -1,0 +1,381 @@
+"""Standalone positioned-CST-to-component creation for the candidate frontend.
+
+This entry point does not replace the promoted resolver or certify deployment.
+Every owned create declaration is visited, even if it has no recorded uses.
+"""
+
+from yidl_dataclass import dataclass
+
+from .creation_binding import CreationBinder, CreationFailure, TypeValue
+from .instantiation_context import (
+    DiagnosticCode,
+    InstantiatedObject,
+    InstantiationContext,
+    InstantiationDiagnostic,
+    Severity,
+    UseKind,
+)
+from .model import children, first, tokens, walk
+from .module_kinds import MemberKind, ModuleKind, ProvenanceKind
+from .module_structures import (
+    BindingEnvironment,
+    BoundModule,
+    Component,
+    Member,
+    Module,
+    Parameter,
+    Provenance,
+    TemplateFamily,
+)
+
+
+@dataclass
+class CreationFrame:
+    item: InstantiatedObject
+    enclosing: "CreationFrame | None" = None
+
+    @property
+    def environment(self):
+        return self.item.component.definition.environment
+
+
+class ComponentCreationPass:
+    def __init__(self, collection, *, max_components=1000, max_depth=100):
+        if max_components < 1 or max_depth < 1:
+            raise ValueError("creation limits must be positive")
+        self.collection = collection
+        self.context = InstantiationContext()
+        self.binder = CreationBinder(
+            collection,
+            self.lookup_creation,
+            lambda component: self.frames[component.identity],
+            self.record_reference,
+        )
+        self.max_components, self.max_depth = max_components, max_depth
+        self.created = {}
+        self.frames = {}
+        self.creation_declarations = {}
+        self.active_requests = set()
+        self.active_definitions = []
+        self.failed = {}
+
+    def report(self, failure):
+        self.context.diagnostics.append(
+            InstantiationDiagnostic(
+                failure.code,
+                Severity.ERROR,
+                str(failure),
+                failure.origin,
+                failure.related,
+            )
+        )
+
+    def run(self, entries=None):
+        if self.collection.diagnostics:
+            raise ValueError("creation requires a successful declaration collection")
+        if any(file.imports for file in self.collection.files.values()):
+            raise ValueError("candidate creation does not load imported documents")
+        if entries is None:
+            entries = [
+                member
+                for file in self.collection.files.values()
+                for member in file.members
+                if isinstance(member, Member)
+                and member.declaration_kind is MemberKind.CREATE
+            ]
+        for declaration in entries:
+            try:
+                self.ensure(declaration, None)
+            except CreationFailure as failure:
+                self.report(failure)
+        self.scan_members()
+        return self.context.finish()
+
+    def owner_frame(self, declaration, frame):
+        owner = declaration.declaration_scope.owner
+        while frame is not None:
+            definition = frame.item.component.definition
+            if owner is definition.selected_body or owner is definition.declaration:
+                return frame
+            frame = frame.enclosing
+        if owner is not None:
+            self.binder.fail(
+                "creation needs its enclosing component", declaration.origin
+            )
+        return None
+
+    def lookup_creation(self, declaration, frame):
+        return self.ensure(declaration, self.owner_frame(declaration, frame)).component
+
+    def ensure(self, declaration, frame):
+        if (
+            not isinstance(declaration, Member)
+            or declaration.declaration_kind is not MemberKind.CREATE
+        ):
+            raise ValueError("entry must be a collected create declaration")
+        key = (frame.item.identity if frame else None, declaration.symbol_id)
+        if key in self.created:
+            return self.created[key]
+        if key in self.failed:
+            raise self.failed[key]
+        causes = (declaration.origin,) + (
+            (frame.item.component.origin,) if frame else ()
+        )
+        origin = Provenance(
+            ProvenanceKind.CREATION, declaration.origin.site, declaration.name, causes
+        )
+        if key in self.active_requests:
+            self.binder.fail(
+                "circular creation argument dependency", origin, DiagnosticCode.CYCLE
+            )
+        self.active_requests.add(key)
+        try:
+            item = self.expand(declaration, frame, origin)
+            self.created[key] = item
+            return item
+        except CreationFailure as failure:
+            self.failed[key] = failure
+            raise
+        finally:
+            self.active_requests.remove(key)
+
+    def expand(self, declaration, frame, origin):
+        node = first(declaration.syntax, "type_ref")
+        segments = children(node, "type_segment")
+        if len(segments) != 1:
+            self.binder.fail(
+                "qualified creation targets are not yet supported",
+                origin,
+                DiagnosticCode.UNSUPPORTED,
+            )
+        segment = segments[0]
+        name = tokens(segment)[0]
+        try:
+            target = declaration.declaration_scope.lookup(name)
+        except KeyError:
+            self.binder.fail(f"unknown creation target: {name}", origin)
+        environment = frame.environment if frame else BindingEnvironment()
+        arguments = children(first(segment, "type_arguments") or {})
+        if isinstance(target, Parameter):
+            try:
+                target = environment.lookup(target).argument.value
+            except KeyError:
+                self.binder.fail(f"unresolved module parameter: {name}", origin)
+        module = target.primary if isinstance(target, TemplateFamily) else target
+        if isinstance(module, Module) and isinstance(
+            module.declaration_scope.owner, Module
+        ):
+            ancestor = frame
+            while (
+                ancestor is not None
+                and ancestor.item.component.definition.selected_body
+                is not module.declaration_scope.owner
+            ):
+                ancestor = ancestor.enclosing
+            if ancestor is None:
+                self.binder.fail(
+                    "nested module requires its enclosing creation", origin
+                )
+        if isinstance(target, BoundModule):
+            if arguments:
+                self.binder.fail(
+                    "already bound definition cannot take more arguments", origin
+                )
+            bound = target
+        else:
+            bound = self.binder.bind(
+                target,
+                arguments,
+                declaration.declaration_scope,
+                environment,
+                origin,
+                frame,
+            )
+        if bound.declaration.module_kind is ModuleKind.WORLD and frame is not None:
+            if frame.item.component.definition.declaration.module_kind not in {
+                ModuleKind.BUILD,
+                ModuleKind.DEPLOYMENT,
+            }:
+                self.binder.fail(
+                    "only builds and deployments may create a world", origin
+                )
+        if bound.selected_body.declaration_only:
+            self.binder.fail(
+                "selected definition has no body",
+                origin,
+                DiagnosticCode.NO_BODY,
+                (bound.selected_body.origin,),
+            )
+        if bound.key in self.active_definitions:
+            self.binder.fail(
+                "endless owned component expansion",
+                origin,
+                DiagnosticCode.CYCLE,
+                (bound.selected_body.origin,),
+            )
+        if (
+            len(self.active_definitions) >= self.max_depth
+            or len(self.frames) >= self.max_components
+        ):
+            self.binder.fail(
+                "creation expansion limit reached; finiteness not established",
+                origin,
+                DiagnosticCode.LIMIT,
+            )
+        binding_causes = []
+        binding_environment = bound.environment
+        while binding_environment is not None:
+            binding_causes.extend(
+                binding.origin for binding in binding_environment.bindings.values()
+            )
+            binding_environment = binding_environment.enclosing
+        origin = Provenance(
+            ProvenanceKind.CREATION,
+            origin.site,
+            origin.label,
+            (origin, bound.selected_body.origin) + tuple(binding_causes),
+        )
+        try:
+            item = self.context.create(
+                declaration.name, bound, origin, frame.item if frame else None
+            )
+        except ValueError as error:
+            self.binder.fail(str(error), origin)
+        if item is None:
+            self.binder.fail("cannot create an incomplete definition", origin)
+        child_frame = CreationFrame(item, frame)
+        self.frames[item.component.identity] = child_frame
+        self.creation_declarations[item.component.identity] = declaration
+        # Allocate before expansion so grounded references can return this identity.
+        key = (frame.item.identity if frame else None, declaration.symbol_id)
+        self.created[key] = item
+        self.active_definitions.append(bound.key)
+        try:
+            for binding in bound.environment.bindings.values():
+                if isinstance(binding.argument.value, Component):
+                    try:
+                        item.component.share(
+                            binding.formal.name, binding.argument.value
+                        )
+                    except ValueError as error:
+                        self.report(
+                            CreationFailure(
+                                DiagnosticCode.RESOLUTION, str(error), binding.origin
+                            )
+                        )
+            for member in bound.selected_body.members:
+                if (
+                    isinstance(member, Member)
+                    and member.declaration_kind is MemberKind.CREATE
+                ):
+                    try:
+                        self.ensure(member, child_frame)
+                    except CreationFailure as failure:
+                        self.report(failure)
+                elif isinstance(member, Member) and member.declaration_kind not in {
+                    MemberKind.RECORD,
+                    MemberKind.PRIMITIVE,
+                    MemberKind.TYPE_ALIAS,
+                    MemberKind.ENUM,
+                    MemberKind.VALUE,
+                }:
+                    self.report(
+                        CreationFailure(
+                            DiagnosticCode.UNSUPPORTED,
+                            f"declaration semantics not yet supported: {member.declaration_kind.value}",
+                            origin,
+                            (member.origin,),
+                        )
+                    )
+        finally:
+            self.active_definitions.pop()
+        if declaration.exported:
+            self.context.use(item, UseKind.EXPORT, declaration.origin)
+        return item
+
+    def scan_members(self):
+        for item in self.context.objects:
+            if not isinstance(item.declaration, Member):
+                continue
+            member = item.declaration
+            frame = self.frames[item.component.identity]
+            if member.declaration_kind in {
+                MemberKind.HOST_REQUIREMENT,
+                MemberKind.MODULE_REQUIREMENT,
+            }:
+                self.context.require_binding(
+                    item, member.name or member.declaration_kind.value, member.origin
+                )
+            if (
+                member.syntax is not None
+                and member.declaration_kind is MemberKind.FIELD
+            ):
+                if any(
+                    t in {"=", "default", "on", "rule", "derive"}
+                    for t in tokens(member.syntax)
+                ):
+                    self.report(
+                        CreationFailure(
+                            DiagnosticCode.UNSUPPORTED,
+                            "field policies/expressions need semantic resolution",
+                            member.origin,
+                        )
+                    )
+            if member.declared_type_syntax is not None:
+                try:
+                    resolved = self.binder.resolve(
+                        member.declared_type_syntax,
+                        member.declaration_scope,
+                        frame.environment,
+                        member.origin,
+                        frame,
+                    )
+                    if not isinstance(resolved.value, (TypeValue, Member)) or (
+                        isinstance(resolved.value, Member)
+                        and resolved.value.declaration_kind is MemberKind.RESOURCE
+                    ):
+                        self.binder.fail(
+                            "a schema field/type alias requires a type", member.origin
+                        )
+                    self.context.resolved_types[item.identity] = resolved
+                except CreationFailure as failure:
+                    self.report(failure)
+            # Expression-local names need a proper expression scope. Never count
+            # token-name coincidence as a resolved reference or an attachment.
+            if member.syntax is not None and any(
+                n["node"] in {"expr_call", "path", "callable_path"}
+                for n in walk(member.syntax)
+            ):
+                self.context.diagnostics.append(
+                    InstantiationDiagnostic(
+                        DiagnosticCode.UNSUPPORTED,
+                        Severity.ERROR,
+                        "expression reference discovery is not yet supported",
+                        member.origin,
+                    )
+                )
+
+    def record_reference(self, symbol, frame, origin):
+        if frame is None:
+            return
+        for item in self.context.objects:
+            if item.component is frame.item.component and (
+                item.declaration is symbol
+                or isinstance(symbol, Member)
+                and symbol.declaration_kind is MemberKind.CREATE
+                and item is frame.item
+                and self.creation_declarations.get(item.component.identity) is symbol
+            ):
+                use_origin = Provenance(
+                    ProvenanceKind.REFERENCE,
+                    origin.site,
+                    symbol.name,
+                    (origin, symbol.origin, frame.item.component.origin),
+                )
+                self.context.use(item, UseKind.REFERENCE, use_origin)
+                return
+
+
+def create_components(collection, entries=None, **limits):
+    """Return a frozen diagnostic-bearing candidate result, including failures."""
+    return ComponentCreationPass(collection, **limits).run(entries)

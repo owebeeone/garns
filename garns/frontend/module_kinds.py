@@ -9,6 +9,7 @@ class Visibility(Enum):
 
 
 class StructureRole(Enum):
+    INSTANTIATION = 'instantiation'
     DECLARATION = 'declaration'
     LEXICAL_SCOPE = 'lexical_scope'
     BOUND = 'bound'

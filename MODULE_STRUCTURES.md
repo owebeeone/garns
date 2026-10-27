@@ -13,6 +13,83 @@ solver or runtime expansion pipeline.
 - `garns/frontend/module_policies.py`: named factories, enum normalization and
   field-specific freezing policies.
 - `garns/frontend/module_collector.py`: declaration collection and final sealing.
+- `garns/frontend/instantiation_context.py`: candidate occurrence inventory,
+  structured creation paths, explicit uses/required attachments and diagnostics.
+- `garns/frontend/creation_binding.py`: canonical arguments, lexical binding,
+  argument kinds and source specialization matching.
+- `garns/frontend/module_creation.py`: automatic owned-child expansion,
+  provenance, type-use discovery and bounded cycle checks.
+
+## Instantiation accounting foundation
+
+`InstantiationContext.create` accepts an already selected `BoundModule`, allocates
+a fresh component and inventories its selected member declarations, including
+nested record fields. Nested module definitions remain latent. The context keeps
+an ordered occurrence list; structured paths retain creation names, declaration
+identity, selected body identity and canonical arguments including captures.
+Definition source provenance remains on the declaration, and creation provenance
+remains on the component. These are compilation objects, not runtime data or
+stable database migration identifiers.
+
+`use` records references, queries, writes, relationships, exports or attachments.
+Creating an occurrence does not itself count as using it. The initial policy
+reports every occurrence without a recorded use, including public members and
+fields, as a warning. Unselected specializations are not inventoried. A normal
+reference does not satisfy an explicit `require_binding`; only `attach` does.
+Unresolved declared arguments, a missing selected body and unattached required
+bindings are errors. A failed creation is not added to the inventory.
+
+`finish` derives diagnostics and permanently freezes the result, its occurrences
+and linked component/definition graph. Repeated finishing is a no-op. Statistics
+are available only on that finished snapshot. Results containing errors remain
+inspectable; this is not permission to lower or deploy them.
+
+`create_components(collection)` now drives this context from collected create
+syntax. It selects exact and simple constructor-pattern partial specializations
+without changing frozen source-family tables. Pattern subsumption establishes
+ordering; ties are errors with competing source origins. Type/module/component
+arguments, preceding-formal defaults, enclosing captures and aliases resolve
+lexically. Component-to-module projection preserves applied arguments; creating
+from that definition still produces fresh component identity.
+
+Every owned creation is expanded, including unused children. Source declarations
+remain latent until created. Equivalent active bound definitions in the owned
+expansion chain report a cycle; argument-changing expansion has explicit depth
+and component limits, reported as limits rather than proof of a cycle. A selected
+specialization can terminate otherwise recursive expansion. Finite references
+between already grounded components are allowed. Circular argument dependencies
+that prevent establishing component identities produce an error.
+
+Qualified type references through created components preserve ownership and check
+visibility. Resolved field types are stored by occurrence identity. Type uses and
+exported creates populate usage records automatically. Creation origins connect
+the enclosing creation, selected definition and binding origins; references and
+forwarded parameter arguments also retain their contributing origins. The
+inventory itself contains no database objects, storage handles or runtime state.
+
+## Explicit candidate-pass gaps
+
+- The API accepts collected create declarations, not a promoted CLI entry point.
+  Imported documents are rejected; no application migration or backend runs are
+  claimed. The existing resolver is unchanged.
+- Qualified creation/specialization targets, qualified generic applications,
+  inheritance, general structural constraints, most parameter kinds and complex
+  type expressions remain unsupported. Encountered forms report errors. Module
+  family compatibility currently checks exact parameter-kind sequences; broader
+  compatibility needs the structural contract solver.
+- Expression-scoped reference discovery, query/write binding and policy
+  attachment/signature checking remain open. Expression paths/calls and unsupported
+  declaration semantics report explicit unsupported diagnostics. An ordinary call
+  never implicitly satisfies a lifecycle requirement. Attachment recording remains
+  an explicit context API; there is no new language syntax here.
+- Uses currently mean recorded type/declaration references and exports, not
+  proven semantic reachability. Unused warnings intentionally remain broad,
+  including fields/public members. Diagnostics can accompany a partially expanded
+  frozen result; error-free supported cases are not a general language-conformance
+  certificate.
+- Bound definitions are not interned during expansion: freezing component-valued
+  arguments early would seal an unfinished graph. A completed-cache integration
+  must preserve fresh component identities and freeze only at the result boundary.
 
 All post-initialization hooks have been removed from the candidate structures.
 Named factories build the module's parameter/member scopes. An initialization-only
@@ -51,7 +128,8 @@ resolver continue to use `requirements.txt`; they do not import this candidate.
 python3.14 -m venv .venv-module-model
 .venv-module-model/bin/python -m pip install -r requirements-module-model.txt
 PYTHONPATH=.:tests .venv-module-model/bin/python -m unittest \
-  test_module_structures test_module_collector test_module_freezing
+  test_module_structures test_module_collector test_module_freezing \
+  test_instantiation_context test_module_creation
 ```
 
 The pin points to the pushed Dataclass implementation, not a claimed PyPI release.
