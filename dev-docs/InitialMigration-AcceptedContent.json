@@ -1,0 +1,13 @@
+{
+  "accepted_member": "fa1b9ccc993ab3fb8ddc38218c0e0a6a8f87a283",
+  "accepted_workspace": "f275bbdc0fd33864ce65f8e1d344ebc757d26c72",
+  "sha256": {
+    "garns/migrations/model.py": "df62a672d03136aa07821c5facc31d02e8c463144f8a397d55bba5dd742b4840",
+    "garns/migrations/sqlite.py": "3b116b934c06fd85f38cb526b9dfbe129adb188402a45a4de5671ad607c66741",
+    "garns/migrations/__init__.py": "575dc9755837d5e496b3c3484b3f1d4aa68d6c7284e08deb3acff4b7ffec9c77",
+    "garns/migrations/README.md": "cd5bd6561ed8fab0fda472bb1af293d7825aa1db51a3350d41b11f41f65c2841",
+    "tests/test_migrations.py": "deea3d174a9b1a1cb655331b2f41e76af3556d2ed852127597ed93aac9477990",
+    "README.md": "43137763892220c2a22e628a25bec2c62be26e66f0ab80e21f07bc2f7a61770e",
+    "dev-docs/InitialMigrationImplementation.md": "b9528b51fa85cd1c3a058274d1e1050b53d2d8392541af0d0d28f6afa2c6154a"
+  }
+}

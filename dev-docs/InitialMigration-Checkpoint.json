@@ -1,0 +1,19 @@
+{
+  "member": "fa1b9ccc993ab3fb8ddc38218c0e0a6a8f87a283",
+  "workspace": "f275bbdc0fd33864ce65f8e1d344ebc757d26c72",
+  "stage": "accepted-and-validated",
+  "round": 1,
+  "focused_tests": 29,
+  "broader_suite": {
+    "tests": 380,
+    "seconds": 923.617,
+    "result": "passed",
+    "scope": "initial implementation before local cursor/test correction; final correction covered by focused tests and independent review"
+  },
+  "excluded": "garns/frontend/module_policies.py",
+  "initial_member": "c3cd2d1e361dde6a664396792bed82d791564cf3",
+  "initial_workspace": "2448b15ae98958bd67528007b3d27772ecc25a14",
+  "remediation_rounds": 1,
+  "python311": "29 run, 1 skipped; 28 passed",
+  "python312": "29 passed"
+}
