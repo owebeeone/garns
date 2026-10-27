@@ -1,6 +1,6 @@
 # Backend schema IR and plugin interface — review brief
 
-Status: prepared for draft-stage dual review, 28 October 2026. Not accepted.
+Status: remediation round 1 prepared, 28 October 2026. Not accepted.
 
 ## Original authority
 
@@ -14,7 +14,8 @@ is to review the IR design and plugin interface using the review loop.
 This authorizes design review and bounded design revisions. It does not authorize
 schema generation, database connections, frontend repair, dependency changes or
 release operations. The existing Git standing rule still requires explicit
-authorization for checkpoint commits. No backend checkpoint is committed yet.
+authorization for checkpoint commits. The user subsequently authorized the package
+and bounded review-revision checkpoints without pushing; see the checkpoint ledger.
 
 ## Review object and boundaries
 
@@ -73,7 +74,10 @@ The initial capability implementation and instantiated fixture probes passed
 `test_backends`, and the combined backend/reference/analysis run passed 42 tests.
 These establish admission probes, not physical lowering or database execution.
 
-Before dispatch, settle the intended checkpoint with authorization, record its
-exact member/root revisions and included paths, then generate both prompts from
-the canonical template. No review verdict exists yet. No commit, push, tag or
-merge is authorized by this brief itself.
+Round 1's settled tuple and verbatim NO-GO reports are filed. The merged remediation
+plan addresses both axes in one design patch. Its linked BackendSchemaIRSlice.md is
+part of the revised design object. Because the shared input/evidence contract was
+made explicit, a fresh replacement pair reviews the revised object, inheriting
+the original counterexamples on each axis. This brief itself authorizes no Git
+operation; the user's separate checkpoint authorization applies. No push, tag or
+merge is authorized.

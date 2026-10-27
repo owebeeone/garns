@@ -1,6 +1,7 @@
 # Backend plugin interface
 
-Status: initial design and capability-admission implementation, 28 October 2026.
+Status: revised draft design after initial dual review, 28 October 2026.
+Capability-admission scaffold exists; the revised IR/lowering contract is not yet implemented.
 
 ## Scope and requirement provenance
 
@@ -29,7 +30,7 @@ The contract separates three operations:
 2. `admit(profile, requirements)`: check exact requirements against a selected
    engine version, topology, compatibility settings and configuration. Produce a
    disposition, reason and conditions for each requirement.
-3. `lower(model, mapping, profile)`: proposed next boundary, producing a structured
+3. `lower(request, mapping, profile)`: proposed next boundary, producing a structured
    target program, bindings and startup checks, or positioned diagnostics. It must
    perform admission itself so callers cannot bypass it. This operation is not
    implemented in the initial profiles.
@@ -38,7 +39,33 @@ PostgreSQL and SQLite physical programs can include SQL statements; MongoDB need
 collection/index/validator descriptions and native command/pipeline plans. The
 common result is an artifact envelope, not a mandatory SQL string.
 
+`LoweringRequest` explicitly contains `schema`, `purpose` and `selected_plans`.
+Purpose is `SchemaOnly` or `ExecutableOperations`. SchemaOnly produces schema
+artifacts, possibly DDL, but confers no application-operation readiness. It may
+omit plans. ExecutableOperations requires a complete selected-plan bundle linked
+to the schema and exact operation IDs; absence is an incomplete-input error.
+Each plan carries its validated body reference/digest, touched resource IDs,
+effect/error contract and explicit transaction contract. Admission derives
+operation requirements from that bundle and the mapping; a caller's hand-written
+feature list cannot substitute for it. Unknown plan/contract variants refuse.
+Schema-only success cannot later be reused to bypass operation admission.
+
+Initially distinguish independent writes from a required atomic group in one
+database. The latter derives a single-database multi-record transaction requirement
+and must reject a standalone MongoDB profile. An atomic group mapped across stores
+is outside that requirement and must refuse until an explicit multi-store contract
+exists. Even with identical schema/mapping, independent and atomic plans have
+different digests, admission evidence and artifact/cache identities. Missing plans
+remain SchemaOnly or error; they never inherit the independent-writes interpretation.
+
 ## Logical schema IR
+
+The [initial logical IR slice](BackendSchemaIRSlice.md) defines a narrow common
+conformance oracle: bounded integers, owned resources, exact identities and three
+typed expression forms, with explicit presence/initialization rules. Everything
+else in the broader model below requires later tagged contracts and admission.
+This is not an exhaustive IR or a wire-format freeze; the user explicitly permits
+iteration as generation/lowering reveals further requirements.
 
 The compiler produces this IR; the backend consumes it and produces its physical
 program. Start with a database-focused contract rather than making every backend
@@ -87,6 +114,25 @@ startup check where verification can establish it. A known incompatible setting
 is an error, not a deferred check. No credentials or connection handles enter the
 pure compiler plugin. Startup must verify the actual server against the profile
 before any future generated program can execute.
+
+Verification requirements carry property/predicate, scope (`Deployment`,
+`Database`, or `ConnectionSession`), binding identity, configuration generation,
+validity conditions and invalidation/revalidation rules. Evidence is bound to that
+identity/generation and the artifact's assumptions. Mutable properties cannot be
+attested forever by a process-start result. Replacement, reconnect, relevant
+setting changes, topology changes or version/compatibility changes invalidate the
+affected evidence; revalidate in the actual execution context or refuse.
+
+For SQLite, compiled foreign-key support is tied to the loaded library/build;
+enforcement is separately verified on every connection used by the artifact.
+Connection A passing does not make replacement B ready. If B has enforcement off,
+the artifact can stay compiled but B must refuse execution until it establishes
+the property. Changing an already verified connection's relevant setting also
+invalidates its evidence. A pool must initialize and verify replacements and
+prevent unnoticed incompatible changes while a verified binding is in use.
+Compiled artifact caches never contain transferable connection readiness. These
+are contract obligations for future bind/runtime implementation, not code claimed
+by the current StartupCheck/property-list scaffold.
 
 The initial profiles require at least a PostgreSQL major, MongoDB major/minor,
 and SQLite major/minor/patch. Insufficient precision is a profile error rather
@@ -137,6 +183,23 @@ target profile, plugin/API/format revisions, physical program, value codecs,
 required host bindings, admission evidence and named startup checks. Generation
 must be deterministic for identical versioned inputs. Cache keys include all these
 semantic assumptions; a backend name alone is insufficient.
+For operation artifacts the selected-plan bundle/digests and transaction contracts
+are mandatory identity inputs. Verification evidence is scoped to a live binding
+and is not reusable merely because a compiled-artifact cache key matches.
+
+## Future server-routine lowering
+
+The user requested PostgreSQL stored routines as a future extension, explicitly
+not implementation now. The backend may select server-side execution for eligible
+typed GARNS bodies once their types, host dependencies, effects, authority and
+transaction contracts can be preserved. Preserve callable instance and bindings
+in routine identity and diagnostics. Unsupported bodies must not silently move
+execution or change behavior. This is a target lowering choice, not a blanket
+capability bit that admits arbitrary functions.
+
+PostgreSQL functions and procedures differ in invocation, results and transaction
+control. The plugin must select the admitted form without changing the GARNS
+caller's contract. See [PostgreSQL routine distinctions](https://www.postgresql.org/docs/17/xproc.html).
 
 Unsupported features report the requirement, target engine/version, concrete
 instance/bindings, source location and reason. Distinguish engine limitations from
@@ -149,6 +212,13 @@ complete general-purpose lowering model. Defining that model and wiring deployme
 store selections to these plugins is subsequent authorized work. The existing
 store grammar already retains an optional numeric version token; it is not yet
 connected to these profiles and must not be converted through a float.
+
+Design closure scenarios: identical schemas/mappings with independent-write versus
+atomic-write selected plans derive different requirements; the atomic plan refuses
+standalone MongoDB. Omitted operation plans cannot receive operation readiness.
+An SQLite A-to-B replacement, or a changed connection setting, invalidates the
+relevant readiness evidence while leaving compilation intact. The linked IR slice
+provides one positive model, four negative cases and a checked-arithmetic oracle.
 
 ## Evidence and limits
 
