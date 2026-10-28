@@ -248,6 +248,72 @@ Selected definitions must satisfy the language's ordinary validity rules for
 constraints, shape and underlying types. Those rules must not introduce a second
 specialization-selection mechanism.
 
+### Normative immediate-substitution boundary
+
+Use this one context rule for every templatable declaration kind. Candidate
+viability substitutes captured/bound arguments into that candidate's argument
+patterns, parameter-kind/type requirements, constraints and any defaults needed
+to form its candidate interface. Only failures causally dependent on those
+substituted arguments are candidate rejection. Nondependent malformed syntax,
+lookup or type errors are hard diagnostics even if discovered during a probe.
+
+| Resolution site | Dependent substitution/evaluation failure | Exit boundary |
+| --- | --- | --- |
+| Caller-supplied explicit arguments before candidate selection | Hard diagnostic for an invalid concrete argument; retain a genuinely unbound generic expression as pending | Never turn a bad caller argument into candidate fallback |
+| Candidate patterns, parameter kind/type requirements and constraints | Reject this candidate, retain reason, continue shared selection | Ends after candidate interface viability |
+| Candidate default needed to form its interface, evaluated after captured arguments are available | Reject if failure depends on substitution; otherwise hard diagnostic | An unused default is not evaluated; a selected-body initializer is not a candidate default |
+| Alias target substituted as part of one of the preceding candidate-interface sites | Transparent: reject the enclosing candidate for dependent lookup/type/value evaluation failure | Alias expansion itself is not a definition-body barrier; cycles remain hard diagnostics |
+| Nested template application within that candidate interface or transparent alias target | Dependent argument formation or no viable nested selection rejects the enclosing candidate; nested ambiguity remains a hard diagnostic | If nested selection succeeds, entering the selected non-alias definition body creates the hard-error barrier |
+| Selected non-alias definition body, including nested definitions instantiated for their bodies | Hard diagnostic, even when the body was reached from an outer candidate probe | Do not catch this error back in an enclosing substitution context |
+| Alias application outside candidate-interface checking | Hard diagnostic on invalid concrete expansion, or pending for genuinely unbound expressions | An ordinary alias application has no candidate to discard |
+
+For an alias specialization, its substituted target expression is its candidate
+interface: determine whether that target can be formed before choosing the alias
+candidate. This applies the same interface-substitution rule rather than treating
+an alias as a non-alias body. Once that target requires a separately selected
+non-alias definition's body, the body barrier still applies. A primary alias
+expanded after candidate selection has no remaining candidate fallback; failure
+there is a hard diagnostic. Exact target identity is retained on success.
+
+Dependence propagates through alias substitution and nested argument evaluation.
+It does not propagate failure permission through the non-alias body barrier.
+Record the active context in typed failure provenance so unwinding cannot change
+a body error into SFINAE. Unsupported compiler operations, unexpected host
+exceptions and resource-budget exhaustion are hard diagnostics, not evidence of
+candidate nonviability. Ordinary supported evaluator failures caused by a
+substituted operand (for example a kind mismatch) follow the table. Malformed
+nondependent definitions remain hard regardless of when they are examined.
+
+#### Required closure cases (semantic fixtures)
+
+These specify expected outcomes; implementation must supply equivalent concrete
+fixtures using the selected syntax. Keep a viable alternative candidate in the
+candidate-rejection cases and permute declaration order.
+
+1. Candidate constraint or pattern substitutes `T.Missing`, with T lacking that
+   member: reject only that candidate; select the unique viable alternative.
+2. Replace that lookup with `Extract<T>`, where
+   `alias Extract<type T> = T.Missing`: same rejection and selection as case 1.
+3. In a candidate interface, expand `alias Label<value V> = V + "_x"` with a
+   substituted integer V: the supported string operation's operand-kind failure
+   rejects the enclosing candidate. Direct `V + "_x"` there has the same result.
+   The analogous invalid explicit caller expression before selection is hard.
+4. A needed candidate default depending on T reaches `T.Missing`: rejection.
+   A nondependent default referring to an unknown declaration is a hard error.
+5. An alias target refers to a nondependent unknown declaration: hard diagnostic,
+   even if the alias is reached while considering an otherwise rejectable candidate.
+6. An outer candidate interface instantiates a nested non-alias template whose
+   selected body has a failing member lookup: hard diagnostic. If instead its
+   dependent argument formation fails before entering that body, reject only the
+   outer candidate. If the nested selection is ambiguous, report hard ambiguity.
+7. A selected definition body fails after unique selection: hard diagnostic,
+   with no retry of less-specific candidates. Direct and indirect alias cycles
+   are also hard diagnostics rather than an escape via another candidate.
+
+Apply each interface test across templatable kinds where that interface slot
+exists. No adapter may turn the alias example into a body error or suppress the
+non-alias-body example by choosing a different specialization.
+
 ### Selected uniform declaration and specialization syntax
 
 The operator accepted one spelling across all templatable declaration kinds:
