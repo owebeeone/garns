@@ -41,3 +41,16 @@ The initial broader run found three old fixtures that required inheritance names
 those fixtures were migrated rather than weakening the rule. Two public schemas
 also gained inheritance aliases and their exact artifact digests were refreshed.
 No database adapter, migration executor or dependency changes were made.
+
+Final follow-up evidence: the broad database-free run passed 436 tests in 162.609
+seconds; all 16 focused inheritance regressions passed, including the subsequently
+added namespace-move case. The public syntax/inventory gate and thirteen default
+application entry analyses both passed (two corpus tests, 514.181 seconds).
+
+A follow-up constant-time guard avoids walking a reference identity when the
+inherited-view registry is empty. This preserves the prior ordinary-definition
+fast path; an instrumented regression verifies that no identity traversal occurs.
+The resulting 91-test composition, inheritance, relationship and reference selection
+passed in 15.193 seconds, including all 17 inheritance regressions. These selections
+overlap and are not additive unique-test counts. Database integration was not rerun
+because adapters and physical migration code are unchanged.

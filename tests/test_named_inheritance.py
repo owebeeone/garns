@@ -164,6 +164,16 @@ class NamedInheritanceTests(unittest.TestCase):
         self.assertIn('E_CREATION_CYCLE', self.codes(report))
         self.assertEqual(report['renamer_proposals'], [])
 
+    def test_ordinary_definitions_skip_identity_walk_when_no_inherited_views_exist(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from garns.frontend.composition import selected
+        identity = Mock(side_effect=AssertionError('unnecessary graph identity walk'))
+        ref = SimpleNamespace(symbol=SimpleNamespace(kind='module'), instance=(), identity=identity)
+        resolver = SimpleNamespace(components={}, inherited_components=set())
+        self.assertFalse(selected(resolver, ref))
+        identity.assert_not_called()
+
     def test_named_shared_paths_do_not_traverse_type_formals(self):
         source = program(BASE+'create Base<Text> as left create Base<Integer> as right '
                          'module Both {public shared inherit left as L public shared inherit right as R}')
