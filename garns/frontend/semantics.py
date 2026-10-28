@@ -54,6 +54,9 @@ def field_bindings(r, node, target, scope, env):
 
 def expression(r, node, scope, env, expected=None):
     result = _expression(r, node, scope, env, expected)
+    observer = getattr(r, "graph_observer", None)
+    if observer:
+        observer("expression", node, result, scope, env)
     if getattr(r, 'references', None):
         r.references.expression(result, scope, node)
     if r.dependency_captures and result:
@@ -498,6 +501,9 @@ def call_arguments(r, ref, arguments, scope, env):
 
 def call_result(r, ref, scope, env, node):
     ref = r.dereference(ref, scope, node)
+    observer = getattr(r, "graph_observer", None)
+    if observer:
+        observer("call", node, ref, scope, env)
     symbol = ref.symbol
     if symbol.kind == 'protocol_function':
         return symbol.alias

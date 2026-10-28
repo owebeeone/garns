@@ -1,0 +1,9 @@
+module Data {
+ public predicate IsLong(text:Text)=length(text)>3
+ public intent Label:Text requires IsLong($)
+ public record Row {Id:Integer label:Label}
+ public resource Rows of Row {identity(Id) supplied}
+}
+world App {public create Data as data}
+create App as app
+build mainBuild {world app}

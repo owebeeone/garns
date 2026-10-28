@@ -1,0 +1,4 @@
+module Data {public record Row {Id:Integer} public resource Rows of Row {identity(Id) supplied}}
+world App {public create Data as data}
+create App as app
+build mainBuild {world app}

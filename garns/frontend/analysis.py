@@ -28,13 +28,14 @@ def check_world(r, world, target):
     Shared providers may be top-level selections from another file. Their owner
     paths are preserved; they are not recreated under the consuming world.
     """
-    pending, visited = [world], set()
+    pending, visited, components = [world], set(), []
     with frames(r, world):
         while pending:
             ref = pending.pop()
             if ref.identity() in visited:
                 continue
             visited.add(ref.identity())
+            components.append(ref)
             if not r.attempt(require_bound, r, ref, ref.symbol.scope, ref.symbol.node):
                 continue
             if len(visited) > 1000:
@@ -58,6 +59,8 @@ def check_world(r, world, target):
                         continue
                     if supplied and supplied.symbol.kind == 'module' and selected(r, supplied):
                         pending.append(supplied)
+
+    return tuple(components)
 
 
 def consumer_worlds(r, consumer, seen=None):
@@ -87,7 +90,7 @@ def consumer_worlds(r, consumer, seen=None):
     return list(worlds.values())
 
 
-def analyze(documents, entry):
+def analyze_resolved(documents, entry):
     """Analyze roots named in one entry file, without checking unused definitions."""
     r = Resolver(documents)
     r.analysis_mode = True
@@ -99,6 +102,8 @@ def analyze(documents, entry):
     register_specializations(r)
     r.references = References(r)
     targets = []
+    selected_worlds = {}
+    r.world_components = {}
     for name, kind in DEFAULT_TARGETS.items():
         authored = scope.names.get(name)
         if authored is None:
@@ -121,8 +126,9 @@ def analyze(documents, entry):
                     r.error('E_ANALYZE_NO_WORLD', name+' must select at least one concrete world',
                             ref.symbol.node, scope, [ref])
                 for world in worlds:
+                    selected_worlds[world.identity()] = world
                     target['worlds'].append(describe(r, world))
-                    check_world(r, world, name)
+                    r.world_components[world.identity()] = check_world(r, world, name)
 
         r.attempt(check)
     if not targets:
@@ -138,4 +144,9 @@ def analyze(documents, entry):
     # Coverage serialization interns additional references in the same DAG.
     report['relation_references'] = r.relation_references
     report.update(mode='analysis', entry_file=str(entry), analysis_targets=targets)
-    return report
+    return r, report, tuple(selected_worlds.values())
+
+
+def analyze(documents, entry):
+    """Analyze conventional roots using the shared resolved analysis pass."""
+    return analyze_resolved(documents, entry)[1]
