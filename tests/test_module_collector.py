@@ -16,7 +16,7 @@ class ModuleCollectorTests(unittest.TestCase):
         cls.parser = make_parser()
 
     def collect(self, source, name='/synthetic/collector.garns'):
-        path = Path(name)
+        path = Path(name).resolve()
         document = tree_document(parse_text(source, self.parser), source, str(path))
         result = collect_modules({path: document})
         return result, result.files[path]

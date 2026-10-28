@@ -23,14 +23,14 @@ class CompositionRevisionTests(unittest.TestCase):
         cls.parser = fixtures.syntax.make_parser()
 
     def selected(self, resolver, name):
-        scope = resolver.files[Path('/virtual/test.garns')]
+        scope = resolver.files[Path('/virtual/test.garns').resolve()]
         ref = scope.names[name]
         return resolver.dereference(ref, scope, ref.symbol.node)
 
     def member(self, resolver, ref, name):
         return resolver.dereference(resolver.member(ref, name,
-            resolver.files[Path('/virtual/test.garns')], ref.symbol.node),
-            resolver.files[Path('/virtual/test.garns')], ref.symbol.node)
+            resolver.files[Path('/virtual/test.garns').resolve()], ref.symbol.node),
+            resolver.files[Path('/virtual/test.garns').resolve()], ref.symbol.node)
 
     def test_create_export_and_import_preserve_selection(self):
         resolver, _ = self.accepted({
@@ -209,7 +209,7 @@ class CompositionRevisionTests(unittest.TestCase):
     def test_multiple_world_creations_are_distinct(self):
         resolver, _ = self.accepted('world Root {} deployment Hosting {'
                                     'public create Root as east public create Root as west}')
-        scope = resolver.files[Path('/virtual/test.garns')]
+        scope = resolver.files[Path('/virtual/test.garns').resolve()]
         hosting = scope.names['Hosting']
         self.assertNotEqual(self.member(resolver, hosting, 'east').identity(),
                             self.member(resolver, hosting, 'west').identity())

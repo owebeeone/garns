@@ -1,5 +1,6 @@
 """SQLite integration tests using real temporary files and connections."""
 from dataclasses import replace
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -14,14 +15,12 @@ from migration_support import snapshot, table
 class SQLiteMigrationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.path = str(Path(self.tmp.name)/'application.sqlite')
         self.db = sqlite3.connect(self.path)
+        self.addCleanup(lambda: self.db.close())
         self.runner = SQLiteMigrator(self.db)
         self.first = snapshot()
-
-    def tearDown(self):
-        self.db.close()
-        self.tmp.cleanup()
 
     def install(self):
         return self.runner.apply(self.first, bootstrap=True)
@@ -34,7 +33,7 @@ class SQLiteMigrationTests(unittest.TestCase):
         self.assertEqual(applied.kind, 'bootstrap')
         self.assertEqual(applied.mappings, (('company', 'companies'),))
         self.assertEqual(self.db.execute('SELECT * FROM companies').fetchall(), [(1, 'initial')])
-        with sqlite3.connect(self.path) as other:
+        with closing(sqlite3.connect(self.path)) as other:
             self.assertEqual(SQLiteMigrator(other).check(self.first.token), self.first.token)
 
     def test_noop_and_null_never_replay_seed_or_overwrite_user_edits(self):
@@ -213,7 +212,7 @@ class SQLiteMigrationTests(unittest.TestCase):
         self.db = sqlite3.connect(self.path, autocommit=True)
         self.runner = SQLiteMigrator(self.db)
         self.install()
-        with sqlite3.connect(self.path) as other:
+        with closing(sqlite3.connect(self.path)) as other:
             SQLiteMigrator(other).check(self.first.token)
 
     def test_isolation_level_none_explicit_transactions_are_durable(self):
@@ -221,7 +220,7 @@ class SQLiteMigrationTests(unittest.TestCase):
         self.db = sqlite3.connect(self.path, isolation_level=None)
         self.runner = SQLiteMigrator(self.db)
         self.install()
-        with sqlite3.connect(self.path) as other:
+        with closing(sqlite3.connect(self.path)) as other:
             SQLiteMigrator(other).check(self.first.token)
 
     def test_application_row_factory_does_not_change_internal_verification(self):

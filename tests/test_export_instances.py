@@ -39,14 +39,14 @@ class ExportInstanceTests(unittest.TestCase):
                          'type C=numbers.Item}',
         })
         self.assertTrue(report['complete'], report)
-        aliases = resolver.exports[Path('/virtual/middle.garns')]
-        scope = resolver.files[Path('/virtual/app.garns')]
+        aliases = resolver.exports[Path('/virtual/middle.garns').resolve()]
+        scope = resolver.files[Path('/virtual/app.garns').resolve()]
         selected = []
         for name in ['Renamed', 'Again']:
             ref = aliases[name]
             selected.append(resolver.dereference(ref, scope, ref.symbol.node))
         self.assertEqual(selected[0].identity(), selected[1].identity())
-        numbers = resolver.exports[Path('/virtual/base.garns')]['numbers']
+        numbers = resolver.exports[Path('/virtual/base.garns').resolve()]['numbers']
         number_instance = resolver.dereference(numbers, scope, numbers.symbol.node)
         self.assertNotEqual(selected[0].identity(), number_instance.identity())
         for instance, expected in [(selected[0], 'Text'), (number_instance, 'Integer')]:

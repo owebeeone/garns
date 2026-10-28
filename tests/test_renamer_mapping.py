@@ -89,7 +89,7 @@ class RenamerMappingTests(unittest.TestCase):
             self.assertIn('"'+entry['value']+'"', names)
         self.assertTrue(proposal['writable'])
         parse_text(proposal['text'], self.parser)
-        self.assertTrue(all(d['file'] == '/virtual/names.garns' and d['line'] > 1
+        self.assertTrue(all(d['file'] == str(Path('/virtual/names.garns').resolve()) and d['line'] > 1
                             for d in report['diagnostics'] if d['code'] == 'E_RENAMER_PATH'))
 
     def test_separate_template_instances_keep_distinct_relations_and_fields(self):
@@ -325,7 +325,24 @@ class RenamerMappingTests(unittest.TestCase):
         self.assertTrue(not report['renamer_proposals'] or
                         not report['renamer_proposals'][0]['writable'])
 
-    def test_writer_rejects_symlinks_hardlinks_and_destination_conflicts(self):
+    def test_writer_rejects_symlink_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            config = directory/'names.garns'
+            config.write_text(INITIAL)
+            proposal = self.proposal(self.analyze(directory=directory))
+            output = Path(proposal['destination'])
+            try:
+                output.symlink_to(config)
+            except OSError as error:
+                if getattr(error, 'winerror', None) == 1314:
+                    self.skipTest('symbolic-link creation requires a Windows privilege')
+                raise
+            with self.assertRaises(ValueError):
+                write_proposals([proposal], [config])
+            self.assertEqual(config.read_text(), INITIAL)
+
+    def test_writer_rejects_hardlinks_and_destination_conflicts(self):
         import os
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
@@ -333,10 +350,6 @@ class RenamerMappingTests(unittest.TestCase):
             config.write_text(INITIAL)
             proposal = self.proposal(self.analyze(directory=directory))
             output = Path(proposal['destination'])
-            output.symlink_to(config)
-            with self.assertRaises(ValueError):
-                write_proposals([proposal], [config])
-            output.unlink()
             os.link(config, output)
             with self.assertRaises(ValueError):
                 write_proposals([proposal], [config])

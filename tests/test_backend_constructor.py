@@ -49,7 +49,7 @@ class BackendConstructorTests(unittest.TestCase):
     def test_frontend_preserves_decoded_backend_and_version_without_validation_claim(self):
         name, version = 'custom"provider', 'v2.4-rc1+vendor.7'
         source = 'deployment Main {store main = backend('+json.dumps(name)+', '+json.dumps(version)+')}'
-        path = Path('/virtual/main.garns')
+        path = Path('/virtual/main.garns').resolve()
         doc = tree_document(parse_text(source, self.parser), source, str(path))
         r = Resolver({path: doc})
         r.attempt(r.link_file, path)

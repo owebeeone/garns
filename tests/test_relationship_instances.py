@@ -52,7 +52,7 @@ class RelationshipInstanceTests(unittest.TestCase):
         cls.parser = fixtures.syntax.make_parser()
 
     def path(self, resolver, *names):
-        scope = resolver.files[Path('/virtual/test.garns')]
+        scope = resolver.files[Path('/virtual/test.garns').resolve()]
         ref = resolver.resolve_path(names, scope, {}, scope.names[names[0]].symbol.node)
         return resolver.dereference(ref, scope, ref.symbol.node)
 

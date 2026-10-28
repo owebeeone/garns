@@ -89,15 +89,15 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(len(diagnostics), 1, diagnostics)
         diagnostic = diagnostics[0]
         self.assertEqual((diagnostic['file'], diagnostic['line'], diagnostic['column']),
-                         ('/virtual/app.garns', 3,
+                         (str(Path('/virtual/app.garns').resolve()), 3,
                           sources['app.garns'].splitlines()[2].index('Alias') + 1))
         related = diagnostic['related']
-        expected = [('Required', '/virtual/contract.garns', 1),
-                    ('Needed', '/virtual/contract.garns', 2),
-                    ('Dependencies', '/virtual/receiver.garns', 2),
-                    ('Wrong', '/virtual/bad.garns', 1),
-                    ('argument Forward.D', '/virtual/app.garns', 3),
-                    ('argument Receiver.Dependencies', '/virtual/forward.garns', 3)]
+        expected = [('Required', str(Path('/virtual/contract.garns').resolve()), 1),
+                    ('Needed', str(Path('/virtual/contract.garns').resolve()), 2),
+                    ('Dependencies', str(Path('/virtual/receiver.garns').resolve()), 2),
+                    ('Wrong', str(Path('/virtual/bad.garns').resolve()), 1),
+                    ('argument Forward.D', str(Path('/virtual/app.garns').resolve()), 3),
+                    ('argument Receiver.Dependencies', str(Path('/virtual/forward.garns').resolve()), 3)]
         for declaration, file, line in expected:
             self.assertTrue(any(n['declaration'] == declaration and n['file'] == file and
                                 n['line'] == line for n in related), (declaration, related))
@@ -111,7 +111,7 @@ class BundleTests(unittest.TestCase):
                     '\ncreate Forward<Alias> as another'}
         errors = self.rejected(repeated, 'E_CONSTRAINT')
         self.assertEqual([(d['file'], d['line'], d['column']) for d in errors],
-                         [('/virtual/app.garns', line, text.index('Alias') + 1)
+                         [(str(Path('/virtual/app.garns').resolve()), line, text.index('Alias') + 1)
                           for line, text in enumerate(repeated['app.garns'].splitlines(), 1)
                           if text.startswith('create Forward<')])
 

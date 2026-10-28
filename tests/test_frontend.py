@@ -71,7 +71,7 @@ class FrontendTests(unittest.TestCase):
             'b.garns': 'import "a.garns" as pkg select {export A as B} export pkg.A as C',
             'c.garns': 'import "b.garns" as middle select {B, C} module D {type X=B.R type Y=C.R}',
         })
-        exports = resolver.exports[Path('/virtual/b.garns')]
+        exports = resolver.exports[Path('/virtual/b.garns').resolve()]
         self.assertIs(exports['B'].symbol, exports['C'].symbol)
 
     def test_nonexported_and_missing_import(self):
@@ -204,9 +204,9 @@ class FrontendTests(unittest.TestCase):
     def test_aliases_preserve_instance_identity(self):
         resolver, _ = self.accepted({'a.garns':
             'module D {} create D as selected export selected as first, selected as second'})
-        exports = resolver.exports[Path('/virtual/a.garns')]
-        first = resolver.dereference(exports['first'], resolver.files[Path('/virtual/a.garns')], {})
-        second = resolver.dereference(exports['second'], resolver.files[Path('/virtual/a.garns')], {})
+        exports = resolver.exports[Path('/virtual/a.garns').resolve()]
+        first = resolver.dereference(exports['first'], resolver.files[Path('/virtual/a.garns').resolve()], {})
+        second = resolver.dereference(exports['second'], resolver.files[Path('/virtual/a.garns').resolve()], {})
         self.assertEqual(first.identity(), second.identity())
 
     def test_final_authority_clause_survives_override(self):

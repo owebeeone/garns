@@ -138,7 +138,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         self.parse('create Generic<Text> as mainDeployment')
 
     def test_standalone_renamer_requires_deployment_context(self):
-        path = Path('/virtual/names.garns')
+        path = Path('/virtual/names.garns').resolve()
         doc = tree_document(self.parse(self.proposal), self.proposal, str(path))
         r = Resolver({path: doc})
         r.attempt(r.link_file, path)  # Export must not crash with StopIteration.
@@ -149,7 +149,7 @@ class RenamerSyntaxTests(unittest.TestCase):
     def test_analysis_cannot_silently_ignore_import(self):
         source = ('world App {} create App as app deployment mainDeployment {'
                   'world app import "missing.garns" as Names}')
-        path = Path('/virtual/main.garns')
+        path = Path('/virtual/main.garns').resolve()
         doc = tree_document(self.parse(source), source, str(path))
         report = analyze({path: doc}, path)
         self.assertFalse(report['complete'])
@@ -160,7 +160,7 @@ class RenamerSyntaxTests(unittest.TestCase):
     def linked(self, sources):
         documents = {}
         for name, source in sources.items():
-            path = Path('/virtual')/name
+            path = (Path('/virtual')/name).resolve()
             documents[path] = tree_document(self.parse(source), source, str(path))
         resolver = Resolver(documents)
         for path in documents:
@@ -170,7 +170,7 @@ class RenamerSyntaxTests(unittest.TestCase):
     def test_ordinary_select_binds_the_renamer_directly(self):
         r = self.linked({'names.garns': 'export renamer Names {proposal "out.garns"}',
                          'main.garns': 'deployment Main {import "names.garns" as Mapping select {Names}}'})
-        scope = r.files[Path('/virtual/main.garns')]
+        scope = r.files[Path('/virtual/main.garns').resolve()]
         deployment = scope.names['Main']
         self.assertEqual(deployment.symbol.members.names['Names'].symbol.kind, 'renamer')
         self.assertEqual(len(r.deployment_renamers(deployment)), 1)
@@ -180,20 +180,20 @@ class RenamerSyntaxTests(unittest.TestCase):
     def test_package_only_import_does_not_select_its_renamer(self):
         r = self.linked({'names.garns': 'export renamer Names {proposal "out.garns"}',
                          'main.garns': 'deployment Main {import "names.garns" as Mapping}'})
-        deployment = r.files[Path('/virtual/main.garns')].names['Main']
+        deployment = r.files[Path('/virtual/main.garns').resolve()].names['Main']
         self.assertEqual(r.deployment_renamers(deployment), [])
 
     def test_package_only_import_does_not_activate_unselected_renamer_during_analysis(self):
         r = self.linked({'names.garns': 'export renamer Names {proposal "out.garns"}',
                          'main.garns': 'world App {} create App as app deployment mainDeployment {'
                                        'world app import "names.garns" as Mapping}'})
-        self.assertTrue(analyze(r.documents, Path('/virtual/main.garns'))['complete'])
+        self.assertTrue(analyze(r.documents, Path('/virtual/main.garns').resolve())['complete'])
 
     def test_selected_renamer_requires_a_store_naming_contract(self):
         r = self.linked({'names.garns': 'export renamer Names {proposal "out.garns"}',
                          'main.garns': 'world App {} create App as app deployment mainDeployment {'
                                        'world app import "names.garns" as Mapping select {Names}}'})
-        report = analyze(r.documents, Path('/virtual/main.garns'))
+        report = analyze(r.documents, Path('/virtual/main.garns').resolve())
         self.assertFalse(report['complete'])
         self.assertIn('E_RENAMER_BACKEND', [d['code'] for d in report['diagnostics']])
 
@@ -201,7 +201,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         r = self.linked({'names.garns': 'export renamer Names {proposal "out.garns"}',
                          'main.garns': 'deployment Main {import "names.garns" as Mapping '
                                        'select {Names as First, Names as Second}}'})
-        deployment = r.files[Path('/virtual/main.garns')].names['Main']
+        deployment = r.files[Path('/virtual/main.garns').resolve()].names['Main']
         self.assertEqual(len(r.deployment_renamers(deployment)), 1)
 
     def test_multiple_distinct_selected_renamers_are_ambiguous(self):
@@ -211,7 +211,7 @@ class RenamerSyntaxTests(unittest.TestCase):
                                  'world app import "a.garns" as P select {A} '
                                  'import "b.garns" as Q select {B}}'}
         r = self.linked(sources)
-        report = analyze(r.documents, Path('/virtual/main.garns'))
+        report = analyze(r.documents, Path('/virtual/main.garns').resolve())
         self.assertIn('E_RENAMER_AMBIGUOUS', [d['code'] for d in report['diagnostics']])
 
     def test_ordinary_import_resolves_a_concrete_world_in_deployment(self):
@@ -225,10 +225,10 @@ class RenamerSyntaxTests(unittest.TestCase):
                                       'export create App<Text> as app',
                          'main.garns': 'deployment mainDeployment {'
                                        'import "data.garns" as P select {app} world app}'})
-        report = analyze(r.documents, Path('/virtual/main.garns'))
+        report = analyze(r.documents, Path('/virtual/main.garns').resolve())
         self.assertTrue(report['complete'], report['diagnostics'])
-        origin = r.exports[Path('/virtual/data.garns')]['app']
-        selected = r.dereference(origin, r.files[Path('/virtual/data.garns')], origin.symbol.node)
+        origin = r.exports[Path('/virtual/data.garns').resolve()]['app']
+        selected = r.dereference(origin, r.files[Path('/virtual/data.garns').resolve()], origin.symbol.node)
         self.assertTrue(selected.env)
         self.assertTrue(selected.instance)
 
