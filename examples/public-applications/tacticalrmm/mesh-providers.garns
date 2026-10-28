@@ -4,10 +4,10 @@ export module MeshMariaDB {
     public primitive SqlTime {}
     public value Json = null | Boolean | ExactNumber | Text
         | list<Json> | object<Text, Json>
-    public intent StoredText32: Text requires length(value) <= 32
-    public intent StoredText64: Text requires length(value) <= 64
-    public intent StoredText255: Text requires length(value) <= 255
-    public intent StoredText256: Text requires length(value) <= 256
+    public intent StoredText32: Text requires length($) <= 32
+    public intent StoredText64: Text requires length($) <= 64
+    public intent StoredText255: Text requires length($) <= 255
+    public intent StoredText256: Text requires length($) <= 256
     public record Row_main {
         id: StoredText256
         type: optional StoredText32
@@ -184,10 +184,10 @@ export module MeshPostgreSQL {
     public primitive SqlTime {}
     public value Json = null | Boolean | ExactNumber | Text
         | list<Json> | object<Text, Json>
-    public intent StoredText32: Text requires length(value) <= 32
-    public intent StoredText64: Text requires length(value) <= 64
-    public intent StoredText255: Text requires length(value) <= 255
-    public intent StoredText256: Text requires length(value) <= 256
+    public intent StoredText32: Text requires length($) <= 32
+    public intent StoredText64: Text requires length($) <= 64
+    public intent StoredText255: Text requires length($) <= 255
+    public intent StoredText256: Text requires length($) <= 256
     public record Row_main {
         id: StoredText256
         type: optional StoredText32

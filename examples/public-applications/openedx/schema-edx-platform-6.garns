@@ -7,9 +7,9 @@ export module OpenEdxEdxPlatformLmsCertificates {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -62,15 +62,15 @@ export module OpenEdxEdxPlatformLmsCertificates {
         identity(id) generated
         unique(user, course_id)
     }
-    public intent Valid_GeneratedCertificate_verify_uuid_Length: Text requires length(value) <= 32
-    public intent Valid_GeneratedCertificate_grade_Length: Text requires length(value) <= 5
-    public intent Valid_GeneratedCertificate_column_key_Length: Text requires length(value) <= 32
-    public intent Valid_GeneratedCertificate_column_status_Length: Text requires length(value) <= 32
-    public intent Valid_GeneratedCertificate_mode_Length: Text requires length(value) <= 32
-    public intent Valid_GeneratedCertificate_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_GeneratedCertificate_download_uuid_Length: Text requires length(value) <= 32
-    public intent Valid_GeneratedCertificate_download_url_Length: Text requires length(value) <= 128
-    public intent Valid_GeneratedCertificate_error_reason_Length: Text requires length(value) <= 512
+    public intent Valid_GeneratedCertificate_verify_uuid_Length: Text requires length($) <= 32
+    public intent Valid_GeneratedCertificate_grade_Length: Text requires length($) <= 5
+    public intent Valid_GeneratedCertificate_column_key_Length: Text requires length($) <= 32
+    public intent Valid_GeneratedCertificate_column_status_Length: Text requires length($) <= 32
+    public intent Valid_GeneratedCertificate_mode_Length: Text requires length($) <= 32
+    public intent Valid_GeneratedCertificate_column_name_Length: Text requires length($) <= 255
+    public intent Valid_GeneratedCertificate_download_uuid_Length: Text requires length($) <= 32
+    public intent Valid_GeneratedCertificate_download_url_Length: Text requires length($) <= 128
+    public intent Valid_GeneratedCertificate_error_reason_Length: Text requires length($) <= 512
     signature SourceDefaults_GeneratedCertificate {
         function default_GeneratedCertificate_mode() : Text
     }
@@ -159,13 +159,13 @@ export module OpenEdxEdxPlatformLmsCertificates {
         identity(id) generated
         unique(uuid)
     }
-    public intent Valid_ExampleCertificate_description_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_uuid_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_access_key_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_full_name_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_template_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_column_status_Length: Text requires length(value) <= 255
-    public intent Valid_ExampleCertificate_download_url_Length: Text requires length(value) <= 255
+    public intent Valid_ExampleCertificate_description_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_uuid_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_access_key_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_full_name_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_template_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_column_status_Length: Text requires length($) <= 255
+    public intent Valid_ExampleCertificate_download_url_Length: Text requires length($) <= 255
     signature SourceDefaults_ExampleCertificate {
 
         function default_ExampleCertificate_uuid() : Text
@@ -239,14 +239,14 @@ export module OpenEdxEdxPlatformLmsCertificates {
         identity(id) generated
         unique(organization_id, course_key, mode, language)
     }
-    public intent Valid_CertificateTemplate_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_CertificateTemplate_description_Length: Text requires length(value) <= 255
-    public intent Valid_CertificateTemplate_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_CertificateTemplate_mode_Length: Text requires length(value) <= 125
-    public intent Valid_CertificateTemplate_mode_Choice: Text requires value in {"verified",
+    public intent Valid_CertificateTemplate_column_name_Length: Text requires length($) <= 255
+    public intent Valid_CertificateTemplate_description_Length: Text requires length($) <= 255
+    public intent Valid_CertificateTemplate_course_key_Length: Text requires length($) <= 255
+    public intent Valid_CertificateTemplate_mode_Length: Text requires length($) <= 125
+    public intent Valid_CertificateTemplate_mode_Choice: Text requires $ in {"verified",
         "honor", "audit", "professional", "no-id-professional", "masters", "executive-education",
         "paid-executive-education", "paid-bootcamp"}
-    public intent Valid_CertificateTemplate_language_Length: Text requires length(value) <= 2
+    public intent Valid_CertificateTemplate_language_Length: Text requires length($) <= 2
     signature SourceDefaults_CertificateTemplate {
 
         function default_CertificateTemplate_mode() : optional<Text>
@@ -269,10 +269,10 @@ export module OpenEdxEdxPlatformLmsCertificates {
         identity(id) generated
         unique(asset_slug)
     }
-    public intent Valid_CertificateTemplateAsset_description_Length: Text requires length(value) <=
+    public intent Valid_CertificateTemplateAsset_description_Length: Text requires length($) <=
         255
-    public intent Valid_CertificateTemplateAsset_asset_Length: Text requires length(value) <= 255
-    public intent Valid_CertificateTemplateAsset_asset_slug_Length: Text requires length(value) <=
+    public intent Valid_CertificateTemplateAsset_asset_Length: Text requires length($) <= 255
+    public intent Valid_CertificateTemplateAsset_asset_slug_Length: Text requires length($) <=
         255
 
     public record ModifiedCertificateTemplateCommandConfiguration {
@@ -359,7 +359,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public resource HistoricalCertificateAllowlistRows of HistoricalCertificateAllowlist {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCertificateAllowlist_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalCertificateAllowlist_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     public record HistoricalGeneratedCertificate {
@@ -393,24 +393,24 @@ export module OpenEdxEdxPlatformLmsCertificates {
         identity(history_id) generated
     }
     public intent Valid_HistoricalGeneratedCertificate_verify_uuid_Length: Text requires
-        length(value) <= 32
-    public intent Valid_HistoricalGeneratedCertificate_grade_Length: Text requires length(value) <=
+        length($) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_grade_Length: Text requires length($) <=
         5
     public intent Valid_HistoricalGeneratedCertificate_column_key_Length: Text requires
-        length(value) <= 32
+        length($) <= 32
     public intent Valid_HistoricalGeneratedCertificate_column_status_Length: Text requires
-        length(value) <= 32
-    public intent Valid_HistoricalGeneratedCertificate_mode_Length: Text requires length(value) <=
+        length($) <= 32
+    public intent Valid_HistoricalGeneratedCertificate_mode_Length: Text requires length($) <=
         32
     public intent Valid_HistoricalGeneratedCertificate_column_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalGeneratedCertificate_download_uuid_Length: Text requires
-        length(value) <= 32
+        length($) <= 32
     public intent Valid_HistoricalGeneratedCertificate_download_url_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_HistoricalGeneratedCertificate_error_reason_Length: Text requires
-        length(value) <= 512
-    public intent Valid_HistoricalGeneratedCertificate_history_type_Choice: Text requires value in
+        length($) <= 512
+    public intent Valid_HistoricalGeneratedCertificate_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalGeneratedCertificate {
         function default_HistoricalGeneratedCertificate_mode() : Text
@@ -438,7 +438,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public resource HistoricalCertificateInvalidationRows of HistoricalCertificateInvalidation {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCertificateInvalidation_history_type_Choice: Text requires value
+    public intent Valid_HistoricalCertificateInvalidation_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     public record HistoricalCertificateDateOverride {
@@ -461,7 +461,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public resource HistoricalCertificateDateOverrideRows of HistoricalCertificateDateOverride {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCertificateDateOverride_history_type_Choice: Text requires value
+    public intent Valid_HistoricalCertificateDateOverride_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     signature Lifecycle_CertificateAllowlist {
@@ -583,7 +583,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     requires context lifecycle_HistoricalCertificateDateOverride:
         Lifecycle_HistoricalCertificateDateOverride
 
-    public intent SourceValidated_GeneratedCertificate_mode_choices: Text requires value in
+    public intent SourceValidated_GeneratedCertificate_mode_choices: Text requires $ in
         {"verified", "honor", "audit", "professional", "no-id-professional", "masters",
         "executive-education", "paid-executive-education", "paid-bootcamp"}
 
@@ -592,75 +592,75 @@ export module OpenEdxEdxPlatformLmsCertificates {
     requires context choices_ExampleCertificate_column_status:
         Choices_ExampleCertificate_column_status
 
-    public intent SourceValidated_ExampleCertificate_column_status_choices: Text requires value in
+    public intent SourceValidated_ExampleCertificate_column_status_choices: Text requires $ in
         choices_ExampleCertificate_column_status.values()
 
     public intent Valid_CertificateAllowlist_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_GeneratedCertificate_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_CertificateGenerationHistory_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_ExampleCertificateSet_course_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_CertificateGenerationCourseSetting_course_key_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent Valid_HistoricalCertificateAllowlist_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_5bb7a545b93dc8: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalGeneratedCertificate_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalGeneratedCertificate_verify_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalGeneratedCertificate_grade_ConstructorLength: Text requires
-        length(value) <= 5
+        length($) <= 5
 
     public intent Valid_HistoricalGeneratedCertificate_column_key_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalGeneratedCertificate_column_status_ConstructorLength: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent Valid_HistoricalGeneratedCertificate_mode_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalGeneratedCertificate_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalGeneratedCertificate_download_uuid_ConstructorLength: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent Valid_HistoricalGeneratedCertificate_download_url_ConstructorLength: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public intent Valid_HistoricalGeneratedCertificate_error_reason_ConstructorLength: Text requires
-        length(value) <= 512
+        length($) <= 512
 
     public intent ConstructorLength_c334efe0d27a85: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_d7cf2719ffd36b:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent ConstructorLength_441a7a5b07afb5:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsCommerce {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -686,8 +686,8 @@ export module OpenEdxEdxPlatformLmsCommerce {
         identity(id) generated
     }
     public intent Valid_CommerceConfiguration_basket_checkout_page_Length: Text requires
-        length(value) <= 255
-    public intent Valid_CommerceConfiguration_receipt_page_Length: Text requires length(value) <=
+        length($) <= 255
+    public intent Valid_CommerceConfiguration_receipt_page_Length: Text requires length($) <=
         255
     signature SourceDefaults_CommerceConfiguration {
         function default_CommerceConfiguration_receipt_page() : Text
@@ -705,13 +705,13 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -736,9 +736,9 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
         unique(unsubscribe_token)
         unique(user, course_key)
     }
-    public intent Valid_CourseGoal_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_CourseGoal_goal_key_Length: Text requires length(value) <= 100
-    public intent Valid_CourseGoal_goal_key_Choice: Text requires value in {"certify", "complete",
+    public intent Valid_CourseGoal_course_key_Length: Text requires length($) <= 255
+    public intent Valid_CourseGoal_goal_key_Length: Text requires length($) <= 100
+    public intent Valid_CourseGoal_goal_key_Choice: Text requires $ in {"certify", "complete",
         "explore", "unsure"}
     signature SourceDefaults_CourseGoal {
         function default_CourseGoal_unsubscribe_token() : optional<Text>
@@ -774,7 +774,7 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
         identity(id) generated
         unique(user, course_key, date)
     }
-    public intent Valid_UserActivity_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_UserActivity_course_key_Length: Text requires length($) <= 255
 
     public record HistoricalCourseGoal {
         id: StoredMySQLIntegerField
@@ -797,11 +797,11 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     public resource HistoricalCourseGoalRows of HistoricalCourseGoal {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseGoal_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseGoal_goal_key_Length: Text requires length(value) <= 100
-    public intent Valid_HistoricalCourseGoal_goal_key_Choice: Text requires value in {"certify",
+    public intent Valid_HistoricalCourseGoal_course_key_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseGoal_goal_key_Length: Text requires length($) <= 100
+    public intent Valid_HistoricalCourseGoal_goal_key_Choice: Text requires $ in {"certify",
         "complete", "explore", "unsure"}
-    public intent Valid_HistoricalCourseGoal_history_type_Choice: Text requires value in {"+", "~",
+    public intent Valid_HistoricalCourseGoal_history_type_Choice: Text requires $ in {"+", "~",
         "-"}
     signature SourceDefaults_HistoricalCourseGoal {
         function default_HistoricalCourseGoal_unsubscribe_token() : optional<Text>
@@ -814,20 +814,20 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     }
     requires context lifecycle_CourseGoalReminderStatus: Lifecycle_CourseGoalReminderStatus
 
-    public intent Valid_CourseGoal_unsubscribe_token_ConstructorLength: Text requires length(value)
+    public intent Valid_CourseGoal_unsubscribe_token_ConstructorLength: Text requires length($)
         <= 32
 
     public intent Valid_HistoricalCourseGoal_course_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalCourseGoal_unsubscribe_token_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
-    public intent Valid_HistoricalCourseGoal_goal_key_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseGoal_goal_key_ConstructorLength: Text requires length($)
         <= 100
 
     public intent Valid_HistoricalCourseGoal_history_change_reason_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
 }
 

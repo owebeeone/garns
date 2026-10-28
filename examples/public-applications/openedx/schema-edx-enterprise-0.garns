@@ -6,9 +6,9 @@ export module OpenEdxEdxEnterpriseConsent {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -26,7 +26,7 @@ export module OpenEdxEdxEnterpriseConsent {
         username: Valid_Consent_username_Length
         granted: optional<Boolean>
     }
-    public intent Valid_Consent_username_Length: Text requires length(value) <= 255
+    public intent Valid_Consent_username_Length: Text requires length($) <= 255
 
     public record DataSharingConsent {
         id: StoredMySQLAutoField key
@@ -46,8 +46,8 @@ export module OpenEdxEdxEnterpriseConsent {
         identity(id) generated
         unique(enterprise_customer, username, course_id)
     }
-    public intent Valid_DataSharingConsent_username_Length: Text requires length(value) <= 255
-    public intent Valid_DataSharingConsent_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_DataSharingConsent_username_Length: Text requires length($) <= 255
+    public intent Valid_DataSharingConsent_course_id_Length: Text requires length($) <= 255
 
     public record DataSharingConsentTextOverrides {
         id: StoredMySQLAutoField key
@@ -84,19 +84,19 @@ export module OpenEdxEdxEnterpriseConsent {
         unique(enterprise_customer)
     }
     public intent Valid_DataSharingConsentTextOverrides_page_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_continue_text_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_abort_text_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_policy_dropdown_header_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_confirmation_modal_header_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_modal_affirm_decline_text_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_DataSharingConsentTextOverrides_modal_abort_decline_text_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record HistoricalDataSharingConsent {
         id: StoredMySQLIntegerField
@@ -118,11 +118,11 @@ export module OpenEdxEdxEnterpriseConsent {
     public resource HistoricalDataSharingConsentRows of HistoricalDataSharingConsent {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalDataSharingConsent_username_Length: Text requires length(value) <=
+    public intent Valid_HistoricalDataSharingConsent_username_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalDataSharingConsent_course_id_Length: Text requires length(value)
+    public intent Valid_HistoricalDataSharingConsent_course_id_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalDataSharingConsent_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalDataSharingConsent_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     signature Lifecycle_Consent {
@@ -151,20 +151,20 @@ export module OpenEdxEdxEnterpriseConsent {
     requires context lifecycle_HistoricalDataSharingConsent: Lifecycle_HistoricalDataSharingConsent
 
     public intent Valid_HistoricalDataSharingConsent_username_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalDataSharingConsent_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_08eea17e10b773: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxEnterpriseEnterpriseConfig {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -190,9 +190,9 @@ export module OpenEdxEdxEnterpriseEnterpriseConfig {
         identity(id) generated
     }
     public intent Valid_UpdateRoleAssignmentsWithCustomersConfig_role_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_be80789779d5ba:
-        Text requires length(value) <= 36
+        Text requires length($) <= 36
     signature Lifecycle_UpdateRoleAssignmentsWithCustomersConfig {
         function next_change_date() : Instant
     }
@@ -200,7 +200,7 @@ export module OpenEdxEdxEnterpriseEnterpriseConfig {
         Lifecycle_UpdateRoleAssignmentsWithCustomersConfig
 
     public intent SourceValidated_UpdateRoleAssignmentsWithCustomersConfig_role_choices: Text
-        requires value in {"enterprise_admin", "enterprise_learner", "enterprise_catalog_admin",
+        requires $ in {"enterprise_admin", "enterprise_learner", "enterprise_catalog_admin",
         "enterprise_provisioning_admin", "enterprise_openedx_operator"}
 
 }

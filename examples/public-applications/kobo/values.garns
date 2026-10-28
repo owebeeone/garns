@@ -1,7 +1,7 @@
 // Independent scalar/identity carriers; codecs and physical constraints stay in inventory.
 export module KoboValues {
-    public intent ArrayText500: Text requires length(value) <= 500
-    public intent ArrayText25: Text requires length(value) <= 25
+    public intent ArrayText500: Text requires length($) <= 500
+    public intent ArrayText25: Text requires length($) <= 25
     public intent Timestamp: Text
     public intent CalendarDate: Text
     public intent ClockTime: Text

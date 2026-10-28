@@ -3,9 +3,9 @@ import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 import "documents.garns" as D
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -34,8 +34,8 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
     public resource DiscountRestrictionConfigRows of DiscountRestrictionConfig {
         identity(id) generated
     }
-    public intent Valid_DiscountRestrictionConfig_org_Length: Text requires length(value) <= 255
-    public intent Valid_DiscountRestrictionConfig_org_course_Length: Text requires length(value) <=
+    public intent Valid_DiscountRestrictionConfig_org_Length: Text requires length($) <= 255
+    public intent Valid_DiscountRestrictionConfig_org_course_Length: Text requires length($) <=
         255
 
     public record DiscountPercentageConfig {
@@ -59,8 +59,8 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
     public resource DiscountPercentageConfigRows of DiscountPercentageConfig {
         identity(id) generated
     }
-    public intent Valid_DiscountPercentageConfig_org_Length: Text requires length(value) <= 255
-    public intent Valid_DiscountPercentageConfig_org_course_Length: Text requires length(value) <=
+    public intent Valid_DiscountPercentageConfig_org_Length: Text requires length($) <= 255
+    public intent Valid_DiscountPercentageConfig_org_course_Length: Text requires length($) <=
         255
     signature Lifecycle_DiscountRestrictionConfig {
         function next_change_date() : Instant
@@ -79,7 +79,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
         Validation_DiscountRestrictionConfig_validators_org_course
 
     public intent SourceValidated_DiscountRestrictionConfig_validators_org_course: Text requires
-        validation_DiscountRestrictionConfig_validators_org_course.accepts(value)
+        validation_DiscountRestrictionConfig_validators_org_course.accepts($)
 
     signature Validation_DiscountPercentageConfig_validators_org_course { function accepts(value:
         Text) : Boolean }
@@ -88,7 +88,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
         Validation_DiscountPercentageConfig_validators_org_course
 
     public intent SourceValidated_DiscountPercentageConfig_validators_org_course: Text requires
-        validation_DiscountPercentageConfig_validators_org_course.accepts(value)
+        validation_DiscountPercentageConfig_validators_org_course.accepts($)
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -97,11 +97,11 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -123,8 +123,8 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     public resource SurveyReportRows of SurveyReport {
         identity(id) generated
     }
-    public intent Valid_SurveyReport_column_state_Length: Text requires length(value) <= 24
-    public intent Valid_SurveyReport_column_state_Choice: Text requires value in {"processing",
+    public intent Valid_SurveyReport_column_state_Length: Text requires length($) <= 24
+    public intent Valid_SurveyReport_column_state_Choice: Text requires $ in {"processing",
         "generated", "error"}
 
     public record SurveyReportUpload {
@@ -139,7 +139,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     public resource SurveyReportUploadRows of SurveyReportUpload {
         identity(id) generated
     }
-    public intent Valid_SurveyReportUpload_request_details_Length: Text requires length(value) <=
+    public intent Valid_SurveyReportUpload_request_details_Length: Text requires length($) <=
         255
 
     public record SurveyReportAnonymousSiteID {
@@ -161,7 +161,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     requires context lifecycle_SurveyReportUpload: Lifecycle_SurveyReportUpload
 
     public intent Valid_SurveyReportAnonymousSiteID_id_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.

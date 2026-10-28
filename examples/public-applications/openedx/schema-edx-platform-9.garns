@@ -3,7 +3,7 @@ import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 import "documents.garns" as D
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsUserTours {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -23,7 +23,7 @@ export module OpenEdxEdxPlatformLmsUserTours {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_UserTour_course_home_tour_status_Length: Text requires length(value) <= 50
+    public intent Valid_UserTour_course_home_tour_status_Length: Text requires length($) <= 50
     signature SourceDefaults_UserTour {
         function default_UserTour_course_home_tour_status() : Text
     }
@@ -40,13 +40,13 @@ export module OpenEdxEdxPlatformLmsUserTours {
     public resource UserDiscussionsToursRows of UserDiscussionsTours {
         identity(id) generated
     }
-    public intent Valid_UserDiscussionsTours_tour_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserDiscussionsTours_tour_name_Length: Text requires length($) <= 255
     signature Choices_UserTour_course_home_tour_status { function values() : list<Text> }
 
     requires context choices_UserTour_course_home_tour_status:
         Choices_UserTour_course_home_tour_status
 
-    public intent SourceValidated_UserTour_course_home_tour_status_choices: Text requires value in
+    public intent SourceValidated_UserTour_course_home_tour_status_choices: Text requires $ in
         choices_UserTour_course_home_tour_status.values()
 
 }
@@ -56,7 +56,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -78,7 +78,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         expiration_date: optional<Instant> default
             sourceDefaults_IDVerificationAttempt.default_IDVerificationAttempt_expiration_date()
     }
-    public intent Valid_IDVerificationAttempt_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_IDVerificationAttempt_column_name_Length: Text requires length($) <= 255
     signature SourceDefaults_IDVerificationAttempt {
         function default_IDVerificationAttempt_expiration_date() : optional<Instant>
     }
@@ -102,8 +102,8 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public resource ManualVerificationRows of ManualVerification {
         identity(id) generated
     }
-    public intent Valid_ManualVerification_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_ManualVerification_reason_Length: Text requires length(value) <= 255
+    public intent Valid_ManualVerification_column_name_Length: Text requires length($) <= 255
+    public intent Valid_ManualVerification_reason_Length: Text requires length($) <= 255
     signature SourceDefaults_ManualVerification {
         function default_ManualVerification_expiration_date() : optional<Instant>
     }
@@ -129,10 +129,10 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public resource SSOVerificationRows of SSOVerification {
         identity(id) generated
     }
-    public intent Valid_SSOVerification_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_SSOVerification_identity_provider_type_Length: Text requires length(value)
+    public intent Valid_SSOVerification_column_name_Length: Text requires length($) <= 255
+    public intent Valid_SSOVerification_identity_provider_type_Length: Text requires length($)
         <= 100
-    public intent Valid_SSOVerification_identity_provider_slug_Length: Text requires length(value)
+    public intent Valid_SSOVerification_identity_provider_slug_Length: Text requires length($)
         <= 30
     signature SourceDefaults_SSOVerification {
         function default_SSOVerification_expiration_date() : optional<Instant>
@@ -165,14 +165,14 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         error_msg: Text
         error_code: Valid_PhotoVerification_error_code_Length
     }
-    public intent Valid_PhotoVerification_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_PhotoVerification_face_image_url_Length: Text requires length(value) <= 255
-    public intent Valid_PhotoVerification_photo_id_image_url_Length: Text requires length(value) <=
+    public intent Valid_PhotoVerification_column_name_Length: Text requires length($) <= 255
+    public intent Valid_PhotoVerification_face_image_url_Length: Text requires length($) <= 255
+    public intent Valid_PhotoVerification_photo_id_image_url_Length: Text requires length($) <=
         255
-    public intent Valid_PhotoVerification_receipt_id_Length: Text requires length(value) <= 255
-    public intent Valid_PhotoVerification_reviewing_service_Length: Text requires length(value) <=
+    public intent Valid_PhotoVerification_receipt_id_Length: Text requires length($) <= 255
+    public intent Valid_PhotoVerification_reviewing_service_Length: Text requires length($) <=
         255
-    public intent Valid_PhotoVerification_error_code_Length: Text requires length(value) <= 50
+    public intent Valid_PhotoVerification_error_code_Length: Text requires length($) <= 50
     signature SourceDefaults_PhotoVerification {
         function default_PhotoVerification_expiration_date() : optional<Instant>
         function default_PhotoVerification_receipt_id() : Text
@@ -221,19 +221,19 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         identity(id) generated
     }
     public intent Valid_SoftwareSecurePhotoVerification_column_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SoftwareSecurePhotoVerification_face_image_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SoftwareSecurePhotoVerification_photo_id_image_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SoftwareSecurePhotoVerification_receipt_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SoftwareSecurePhotoVerification_reviewing_service_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SoftwareSecurePhotoVerification_error_code_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
     public intent Valid_SoftwareSecurePhotoVerification_photo_id_key_Length: Text requires
-        length(value) <= 1024
+        length($) <= 1024
     signature SourceDefaults_SoftwareSecurePhotoVerification {
         function default_SoftwareSecurePhotoVerification_expiration_date() : optional<Instant>
         function default_SoftwareSecurePhotoVerification_receipt_id() : Text
@@ -289,7 +289,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public resource VerificationAttemptRows of VerificationAttempt {
         identity(id) generated
     }
-    public intent Valid_VerificationAttempt_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_VerificationAttempt_column_name_Length: Text requires length($) <= 255
     signature Lifecycle_IDVerificationAttempt {
         function next_created_at() : Instant
         function next_updated_at() : Instant
@@ -339,12 +339,12 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     requires context lifecycle_VerificationAttempt: Lifecycle_VerificationAttempt
 
     public intent SourceValidated_SSOVerification_identity_provider_type_choices: Text requires
-        value in {"common.djangoapps.third_party_auth.models.OAuth2ProviderConfig",
+        $ in {"common.djangoapps.third_party_auth.models.OAuth2ProviderConfig",
         "common.djangoapps.third_party_auth.models.SAMLProviderConfig",
         "common.djangoapps.third_party_auth.models.LTIProviderConfig"}
 
     public intent Valid_IDVerificationAttempt_column_status_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     signature Monitor_IDVerificationAttempt {
         function get_default() : Instant
@@ -353,7 +353,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     requires context monitor_IDVerificationAttempt: Monitor_IDVerificationAttempt
 
     public intent Valid_ManualVerification_column_status_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     signature Monitor_ManualVerification {
         function get_default() : Instant
@@ -361,7 +361,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     }
     requires context monitor_ManualVerification: Monitor_ManualVerification
 
-    public intent Valid_SSOVerification_column_status_ConstructorLength: Text requires length(value)
+    public intent Valid_SSOVerification_column_status_ConstructorLength: Text requires length($)
         <= 100
 
     signature Monitor_SSOVerification {
@@ -371,7 +371,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     requires context monitor_SSOVerification: Monitor_SSOVerification
 
     public intent Valid_PhotoVerification_column_status_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     signature Monitor_PhotoVerification {
         function get_default() : Instant
@@ -380,7 +380,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     requires context monitor_PhotoVerification: Monitor_PhotoVerification
 
     public intent Valid_SoftwareSecurePhotoVerification_column_status_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     signature Monitor_SoftwareSecurePhotoVerification {
         function get_default() : Instant
@@ -390,10 +390,10 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         Monitor_SoftwareSecurePhotoVerification
 
     public intent Valid_VerificationDeadline_course_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_VerificationAttempt_column_status_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     signature Monitor_VerificationAttempt {
         function get_default() : Instant
@@ -408,9 +408,9 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -434,7 +434,7 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         identity(id) generated
         unique(user, course_key)
     }
-    public intent Valid_IntegritySignature_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_IntegritySignature_course_key_Length: Text requires length($) <= 255
 
     public record LTIPIITool {
         id: StoredMySQLAutoField key
@@ -450,7 +450,7 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         identity(id) generated
         unique(course_key)
     }
-    public intent Valid_LTIPIITool_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_LTIPIITool_course_key_Length: Text requires length($) <= 255
 
     public record LTIPIISignature {
         id: StoredMySQLAutoField key
@@ -467,7 +467,7 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     public resource LTIPIISignatureRows of LTIPIISignature {
         identity(id) generated
     }
-    public intent Valid_LTIPIISignature_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_LTIPIISignature_course_key_Length: Text requires length($) <= 255
 
     public record ProctoringPIISignature {
         id: StoredMySQLAutoField key
@@ -486,9 +486,9 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     public resource ProctoringPIISignatureRows of ProctoringPIISignature {
         identity(id) generated
     }
-    public intent Valid_ProctoringPIISignature_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_ProctoringPIISignature_course_key_Length: Text requires length($) <= 255
     public intent Valid_ProctoringPIISignature_proctoring_provider_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record UserAgreement {
         id: StoredMySQLAutoField key
@@ -505,9 +505,9 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         identity(id) generated
         unique(column_type)
     }
-    public intent Valid_UserAgreement_column_type_Length: Text requires length(value) <= 255
-    public intent Valid_UserAgreement_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_UserAgreement_summary_Length: Text requires length(value) <= 1024
+    public intent Valid_UserAgreement_column_type_Length: Text requires length($) <= 255
+    public intent Valid_UserAgreement_column_name_Length: Text requires length($) <= 255
+    public intent Valid_UserAgreement_summary_Length: Text requires length($) <= 1024
 
     public record UserAgreementRecord {
         id: StoredMySQLAutoField key
@@ -543,12 +543,12 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     public resource HistoricalUserAgreementRows of HistoricalUserAgreement {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalUserAgreement_column_type_Length: Text requires length(value) <=
+    public intent Valid_HistoricalUserAgreement_column_type_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalUserAgreement_column_name_Length: Text requires length(value) <=
+    public intent Valid_HistoricalUserAgreement_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalUserAgreement_summary_Length: Text requires length(value) <= 1024
-    public intent Valid_HistoricalUserAgreement_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalUserAgreement_summary_Length: Text requires length($) <= 1024
+    public intent Valid_HistoricalUserAgreement_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
     signature Lifecycle_IntegritySignature {
         function next_created() : Instant
@@ -589,22 +589,22 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     }
     requires context lifecycle_HistoricalUserAgreement: Lifecycle_HistoricalUserAgreement
 
-    public intent Valid_UserAgreement_url_ConstructorLength: Text requires length(value) <= 200
+    public intent Valid_UserAgreement_url_ConstructorLength: Text requires length($) <= 200
 
     public intent Valid_HistoricalUserAgreement_column_type_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalUserAgreement_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalUserAgreement_summary_ConstructorLength: Text requires
-        length(value) <= 1024
+        length($) <= 1024
 
-    public intent Valid_HistoricalUserAgreement_url_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalUserAgreement_url_ConstructorLength: Text requires length($)
         <= 200
 
     public intent Valid_HistoricalUserAgreement_history_change_reason_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -613,9 +613,9 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -646,9 +646,9 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_ApiAccessRequest_column_status_Length: Text requires length(value) <= 255
-    public intent Valid_ApiAccessRequest_company_name_Length: Text requires length(value) <= 255
-    public intent Valid_ApiAccessRequest_company_address_Length: Text requires length(value) <= 255
+    public intent Valid_ApiAccessRequest_column_status_Length: Text requires length($) <= 255
+    public intent Valid_ApiAccessRequest_company_name_Length: Text requires length($) <= 255
+    public intent Valid_ApiAccessRequest_company_address_Length: Text requires length($) <= 255
     signature SourceDefaults_ApiAccessRequest {
 
         function default_ApiAccessRequest_column_status() : Text
@@ -675,7 +675,7 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
     public resource CatalogRows of Catalog {
         identity(id) supplied
     }
-    public intent Valid_Catalog_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_Catalog_column_name_Length: Text requires length($) <= 255
     signature Lifecycle_ApiAccessRequest {
         function next_created() : Instant
         function next_modified() : Instant
@@ -687,10 +687,10 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
     }
     requires context lifecycle_ApiAccessConfig: Lifecycle_ApiAccessConfig
 
-    public intent SourceValidated_ApiAccessRequest_column_status_choices: Text requires value in
+    public intent SourceValidated_ApiAccessRequest_column_status_choices: Text requires $ in
         {"pending", "denied", "approved"}
 
-    public intent Valid_ApiAccessRequest_website_ConstructorLength: Text requires length(value) <=
+    public intent Valid_ApiAccessRequest_website_ConstructorLength: Text requires length($) <=
         200
 
 }
@@ -700,7 +700,7 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -727,8 +727,8 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
         identity(id) generated
         unique(user, usage_key)
     }
-    public intent Valid_Bookmark_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_Bookmark_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_Bookmark_course_key_Length: Text requires length($) <= 255
+    public intent Valid_Bookmark_usage_key_Length: Text requires length($) <= 255
 
     public record XBlockCache {
         id: StoredMySQLAutoField key
@@ -745,9 +745,9 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
         identity(id) generated
         unique(usage_key)
     }
-    public intent Valid_XBlockCache_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_XBlockCache_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_XBlockCache_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_XBlockCache_course_key_Length: Text requires length($) <= 255
+    public intent Valid_XBlockCache_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_XBlockCache_display_name_Length: Text requires length($) <= 255
 
     signature Lifecycle_Bookmark {
         function next_created() : Instant
@@ -764,9 +764,9 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCatalog {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -790,7 +790,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCatalog {
     public resource CatalogIntegrationRows of CatalogIntegration {
         identity(id) generated
     }
-    public intent Valid_CatalogIntegration_service_username_Length: Text requires length(value) <=
+    public intent Valid_CatalogIntegration_service_username_Length: Text requires length($) <=
         100
     signature Lifecycle_CatalogIntegration {
         function next_change_date() : Instant
@@ -798,12 +798,12 @@ export module OpenEdxEdxPlatformOpenedxCoreCatalog {
     requires context lifecycle_CatalogIntegration: Lifecycle_CatalogIntegration
 
     public intent Valid_CatalogIntegration_internal_api_url_ConstructorLength: Text requires
-        length(value) <= 200
+        length($) <= 200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCcxcon {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -822,10 +822,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCcxcon {
         identity(id) generated
         unique(url)
     }
-    public intent Valid_CCXCon_oauth_client_id_Length: Text requires length(value) <= 255
-    public intent Valid_CCXCon_oauth_client_secret_Length: Text requires length(value) <= 255
-    public intent Valid_CCXCon_title_Length: Text requires length(value) <= 255
-    public intent Valid_CCXCon_url_ConstructorLength: Text requires length(value) <= 200
+    public intent Valid_CCXCon_oauth_client_id_Length: Text requires length($) <= 255
+    public intent Valid_CCXCon_oauth_client_secret_Length: Text requires length($) <= 255
+    public intent Valid_CCXCon_title_Length: Text requires length($) <= 255
+    public intent Valid_CCXCon_url_ConstructorLength: Text requires length($) <= 200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -851,8 +851,8 @@ export module OpenEdxEdxPlatformOpenedxCoreConfigModelUtils {
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse stackedconfigurationmodel_set
     }
-    public intent Valid_StackedConfigurationModel_org_Length: Text requires length(value) <= 255
-    public intent Valid_StackedConfigurationModel_org_course_Length: Text requires length(value) <=
+    public intent Valid_StackedConfigurationModel_org_Length: Text requires length($) <= 255
+    public intent Valid_StackedConfigurationModel_org_course_Length: Text requires length($) <=
         255
     signature Lifecycle_StackedConfigurationModel {
         function next_change_date() : Instant
@@ -862,9 +862,9 @@ export module OpenEdxEdxPlatformOpenedxCoreConfigModelUtils {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }

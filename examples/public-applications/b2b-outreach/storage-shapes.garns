@@ -1,7 +1,7 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 export module OutreachStorageShapes {
     requires pure function validEmail(value: Text) : Boolean
-    intent EmailAddress: Text requires validEmail(value)
+    intent EmailAddress: Text requires validEmail($)
     requires pure function normalizeEmail(value: Text) : EmailAddress
 
     primitive Timestamp { }
@@ -225,7 +225,7 @@ export module OutreachStorageShapes {
         emails_clicked: Integer
     }
 
-    intent MailPort: Integer requires value >= 1 and value <= 65535
+    intent MailPort: Integer requires $ >= 1 and $ <= 65535
     record MailServerSettingsRow {
         smtp_host: Text
         smtp_port: MailPort default 587
@@ -423,16 +423,16 @@ export module OutreachStorageShapes {
         min_relevance_score: PersistedDiscoveryJobConfigMinRelevanceScore default 0.3
         proxy_mode: Text default "standard"
     }
-    intent PersistedDiscoveryJobConfigKeywords: list<Text> requires length(value) >= 1
-    intent PersistedDiscoveryJobConfigMaxResults: Integer requires value >= 1 and value <= 1000
+    intent PersistedDiscoveryJobConfigKeywords: list<Text> requires length($) >= 1
+    intent PersistedDiscoveryJobConfigMaxResults: Integer requires $ >= 1 and $ <= 1000
     intent PersistedDiscoveryJobConfigMaxResultsPerEngine: Integer
-        requires value >= 1 and value <= 100
-    intent PersistedDiscoveryJobConfigSearchConcurrency: Integer requires value >= 1 and value <= 20
-    intent PersistedDiscoveryJobConfigMaxQueries: Integer requires value >= 1 and value <= 400
+        requires $ >= 1 and $ <= 100
+    intent PersistedDiscoveryJobConfigSearchConcurrency: Integer requires $ >= 1 and $ <= 20
+    intent PersistedDiscoveryJobConfigMaxQueries: Integer requires $ >= 1 and $ <= 400
     intent PersistedDiscoveryJobConfigMinEcommerceKeywords: Integer
-        requires value >= 1 and value <= 5
+        requires $ >= 1 and $ <= 5
     intent PersistedDiscoveryJobConfigMinRelevanceScore: Float64
-        requires value >= 0.0 and value <= 1.0
+        requires $ >= 0.0 and $ <= 1.0
 
     // backend/app/schemas/job.py:162; serialized job configuration, not a SQL CHECK.
     record PersistedEnrichmentJobConfigRow {
@@ -441,7 +441,7 @@ export module OutreachStorageShapes {
         deep_scan: Boolean default false
         linkedin_enabled: Boolean default false
     }
-    intent PersistedEnrichmentJobConfigCompanyIds: list<Text> requires length(value) >= 1
+    intent PersistedEnrichmentJobConfigCompanyIds: list<Text> requires length($) >= 1
 
     // backend/app/schemas/job.py:172; serialized job configuration, not a SQL CHECK.
     record PersistedCrawlingJobConfigRow {
@@ -452,9 +452,9 @@ export module OutreachStorageShapes {
         extract_products: Boolean default true
         screenshot: Boolean default false
     }
-    intent PersistedCrawlingJobConfigCompanyIds: list<Text> requires length(value) >= 1
-    intent PersistedCrawlingJobConfigDepth: Integer requires value >= 1 and value <= 5
-    intent PersistedCrawlingJobConfigMaxPages: Integer requires value >= 1 and value <= 500
+    intent PersistedCrawlingJobConfigCompanyIds: list<Text> requires length($) >= 1
+    intent PersistedCrawlingJobConfigDepth: Integer requires $ >= 1 and $ <= 5
+    intent PersistedCrawlingJobConfigMaxPages: Integer requires $ >= 1 and $ <= 500
 
     // backend/app/schemas/discovery.py:8; serialized job configuration, not a SQL CHECK.
     record AlternativeDiscoveryJobConfigRow {

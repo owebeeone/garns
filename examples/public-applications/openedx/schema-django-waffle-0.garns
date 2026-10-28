@@ -6,7 +6,7 @@ export module OpenEdxDjangoWaffleWaffle {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -29,7 +29,7 @@ export module OpenEdxDjangoWaffleWaffle {
         modified: Instant default
             djangoDefaultClock.now()
     }
-    public intent Valid_AbstractBaseFlag_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_AbstractBaseFlag_column_name_Length: Text requires length($) <= 100
 
     public record AbstractUserFlag {
         column_name: Valid_AbstractUserFlag_column_name_Length
@@ -46,7 +46,7 @@ export module OpenEdxDjangoWaffleWaffle {
         modified: Instant default
             djangoDefaultClock.now()
     }
-    public intent Valid_AbstractUserFlag_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_AbstractUserFlag_column_name_Length: Text requires length($) <= 100
 
     public record Flag {
         id: StoredMySQLAutoField key
@@ -67,7 +67,7 @@ export module OpenEdxDjangoWaffleWaffle {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_Flag_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_Flag_column_name_Length: Text requires length($) <= 100
 
     public record AbstractBaseSwitch {
         column_name: Valid_AbstractBaseSwitch_column_name_Length
@@ -78,7 +78,7 @@ export module OpenEdxDjangoWaffleWaffle {
         modified: Instant default
             djangoDefaultClock.now()
     }
-    public intent Valid_AbstractBaseSwitch_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_AbstractBaseSwitch_column_name_Length: Text requires length($) <= 100
 
     public record AbstractBaseSample {
         column_name: Valid_AbstractBaseSample_column_name_Length
@@ -89,7 +89,7 @@ export module OpenEdxDjangoWaffleWaffle {
         modified: Instant default
             djangoDefaultClock.now()
     }
-    public intent Valid_AbstractBaseSample_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_AbstractBaseSample_column_name_Length: Text requires length($) <= 100
 
     public record Switch {
         id: StoredMySQLAutoField key
@@ -103,7 +103,7 @@ export module OpenEdxDjangoWaffleWaffle {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_Switch_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_Switch_column_name_Length: Text requires length($) <= 100
 
     public record Sample {
         id: StoredMySQLAutoField key
@@ -117,7 +117,7 @@ export module OpenEdxDjangoWaffleWaffle {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_Sample_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_Sample_column_name_Length: Text requires length($) <= 100
 
     public record Flag_groups {
         id: StoredMySQLAutoField key
@@ -143,34 +143,34 @@ export module OpenEdxDjangoWaffleWaffle {
         Integer, places: Integer) : Boolean
 
     public intent SourceValidated_AbstractBaseFlag_percent_max_digits: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 3, 1)
+        DecimalInput requires sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_AbstractBaseFlag_percent_decimal_places: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 3, 1)
+        DecimalInput requires sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_AbstractUserFlag_percent_max_digits: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 3, 1)
+        DecimalInput requires sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_AbstractUserFlag_percent_decimal_places: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 3, 1)
+        DecimalInput requires sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_Flag_percent_max_digits: D.OpenEdxDocuments.DecimalInput requires
-        sourceDecimalValid(value, 3, 1)
+        sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_Flag_percent_decimal_places: D.OpenEdxDocuments.DecimalInput
-        requires sourceDecimalValid(value, 3, 1)
+        requires sourceDecimalValid($, 3, 1)
 
     public intent SourceValidated_AbstractBaseSample_percent_max_digits: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 4, 1)
+        DecimalInput requires sourceDecimalValid($, 4, 1)
 
     public intent SourceValidated_AbstractBaseSample_percent_decimal_places: D.OpenEdxDocuments.
-        DecimalInput requires sourceDecimalValid(value, 4, 1)
+        DecimalInput requires sourceDecimalValid($, 4, 1)
 
     public intent SourceValidated_Sample_percent_max_digits: D.OpenEdxDocuments.DecimalInput
-        requires sourceDecimalValid(value, 4, 1)
+        requires sourceDecimalValid($, 4, 1)
 
     public intent SourceValidated_Sample_percent_decimal_places: D.OpenEdxDocuments.DecimalInput
-        requires sourceDecimalValid(value, 4, 1)
+        requires sourceDecimalValid($, 4, 1)
 
     public query Flag_groups_Navigation(owner: identity<OpenEdxDjangoWaffleWaffleOwner.
         FlagRows>) {

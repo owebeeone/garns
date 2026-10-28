@@ -33,7 +33,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentBackcompatCollections {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -68,7 +68,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatComponents {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -139,13 +139,13 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -175,9 +175,9 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         unique(uuid)
         unique(tag, course, parent)
     }
-    public intent Valid_CompetencyCriteriaGroup_column_name_Length: Text requires length(value) <=
+    public intent Valid_CompetencyCriteriaGroup_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_CompetencyCriteriaGroup_logic_operator_Length: Text requires length(value)
+    public intent Valid_CompetencyCriteriaGroup_logic_operator_Length: Text requires length($)
         <= 3
 
     public record CompetencyRuleProfile {
@@ -207,8 +207,8 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         unique(uuid)
         unique(scope_code)
     }
-    public intent Valid_CompetencyRuleProfile_scope_code_Length: Text requires length(value) <= 255
-    public intent Valid_CompetencyRuleProfile_rule_type_Length: Text requires length(value) <= 32
+    public intent Valid_CompetencyRuleProfile_scope_code_Length: Text requires length($) <= 255
+    public intent Valid_CompetencyRuleProfile_rule_type_Length: Text requires length($) <= 32
 
     public record CompetencyCriterion {
         id: StoredMySQLAutoField key
@@ -232,7 +232,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         identity(id) generated
         unique(uuid)
     }
-    public intent Valid_CompetencyCriterion_rule_type_override_Length: Text requires length(value)
+    public intent Valid_CompetencyCriterion_rule_type_override_Length: Text requires length($)
         <= 32
 
     public record HistoricalCompetencyCriteriaGroup {
@@ -258,10 +258,10 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         identity(history_id) generated
     }
     public intent Valid_HistoricalCompetencyCriteriaGroup_column_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalCompetencyCriteriaGroup_logic_operator_Length: Text requires
-        length(value) <= 3
-    public intent Valid_HistoricalCompetencyCriteriaGroup_history_type_Choice: Text requires value
+        length($) <= 3
+    public intent Valid_HistoricalCompetencyCriteriaGroup_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     public record HistoricalCompetencyRuleProfile {
@@ -286,8 +286,8 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         identity(history_id) generated
     }
     public intent Valid_HistoricalCompetencyRuleProfile_rule_type_Length: Text requires
-        length(value) <= 32
-    public intent Valid_HistoricalCompetencyRuleProfile_history_type_Choice: Text requires value in
+        length($) <= 32
+    public intent Valid_HistoricalCompetencyRuleProfile_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     public record HistoricalCompetencyCriterion {
@@ -311,64 +311,64 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         identity(history_id) generated
     }
     public intent Valid_HistoricalCompetencyCriterion_rule_type_override_Length: Text requires
-        length(value) <= 32
-    public intent Valid_HistoricalCompetencyCriterion_history_type_Choice: Text requires value in
+        length($) <= 32
+    public intent Valid_HistoricalCompetencyCriterion_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     public intent SourceValidated_CompetencyCriteriaGroup_logic_operator_choices: Text requires
-        value in {"AND", "OR"}
+        $ in {"AND", "OR"}
 
-    public intent SourceValidated_CompetencyRuleProfile_rule_type_choices: Text requires value in
+    public intent SourceValidated_CompetencyRuleProfile_rule_type_choices: Text requires $ in
         {"Grade"}
 
     public intent SourceValidated_CompetencyCriterion_rule_type_override_choices: Text requires
-        value in {"Grade"}
+        $ in {"Grade"}
 
-    public intent Valid_CompetencyCriteriaGroup_uuid_ConstructorLength: Text requires length(value)
+    public intent Valid_CompetencyCriteriaGroup_uuid_ConstructorLength: Text requires length($)
         <= 32
 
-    public intent Valid_CompetencyRuleProfile_uuid_ConstructorLength: Text requires length(value) <=
+    public intent Valid_CompetencyRuleProfile_uuid_ConstructorLength: Text requires length($) <=
         32
 
-    public intent Valid_CompetencyCriterion_uuid_ConstructorLength: Text requires length(value) <=
+    public intent Valid_CompetencyCriterion_uuid_ConstructorLength: Text requires length($) <=
         32
 
     public intent Valid_HistoricalCompetencyCriteriaGroup_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalCompetencyCriteriaGroup_column_name_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_9cb664ef51ebd9: Text
-        requires length(value) <= 3
+        requires length($) <= 3
 
     public intent ConstructorLength_f8f9ccee0fd1ed:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent Valid_HistoricalCompetencyRuleProfile_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalCompetencyRuleProfile_rule_type_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_7c3aaa1d597611:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent Valid_HistoricalCompetencyCriterion_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_d237dc30d80617: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent ConstructorLength_79bf0409fac962: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLSmallAutoField: Integer requires value >= -32768 and value <= 32767
+    public intent StoredMySQLSmallAutoField: Integer requires $ >= -32768 and $ <= 32767
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
@@ -383,7 +383,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
         identity(id) generated
         unique(column_status)
     }
-    public intent Valid_CompetencyMasteryStatus_column_status_Length: Text requires length(value) <=
+    public intent Valid_CompetencyMasteryStatus_column_status_Length: Text requires length($) <=
         64
 
     public record StudentCompetencyStatus {
@@ -440,9 +440,9 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxTaggingBase {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -471,9 +471,9 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
         unique(taxonomy, external_id)
         unique(taxonomy, column_value)
     }
-    public intent Valid_Tag_column_value_Length: Text requires length(value) <= 500
-    public intent Valid_Tag_external_id_Length: Text requires length(value) <= 255
-    public intent Valid_Tag_lineage_Length: Text requires length(value) <= 3006
+    public intent Valid_Tag_column_value_Length: Text requires length($) <= 500
+    public intent Valid_Tag_external_id_Length: Text requires length($) <= 255
+    public intent Valid_Tag_lineage_Length: Text requires length($) <= 3006
 
     public record Taxonomy {
         id: StoredMySQLBigAutoField key
@@ -490,8 +490,8 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
         identity(id) generated
         unique(export_id)
     }
-    public intent Valid_Taxonomy_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_Taxonomy_export_id_Length: Text requires length(value) <= 255
+    public intent Valid_Taxonomy_column_name_Length: Text requires length($) <= 255
+    public intent Valid_Taxonomy_export_id_Length: Text requires length($) <= 255
 
     public record ObjectTag {
         id: StoredMySQLBigAutoField key
@@ -510,9 +510,9 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
         identity(id) generated
         unique(object_id, taxonomy, _value)
     }
-    public intent Valid_ObjectTag_object_id_Length: Text requires length(value) <= 255
-    public intent Valid_ObjectTag__export_id_Length: Text requires length(value) <= 255
-    public intent Valid_ObjectTag__value_Length: Text requires length(value) <= 500
+    public intent Valid_ObjectTag_object_id_Length: Text requires length($) <= 255
+    public intent Valid_ObjectTag__export_id_Length: Text requires length($) <= 255
+    public intent Valid_ObjectTag__value_Length: Text requires length($) <= 500
     requires pure function sourceSqlEndsWith(value: Text, part: Text) : Boolean
 
     requires pure function sourceSqlReplace(value: Text, old: Text, replacement: Text) : Text
@@ -520,7 +520,7 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -539,13 +539,13 @@ export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
     public resource TagImportTaskRows of TagImportTask {
         identity(id) generated
     }
-    public intent Valid_TagImportTask_column_status_Length: Text requires length(value) <= 20
+    public intent Valid_TagImportTask_column_status_Length: Text requires length($) <= 20
     signature Lifecycle_TagImportTask {
         function next_creation_date() : Instant
     }
     requires context lifecycle_TagImportTask: Lifecycle_TagImportTask
 
-    public intent SourceValidated_TagImportTask_column_status_choices: Text requires value in
+    public intent SourceValidated_TagImportTask_column_status_choices: Text requires $ in
         {"loading_data", "planning", "executing", "success", "error"}
 
 }

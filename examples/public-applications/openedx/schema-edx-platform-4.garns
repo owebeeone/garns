@@ -2,11 +2,11 @@ import "schema-django-0.garns" as Django0Schema
 import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonThirdPartyAuth {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -43,9 +43,9 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         disable_for_enterprise_sso: Boolean default false
         was_valid_at: optional<Instant>
     }
-    public intent Valid_ProviderConfig_icon_class_Length: Text requires length(value) <= 50
-    public intent Valid_ProviderConfig_column_name_Length: Text requires length(value) <= 50
-    public intent Valid_ProviderConfig_slug_Length: Text requires length(value) <= 30
+    public intent Valid_ProviderConfig_icon_class_Length: Text requires length($) <= 50
+    public intent Valid_ProviderConfig_column_name_Length: Text requires length($) <= 50
+    public intent Valid_ProviderConfig_slug_Length: Text requires length($) <= 30
     signature SourceDefaults_ProviderConfig {
         function default_ProviderConfig_site() :
             identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
@@ -89,10 +89,10 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource OAuth2ProviderConfigRows of OAuth2ProviderConfig {
         identity(id) generated
     }
-    public intent Valid_OAuth2ProviderConfig_icon_class_Length: Text requires length(value) <= 50
-    public intent Valid_OAuth2ProviderConfig_column_name_Length: Text requires length(value) <= 50
-    public intent Valid_OAuth2ProviderConfig_slug_Length: Text requires length(value) <= 30
-    public intent Valid_OAuth2ProviderConfig_backend_name_Length: Text requires length(value) <= 50
+    public intent Valid_OAuth2ProviderConfig_icon_class_Length: Text requires length($) <= 50
+    public intent Valid_OAuth2ProviderConfig_column_name_Length: Text requires length($) <= 50
+    public intent Valid_OAuth2ProviderConfig_slug_Length: Text requires length($) <= 30
+    public intent Valid_OAuth2ProviderConfig_backend_name_Length: Text requires length($) <= 50
     signature SourceDefaults_OAuth2ProviderConfig {
         function default_OAuth2ProviderConfig_site() :
             identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
@@ -125,8 +125,8 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource SAMLConfigurationRows of SAMLConfiguration {
         identity(id) generated
     }
-    public intent Valid_SAMLConfiguration_slug_Length: Text requires length(value) <= 30
-    public intent Valid_SAMLConfiguration_entity_id_Length: Text requires length(value) <= 255
+    public intent Valid_SAMLConfiguration_slug_Length: Text requires length($) <= 30
+    public intent Valid_SAMLConfiguration_entity_id_Length: Text requires length($) <= 255
     signature SourceDefaults_SAMLConfiguration {
         function default_SAMLConfiguration_site() :
             identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
@@ -193,34 +193,34 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource SAMLProviderConfigRows of SAMLProviderConfig {
         identity(id) generated
     }
-    public intent Valid_SAMLProviderConfig_icon_class_Length: Text requires length(value) <= 50
-    public intent Valid_SAMLProviderConfig_column_name_Length: Text requires length(value) <= 50
-    public intent Valid_SAMLProviderConfig_slug_Length: Text requires length(value) <= 30
-    public intent Valid_SAMLProviderConfig_display_name_Length: Text requires length(value) <= 35
-    public intent Valid_SAMLProviderConfig_backend_name_Length: Text requires length(value) <= 50
-    public intent Valid_SAMLProviderConfig_entity_id_Length: Text requires length(value) <= 255
-    public intent Valid_SAMLProviderConfig_metadata_source_Length: Text requires length(value) <=
+    public intent Valid_SAMLProviderConfig_icon_class_Length: Text requires length($) <= 50
+    public intent Valid_SAMLProviderConfig_column_name_Length: Text requires length($) <= 50
+    public intent Valid_SAMLProviderConfig_slug_Length: Text requires length($) <= 30
+    public intent Valid_SAMLProviderConfig_display_name_Length: Text requires length($) <= 35
+    public intent Valid_SAMLProviderConfig_backend_name_Length: Text requires length($) <= 50
+    public intent Valid_SAMLProviderConfig_entity_id_Length: Text requires length($) <= 255
+    public intent Valid_SAMLProviderConfig_metadata_source_Length: Text requires length($) <=
         255
     public intent Valid_SAMLProviderConfig_attr_user_permanent_id_Length: Text requires
-        length(value) <= 128
-    public intent Valid_SAMLProviderConfig_attr_full_name_Length: Text requires length(value) <= 128
-    public intent Valid_SAMLProviderConfig_default_full_name_Length: Text requires length(value) <=
+        length($) <= 128
+    public intent Valid_SAMLProviderConfig_attr_full_name_Length: Text requires length($) <= 128
+    public intent Valid_SAMLProviderConfig_default_full_name_Length: Text requires length($) <=
         255
-    public intent Valid_SAMLProviderConfig_attr_first_name_Length: Text requires length(value) <=
+    public intent Valid_SAMLProviderConfig_attr_first_name_Length: Text requires length($) <=
         128
-    public intent Valid_SAMLProviderConfig_default_first_name_Length: Text requires length(value) <=
+    public intent Valid_SAMLProviderConfig_default_first_name_Length: Text requires length($) <=
         255
-    public intent Valid_SAMLProviderConfig_attr_last_name_Length: Text requires length(value) <= 128
-    public intent Valid_SAMLProviderConfig_default_last_name_Length: Text requires length(value) <=
+    public intent Valid_SAMLProviderConfig_attr_last_name_Length: Text requires length($) <= 128
+    public intent Valid_SAMLProviderConfig_default_last_name_Length: Text requires length($) <=
         255
-    public intent Valid_SAMLProviderConfig_attr_username_Length: Text requires length(value) <= 128
-    public intent Valid_SAMLProviderConfig_default_username_Length: Text requires length(value) <=
+    public intent Valid_SAMLProviderConfig_attr_username_Length: Text requires length($) <= 128
+    public intent Valid_SAMLProviderConfig_default_username_Length: Text requires length($) <=
         255
-    public intent Valid_SAMLProviderConfig_attr_email_Length: Text requires length(value) <= 128
-    public intent Valid_SAMLProviderConfig_default_email_Length: Text requires length(value) <= 255
+    public intent Valid_SAMLProviderConfig_attr_email_Length: Text requires length($) <= 128
+    public intent Valid_SAMLProviderConfig_default_email_Length: Text requires length($) <= 255
     public intent Valid_SAMLProviderConfig_identity_provider_type_Length: Text requires
-        length(value) <= 128
-    public intent Valid_SAMLProviderConfig_country_Length: Text requires length(value) <= 128
+        length($) <= 128
+    public intent Valid_SAMLProviderConfig_country_Length: Text requires length($) <= 128
     signature SourceDefaults_SAMLProviderConfig {
         function default_SAMLProviderConfig_site() :
             identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
@@ -238,7 +238,7 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource SAMLProviderDataRows of SAMLProviderData {
         identity(id) generated
     }
-    public intent Valid_SAMLProviderData_entity_id_Length: Text requires length(value) <= 255
+    public intent Valid_SAMLProviderData_entity_id_Length: Text requires length($) <= 255
 
     public record LTIProviderConfig {
         id: StoredMySQLAutoField key
@@ -275,12 +275,12 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource LTIProviderConfigRows of LTIProviderConfig {
         identity(id) generated
     }
-    public intent Valid_LTIProviderConfig_column_name_Length: Text requires length(value) <= 50
-    public intent Valid_LTIProviderConfig_slug_Length: Text requires length(value) <= 30
-    public intent Valid_LTIProviderConfig_lti_consumer_key_Length: Text requires length(value) <=
+    public intent Valid_LTIProviderConfig_column_name_Length: Text requires length($) <= 50
+    public intent Valid_LTIProviderConfig_slug_Length: Text requires length($) <= 30
+    public intent Valid_LTIProviderConfig_lti_consumer_key_Length: Text requires length($) <=
         255
-    public intent Valid_LTIProviderConfig_lti_hostname_Length: Text requires length(value) <= 255
-    public intent Valid_LTIProviderConfig_lti_consumer_secret_Length: Text requires length(value) <=
+    public intent Valid_LTIProviderConfig_lti_hostname_Length: Text requires length($) <= 255
+    public intent Valid_LTIProviderConfig_lti_consumer_secret_Length: Text requires length($) <=
         255
     signature SourceDefaults_LTIProviderConfig {
         function default_LTIProviderConfig_site() :
@@ -298,11 +298,11 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public resource AppleMigrationUserIdInfoRows of AppleMigrationUserIdInfo {
         identity(id) generated
     }
-    public intent Valid_AppleMigrationUserIdInfo_old_apple_id_Length: Text requires length(value) <=
+    public intent Valid_AppleMigrationUserIdInfo_old_apple_id_Length: Text requires length($) <=
         255
-    public intent Valid_AppleMigrationUserIdInfo_transfer_id_Length: Text requires length(value) <=
+    public intent Valid_AppleMigrationUserIdInfo_transfer_id_Length: Text requires length($) <=
         255
-    public intent Valid_AppleMigrationUserIdInfo_new_apple_id_Length: Text requires length(value) <=
+    public intent Valid_AppleMigrationUserIdInfo_new_apple_id_Length: Text requires length($) <=
         255
     signature Lifecycle_ProviderConfig {
         function next_change_date() : Instant
@@ -336,24 +336,24 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         Choices_SAMLProviderConfig_identity_provider_type
 
     public intent SourceValidated_SAMLProviderConfig_identity_provider_type_choices: Text requires
-        value in choices_SAMLProviderConfig_identity_provider_type.values()
+        $ in choices_SAMLProviderConfig_identity_provider_type.values()
 
-    public intent Valid_ProviderConfig_icon_image_ConstructorLength: Text requires length(value) <=
+    public intent Valid_ProviderConfig_icon_image_ConstructorLength: Text requires length($) <=
         100
 
     public intent Valid_OAuth2ProviderConfig_icon_image_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
-    public intent Valid_SAMLProviderConfig_icon_image_ConstructorLength: Text requires length(value)
+    public intent Valid_SAMLProviderConfig_icon_image_ConstructorLength: Text requires length($)
         <= 100
 
-    public intent Valid_SAMLProviderData_sso_url_ConstructorLength: Text requires length(value) <=
+    public intent Valid_SAMLProviderData_sso_url_ConstructorLength: Text requires length($) <=
         200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonUtil {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -379,7 +379,7 @@ export module OpenEdxEdxPlatformCommonUtil {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonXblockDjango {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -399,7 +399,7 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
     public resource XBlockConfigurationRows of XBlockConfiguration {
         identity(id) generated
     }
-    public intent Valid_XBlockConfiguration_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_XBlockConfiguration_column_name_Length: Text requires length($) <= 255
 
     public record XBlockStudioConfigurationFlag {
         id: StoredMySQLAutoField key
@@ -429,11 +429,11 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
     public resource XBlockStudioConfigurationRows of XBlockStudioConfiguration {
         identity(id) generated
     }
-    public intent Valid_XBlockStudioConfiguration_column_name_Length: Text requires length(value) <=
+    public intent Valid_XBlockStudioConfiguration_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_XBlockStudioConfiguration_template_Length: Text requires length(value) <=
+    public intent Valid_XBlockStudioConfiguration_template_Length: Text requires length($) <=
         255
-    public intent Valid_XBlockStudioConfiguration_support_level_Length: Text requires length(value)
+    public intent Valid_XBlockStudioConfiguration_support_level_Length: Text requires length($)
         <= 2
     signature SourceDefaults_XBlockStudioConfiguration {
         function default_XBlockStudioConfiguration_support_level() : Text
@@ -457,12 +457,12 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
     requires context lifecycle_XBlockStudioConfiguration: Lifecycle_XBlockStudioConfiguration
 
     public intent SourceValidated_XBlockStudioConfiguration_support_level_choices: Text requires
-        value in {"fs", "ps", "us"}
+        $ in {"fs", "ps", "us"}
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsBranding {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }

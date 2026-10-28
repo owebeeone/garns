@@ -57,9 +57,9 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -84,12 +84,12 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         identity(id) generated
         unique(passport_id)
     }
-    public intent Valid_Lti1p3Passport_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_Lti1p3Passport_context_key_Length: Text requires length(value) <= 255
+    public intent Valid_Lti1p3Passport_column_name_Length: Text requires length($) <= 255
+    public intent Valid_Lti1p3Passport_context_key_Length: Text requires length($) <= 255
     public intent Valid_Lti1p3Passport_lti_1p3_internal_private_key_id_Length: Text requires
-        length(value) <= 255
-    public intent Valid_Lti1p3Passport_lti_1p3_client_id_Length: Text requires length(value) <= 255
-    public intent Valid_Lti1p3Passport_lti_1p3_tool_keyset_url_Length: Text requires length(value)
+        length($) <= 255
+    public intent Valid_Lti1p3Passport_lti_1p3_client_id_Length: Text requires length($) <= 255
+    public intent Valid_Lti1p3Passport_lti_1p3_tool_keyset_url_Length: Text requires length($)
         <= 255
     signature SourceDefaults_Lti1p3Passport {
 
@@ -129,22 +129,22 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         unique(config_id)
         unique(location)
     }
-    public intent Valid_LtiConfiguration_version_Length: Text requires length(value) <= 10
-    public intent Valid_LtiConfiguration_config_store_Length: Text requires length(value) <= 255
-    public intent Valid_LtiConfiguration_external_id_Length: Text requires length(value) <= 255
-    public intent Valid_LtiConfiguration_location_Length: Text requires length(value) <= 255
-    public intent Valid_LtiConfiguration_lti_1p1_launch_url_Length: Text requires length(value) <=
+    public intent Valid_LtiConfiguration_version_Length: Text requires length($) <= 10
+    public intent Valid_LtiConfiguration_config_store_Length: Text requires length($) <= 255
+    public intent Valid_LtiConfiguration_external_id_Length: Text requires length($) <= 255
+    public intent Valid_LtiConfiguration_location_Length: Text requires length($) <= 255
+    public intent Valid_LtiConfiguration_lti_1p1_launch_url_Length: Text requires length($) <=
         255
-    public intent Valid_LtiConfiguration_lti_1p1_client_key_Length: Text requires length(value) <=
+    public intent Valid_LtiConfiguration_lti_1p1_client_key_Length: Text requires length($) <=
         255
-    public intent Valid_LtiConfiguration_lti_1p1_client_secret_Length: Text requires length(value)
+    public intent Valid_LtiConfiguration_lti_1p1_client_secret_Length: Text requires length($)
         <= 255
-    public intent Valid_LtiConfiguration_lti_1p3_oidc_url_Length: Text requires length(value) <= 255
-    public intent Valid_LtiConfiguration_lti_1p3_launch_url_Length: Text requires length(value) <=
+    public intent Valid_LtiConfiguration_lti_1p3_oidc_url_Length: Text requires length($) <= 255
+    public intent Valid_LtiConfiguration_lti_1p3_launch_url_Length: Text requires length($) <=
         255
     public intent Valid_LtiConfiguration_lti_advantage_deep_linking_launch_url_Length: Text requires
-        length(value) <= 225
-    public intent Valid_LtiConfiguration_lti_advantage_ags_mode_Length: Text requires length(value)
+        length($) <= 225
+    public intent Valid_LtiConfiguration_lti_advantage_ags_mode_Length: Text requires length($)
         <= 20
     signature SourceDefaults_LtiConfiguration {
         function default_LtiConfiguration_version() : Text
@@ -171,10 +171,10 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public resource LtiAgsLineItemRows of LtiAgsLineItem {
         identity(id) generated
     }
-    public intent Valid_LtiAgsLineItem_resource_id_Length: Text requires length(value) <= 255
-    public intent Valid_LtiAgsLineItem_resource_link_id_Length: Text requires length(value) <= 255
-    public intent Valid_LtiAgsLineItem_label_Length: Text requires length(value) <= 100
-    public intent Valid_LtiAgsLineItem_tag_Length: Text requires length(value) <= 50
+    public intent Valid_LtiAgsLineItem_resource_id_Length: Text requires length($) <= 255
+    public intent Valid_LtiAgsLineItem_resource_link_id_Length: Text requires length($) <= 255
+    public intent Valid_LtiAgsLineItem_label_Length: Text requires length($) <= 100
+    public intent Valid_LtiAgsLineItem_tag_Length: Text requires length($) <= 50
 
     public record LtiAgsScore {
         id: StoredMySQLAutoField key
@@ -192,9 +192,9 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         identity(id) generated
         unique(line_item, user_id)
     }
-    public intent Valid_LtiAgsScore_activity_progress_Length: Text requires length(value) <= 20
-    public intent Valid_LtiAgsScore_grading_progress_Length: Text requires length(value) <= 20
-    public intent Valid_LtiAgsScore_user_id_Length: Text requires length(value) <= 255
+    public intent Valid_LtiAgsScore_activity_progress_Length: Text requires length($) <= 20
+    public intent Valid_LtiAgsScore_grading_progress_Length: Text requires length($) <= 20
+    public intent Valid_LtiAgsScore_user_id_Length: Text requires length($) <= 255
 
     public record LtiDlContentItem {
         id: StoredMySQLAutoField key
@@ -208,7 +208,7 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public resource LtiDlContentItemRows of LtiDlContentItem {
         identity(id) generated
     }
-    public intent Valid_LtiDlContentItem_content_type_Length: Text requires length(value) <= 255
+    public intent Valid_LtiDlContentItem_content_type_Length: Text requires length($) <= 255
 
     public record CourseAllowPIISharingInLTIFlag {
         id: StoredMySQLAutoField key
@@ -222,7 +222,7 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public resource CourseAllowPIISharingInLTIFlagRows of CourseAllowPIISharingInLTIFlag {
         identity(id) generated
     }
-    public intent Valid_CourseAllowPIISharingInLTIFlag_course_id_Length: Text requires length(value)
+    public intent Valid_CourseAllowPIISharingInLTIFlag_course_id_Length: Text requires length($)
         <= 255
     signature Lifecycle_CourseAllowPIISharingInLTIFlag {
         function next_change_date() : Instant
@@ -230,14 +230,14 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     requires context lifecycle_CourseAllowPIISharingInLTIFlag:
         Lifecycle_CourseAllowPIISharingInLTIFlag
 
-    public intent SourceValidated_LtiConfiguration_version_choices: Text requires value in
+    public intent SourceValidated_LtiConfiguration_version_choices: Text requires $ in
         {"lti_1p1", "lti_1p3"}
 
-    public intent SourceValidated_LtiConfiguration_config_store_choices: Text requires value in
+    public intent SourceValidated_LtiConfiguration_config_store_choices: Text requires $ in
         {"CONFIG_ON_XBLOCK", "CONFIG_ON_DB", "CONFIG_EXTERNAL"}
 
     public intent SourceValidated_LtiConfiguration_lti_advantage_ags_mode_choices: Text requires
-        value in {"disabled", "declarative", "programmatic"}
+        $ in {"disabled", "declarative", "programmatic"}
 
     signature Validation_LtiAgsScore_validators_score_given { function accepts(value: Float64) :
         Boolean }
@@ -246,7 +246,7 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         Validation_LtiAgsScore_validators_score_given
 
     public intent SourceValidated_LtiAgsScore_validators_score_given: Float64 requires
-        validation_LtiAgsScore_validators_score_given.accepts(value)
+        validation_LtiAgsScore_validators_score_given.accepts($)
 
     signature Validation_LtiAgsScore_validators_score_maximum { function accepts(value: Float64)
         : Boolean }
@@ -255,21 +255,21 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         Validation_LtiAgsScore_validators_score_maximum
 
     public intent SourceValidated_LtiAgsScore_validators_score_maximum: Float64 requires
-        validation_LtiAgsScore_validators_score_maximum.accepts(value)
+        validation_LtiAgsScore_validators_score_maximum.accepts($)
 
-    public intent SourceValidated_LtiAgsScore_activity_progress_choices: Text requires value in
+    public intent SourceValidated_LtiAgsScore_activity_progress_choices: Text requires $ in
         {"Initialized", "Started", "InProgress", "Submitted", "Completed"}
 
-    public intent SourceValidated_LtiAgsScore_grading_progress_choices: Text requires value in
+    public intent SourceValidated_LtiAgsScore_grading_progress_choices: Text requires $ in
         {"FullyGraded", "Pending", "PendingManual", "Failed", "NotReady"}
 
-    public intent SourceValidated_LtiDlContentItem_content_type_choices: Text requires value in
+    public intent SourceValidated_LtiDlContentItem_content_type_choices: Text requires $ in
         {"link", "ltiResourceLink", "file", "html", "image"}
 
-    public intent Valid_Lti1p3Passport_passport_id_ConstructorLength: Text requires length(value) <=
+    public intent Valid_Lti1p3Passport_passport_id_ConstructorLength: Text requires length($) <=
         32
 
-    public intent Valid_LtiConfiguration_config_id_ConstructorLength: Text requires length(value) <=
+    public intent Valid_LtiConfiguration_config_id_ConstructorLength: Text requires length($) <=
         32
 
 }

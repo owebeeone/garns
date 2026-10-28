@@ -2,7 +2,7 @@ import "schema-django-0.garns" as Django0Schema
 import "schema-edx-organizations-0.garns" as EdxOrganizations0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -31,9 +31,9 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
         identity(id) generated
         unique(org, comparisonKey_574d1b48ab82)
     }
-    public intent Valid_CatalogCourse_course_code_Length: Text requires length(value) <= 255
-    public intent Valid_CatalogCourse_title_Length: Text requires length(value) <= 255
-    public intent Valid_CatalogCourse_language_Length: Text requires length(value) <= 64
+    public intent Valid_CatalogCourse_course_code_Length: Text requires length($) <= 255
+    public intent Valid_CatalogCourse_title_Length: Text requires length($) <= 255
+    public intent Valid_CatalogCourse_language_Length: Text requires length($) <= 64
     signature SourceDefaults_CatalogCourse {
         function default_CatalogCourse_language() : Text
     }
@@ -50,7 +50,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
         Validation_CatalogCourse_validators_created
 
     public intent SourceValidated_CatalogCourse_validators_created: Instant requires
-        validation_CatalogCourse_validators_created.accepts(value)
+        validation_CatalogCourse_validators_created.accepts($)
 
     requires pure function sourceSqlLowerComparisonKey(value: Text) : Text
 
@@ -59,7 +59,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -90,9 +90,9 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
         identity(id) generated
         unique(org, comparisonKey_adf4d5b701a0)
     }
-    public intent Valid_CatalogPathway_pathway_code_Length: Text requires length(value) <= 255
-    public intent Valid_CatalogPathway_title_Length: Text requires length(value) <= 255
-    public intent Valid_CatalogPathway_description_Length: Text requires length(value) <= 10000
+    public intent Valid_CatalogPathway_pathway_code_Length: Text requires length($) <= 255
+    public intent Valid_CatalogPathway_title_Length: Text requires length($) <= 255
+    public intent Valid_CatalogPathway_description_Length: Text requires length($) <= 10000
     signature Lifecycle_CatalogPathway {
         function next_created() : Instant
         function next_modified() : Instant
@@ -106,7 +106,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
         Validation_CatalogPathway_validators_created
 
     public intent SourceValidated_CatalogPathway_validators_created: Instant requires
-        validation_CatalogPathway_validators_created.accepts(value)
+        validation_CatalogPathway_validators_created.accepts($)
 
     signature Validation_CatalogPathway_validators_modified { function accepts(value: Instant) :
         Boolean }
@@ -115,7 +115,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
         Validation_CatalogPathway_validators_modified
 
     public intent SourceValidated_CatalogPathway_validators_modified: Instant requires
-        validation_CatalogPathway_validators_modified.accepts(value)
+        validation_CatalogPathway_validators_modified.accepts($)
 
     requires pure function sourceSqlLowerComparisonKey(value: Text) : Text
 
@@ -124,7 +124,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -152,8 +152,8 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
         unique(catalog_course, run_code) when not ((sourceSqlStartsWith(course_key, "ccx")))
         unique(comparisonKey_0_oex_catalog_courserun_course_key_ci)
     }
-    public intent Valid_CourseRun_run_code_Length: Text requires length(value) <= 128
-    public intent Valid_CourseRun_title_Length: Text requires length(value) <= 255
+    public intent Valid_CourseRun_run_code_Length: Text requires length($) <= 128
+    public intent Valid_CourseRun_title_Length: Text requires length($) <= 255
     signature Lifecycle_CourseRun {
         function next_created() : Instant
     }
@@ -165,7 +165,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
         Validation_CourseRun_validators_created
 
     public intent SourceValidated_CourseRun_validators_created: Instant requires
-        validation_CourseRun_validators_created.accepts(value)
+        validation_CourseRun_validators_created.accepts($)
 
     requires pure function sourceSqlStartsWith(value: Text, part: Text) : Boolean
 
@@ -173,12 +173,12 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
 
     requires pure function sourceSqlStringIndex(value: Text, part: Text) : Integer
 
-    public intent Valid_CourseRun_course_key_ConstructorLength: Text requires length(value) <= 255
+    public intent Valid_CourseRun_course_key_ConstructorLength: Text requires length($) <= 255
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -200,9 +200,9 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory {
         identity(id) generated
         unique(comparisonKey_e78a38db7a23)
     }
-    public intent Valid_PathwayCategory_category_code_Length: Text requires length(value) <= 255
-    public intent Valid_PathwayCategory_title_Length: Text requires length(value) <= 255
-    public intent Valid_PathwayCategory_title_plural_Length: Text requires length(value) <= 255
+    public intent Valid_PathwayCategory_category_code_Length: Text requires length($) <= 255
+    public intent Valid_PathwayCategory_title_Length: Text requires length($) <= 255
+    public intent Valid_PathwayCategory_title_plural_Length: Text requires length($) <= 255
     requires pure function sourceSqlLowerComparisonKey(value: Text) : Text
 
     requires pure function sourceSqlRegex(value: Text, pattern: Text) : Boolean
@@ -210,7 +210,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment {
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -246,7 +246,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment {
         Validation_PathwayEnrollment_validators_created
 
     public intent SourceValidated_PathwayEnrollment_validators_created: Instant requires
-        validation_PathwayEnrollment_validators_created.accepts(value)
+        validation_PathwayEnrollment_validators_created.accepts($)
 
     signature Validation_PathwayEnrollment_validators_modified { function accepts(value: Instant)
         : Boolean }
@@ -255,12 +255,12 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment {
         Validation_PathwayEnrollment_validators_modified
 
     public intent SourceValidated_PathwayEnrollment_validators_modified: Instant requires
-        validation_PathwayEnrollment_validators_modified.accepts(value)
+        validation_PathwayEnrollment_validators_modified.accepts($)
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -287,9 +287,9 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
         identity(id) generated
         unique(learning_package, collection_code)
     }
-    public intent Valid_Collection_collection_code_Length: Text requires length(value) <= 255
-    public intent Valid_Collection_title_Length: Text requires length(value) <= 500
-    public intent Valid_Collection_description_Length: Text requires length(value) <= 10000
+    public intent Valid_Collection_collection_code_Length: Text requires length($) <= 255
+    public intent Valid_Collection_title_Length: Text requires length($) <= 500
+    public intent Valid_Collection_description_Length: Text requires length($) <= 10000
 
     public record CollectionPublishableEntity {
         id: StoredMySQLAutoField key
@@ -325,7 +325,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
         Validation_Collection_validators_created
 
     public intent SourceValidated_Collection_validators_created: Instant requires
-        validation_Collection_validators_created.accepts(value)
+        validation_Collection_validators_created.accepts($)
 
     signature Validation_Collection_validators_modified { function accepts(value: Instant) : Boolean
         }
@@ -334,7 +334,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
         Validation_Collection_validators_modified
 
     public intent SourceValidated_Collection_validators_modified: Instant requires
-        validation_Collection_validators_modified.accepts(value)
+        validation_Collection_validators_modified.accepts($)
 
     signature Validation_CollectionPublishableEntity_validators_created { function accepts(value:
         Instant) : Boolean }
@@ -343,7 +343,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
         Validation_CollectionPublishableEntity_validators_created
 
     public intent SourceValidated_CollectionPublishableEntity_validators_created: Instant requires
-        validation_CollectionPublishableEntity_validators_created.accepts(value)
+        validation_CollectionPublishableEntity_validators_created.accepts($)
 
     requires pure function sourceSqlRegex(value: Text, pattern: Text) : Boolean
 
@@ -358,7 +358,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -375,8 +375,8 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
         identity(id) generated
         unique(namespace, column_name)
     }
-    public intent Valid_ComponentType_namespace_Length: Text requires length(value) <= 100
-    public intent Valid_ComponentType_column_name_Length: Text requires length(value) <= 100
+    public intent Valid_ComponentType_namespace_Length: Text requires length($) <= 100
+    public intent Valid_ComponentType_column_name_Length: Text requires length($) <= 100
 
     public record Component {
         publishable_entity:
@@ -397,7 +397,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
         unique(publishable_entity)
         unique(learning_package, component_type, component_code)
     }
-    public intent Valid_Component_component_code_Length: Text requires length(value) <= 255
+    public intent Valid_Component_component_code_Length: Text requires length($) <= 255
 
     public record ComponentVersion {
         publishable_entity_version:
@@ -427,7 +427,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
         identity(id) generated
         unique(component_version, path)
     }
-    public intent Valid_ComponentVersionMedia_path_Length: Text requires length(value) <= 500
+    public intent Valid_ComponentVersionMedia_path_Length: Text requires length($) <= 500
     requires pure function sourceSqlRegex(value: Text, pattern: Text) : Boolean
 
     public query ComponentVersion_media_Navigation(owner:
@@ -442,9 +442,9 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -487,7 +487,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
         identity(id) generated
         unique(type_code)
     }
-    public intent Valid_ContainerType_type_code_Length: Text requires length(value) <= 100
+    public intent Valid_ContainerType_type_code_Length: Text requires length($) <= 100
 
     public record Container {
         publishable_entity:
@@ -507,7 +507,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
         unique(publishable_entity)
         unique(learning_package, container_code)
     }
-    public intent Valid_Container_container_code_Length: Text requires length(value) <= 255
+    public intent Valid_Container_container_code_Length: Text requires length($) <= 255
 
     public record ContainerVersion {
         publishable_entity_version:
@@ -528,11 +528,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLPositiveBigIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveBigIntegerField: Integer requires $ >= 0 and $ <=
         18446744073709551615
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -550,9 +550,9 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
         identity(id) generated
         unique(column_type, sub_type, suffix)
     }
-    public intent Valid_MediaType_column_type_Length: Text requires length(value) <= 127
-    public intent Valid_MediaType_sub_type_Length: Text requires length(value) <= 127
-    public intent Valid_MediaType_suffix_Length: Text requires length(value) <= 127
+    public intent Valid_MediaType_column_type_Length: Text requires length($) <= 127
+    public intent Valid_MediaType_sub_type_Length: Text requires length($) <= 127
+    public intent Valid_MediaType_suffix_Length: Text requires length($) <= 127
 
     public record Media {
         id: StoredMySQLBigAutoField key
@@ -572,15 +572,15 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
         identity(id) generated
         unique(learning_package, media_type, hash_digest)
     }
-    public intent Valid_Media_hash_digest_Length: Text requires length(value) <= 40
+    public intent Valid_Media_hash_digest_Length: Text requires length($) <= 40
     signature Validation_Media_validators_size { function accepts(value: Integer) : Boolean }
 
     requires context validation_Media_validators_size: Validation_Media_validators_size
 
     public intent SourceValidated_Media_validators_size: Integer requires
-        validation_Media_validators_size.accepts(value)
+        validation_Media_validators_size.accepts($)
 
-    public intent SourceValidated_Media_text_max_length: Text requires length(value) <= 50000
+    public intent SourceValidated_Media_text_max_length: Text requires length($) <= 50000
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -589,7 +589,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -655,7 +655,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
         unique(draft_change_log, entity)
     }
     public intent Valid_DraftChangeLogRecord_dependencies_hash_digest_Length: Text requires
-        length(value) <= 8
+        length($) <= 8
 
     public record DraftSideEffect {
         id: StoredMySQLAutoField key
@@ -670,7 +670,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
         identity(id) generated
         unique(cause, effect)
     }
-    public intent Valid_DraftChangeLog_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_DraftChangeLog_uuid_ConstructorLength: Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -679,7 +679,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -701,11 +701,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage {
         unique(uuid)
         unique(package_ref)
     }
-    public intent Valid_LearningPackage_package_ref_Length: Text requires length(value) <= 500
-    public intent Valid_LearningPackage_title_Length: Text requires length(value) <= 500
-    public intent Valid_LearningPackage_description_Length: Text requires length(value) <= 10000
+    public intent Valid_LearningPackage_package_ref_Length: Text requires length($) <= 500
+    public intent Valid_LearningPackage_title_Length: Text requires length($) <= 500
+    public intent Valid_LearningPackage_description_Length: Text requires length($) <= 10000
 
-    public intent Valid_LearningPackage_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_LearningPackage_uuid_ConstructorLength: Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -714,7 +714,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -737,7 +737,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
         identity(id) generated
         unique(uuid)
     }
-    public intent Valid_PublishLog_message_Length: Text requires length(value) <= 500
+    public intent Valid_PublishLog_message_Length: Text requires length($) <= 500
 
     public record PublishLogRecord {
         id: StoredMySQLAutoField key
@@ -764,7 +764,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
         unique(publish_log, entity)
     }
     public intent Valid_PublishLogRecord_dependencies_hash_digest_Length: Text requires
-        length(value) <= 8
+        length($) <= 8
 
     public record Published {
         entity:
@@ -797,7 +797,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
         identity(id) generated
         unique(cause, effect)
     }
-    public intent Valid_PublishLog_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_PublishLog_uuid_ConstructorLength: Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -806,11 +806,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -835,7 +835,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         unique(uuid)
         unique(learning_package, entity_ref)
     }
-    public intent Valid_PublishableEntity_entity_ref_Length: Text requires length(value) <= 500
+    public intent Valid_PublishableEntity_entity_ref_Length: Text requires length($) <= 500
 
     public record PublishableEntityVersion {
         id: StoredMySQLAutoField key
@@ -855,7 +855,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         unique(uuid)
         unique(entity, version_num)
     }
-    public intent Valid_PublishableEntityVersion_title_Length: Text requires length(value) <= 500
+    public intent Valid_PublishableEntityVersion_title_Length: Text requires length($) <= 500
 
     public record PublishableEntityVersionDependency {
         id: StoredMySQLAutoField key
@@ -890,7 +890,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         Validation_PublishableEntityVersion_validators_version_num
 
     public intent SourceValidated_PublishableEntityVersion_validators_version_num: Integer requires
-        validation_PublishableEntityVersion_validators_version_num.accepts(value)
+        validation_PublishableEntityVersion_validators_version_num.accepts($)
 
     public query PublishableEntityVersion_dependencies_Navigation(owner:
         identity<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
@@ -901,9 +901,9 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         show member = edge.referenced_entity
     }
 
-    public intent Valid_PublishableEntity_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_PublishableEntity_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_PublishableEntityVersion_uuid_ConstructorLength: Text requires length(value)
+    public intent Valid_PublishableEntityVersion_uuid_ConstructorLength: Text requires length($)
         <= 32
 
 }

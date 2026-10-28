@@ -1,7 +1,7 @@
 // Original syntax study; source paths and differences are recorded in README.md.
 export module OMSJiraMappings {
     public intent SqlInteger: Integer
-        requires value >= -2147483648 and value <= 2147483647
+        requires $ >= -2147483648 and $ <= 2147483647
     primitive Timestamp {}
     public type Json = Text | ExactNumber | Boolean | null
         | list<Json> | object<Text, Json>

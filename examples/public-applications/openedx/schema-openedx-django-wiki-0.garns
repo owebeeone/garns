@@ -1,9 +1,9 @@
 import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiDjangoNotify {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+    public intent StoredMySQLSmallIntegerField: Integer requires $ >= -32768 and $ <= 32767
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
@@ -21,8 +21,8 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
         identity(column_key) supplied
         unique(column_key)
     }
-    public intent Valid_NotificationType_column_key_Length: Text requires length(value) <= 128
-    public intent Valid_NotificationType_label_Length: Text requires length(value) <= 128
+    public intent Valid_NotificationType_column_key_Length: Text requires length($) <= 128
+    public intent Valid_NotificationType_label_Length: Text requires length($) <= 128
 
     public record Settings {
         id: StoredMySQLAutoField key
@@ -52,7 +52,7 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
     public resource SubscriptionRows of Subscription {
         identity(subscription_id) generated
     }
-    public intent Valid_Subscription_object_id_Length: Text requires length(value) <= 64
+    public intent Valid_Subscription_object_id_Length: Text requires length($) <= 64
 
     public record Notification {
         id: StoredMySQLAutoField key
@@ -77,19 +77,19 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
 
     requires context choices_Settings_interval: Choices_Settings_interval
 
-    public intent SourceValidated_Settings_interval_choices: Integer requires value in
+    public intent SourceValidated_Settings_interval_choices: Integer requires $ in
         choices_Settings_interval.values()
 
-    public intent Valid_Notification_url_ConstructorLength: Text requires length(value) <= 200
+    public intent Valid_Notification_url_ConstructorLength: Text requires length($) <= 200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiArticle {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -179,7 +179,7 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
         identity(id) generated
         unique(article, revision_number)
     }
-    public intent Valid_ArticleRevision_title_Length: Text requires length(value) <= 512
+    public intent Valid_ArticleRevision_title_Length: Text requires length($) <= 512
     signature Lifecycle_Article {
         function next_created() : Instant
         function next_modified() : Instant
@@ -201,9 +201,9 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -318,9 +318,9 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiUrlpath {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -346,14 +346,14 @@ export module OpenEdxOpenedxDjangoWikiWikiUrlpath {
         identity(id) generated
         unique(site, parent, slug)
     }
-    public intent SourceValidated_URLPath_slug_max_length: Text requires length(value) <= 255
+    public intent SourceValidated_URLPath_slug_max_length: Text requires length($) <= 255
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -375,7 +375,7 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
         unique(reusableplugin_ptr)
         unique(current_revision)
     }
-    public intent Valid_Attachment_original_filename_Length: Text requires length(value) <= 256
+    public intent Valid_Attachment_original_filename_Length: Text requires length($) <= 256
 
     public record AttachmentRevision {
         id: StoredMySQLAutoField key
@@ -408,13 +408,13 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
     }
     requires context lifecycle_AttachmentRevision: Lifecycle_AttachmentRevision
 
-    public intent Valid_AttachmentRevision_file_ConstructorLength: Text requires length(value) <=
+    public intent Valid_AttachmentRevision_file_ConstructorLength: Text requires length($) <=
         100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiPluginsImages {
-    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+    public intent StoredMySQLSmallIntegerField: Integer requires $ >= -32768 and $ <= 32767
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
@@ -444,7 +444,7 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsImages {
         identity(revisionpluginrevision_ptr) supplied
         unique(revisionpluginrevision_ptr)
     }
-    public intent Valid_ImageRevision_image_Length: Text requires length(value) <= 2000
+    public intent Valid_ImageRevision_image_Length: Text requires length($) <= 2000
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxDjangoWikiWikiPluginsNotifications {

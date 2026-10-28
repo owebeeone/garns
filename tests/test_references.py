@@ -172,7 +172,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_validator_attached_to_referenced_type_counts_as_callback(self):
         report = self.analyze('module Data {requires pure function valid(value:Text):Boolean '
-            'intent Email:Text requires valid(value) '
+            'intent Email:Text requires valid($) '
             'public record R {email:Email}} world App {create Data as data}')
         self.assertEqual(self.findings(report, 'E_REFERENCE_FUNCTION'), [])
 

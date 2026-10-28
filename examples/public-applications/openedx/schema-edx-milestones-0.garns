@@ -4,9 +4,9 @@ export module OpenEdxEdxMilestonesMilestones {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -30,9 +30,9 @@ export module OpenEdxEdxMilestonesMilestones {
         identity(id) generated
         unique(namespace, column_name)
     }
-    public intent Valid_Milestone_namespace_Length: Text requires length(value) <= 255
-    public intent Valid_Milestone_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_Milestone_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_Milestone_namespace_Length: Text requires length($) <= 255
+    public intent Valid_Milestone_column_name_Length: Text requires length($) <= 255
+    public intent Valid_Milestone_display_name_Length: Text requires length($) <= 255
 
     public record MilestoneRelationshipType {
         id: StoredMySQLAutoField key
@@ -50,7 +50,7 @@ export module OpenEdxEdxMilestonesMilestones {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_MilestoneRelationshipType_column_name_Length: Text requires length(value) <=
+    public intent Valid_MilestoneRelationshipType_column_name_Length: Text requires length($) <=
         25
 
     public record CourseMilestone {
@@ -72,7 +72,7 @@ export module OpenEdxEdxMilestonesMilestones {
         identity(id) generated
         unique(course_id, milestone)
     }
-    public intent Valid_CourseMilestone_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMilestone_course_id_Length: Text requires length($) <= 255
 
     public record CourseContentMilestone {
         id: StoredMySQLAutoField key
@@ -97,9 +97,9 @@ export module OpenEdxEdxMilestonesMilestones {
         identity(id) generated
         unique(course_id, content_id, milestone)
     }
-    public intent Valid_CourseContentMilestone_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseContentMilestone_content_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseContentMilestone_requirements_Length: Text requires length(value) <=
+    public intent Valid_CourseContentMilestone_course_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseContentMilestone_content_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseContentMilestone_requirements_Length: Text requires length($) <=
         255
 
     public record UserMilestone {

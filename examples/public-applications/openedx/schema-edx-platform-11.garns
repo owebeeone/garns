@@ -5,9 +5,9 @@ import "schema-lti-consumer-xblock-0.garns" as LtiConsumerXblock0Schema
 import "schema-openedx-core-1.garns" as OpenedxCore1Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentSearch {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -23,7 +23,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentSearch {
         identity(id) generated
         unique(context_key)
     }
-    public intent Valid_SearchAccess_context_key_Length: Text requires length(value) <= 255
+    public intent Valid_SearchAccess_context_key_Length: Text requires length($) <= 255
 
     public record IncrementalIndexCompleted {
         id: StoredMySQLAutoField key
@@ -33,12 +33,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentSearch {
         identity(id) generated
         unique(context_key)
     }
-    public intent Valid_IncrementalIndexCompleted_context_key_Length: Text requires length(value) <=
+    public intent Valid_IncrementalIndexCompleted_context_key_Length: Text requires length($) <=
         255
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -63,7 +63,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
         unique(learning_package)
         unique(org, slug)
     }
-    public intent Valid_ContentLibrary_license_Length: Text requires length(value) <= 25
+    public intent Valid_ContentLibrary_license_Length: Text requires length($) <= 25
 
     public record ContentLibraryPermission {
         id: StoredMySQLAutoField key
@@ -84,24 +84,24 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
         unique(library, user)
         unique(library, column_group)
     }
-    public intent Valid_ContentLibraryPermission_access_level_Length: Text requires length(value) <=
+    public intent Valid_ContentLibraryPermission_access_level_Length: Text requires length($) <=
         30
     signature Choices_ContentLibrary_license { function values() : list<Text> }
 
     requires context choices_ContentLibrary_license: Choices_ContentLibrary_license
 
-    public intent SourceValidated_ContentLibrary_license_choices: Text requires value in
+    public intent SourceValidated_ContentLibrary_license_choices: Text requires $ in
         choices_ContentLibrary_license.values()
 
-    public intent SourceValidated_ContentLibraryPermission_access_level_choices: Text requires value
+    public intent SourceValidated_ContentLibraryPermission_access_level_choices: Text requires $
         in {"admin", "author", "read"}
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -126,11 +126,11 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
     public resource StagedContentRows of StagedContent {
         identity(id) generated
     }
-    public intent Valid_StagedContent_purpose_Length: Text requires length(value) <= 64
-    public intent Valid_StagedContent_column_status_Length: Text requires length(value) <= 20
-    public intent Valid_StagedContent_block_type_Length: Text requires length(value) <= 100
-    public intent Valid_StagedContent_display_name_Length: Text requires length(value) <= 768
-    public intent Valid_StagedContent_suggested_url_name_Length: Text requires length(value) <= 1024
+    public intent Valid_StagedContent_purpose_Length: Text requires length($) <= 64
+    public intent Valid_StagedContent_column_status_Length: Text requires length($) <= 20
+    public intent Valid_StagedContent_block_type_Length: Text requires length($) <= 100
+    public intent Valid_StagedContent_display_name_Length: Text requires length($) <= 768
+    public intent Valid_StagedContent_suggested_url_name_Length: Text requires length($) <= 1024
 
     public record StagedContentFile {
         id: StoredMySQLAutoField key
@@ -145,9 +145,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
     public resource StagedContentFileRows of StagedContentFile {
         identity(id) generated
     }
-    public intent Valid_StagedContentFile_filename_Length: Text requires length(value) <= 255
-    public intent Valid_StagedContentFile_source_key_str_Length: Text requires length(value) <= 255
-    public intent Valid_StagedContentFile_md5_hash_Length: Text requires length(value) <= 32
+    public intent Valid_StagedContentFile_filename_Length: Text requires length($) <= 255
+    public intent Valid_StagedContentFile_source_key_str_Length: Text requires length($) <= 255
+    public intent Valid_StagedContentFile_md5_hash_Length: Text requires length($) <= 32
 
     public record UserClipboard {
         user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> key deletion
@@ -161,22 +161,22 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
         identity(user) supplied
         unique(user)
     }
-    public intent Valid_UserClipboard__source_usage_key_Length: Text requires length(value) <= 255
+    public intent Valid_UserClipboard__source_usage_key_Length: Text requires length($) <= 255
     signature Lifecycle_StagedContent {
         function next_created() : Instant
     }
     requires context lifecycle_StagedContent: Lifecycle_StagedContent
 
-    public intent SourceValidated_StagedContent_column_status_choices: Text requires value in
+    public intent SourceValidated_StagedContent_column_status_choices: Text requires $ in
         {"loading", "ready", "expired", "error"}
 
-    public intent Valid_StagedContentFile_data_file_ConstructorLength: Text requires length(value)
+    public intent Valid_StagedContentFile_data_file_ConstructorLength: Text requires length($)
         <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -201,7 +201,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
     public resource TaxonomyOrgRows of TaxonomyOrg {
         identity(id) generated
     }
-    public intent Valid_TaxonomyOrg_rel_type_Length: Text requires length(value) <= 3
+    public intent Valid_TaxonomyOrg_rel_type_Length: Text requires length($) <= 3
     signature SourceDefaults_TaxonomyOrg {
         function default_TaxonomyOrg_rel_type() : Text
     }
@@ -210,15 +210,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
 
     requires context choices_TaxonomyOrg_rel_type: Choices_TaxonomyOrg_rel_type
 
-    public intent SourceValidated_TaxonomyOrg_rel_type_choices: Text requires value in
+    public intent SourceValidated_TaxonomyOrg_rel_type_choices: Text requires $ in
         choices_TaxonomyOrg_rel_type.values()
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreContentserver {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -263,7 +263,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentserver {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCorsCsrf {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -295,9 +295,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -319,8 +319,8 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
         identity(id) generated
         unique(app_id, course_key)
     }
-    public intent Valid_CourseAppStatus_app_id_Length: Text requires length(value) <= 32
-    public intent Valid_CourseAppStatus_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_CourseAppStatus_app_id_Length: Text requires length($) <= 32
+    public intent Valid_CourseAppStatus_course_key_Length: Text requires length($) <= 255
 
     public record HistoricalCourseAppStatus {
         id: StoredMySQLIntegerField
@@ -341,10 +341,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
     public resource HistoricalCourseAppStatusRows of HistoricalCourseAppStatus {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseAppStatus_app_id_Length: Text requires length(value) <= 32
-    public intent Valid_HistoricalCourseAppStatus_course_key_Length: Text requires length(value) <=
+    public intent Valid_HistoricalCourseAppStatus_app_id_Length: Text requires length($) <= 32
+    public intent Valid_HistoricalCourseAppStatus_course_key_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalCourseAppStatus_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalCourseAppStatus_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     signature Lifecycle_CourseAppStatus {
@@ -360,18 +360,18 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
     requires context lifecycle_HistoricalCourseAppStatus: Lifecycle_HistoricalCourseAppStatus
 
     public intent Valid_HistoricalCourseAppStatus_app_id_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalCourseAppStatus_course_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_61232d3ea4be36: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCourseDateSignals {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -399,8 +399,8 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseDateSignals {
     public resource SelfPacedRelativeDatesConfigRows of SelfPacedRelativeDatesConfig {
         identity(id) generated
     }
-    public intent Valid_SelfPacedRelativeDatesConfig_org_Length: Text requires length(value) <= 255
-    public intent Valid_SelfPacedRelativeDatesConfig_org_course_Length: Text requires length(value)
+    public intent Valid_SelfPacedRelativeDatesConfig_org_Length: Text requires length($) <= 255
+    public intent Valid_SelfPacedRelativeDatesConfig_org_course_Length: Text requires length($)
         <= 255
     signature Lifecycle_SelfPacedRelativeDatesConfig {
         function next_change_date() : Instant
@@ -415,14 +415,14 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseDateSignals {
         Validation_SelfPacedRelativeDatesConfig_validators_org_course
 
     public intent SourceValidated_SelfPacedRelativeDatesConfig_validators_org_course: Text requires
-        validation_SelfPacedRelativeDatesConfig_validators_org_course.accepts(value)
+        validation_SelfPacedRelativeDatesConfig_validators_org_course.accepts($)
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -440,9 +440,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         identity(id) generated
         unique(column_name, course_id)
     }
-    public intent Valid_CourseUserGroup_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_CourseUserGroup_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseUserGroup_group_type_Length: Text requires length(value) <= 20
+    public intent Valid_CourseUserGroup_column_name_Length: Text requires length($) <= 255
+    public intent Valid_CourseUserGroup_course_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseUserGroup_group_type_Length: Text requires length($) <= 20
 
     public record CohortMembership {
         id: StoredMySQLAutoField key
@@ -457,7 +457,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         identity(id) generated
         unique(user, course_id)
     }
-    public intent Valid_CohortMembership_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_CohortMembership_course_id_Length: Text requires length($) <= 255
 
     public record CourseUserGroupPartitionGroup {
         id: StoredMySQLAutoField key
@@ -487,7 +487,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         identity(id) generated
         unique(course_id)
     }
-    public intent Valid_CourseCohortsSettings_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseCohortsSettings_course_id_Length: Text requires length($) <= 255
 
     public record CourseCohort {
         id: StoredMySQLAutoField key
@@ -501,7 +501,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         identity(id) generated
         unique(course_user_group)
     }
-    public intent Valid_CourseCohort_assignment_type_Length: Text requires length(value) <= 20
+    public intent Valid_CourseCohort_assignment_type_Length: Text requires length($) <= 20
     signature SourceDefaults_CourseCohort {
         function default_CourseCohort_assignment_type() : Text
     }
@@ -521,9 +521,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         unique(course_id, email)
     }
     public intent Valid_UnregisteredLearnerCohortAssignments_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_UnregisteredLearnerCohortAssignments_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record CourseUserGroup_users {
         id: StoredMySQLAutoField key
@@ -543,10 +543,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
     requires context lifecycle_CourseUserGroupPartitionGroup:
         Lifecycle_CourseUserGroupPartitionGroup
 
-    public intent SourceValidated_CourseUserGroup_group_type_choices: Text requires value in
+    public intent SourceValidated_CourseUserGroup_group_type_choices: Text requires $ in
         {"cohort"}
 
-    public intent SourceValidated_CourseCohort_assignment_type_choices: Text requires value in
+    public intent SourceValidated_CourseCohort_assignment_type_choices: Text requires $ in
         {"random", "manual"}
 
     public query CourseUserGroup_users_Navigation(owner:
@@ -563,9 +563,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -593,9 +593,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
     public resource CourseLiveConfigurationRows of CourseLiveConfiguration {
         identity(id) generated
     }
-    public intent Valid_CourseLiveConfiguration_course_key_Length: Text requires length(value) <=
+    public intent Valid_CourseLiveConfiguration_course_key_Length: Text requires length($) <=
         255
-    public intent Valid_CourseLiveConfiguration_provider_type_Length: Text requires length(value) <=
+    public intent Valid_CourseLiveConfiguration_provider_type_Length: Text requires length($) <=
         50
 
     public record HistoricalCourseLiveConfiguration {
@@ -620,10 +620,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
         identity(history_id) generated
     }
     public intent Valid_HistoricalCourseLiveConfiguration_course_key_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalCourseLiveConfiguration_provider_type_Length: Text requires
-        length(value) <= 50
-    public intent Valid_HistoricalCourseLiveConfiguration_history_type_Choice: Text requires value
+        length($) <= 50
+    public intent Valid_HistoricalCourseLiveConfiguration_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     signature Lifecycle_CourseLiveConfiguration {
@@ -640,18 +640,18 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
         Lifecycle_HistoricalCourseLiveConfiguration
 
     public intent Valid_HistoricalCourseLiveConfiguration_course_key_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_0694a641138146: Text
-        requires length(value) <= 50
+        requires length($) <= 50
 
     public intent ConstructorLength_74e4e6d42fadea:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCrawlers {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -678,9 +678,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCrawlers {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreCredentials {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -726,10 +726,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCredentials {
     requires context lifecycle_NotifyCredentialsConfig: Lifecycle_NotifyCredentialsConfig
 
     public intent Valid_CredentialsApiConfig_internal_service_url_ConstructorLength: Text requires
-        length(value) <= 200
+        length($) <= 200
 
     public intent Valid_CredentialsApiConfig_public_service_url_ConstructorLength: Text requires
-        length(value) <= 200
+        length($) <= 200
 
 }
 

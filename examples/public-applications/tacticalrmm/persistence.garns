@@ -7,20 +7,20 @@ export module TacticalPersistence {
     public primitive DateValue {}
     public primitive Duration {}
     public intent UUID: Text
-    public intent PgInt16: Integer requires value >= -32768 and value <= 32767
-    public intent PgInt32: Integer requires value >= -2147483648 and value <= 2147483647
-    public intent PgInt64: Integer requires value >= -9223372036854775808
-        and value <= 9223372036854775807
+    public intent PgInt16: Integer requires $ >= -32768 and $ <= 32767
+    public intent PgInt32: Integer requires $ >= -2147483648 and $ <= 2147483647
+    public intent PgInt64: Integer requires $ >= -9223372036854775808
+        and $ <= 9223372036854775807
     public type Timestamp = ZonedTimestamp
     // Recursive JSON retains native scalar, list and object structure.
     public value Json = null | Boolean | ExactNumber | Text
         | list<Json> | object<Text, Json>
-    public intent PgVarchar20: Text requires length(value) <= 20
-    public intent PgVarchar25: Text requires length(value) <= 25
-    public intent PgVarchar30: Text requires length(value) <= 30
-    public intent PgVarchar100: Text requires length(value) <= 100
-    public intent PgVarchar254: Text requires length(value) <= 254
-    public intent PgVarchar255: Text requires length(value) <= 255
+    public intent PgVarchar20: Text requires length($) <= 20
+    public intent PgVarchar25: Text requires length($) <= 25
+    public intent PgVarchar30: Text requires length($) <= 30
+    public intent PgVarchar100: Text requires length($) <= 100
+    public intent PgVarchar254: Text requires length($) <= 254
+    public intent PgVarchar255: Text requires length($) <= 255
     public signature ApplicationDefaults {
         function newUuid(): UUID
         function currentTime(): ZonedTimestamp

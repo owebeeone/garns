@@ -3,7 +3,7 @@
 export module OMSProviders {
     public type JsonValue = Text | ExactNumber | Boolean | null
         | list<JsonValue> | object<Text, JsonValue>
-    public intent Revision: Text requires length(value) <= 32
+    public intent Revision: Text requires length($) <= 32
     public record AlembicVersion { version_num: Revision }
     public resource AlembicVersions of AlembicVersion { identity(version_num) supplied }
     public record SingletonLock { name: Text; ownerId: Text }

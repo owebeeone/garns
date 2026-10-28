@@ -1,10 +1,10 @@
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxSocialAuthAppDjangoSocialDjango {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -21,7 +21,7 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         modified: Instant assigned lifecycle_AbstractUserSocialAuth.next_modified() on create,
             change
     }
-    public intent Valid_AbstractUserSocialAuth_provider_Length: Text requires length(value) <= 32
+    public intent Valid_AbstractUserSocialAuth_provider_Length: Text requires length($) <= 32
 
     public record UserSocialAuth {
         id: StoredMySQLAutoField key
@@ -36,7 +36,7 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         identity(id) generated
         unique(provider, uid)
     }
-    public intent Valid_UserSocialAuth_provider_Length: Text requires length(value) <= 32
+    public intent Valid_UserSocialAuth_provider_Length: Text requires length($) <= 32
 
     public record Nonce {
         id: StoredMySQLAutoField key
@@ -48,7 +48,7 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         identity(id) generated
         unique(server_url, timestamp, salt)
     }
-    public intent Valid_Nonce_salt_Length: Text requires length(value) <= 65
+    public intent Valid_Nonce_salt_Length: Text requires length($) <= 65
 
     public record Association {
         id: StoredMySQLAutoField key
@@ -63,8 +63,8 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         identity(id) generated
         unique(server_url, handle)
     }
-    public intent Valid_Association_secret_Length: Text requires length(value) <= 255
-    public intent Valid_Association_assoc_type_Length: Text requires length(value) <= 64
+    public intent Valid_Association_secret_Length: Text requires length($) <= 255
+    public intent Valid_Association_assoc_type_Length: Text requires length($) <= 64
 
     public record Code {
         id: StoredMySQLAutoField key
@@ -77,7 +77,7 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         identity(id) generated
         unique(email, code)
     }
-    public intent Valid_Code_code_Length: Text requires length(value) <= 32
+    public intent Valid_Code_code_Length: Text requires length($) <= 32
 
     public record Partial {
         id: StoredMySQLAutoField key
@@ -90,8 +90,8 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
     public resource PartialRows of Partial {
         identity(id) generated
     }
-    public intent Valid_Partial_token_Length: Text requires length(value) <= 32
-    public intent Valid_Partial_backend_Length: Text requires length(value) <= 32
+    public intent Valid_Partial_token_Length: Text requires length($) <= 32
+    public intent Valid_Partial_backend_Length: Text requires length($) <= 32
     signature Lifecycle_AbstractUserSocialAuth {
         function next_created() : Instant
         function next_modified() : Instant
@@ -116,32 +116,32 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
 
     requires value sourceLength_AbstractUserSocialAuth_uid: Integer
 
-    public intent SourceValidated_AbstractUserSocialAuth_uid_max_length: Text requires length(value)
+    public intent SourceValidated_AbstractUserSocialAuth_uid_max_length: Text requires length($)
         <= sourceLength_AbstractUserSocialAuth_uid
 
     requires value sourceLength_UserSocialAuth_uid: Integer
 
-    public intent SourceValidated_UserSocialAuth_uid_max_length: Text requires length(value) <=
+    public intent SourceValidated_UserSocialAuth_uid_max_length: Text requires length($) <=
         sourceLength_UserSocialAuth_uid
 
     requires value sourceLength_Nonce_server_url: Integer
 
-    public intent SourceValidated_Nonce_server_url_max_length: Text requires length(value) <=
+    public intent SourceValidated_Nonce_server_url_max_length: Text requires length($) <=
         sourceLength_Nonce_server_url
 
     requires value sourceLength_Association_server_url: Integer
 
-    public intent SourceValidated_Association_server_url_max_length: Text requires length(value) <=
+    public intent SourceValidated_Association_server_url_max_length: Text requires length($) <=
         sourceLength_Association_server_url
 
     requires value sourceLength_Association_handle: Integer
 
-    public intent SourceValidated_Association_handle_max_length: Text requires length(value) <=
+    public intent SourceValidated_Association_handle_max_length: Text requires length($) <=
         sourceLength_Association_handle
 
     requires value sourceLength_Code_email: Integer
 
-    public intent SourceValidated_Code_email_max_length: Text requires length(value) <=
+    public intent SourceValidated_Code_email_max_length: Text requires length($) <=
         sourceLength_Code_email
 
 }

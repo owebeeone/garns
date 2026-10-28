@@ -11,13 +11,13 @@ export module OpenEdxEdxEnterpriseEnterprise {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
-    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+    public intent StoredMySQLSmallIntegerField: Integer requires $ >= -32768 and $ <= 32767
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
@@ -37,7 +37,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource EnterpriseCustomerTypeRows of EnterpriseCustomerType {
         identity(id) generated
     }
-    public intent Valid_EnterpriseCustomerType_column_name_Length: Text requires length(value) <= 25
+    public intent Valid_EnterpriseCustomerType_column_name_Length: Text requires length($) <= 25
 
     public record EnterpriseCustomer {
         created: Instant default
@@ -105,17 +105,17 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(uuid) supplied
         unique(slug)
     }
-    public intent Valid_EnterpriseCustomer_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_EnterpriseCustomer_slug_Length: Text requires length(value) <= 30
-    public intent Valid_EnterpriseCustomer_auth_org_id_Length: Text requires length(value) <= 80
+    public intent Valid_EnterpriseCustomer_column_name_Length: Text requires length($) <= 255
+    public intent Valid_EnterpriseCustomer_slug_Length: Text requires length($) <= 30
+    public intent Valid_EnterpriseCustomer_auth_org_id_Length: Text requires length($) <= 80
     public intent Valid_EnterpriseCustomer_enforce_data_sharing_consent_Length: Text requires
-        length(value) <= 25
-    public intent Valid_EnterpriseCustomer_default_language_Length: Text requires length(value) <=
+        length($) <= 25
+    public intent Valid_EnterpriseCustomer_default_language_Length: Text requires length($) <=
         25
-    public intent Valid_EnterpriseCustomer_default_language_Choice: Text requires value in {"en",
+    public intent Valid_EnterpriseCustomer_default_language_Choice: Text requires $ in {"en",
         "es-419", "ar", "zh-cn", "fr-ca", "da", "de-de", "el", "he", "hi", "id", "it-it", "pt-br",
         "pt-pt", "ru", "es-es", "sw", "te", "th", "tr-tr", "uk"}
-    public intent Valid_EnterpriseCustomer_sender_alias_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseCustomer_sender_alias_Length: Text requires length($) <= 255
     signature SourceDefaults_EnterpriseCustomer {
 
         function default_EnterpriseCustomer_site() :
@@ -187,9 +187,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(slug)
     }
-    public intent Valid_EnterpriseEnrollmentSource_column_name_Length: Text requires length(value)
+    public intent Valid_EnterpriseEnrollmentSource_column_name_Length: Text requires length($)
         <= 64
-    public intent Valid_EnterpriseEnrollmentSource_slug_Length: Text requires length(value) <= 30
+    public intent Valid_EnterpriseEnrollmentSource_slug_Length: Text requires length($) <= 30
 
     public record PendingEnrollment {
         id: StoredMySQLAutoField key
@@ -217,10 +217,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(user, course_id)
     }
-    public intent Valid_PendingEnrollment_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_PendingEnrollment_course_mode_Length: Text requires length(value) <= 25
-    public intent Valid_PendingEnrollment_cohort_name_Length: Text requires length(value) <= 255
-    public intent Valid_PendingEnrollment_sales_force_id_Length: Text requires length(value) <= 255
+    public intent Valid_PendingEnrollment_course_id_Length: Text requires length($) <= 255
+    public intent Valid_PendingEnrollment_course_mode_Length: Text requires length($) <= 25
+    public intent Valid_PendingEnrollment_cohort_name_Length: Text requires length($) <= 255
+    public intent Valid_PendingEnrollment_sales_force_id_Length: Text requires length($) <= 255
 
     public record EnterpriseCustomerBrandingConfiguration {
         id: StoredMySQLAutoField key
@@ -245,13 +245,13 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(enterprise_customer)
     }
     public intent Valid_EnterpriseCustomerBrandingConfiguration_logo_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerBrandingConfiguration_primary_color_Length: Text requires
-        length(value) <= 7
+        length($) <= 7
     public intent Valid_EnterpriseCustomerBrandingConfiguration_secondary_color_Length: Text
-        requires length(value) <= 7
+        requires length($) <= 7
     public intent Valid_EnterpriseCustomerBrandingConfiguration_tertiary_color_Length: Text requires
-        length(value) <= 7
+        length($) <= 7
 
     public record EnterpriseCustomerIdentityProvider {
         id: StoredMySQLAutoField key
@@ -293,7 +293,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(uuid)
         unique(enterprise_customer_user, course_uuid)
     }
-    public intent Valid_EnterpriseCourseEntitlement_course_uuid_Length: Text requires length(value)
+    public intent Valid_EnterpriseCourseEntitlement_course_uuid_Length: Text requires length($)
         <= 255
 
     public record EnterpriseCourseEnrollment {
@@ -321,7 +321,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(enterprise_customer_user, course_id)
     }
-    public intent Valid_EnterpriseCourseEnrollment_course_id_Length: Text requires length(value) <=
+    public intent Valid_EnterpriseCourseEnrollment_course_id_Length: Text requires length($) <=
         255
 
     public record EnterpriseFulfillmentSource {
@@ -346,7 +346,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_revoked: Boolean default false
     }
     public intent Valid_EnterpriseFulfillmentSource_fulfillment_type_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public record LearnerCreditEnterpriseCourseEnrollment {
         id: StoredMySQLAutoField key
@@ -379,7 +379,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(enterprise_course_enrollment)
     }
     public intent Valid_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_Length: Text
-        requires length(value) <= 128
+        requires length($) <= 128
 
     public record LicensedEnterpriseCourseEnrollment {
         id: StoredMySQLAutoField key
@@ -411,7 +411,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(enterprise_course_enrollment)
     }
     public intent Valid_LicensedEnterpriseCourseEnrollment_fulfillment_type_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public record DefaultEnterpriseEnrollmentIntention {
         created: Instant default
@@ -434,9 +434,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(enterprise_customer, content_key)
     }
     public intent Valid_DefaultEnterpriseEnrollmentIntention_content_type_Length: Text requires
-        length(value) <= 127
+        length($) <= 127
     public intent Valid_DefaultEnterpriseEnrollmentIntention_content_key_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record DefaultEnterpriseEnrollmentRealization {
         id: StoredMySQLAutoField key
@@ -479,7 +479,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(title)
         unique(uuid)
     }
-    public intent Valid_EnterpriseCatalogQuery_title_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseCatalogQuery_title_Length: Text requires length($) <= 255
 
     public record BulkCatalogQueryUpdateCommandConfiguration {
         id: StoredMySQLAutoField key
@@ -520,7 +520,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource EnterpriseCustomerCatalogRows of EnterpriseCustomerCatalog {
         identity(uuid) supplied
     }
-    public intent Valid_EnterpriseCustomerCatalog_title_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseCustomerCatalog_title_Length: Text requires length($) <= 255
     signature SourceDefaults_EnterpriseCustomerCatalog {
 
         function default_EnterpriseCustomerCatalog_enabled_course_modes() : JsonValue
@@ -550,9 +550,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(enterprise_customer)
     }
     public intent Valid_EnrollmentNotificationEmailTemplate_subject_line_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent Valid_EnrollmentNotificationEmailTemplate_template_type_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record EnterpriseCustomerReportingConfiguration {
         id: StoredMySQLAutoField key
@@ -601,23 +601,23 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(uuid)
     }
     public intent Valid_EnterpriseCustomerReportingConfiguration_delivery_method_Length: Text
-        requires length(value) <= 20
+        requires length($) <= 20
     public intent Valid_EnterpriseCustomerReportingConfiguration_data_type_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent Valid_EnterpriseCustomerReportingConfiguration_report_type_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent Valid_EnterpriseCustomerReportingConfiguration_frequency_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent VarcharBound_246a30be47b011: Text
-        requires length(value) <= 256
+        requires length($) <= 256
     public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_hostname_Length: Text requires
-        length(value) <= 256
+        length($) <= 256
     public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_username_Length: Text requires
-        length(value) <= 256
+        length($) <= 256
     public intent VarcharBound_02f5acb84d4826:
-        Text requires length(value) <= 256
+        Text requires length($) <= 256
     public intent Valid_EnterpriseCustomerReportingConfiguration_sftp_file_path_Length: Text
-        requires length(value) <= 256
+        requires length($) <= 256
     signature SourceDefaults_EnterpriseCustomerReportingConfiguration {
 
         function default_EnterpriseCustomerReportingConfiguration_delivery_method() : Text
@@ -643,7 +643,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_SystemWideEnterpriseRole_column_name_Length: Text requires length(value) <=
+    public intent Valid_SystemWideEnterpriseRole_column_name_Length: Text requires length($) <=
         255
 
     public record SystemWideEnterpriseUserRoleAssignment {
@@ -686,7 +686,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_EnterpriseFeatureRole_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_EnterpriseFeatureRole_column_name_Length: Text requires length($) <= 255
 
     public record EnterpriseFeatureUserRoleAssignment {
         id: StoredMySQLAutoField key
@@ -740,7 +740,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(id) generated
         unique(filter)
     }
-    public intent Valid_AdminNotificationFilter_filter_Length: Text requires length(value) <= 50
+    public intent Valid_AdminNotificationFilter_filter_Length: Text requires length($) <= 50
 
     public record AdminNotification {
         id: StoredMySQLAutoField key
@@ -761,8 +761,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource AdminNotificationRows of AdminNotification {
         identity(id) generated
     }
-    public intent Valid_AdminNotification_title_Length: Text requires length(value) <= 255
-    public intent Valid_AdminNotification_text_Length: Text requires length(value) <= 512
+    public intent Valid_AdminNotification_title_Length: Text requires length($) <= 255
+    public intent Valid_AdminNotification_text_Length: Text requires length($) <= 512
     signature SourceDefaults_AdminNotification {
 
         function default_AdminNotification_start_date() : Calendar.OpenEdxDocuments.CalendarDate
@@ -838,8 +838,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource ChatGPTResponseRows of ChatGPTResponse {
         identity(uuid) supplied
     }
-    public intent Valid_ChatGPTResponse_prompt_hash_Length: Text requires length(value) <= 32
-    public intent Valid_ChatGPTResponse_prompt_type_Length: Text requires length(value) <= 32
+    public intent Valid_ChatGPTResponse_prompt_hash_Length: Text requires length($) <= 32
+    public intent Valid_ChatGPTResponse_prompt_type_Length: Text requires length($) <= 32
 
     public record EnterpriseCustomerSsoConfiguration {
         created: Instant default
@@ -894,37 +894,37 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(uuid) supplied
     }
     public intent Valid_EnterpriseCustomerSsoConfiguration_display_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_identity_provider_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_metadata_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_entity_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_user_id_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_full_name_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_first_name_attribute_Length: Text
-        requires length(value) <= 128
+        requires length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_last_name_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_email_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_username_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_country_attribute_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_EnterpriseCustomerSsoConfiguration_odata_api_root_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_odata_company_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_sapsf_oauth_root_url_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_odata_client_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_EnterpriseCustomerSsoConfiguration_oauth_user_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record EnterpriseGroup {
         created: Instant default djangoDefaultClock.now()
@@ -942,8 +942,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(uuid) supplied
         unique(column_name, enterprise_customer)
     }
-    public intent Valid_EnterpriseGroup_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_EnterpriseGroup_group_type_Length: Text requires length(value) <= 20
+    public intent Valid_EnterpriseGroup_column_name_Length: Text requires length($) <= 255
+    public intent Valid_EnterpriseGroup_group_type_Length: Text requires length($) <= 20
 
     public record EnterpriseGroupMembership {
         created: Instant default
@@ -976,7 +976,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         unique(column_group, enterprise_customer_user)
         unique(column_group, pending_enterprise_customer_user)
     }
-    public intent Valid_EnterpriseGroupMembership_column_status_Length: Text requires length(value)
+    public intent Valid_EnterpriseGroupMembership_column_status_Length: Text requires length($)
         <= 20
 
     public record OnboardingFlow {
@@ -991,7 +991,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource OnboardingFlowRows of OnboardingFlow {
         identity(uuid) supplied
     }
-    public intent Valid_OnboardingFlow_title_Length: Text requires length(value) <= 255
+    public intent Valid_OnboardingFlow_title_Length: Text requires length($) <= 255
 
     public record EnterpriseCustomerAdmin {
         created: Instant default
@@ -1032,11 +1032,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(user_email) supplied
     }
     public intent Valid_EnterpriseCustomerSupportUsersView_username_Length: Text requires
-        length(value) <= 150
+        length($) <= 150
     public intent Valid_EnterpriseCustomerSupportUsersView_first_name_Length: Text requires
-        length(value) <= 150
+        length($) <= 150
     public intent Valid_EnterpriseCustomerSupportUsersView_last_name_Length: Text requires
-        length(value) <= 150
+        length($) <= 150
 
     public record EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs {
         id: StoredMySQLAutoField key
@@ -1151,21 +1151,21 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource HistoricalEnterpriseCustomerRows of HistoricalEnterpriseCustomer {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalEnterpriseCustomer_column_name_Length: Text requires length(value)
+    public intent Valid_HistoricalEnterpriseCustomer_column_name_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalEnterpriseCustomer_slug_Length: Text requires length(value) <= 30
-    public intent Valid_HistoricalEnterpriseCustomer_auth_org_id_Length: Text requires length(value)
+    public intent Valid_HistoricalEnterpriseCustomer_slug_Length: Text requires length($) <= 30
+    public intent Valid_HistoricalEnterpriseCustomer_auth_org_id_Length: Text requires length($)
         <= 80
     public intent Valid_HistoricalEnterpriseCustomer_enforce_data_sharing_consent_Length: Text
-        requires length(value) <= 25
+        requires length($) <= 25
     public intent Valid_HistoricalEnterpriseCustomer_default_language_Length: Text requires
-        length(value) <= 25
-    public intent Valid_HistoricalEnterpriseCustomer_default_language_Choice: Text requires value in
+        length($) <= 25
+    public intent Valid_HistoricalEnterpriseCustomer_default_language_Choice: Text requires $ in
         {"en", "es-419", "ar", "zh-cn", "fr-ca", "da", "de-de", "el", "he", "hi", "id", "it-it",
         "pt-br", "pt-pt", "ru", "es-es", "sw", "te", "th", "tr-tr", "uk"}
     public intent Valid_HistoricalEnterpriseCustomer_sender_alias_Length: Text requires
-        length(value) <= 255
-    public intent Valid_HistoricalEnterpriseCustomer_history_type_Choice: Text requires value in
+        length($) <= 255
+    public intent Valid_HistoricalEnterpriseCustomer_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomer {
 
@@ -1200,7 +1200,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource HistoricalEnterpriseCustomerUserRows of HistoricalEnterpriseCustomerUser {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalEnterpriseCustomerUser_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalEnterpriseCustomerUser_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     public record HistoricalPendingEnterpriseCustomerUser {
@@ -1223,7 +1223,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalPendingEnterpriseCustomerUser_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     public record HistoricalPendingEnrollment {
         id: StoredMySQLIntegerField
@@ -1249,15 +1249,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource HistoricalPendingEnrollmentRows of HistoricalPendingEnrollment {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalPendingEnrollment_course_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalPendingEnrollment_course_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalPendingEnrollment_course_mode_Length: Text requires length(value)
+    public intent Valid_HistoricalPendingEnrollment_course_mode_Length: Text requires length($)
         <= 25
-    public intent Valid_HistoricalPendingEnrollment_cohort_name_Length: Text requires length(value)
+    public intent Valid_HistoricalPendingEnrollment_cohort_name_Length: Text requires length($)
         <= 255
     public intent Valid_HistoricalPendingEnrollment_sales_force_id_Length: Text requires
-        length(value) <= 255
-    public intent Valid_HistoricalPendingEnrollment_history_type_Choice: Text requires value in
+        length($) <= 255
+    public intent Valid_HistoricalPendingEnrollment_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     public record HistoricalEnterpriseCourseEntitlement {
@@ -1282,9 +1282,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseCourseEntitlement_course_uuid_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalEnterpriseCourseEntitlement_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     public record HistoricalEnterpriseCourseEnrollment {
         id: StoredMySQLIntegerField
@@ -1310,14 +1310,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseCourseEnrollment_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalEnterpriseCourseEnrollment_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     public intent Valid_HistoricalEnterpriseFulfillmentSource_fulfillment_type_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
     public intent Valid_HistoricalEnterpriseFulfillmentSource_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseFulfillmentSource {
         function default_HistoricalEnterpriseFulfillmentSource_created() : Instant
         function default_HistoricalEnterpriseFulfillmentSource_modified() : Instant
@@ -1349,11 +1349,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent VarcharBound_38f8cc2cea4313: Text
-        requires length(value) <= 127
+        requires length($) <= 127
     public intent VarcharBound_9e645c1a1ff5f5: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_aeae3f8b55ce03: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalDefaultEnterpriseEnrollmentRealization {
         id: StoredMySQLIntegerField
@@ -1375,7 +1375,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent VarcharBound_969cf65a102d61: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalEnterpriseCustomerCatalog {
         created: Instant default
@@ -1404,8 +1404,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseCustomerCatalog_title_Length: Text requires
-        length(value) <= 255
-    public intent Valid_HistoricalEnterpriseCustomerCatalog_history_type_Choice: Text requires value
+        length($) <= 255
+    public intent Valid_HistoricalEnterpriseCustomerCatalog_history_type_Choice: Text requires $
         in {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomerCatalog {
 
@@ -1437,11 +1437,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent VarcharBound_f4b08e02228b6e: Text
-        requires length(value) <= 100
+        requires length($) <= 100
     public intent VarcharBound_23f9eab2e79766: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_4a65e9c98005fe: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalSystemWideEnterpriseUserRoleAssignment {
         id: StoredMySQLIntegerField
@@ -1465,7 +1465,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent VarcharBound_4e64786f0334d5: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalPendingEnterpriseCustomerAdminUser {
         id: StoredMySQLIntegerField
@@ -1488,7 +1488,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalPendingEnterpriseCustomerAdminUser_history_type_Choice: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalEnterpriseCustomerInviteKey {
         created: Instant default
@@ -1516,7 +1516,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseCustomerInviteKey_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomerInviteKey {
 
         function default_HistoricalEnterpriseCustomerInviteKey_expiration_date() : Instant
@@ -1572,39 +1572,39 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_display_name_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_e7f2718e52d084: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_metadata_url_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_entity_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_b65f6f17786bb8: Text
-        requires length(value) <= 128
+        requires length($) <= 128
     public intent VarcharBound_301bb83a48e871:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
     public intent VarcharBound_f078b78d831a66:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
     public intent VarcharBound_e1ffd9d32133e5:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
     public intent VarcharBound_4046ea34b295d9: Text
-        requires length(value) <= 128
+        requires length($) <= 128
     public intent VarcharBound_3da1589bf62305: Text
-        requires length(value) <= 128
+        requires length($) <= 128
     public intent VarcharBound_2498fa6c0654d5: Text
-        requires length(value) <= 128
+        requires length($) <= 128
     public intent VarcharBound_de07b8b4175e99: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_66c3e2c5597e77: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_ff799aaa87c618:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_43533d38984bcd: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_c767632b02bf90: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_HistoricalEnterpriseCustomerSsoConfiguration_history_type_Choice: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
 
     public record HistoricalEnterpriseGroup {
         created: Instant default
@@ -1627,11 +1627,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public resource HistoricalEnterpriseGroupRows of HistoricalEnterpriseGroup {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalEnterpriseGroup_column_name_Length: Text requires length(value) <=
+    public intent Valid_HistoricalEnterpriseGroup_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalEnterpriseGroup_group_type_Length: Text requires length(value) <=
+    public intent Valid_HistoricalEnterpriseGroup_group_type_Length: Text requires length($) <=
         20
-    public intent Valid_HistoricalEnterpriseGroup_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalEnterpriseGroup_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     public record HistoricalEnterpriseGroupMembership {
@@ -1660,8 +1660,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         identity(history_id) generated
     }
     public intent Valid_HistoricalEnterpriseGroupMembership_column_status_Length: Text requires
-        length(value) <= 20
-    public intent Valid_HistoricalEnterpriseGroupMembership_history_type_Choice: Text requires value
+        length($) <= 20
+    public intent Valid_HistoricalEnterpriseGroupMembership_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     signature Lifecycle_EnterpriseCustomerType {
@@ -2062,22 +2062,22 @@ export module OpenEdxEdxEnterpriseEnterprise {
         HistoryDefaults_HistoricalLicensedEnterpriseCourseEnrollment
 
     public intent SourceValidated_EnterpriseCustomer_enforce_data_sharing_consent_choices: Text
-        requires value in {"at_enrollment", "externally_managed"}
+        requires $ in {"at_enrollment", "externally_managed"}
 
     requires pure function sourceDecimalValid(value: D.OpenEdxDocuments.DecimalInput, digits:
         Integer, places: Integer) : Boolean
 
     public intent SourceValidated_EnterpriseCustomer_default_contract_discount_max_digits: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 8, 5)
 
     public intent SourceValidated_EnterpriseCustomer_default_contract_discount_decimal_places: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 8, 5)
 
     public intent SourceValidated_PendingEnrollment_discount_percentage_max_digits: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 8, 5)
 
     public intent SourceValidated_PendingEnrollment_discount_percentage_decimal_places: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 8, 5)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 8, 5)
 
     signature Validation_EnterpriseCustomerBrandingConfiguration_validators_logo { function
         accepts(value: Text) : Boolean }
@@ -2086,7 +2086,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Validation_EnterpriseCustomerBrandingConfiguration_validators_logo
 
     public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_logo: Text
-        requires validation_EnterpriseCustomerBrandingConfiguration_validators_logo.accepts(value)
+        requires validation_EnterpriseCustomerBrandingConfiguration_validators_logo.accepts($)
 
     signature Validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color { function
         accepts(value: Text) : Boolean }
@@ -2096,7 +2096,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_primary_color:
         Text requires validation_EnterpriseCustomerBrandingConfiguration_validators_primary_color.
-        accepts(value)
+        accepts($)
 
     signature Validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color {
         function accepts(value: Text) : Boolean }
@@ -2107,7 +2107,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public intent
         SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_secondary_color: Text
         requires validation_EnterpriseCustomerBrandingConfiguration_validators_secondary_color.
-        accepts(value)
+        accepts($)
 
     signature Validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color {
         function accepts(value: Text) : Boolean }
@@ -2117,7 +2117,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color:
         Text requires validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color.
-        accepts(value)
+        accepts($)
 
     signature Choices_EnterpriseFulfillmentSource_fulfillment_type { function values() : list<Text>
         }
@@ -2126,7 +2126,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Choices_EnterpriseFulfillmentSource_fulfillment_type
 
     public intent SourceValidated_EnterpriseFulfillmentSource_fulfillment_type_choices: Text
-        requires value in choices_EnterpriseFulfillmentSource_fulfillment_type.values()
+        requires $ in choices_EnterpriseFulfillmentSource_fulfillment_type.values()
 
     signature Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type { function values()
         : list<Text> }
@@ -2135,7 +2135,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type
 
     public intent SourceValidated_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_choices:
-        Text requires value in choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type.
+        Text requires $ in choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type.
         values()
 
     signature Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type { function values() :
@@ -2145,10 +2145,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type
 
     public intent SourceValidated_LicensedEnterpriseCourseEnrollment_fulfillment_type_choices: Text
-        requires value in choices_LicensedEnterpriseCourseEnrollment_fulfillment_type.values()
+        requires $ in choices_LicensedEnterpriseCourseEnrollment_fulfillment_type.values()
 
     public intent SourceValidated_DefaultEnterpriseEnrollmentIntention_content_type_choices: Text
-        requires value in {"course", "course_run"}
+        requires $ in {"course", "course_run"}
 
     signature Validation_EnterpriseCatalogQuery_validators_content_filter { function accepts(value:
         object<Text, JsonValue>) : Boolean }
@@ -2158,7 +2158,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCatalogQuery_validators_content_filter: object<Text,
         JsonValue> requires validation_EnterpriseCatalogQuery_validators_content_filter.
-        accepts(value)
+        accepts($)
 
     signature Validation_EnterpriseCustomerCatalog_validators_content_filter { function
         accepts(value:
@@ -2169,13 +2169,13 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCustomerCatalog_validators_content_filter: object<Text,
         JsonValue> requires validation_EnterpriseCustomerCatalog_validators_content_filter.
-        accepts(value)
+        accepts($)
 
     public intent SourceValidated_EnrollmentNotificationEmailTemplate_template_type_choices: Text
-        requires value in {"SELF_ENROLL", "ADMIN_ENROLL"}
+        requires $ in {"SELF_ENROLL", "ADMIN_ENROLL"}
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_delivery_method_choices:
-        Text requires value in {"email", "sftp"}
+        Text requires $ in {"email", "sftp"}
 
     signature Validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key {
         function accepts(value: Text) : Boolean }
@@ -2187,17 +2187,17 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public intent
         SourceValidated_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key: Text
         requires validation_EnterpriseCustomerReportingConfiguration_validators_pgp_encryption_key.
-        accepts(value)
+        accepts($)
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_data_type_choices: Text
-        requires value in {"progress_v3", "catalog", "engagement", "grade", "completion",
+        requires $ in {"progress_v3", "catalog", "engagement", "grade", "completion",
         "course_structure"}
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_report_type_choices: Text
-        requires value in {"csv", "json"}
+        requires $ in {"csv", "json"}
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_frequency_choices: Text
-        requires value in {"daily", "monthly", "weekly"}
+        requires $ in {"daily", "monthly", "weekly"}
 
     signature Validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month { function
         accepts(value: Integer) : Boolean }
@@ -2207,10 +2207,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_validators_day_of_month:
         Integer requires
-        validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month.accepts(value)
+        validation_EnterpriseCustomerReportingConfiguration_validators_day_of_month.accepts($)
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_day_of_week_choices:
-        Integer requires value in {0, 1, 2, 3, 4, 5, 6}
+        Integer requires $ in {0, 1, 2, 3, 4, 5, 6}
 
     signature Validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day { function
         accepts(value: Integer) : Boolean }
@@ -2220,16 +2220,16 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public intent SourceValidated_EnterpriseCustomerReportingConfiguration_validators_hour_of_day:
         Integer requires validation_EnterpriseCustomerReportingConfiguration_validators_hour_of_day.
-        accepts(value)
+        accepts($)
 
-    public intent SourceValidated_ChatGPTResponse_prompt_type_choices: Text requires value in
+    public intent SourceValidated_ChatGPTResponse_prompt_type_choices: Text requires $ in
         {"learner_progress", "learner_engagement"}
 
     signature Choices_EnterpriseGroup_group_type { function values() : list<Text> }
 
     requires context choices_EnterpriseGroup_group_type: Choices_EnterpriseGroup_group_type
 
-    public intent SourceValidated_EnterpriseGroup_group_type_choices: Text requires value in
+    public intent SourceValidated_EnterpriseGroup_group_type_choices: Text requires $ in
         choices_EnterpriseGroup_group_type.values()
 
     signature Choices_EnterpriseGroupMembership_column_status { function values() : list<Text> }
@@ -2238,7 +2238,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Choices_EnterpriseGroupMembership_column_status
 
     public intent SourceValidated_EnterpriseGroupMembership_column_status_choices: Text requires
-        value in choices_EnterpriseGroupMembership_column_status.values()
+        $ in choices_EnterpriseGroupMembership_column_status.values()
 
     public query DefaultEnterpriseEnrollmentIntention_realized_enrollments_Navigation(owner:
         identity<OpenEdxEdxEnterpriseEnterpriseOwner.DefaultEnterpriseEnrollmentIntentionRows>)
@@ -2275,323 +2275,323 @@ export module OpenEdxEdxEnterpriseEnterprise {
         show member = edge.onboardingflow
     }
 
-    public intent Valid_EnterpriseCustomer_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_EnterpriseCustomer_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_EnterpriseCustomer_contact_email_ConstructorLength: Text requires
-        length(value) <= 254
+        length($) <= 254
 
-    public intent Valid_EnterpriseCustomer_reply_to_ConstructorLength: Text requires length(value)
+    public intent Valid_EnterpriseCustomer_reply_to_ConstructorLength: Text requires length($)
         <= 254
 
     public intent Valid_PendingEnterpriseCustomerUser_user_email_ConstructorLength: Text requires
-        length(value) <= 254
+        length($) <= 254
 
     public intent Valid_PendingEnrollment_license_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_EnterpriseCourseEntitlement_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_EnterpriseFulfillmentSource_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_LearnerCreditEnterpriseCourseEnrollment_uuid_ConstructorLength: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent ConstructorLength_1e00f9382ae08b:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
     public intent Valid_LicensedEnterpriseCourseEnrollment_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_479ac3be94137d: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent Valid_DefaultEnterpriseEnrollmentIntention_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
-    public intent Valid_EnterpriseCatalogQuery_uuid_ConstructorLength: Text requires length(value)
+    public intent Valid_EnterpriseCatalogQuery_uuid_ConstructorLength: Text requires length($)
         <= 32
 
     public intent Valid_EnterpriseCustomerCatalog_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_EnterpriseCustomerReportingConfiguration_uuid_ConstructorLength: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent Valid_PendingEnterpriseCustomerAdminUser_user_email_ConstructorLength: Text
-        requires length(value) <= 254
+        requires length($) <= 254
 
     public intent Valid_EnterpriseCustomerInviteKey_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
-    public intent Valid_ChatGPTResponse_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_ChatGPTResponse_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_EnterpriseCustomerSsoConfiguration_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
-    public intent Valid_EnterpriseGroup_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_EnterpriseGroup_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_EnterpriseGroupMembership_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
-    public intent Valid_OnboardingFlow_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_OnboardingFlow_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_EnterpriseCustomerAdmin_uuid_ConstructorLength: Text requires length(value)
+    public intent Valid_EnterpriseCustomerAdmin_uuid_ConstructorLength: Text requires length($)
         <= 32
 
     public intent ConstructorLength_38380ca20ec879:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
     public intent Valid_EnterpriseCustomerSupportUsersView_user_email_ConstructorLength: Text
-        requires length(value) <= 254
+        requires length($) <= 254
 
     public intent Valid_HistoricalEnterpriseCustomer_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalEnterpriseCustomer_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalEnterpriseCustomer_slug_ConstructorLength: Text requires
-        length(value) <= 30
+        length($) <= 30
 
     public intent Valid_HistoricalEnterpriseCustomer_auth_org_id_ConstructorLength: Text requires
-        length(value) <= 80
+        length($) <= 80
 
     public intent ConstructorLength_86426f5b8f0b0c:
-        Text requires length(value) <= 25
+        Text requires length($) <= 25
 
     public intent Valid_HistoricalEnterpriseCustomer_contact_email_ConstructorLength: Text requires
-        length(value) <= 254
+        length($) <= 254
 
     public intent Valid_HistoricalEnterpriseCustomer_default_language_ConstructorLength: Text
-        requires length(value) <= 25
+        requires length($) <= 25
 
     public intent Valid_HistoricalEnterpriseCustomer_sender_alias_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalEnterpriseCustomer_reply_to_ConstructorLength: Text requires
-        length(value) <= 254
+        length($) <= 254
 
     public intent ConstructorLength_7cbd8283c7d3e3: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_4839c7991bf336:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent ConstructorLength_9184d45c0ec7cb: Text
-        requires length(value) <= 254
+        requires length($) <= 254
 
     public intent
         ConstructorLength_8a493845e76382: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalPendingEnrollment_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalPendingEnrollment_course_mode_ConstructorLength: Text requires
-        length(value) <= 25
+        length($) <= 25
 
     public intent Valid_HistoricalPendingEnrollment_cohort_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalPendingEnrollment_sales_force_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalPendingEnrollment_license_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_83126cb60a5ab7: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseCourseEntitlement_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_f0e8381db2d5cb: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_7d0309536ddbac: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseCourseEnrollment_course_id_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_32599a385e0835: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_635851abbbf313: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent
         ConstructorLength_97c1782046563b: Text
-        requires length(value) <= 127
+        requires length($) <= 127
 
     public intent
         ConstructorLength_a5dc46078d6593: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
-        ConstructorLength_f818a21db5273f: Text requires length(value) <= 100
+        ConstructorLength_f818a21db5273f: Text requires length($) <= 100
 
     public intent
-        ConstructorLength_d5815d6a09f839: Text requires length(value) <= 100
+        ConstructorLength_d5815d6a09f839: Text requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseCustomerCatalog_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalEnterpriseCustomerCatalog_title_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_1d727b4c89fb72:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent
         ConstructorLength_c84beeaa4e88e6: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent
         ConstructorLength_437d4150c27091: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_7dd736bdbe11ac:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent
-        ConstructorLength_f1b8106b722f30: Text requires length(value) <= 100
+        ConstructorLength_f1b8106b722f30: Text requires length($) <= 100
 
     public intent ConstructorLength_e7477c254c6f9b:
-        Text requires length(value) <= 254
+        Text requires length($) <= 254
 
     public intent
         ConstructorLength_c9c4e28853086b:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseCustomerInviteKey_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent
         ConstructorLength_5c1235847ed15a: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_40ec8d3058a94f:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
 
     public intent ConstructorLength_026f4dcafee80c: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent
         ConstructorLength_d7408f9cbcbede: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_9f7a49158153c6:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
 
     public intent ConstructorLength_7f19023296a6ed:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
 
     public intent
         ConstructorLength_b8138d92cc363a: Text
-        requires length(value) <= 128
+        requires length($) <= 128
 
     public intent
         ConstructorLength_a8fac29b20f3f4:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
 
     public intent
         ConstructorLength_657a4d4029c459:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
 
     public intent
         ConstructorLength_81ad18485adf42:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
 
     public intent
         ConstructorLength_b7e71307b99201: Text
-        requires length(value) <= 128
+        requires length($) <= 128
 
     public intent
         ConstructorLength_90fd6ab6e66f0b:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
 
     public intent
         ConstructorLength_bc7dea512ff771: Text
-        requires length(value) <= 128
+        requires length($) <= 128
 
     public intent
         ConstructorLength_3a1f85cc98a31c:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
 
     public intent
         ConstructorLength_59d342923403ef: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_d3e6ab9ec7413a:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
 
     public intent
         ConstructorLength_196f3de71fdb55: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_fd2ebf77fb2f66: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent
         ConstructorLength_58eeeca4aecf0a:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseGroup_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalEnterpriseGroup_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalEnterpriseGroup_group_type_ConstructorLength: Text requires
-        length(value) <= 20
+        length($) <= 20
 
     public intent ConstructorLength_797a18fdc65675: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalEnterpriseGroupMembership_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_7dd418bf1013c5: Text
-        requires length(value) <= 20
+        requires length($) <= 20
 
     public intent ConstructorLength_b955486f307584:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent ConstructorLength_ec81dba5936170:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
     public intent
         ConstructorLength_eb721a3cbbd51d:
-        Text requires length(value) <= 128
+        Text requires length($) <= 128
 
     public intent
         ConstructorLength_3a9b3baf21c784:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
     public intent
-        ConstructorLength_e905c5e925833b: Text requires length(value) <= 100
+        ConstructorLength_e905c5e925833b: Text requires length($) <= 100
 
     public intent ConstructorLength_545a2c7de8e16e: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent
         ConstructorLength_4475adcf33b652: Text
-        requires length(value) <= 128
+        requires length($) <= 128
 
     public intent ConstructorLength_58e69c04051e17:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
     public intent
         ConstructorLength_5bc7d36d729f23:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 

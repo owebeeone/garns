@@ -386,6 +386,11 @@ class Resolver:
                 if row.symbol.kind in {'target', 'source', 'view'} and found.symbol.kind == 'field':
                     found.role_owner = row
                 return found
+        current = scope
+        while current:
+            if name == 'value' and '$' in current.names:
+                self.error('E_NAME', 'unresolved identifier value; use $ for the validation input', node, scope)
+            current = current.parent
         self.error('E_NAME', 'unresolved identifier '+name, node, scope)
 
     def resolve_path(self, parts, scope, env, node):

@@ -4,9 +4,9 @@ import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 import "schema-edx-platform-2.garns" as EdxPlatform2Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonCourseModes {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -35,14 +35,14 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         identity(id) generated
         unique(course, mode_slug, currency)
     }
-    public intent Valid_CourseMode_mode_slug_Length: Text requires length(value) <= 100
-    public intent Valid_CourseMode_mode_display_name_Length: Text requires length(value) <= 255
-    public intent Valid_CourseMode_currency_Length: Text requires length(value) <= 8
-    public intent Valid_CourseMode_suggested_prices_Length: Text requires length(value) <= 255
-    public intent Valid_CourseMode_sku_Length: Text requires length(value) <= 255
-    public intent Valid_CourseMode_android_sku_Length: Text requires length(value) <= 255
-    public intent Valid_CourseMode_ios_sku_Length: Text requires length(value) <= 255
-    public intent Valid_CourseMode_bulk_sku_Length: Text requires length(value) <= 255
+    public intent Valid_CourseMode_mode_slug_Length: Text requires length($) <= 100
+    public intent Valid_CourseMode_mode_display_name_Length: Text requires length($) <= 255
+    public intent Valid_CourseMode_currency_Length: Text requires length($) <= 8
+    public intent Valid_CourseMode_suggested_prices_Length: Text requires length($) <= 255
+    public intent Valid_CourseMode_sku_Length: Text requires length($) <= 255
+    public intent Valid_CourseMode_android_sku_Length: Text requires length($) <= 255
+    public intent Valid_CourseMode_ios_sku_Length: Text requires length($) <= 255
+    public intent Valid_CourseMode_bulk_sku_Length: Text requires length($) <= 255
 
     public record CourseModesArchive {
         id: StoredMySQLAutoField key
@@ -58,12 +58,12 @@ export module OpenEdxEdxPlatformCommonCourseModes {
     public resource CourseModesArchiveRows of CourseModesArchive {
         identity(id) generated
     }
-    public intent Valid_CourseModesArchive_mode_slug_Length: Text requires length(value) <= 100
-    public intent Valid_CourseModesArchive_mode_display_name_Length: Text requires length(value) <=
+    public intent Valid_CourseModesArchive_mode_slug_Length: Text requires length($) <= 100
+    public intent Valid_CourseModesArchive_mode_display_name_Length: Text requires length($) <=
         255
-    public intent Valid_CourseModesArchive_suggested_prices_Length: Text requires length(value) <=
+    public intent Valid_CourseModesArchive_suggested_prices_Length: Text requires length($) <=
         255
-    public intent Valid_CourseModesArchive_currency_Length: Text requires length(value) <= 8
+    public intent Valid_CourseModesArchive_currency_Length: Text requires length($) <= 8
 
     public record CourseModeExpirationConfig {
         id: StoredMySQLAutoField key
@@ -112,17 +112,17 @@ export module OpenEdxEdxPlatformCommonCourseModes {
     public resource HistoricalCourseModeRows of HistoricalCourseMode {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseMode_mode_slug_Length: Text requires length(value) <= 100
-    public intent Valid_HistoricalCourseMode_mode_display_name_Length: Text requires length(value)
+    public intent Valid_HistoricalCourseMode_mode_slug_Length: Text requires length($) <= 100
+    public intent Valid_HistoricalCourseMode_mode_display_name_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalCourseMode_currency_Length: Text requires length(value) <= 8
-    public intent Valid_HistoricalCourseMode_suggested_prices_Length: Text requires length(value) <=
+    public intent Valid_HistoricalCourseMode_currency_Length: Text requires length($) <= 8
+    public intent Valid_HistoricalCourseMode_suggested_prices_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalCourseMode_sku_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseMode_android_sku_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseMode_ios_sku_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseMode_bulk_sku_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseMode_history_type_Choice: Text requires value in {"+", "~",
+    public intent Valid_HistoricalCourseMode_sku_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseMode_android_sku_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseMode_ios_sku_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseMode_bulk_sku_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseMode_history_type_Choice: Text requires $ in {"+", "~",
         "-"}
     signature Lifecycle_CourseModeExpirationConfig {
         function next_change_date() : Instant
@@ -136,7 +136,7 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         Validation_CourseMode_validators_suggested_prices
 
     public intent SourceValidated_CourseMode_validators_suggested_prices: Text requires
-        validation_CourseMode_validators_suggested_prices.accepts(value)
+        validation_CourseMode_validators_suggested_prices.accepts($)
 
     signature Validation_CourseModesArchive_validators_suggested_prices { function accepts(value:
         Text) : Boolean }
@@ -145,37 +145,37 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         Validation_CourseModesArchive_validators_suggested_prices
 
     public intent SourceValidated_CourseModesArchive_validators_suggested_prices: Text requires
-        validation_CourseModesArchive_validators_suggested_prices.accepts(value)
+        validation_CourseModesArchive_validators_suggested_prices.accepts($)
 
-    public intent Valid_CourseModesArchive_course_id_ConstructorLength: Text requires length(value)
+    public intent Valid_CourseModesArchive_course_id_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_HistoricalCourseMode_mode_slug_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public intent Valid_HistoricalCourseMode_mode_display_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_HistoricalCourseMode_currency_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseMode_currency_ConstructorLength: Text requires length($)
         <= 8
 
     public intent Valid_HistoricalCourseMode_suggested_prices_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_HistoricalCourseMode_sku_ConstructorLength: Text requires length(value) <=
+    public intent Valid_HistoricalCourseMode_sku_ConstructorLength: Text requires length($) <=
         255
 
     public intent Valid_HistoricalCourseMode_android_sku_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_HistoricalCourseMode_ios_sku_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseMode_ios_sku_ConstructorLength: Text requires length($)
         <= 255
 
-    public intent Valid_HistoricalCourseMode_bulk_sku_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseMode_bulk_sku_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_HistoricalCourseMode_history_change_reason_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -184,9 +184,9 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -211,7 +211,7 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public resource CourseEntitlementPolicyRows of CourseEntitlementPolicy {
         identity(id) generated
     }
-    public intent Valid_CourseEntitlementPolicy_mode_Length: Text requires length(value) <= 32
+    public intent Valid_CourseEntitlementPolicy_mode_Length: Text requires length($) <= 32
     signature SourceDefaults_CourseEntitlementPolicy {
         function default_CourseEntitlementPolicy_expiration_period() : Duration
         function default_CourseEntitlementPolicy_refund_period() : Duration
@@ -249,8 +249,8 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         unique(uuid)
         unique(course_uuid, order_number)
     }
-    public intent Valid_CourseEntitlement_mode_Length: Text requires length(value) <= 100
-    public intent Valid_CourseEntitlement_order_number_Length: Text requires length(value) <= 128
+    public intent Valid_CourseEntitlement_mode_Length: Text requires length($) <= 100
+    public intent Valid_CourseEntitlement_order_number_Length: Text requires length($) <= 128
     signature SourceDefaults_CourseEntitlement {
 
         function default_CourseEntitlement_uuid() : Text
@@ -278,9 +278,9 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public resource CourseEntitlementSupportDetailRows of CourseEntitlementSupportDetail {
         identity(id) generated
     }
-    public intent Valid_CourseEntitlementSupportDetail_reason_Length: Text requires length(value) <=
+    public intent Valid_CourseEntitlementSupportDetail_reason_Length: Text requires length($) <=
         15
-    public intent Valid_CourseEntitlementSupportDetail_action_Length: Text requires length(value) <=
+    public intent Valid_CourseEntitlementSupportDetail_action_Length: Text requires length($) <=
         15
 
     public record HistoricalCourseEntitlement {
@@ -310,10 +310,10 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public resource HistoricalCourseEntitlementRows of HistoricalCourseEntitlement {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseEntitlement_mode_Length: Text requires length(value) <= 100
-    public intent Valid_HistoricalCourseEntitlement_order_number_Length: Text requires length(value)
+    public intent Valid_HistoricalCourseEntitlement_mode_Length: Text requires length($) <= 100
+    public intent Valid_HistoricalCourseEntitlement_order_number_Length: Text requires length($)
         <= 128
-    public intent Valid_HistoricalCourseEntitlement_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalCourseEntitlement_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalCourseEntitlement {
 
@@ -346,11 +346,11 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         identity(history_id) generated
     }
     public intent Valid_HistoricalCourseEntitlementSupportDetail_reason_Length: Text requires
-        length(value) <= 15
+        length($) <= 15
     public intent Valid_HistoricalCourseEntitlementSupportDetail_action_Length: Text requires
-        length(value) <= 15
+        length($) <= 15
     public intent Valid_HistoricalCourseEntitlementSupportDetail_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     signature Lifecycle_CourseEntitlement {
         function next_created() : Instant
@@ -382,51 +382,51 @@ export module OpenEdxEdxPlatformCommonEntitlements {
 
     requires context choices_CourseEntitlementPolicy_mode: Choices_CourseEntitlementPolicy_mode
 
-    public intent SourceValidated_CourseEntitlementPolicy_mode_choices: Text requires value in
+    public intent SourceValidated_CourseEntitlementPolicy_mode_choices: Text requires $ in
         choices_CourseEntitlementPolicy_mode.values()
 
-    public intent SourceValidated_CourseEntitlementSupportDetail_reason_choices: Text requires value
+    public intent SourceValidated_CourseEntitlementSupportDetail_reason_choices: Text requires $
         in {"LEAVE", "CHANGE", "LEARNER_NEW", "COURSE_TEAM_NEW", "OTHER"}
 
-    public intent SourceValidated_CourseEntitlementSupportDetail_action_choices: Text requires value
+    public intent SourceValidated_CourseEntitlementSupportDetail_action_choices: Text requires $
         in {"REISSUE", "CREATE"}
 
-    public intent Valid_CourseEntitlement_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_CourseEntitlement_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_CourseEntitlement_course_uuid_ConstructorLength: Text requires length(value)
+    public intent Valid_CourseEntitlement_course_uuid_ConstructorLength: Text requires length($)
         <= 32
 
     public intent Valid_HistoricalCourseEntitlement_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalCourseEntitlement_course_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalCourseEntitlement_mode_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public intent Valid_HistoricalCourseEntitlement_order_number_ConstructorLength: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public intent ConstructorLength_5990f2f926515b: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_488f09c1aa0239: Text
-        requires length(value) <= 15
+        requires length($) <= 15
 
     public intent ConstructorLength_3ecbaec5825ef7: Text
-        requires length(value) <= 15
+        requires length($) <= 15
 
     public intent
         ConstructorLength_828c89a3c7d98e: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -456,18 +456,18 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
         unique(course_id)
         unique(comparisonKey_abd36f61a97a)
     }
-    public intent Valid_SplitModulestoreCourseIndex_objectid_Length: Text requires length(value) <=
+    public intent Valid_SplitModulestoreCourseIndex_objectid_Length: Text requires length($) <=
         24
-    public intent Valid_SplitModulestoreCourseIndex_org_Length: Text requires length(value) <= 255
+    public intent Valid_SplitModulestoreCourseIndex_org_Length: Text requires length($) <= 255
     public intent Valid_SplitModulestoreCourseIndex_draft_version_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     public intent Valid_SplitModulestoreCourseIndex_published_version_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     public intent Valid_SplitModulestoreCourseIndex_library_version_Length: Text requires
-        length(value) <= 24
-    public intent Valid_SplitModulestoreCourseIndex_wiki_slug_Length: Text requires length(value) <=
+        length($) <= 24
+    public intent Valid_SplitModulestoreCourseIndex_wiki_slug_Length: Text requires length($) <=
         255
-    public intent Valid_SplitModulestoreCourseIndex_base_store_Length: Text requires length(value)
+    public intent Valid_SplitModulestoreCourseIndex_base_store_Length: Text requires length($)
         <= 20
 
     public record HistoricalSplitModulestoreCourseIndex {
@@ -495,61 +495,61 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
         identity(history_id) generated
     }
     public intent Valid_HistoricalSplitModulestoreCourseIndex_objectid_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     public intent Valid_HistoricalSplitModulestoreCourseIndex_org_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalSplitModulestoreCourseIndex_draft_version_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     public intent Valid_HistoricalSplitModulestoreCourseIndex_published_version_Length: Text
-        requires length(value) <= 24
+        requires length($) <= 24
     public intent Valid_HistoricalSplitModulestoreCourseIndex_library_version_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     public intent Valid_HistoricalSplitModulestoreCourseIndex_wiki_slug_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalSplitModulestoreCourseIndex_base_store_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent Valid_HistoricalSplitModulestoreCourseIndex_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
     public intent SourceValidated_SplitModulestoreCourseIndex_base_store_choices: Text requires
-        value in {"mongodb", "django"}
+        $ in {"mongodb", "django"}
 
     requires pure function sourceSqlLowerComparisonKey(value: Text) : Text
 
     public intent Valid_SplitModulestoreCourseIndex_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSplitModulestoreCourseIndex_objectid_ConstructorLength: Text
-        requires length(value) <= 24
+        requires length($) <= 24
 
     public intent ConstructorLength_e962e8a6980876: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent Valid_HistoricalSplitModulestoreCourseIndex_org_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_cf9995df6b923d: Text
-        requires length(value) <= 24
+        requires length($) <= 24
 
     public intent ConstructorLength_f520c94abaf44a:
-        Text requires length(value) <= 24
+        Text requires length($) <= 24
 
     public intent ConstructorLength_88d0ce1c0d1b6e:
-        Text requires length(value) <= 24
+        Text requires length($) <= 24
 
     public intent ConstructorLength_da778cc2aaccf7: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_e11770c34343ab: Text
-        requires length(value) <= 20
+        requires length($) <= 20
 
     public intent
         ConstructorLength_b6defd85186917: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonStaticReplace {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -595,7 +595,7 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonStatus {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -631,7 +631,7 @@ export module OpenEdxEdxPlatformCommonStatus {
     }
     requires context lifecycle_GlobalStatusMessage: Lifecycle_GlobalStatusMessage
 
-    public intent Valid_CourseMessage_course_key_ConstructorLength: Text requires length(value) <=
+    public intent Valid_CourseMessage_course_key_ConstructorLength: Text requires length($) <=
         255
 
 }

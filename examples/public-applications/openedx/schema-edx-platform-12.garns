@@ -8,9 +8,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -40,9 +40,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         identity(id) generated
         unique(provider_id)
     }
-    public intent Valid_CreditProvider_provider_id_Length: Text requires length(value) <= 255
-    public intent Valid_CreditProvider_display_name_Length: Text requires length(value) <= 255
-    public intent Valid_CreditProvider_thumbnail_url_Length: Text requires length(value) <= 255
+    public intent Valid_CreditProvider_provider_id_Length: Text requires length($) <= 255
+    public intent Valid_CreditProvider_display_name_Length: Text requires length($) <= 255
+    public intent Valid_CreditProvider_thumbnail_url_Length: Text requires length($) <= 255
 
     public record CreditCourse {
         id: StoredMySQLAutoField key
@@ -53,7 +53,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         identity(id) generated
         unique(course_key)
     }
-    public intent Valid_CreditCourse_course_key_Length: Text requires length(value) <= 255
+    public intent Valid_CreditCourse_course_key_Length: Text requires length($) <= 255
 
     public record CreditRequirement {
         id: StoredMySQLAutoField key
@@ -76,9 +76,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         identity(id) generated
         unique(namespace, column_name, course)
     }
-    public intent Valid_CreditRequirement_namespace_Length: Text requires length(value) <= 255
-    public intent Valid_CreditRequirement_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_CreditRequirement_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequirement_namespace_Length: Text requires length($) <= 255
+    public intent Valid_CreditRequirement_column_name_Length: Text requires length($) <= 255
+    public intent Valid_CreditRequirement_display_name_Length: Text requires length($) <= 255
 
     public record CreditRequirementStatus {
         id: StoredMySQLAutoField key
@@ -99,8 +99,8 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         identity(id) generated
         unique(username, requirement)
     }
-    public intent Valid_CreditRequirementStatus_username_Length: Text requires length(value) <= 255
-    public intent Valid_CreditRequirementStatus_column_status_Length: Text requires length(value) <=
+    public intent Valid_CreditRequirementStatus_username_Length: Text requires length($) <= 255
+    public intent Valid_CreditRequirementStatus_column_status_Length: Text requires length($) <=
         32
 
     public record CreditEligibility {
@@ -121,7 +121,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         identity(id) generated
         unique(username, course)
     }
-    public intent Valid_CreditEligibility_username_Length: Text requires length(value) <= 255
+    public intent Valid_CreditEligibility_username_Length: Text requires length($) <= 255
     signature SourceDefaults_CreditEligibility {
 
         function default_CreditEligibility_deadline() : Instant
@@ -149,9 +149,9 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         unique(uuid)
         unique(username, course, provider)
     }
-    public intent Valid_CreditRequest_uuid_Length: Text requires length(value) <= 32
-    public intent Valid_CreditRequest_username_Length: Text requires length(value) <= 255
-    public intent Valid_CreditRequest_column_status_Length: Text requires length(value) <= 255
+    public intent Valid_CreditRequest_uuid_Length: Text requires length($) <= 32
+    public intent Valid_CreditRequest_username_Length: Text requires length($) <= 255
+    public intent Valid_CreditRequest_column_status_Length: Text requires length($) <= 255
     signature SourceDefaults_CreditRequest {
 
         function default_CreditRequest_column_status() : Text
@@ -211,24 +211,24 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         Validation_CreditProvider_validators_provider_id
 
     public intent SourceValidated_CreditProvider_validators_provider_id: Text requires
-        validation_CreditProvider_validators_provider_id.accepts(value)
+        validation_CreditProvider_validators_provider_id.accepts($)
 
-    public intent SourceValidated_CreditRequirementStatus_column_status_choices: Text requires value
+    public intent SourceValidated_CreditRequirementStatus_column_status_choices: Text requires $
         in {"satisfied", "failed", "declined"}
 
-    public intent SourceValidated_CreditRequest_column_status_choices: Text requires value in
+    public intent SourceValidated_CreditRequest_column_status_choices: Text requires $ in
         {"pending", "approved", "rejected"}
 
-    public intent Valid_CreditProvider_provider_url_ConstructorLength: Text requires length(value)
+    public intent Valid_CreditProvider_provider_url_ConstructorLength: Text requires length($)
         <= 200
 
     public intent Valid_CreditProvider_provider_status_url_ConstructorLength: Text requires
-        length(value) <= 200
+        length($) <= 200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreDarkLang {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -261,9 +261,9 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -292,8 +292,8 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     public resource ProviderFilterRows of ProviderFilter {
         identity(id) generated
     }
-    public intent Valid_ProviderFilter_org_Length: Text requires length(value) <= 255
-    public intent Valid_ProviderFilter_org_course_Length: Text requires length(value) <= 255
+    public intent Valid_ProviderFilter_org_Length: Text requires length($) <= 255
+    public intent Valid_ProviderFilter_org_course_Length: Text requires length($) <= 255
 
     public record DiscussionsConfiguration {
         created: Instant default
@@ -321,11 +321,11 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
         identity(context_key) supplied
         unique(context_key)
     }
-    public intent Valid_DiscussionsConfiguration_context_key_Length: Text requires length(value) <=
+    public intent Valid_DiscussionsConfiguration_context_key_Length: Text requires length($) <=
         255
     public intent Valid_DiscussionsConfiguration_posting_restrictions_Length: Text requires
-        length(value) <= 15
-    public intent Valid_DiscussionsConfiguration_provider_type_Length: Text requires length(value)
+        length($) <= 15
+    public intent Valid_DiscussionsConfiguration_provider_type_Length: Text requires length($)
         <= 100
     signature SourceDefaults_DiscussionsConfiguration {
 
@@ -352,11 +352,11 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     public resource DiscussionTopicLinkRows of DiscussionTopicLink {
         identity(id) generated
     }
-    public intent Valid_DiscussionTopicLink_context_key_Length: Text requires length(value) <= 255
-    public intent Valid_DiscussionTopicLink_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_DiscussionTopicLink_title_Length: Text requires length(value) <= 255
-    public intent Valid_DiscussionTopicLink_provider_id_Length: Text requires length(value) <= 32
-    public intent Valid_DiscussionTopicLink_external_id_Length: Text requires length(value) <= 255
+    public intent Valid_DiscussionTopicLink_context_key_Length: Text requires length($) <= 255
+    public intent Valid_DiscussionTopicLink_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_DiscussionTopicLink_title_Length: Text requires length($) <= 255
+    public intent Valid_DiscussionTopicLink_provider_id_Length: Text requires length($) <= 32
+    public intent Valid_DiscussionTopicLink_external_id_Length: Text requires length($) <= 255
 
     public record HistoricalDiscussionsConfiguration {
         created: Instant default
@@ -385,12 +385,12 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
         identity(history_id) generated
     }
     public intent Valid_HistoricalDiscussionsConfiguration_context_key_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalDiscussionsConfiguration_posting_restrictions_Length: Text
-        requires length(value) <= 15
+        requires length($) <= 15
     public intent Valid_HistoricalDiscussionsConfiguration_provider_type_Length: Text requires
-        length(value) <= 100
-    public intent Valid_HistoricalDiscussionsConfiguration_history_type_Choice: Text requires value
+        length($) <= 100
+    public intent Valid_HistoricalDiscussionsConfiguration_history_type_Choice: Text requires $
         in {"+", "~", "-"}
     signature SourceDefaults_HistoricalDiscussionsConfiguration {
 
@@ -423,35 +423,35 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
         Validation_ProviderFilter_validators_org_course
 
     public intent SourceValidated_ProviderFilter_validators_org_course: Text requires
-        validation_ProviderFilter_validators_org_course.accepts(value)
+        validation_ProviderFilter_validators_org_course.accepts($)
 
     requires pure function sourceCsvEncode(value: list<Text>) : Text
 
     public intent SourceValidated_ProviderFilter_allow_max_length: list<Text> requires
-        length(sourceCsvEncode(value)) <= 63
+        length(sourceCsvEncode($)) <= 63
 
     public intent SourceValidated_ProviderFilter_deny_max_length: list<Text> requires
-        length(sourceCsvEncode(value)) <= 63
+        length(sourceCsvEncode($)) <= 63
 
     public intent SourceValidated_DiscussionsConfiguration_posting_restrictions_choices: Text
-        requires value in {"enabled", "disabled", "scheduled"}
+        requires $ in {"enabled", "disabled", "scheduled"}
 
     public intent Valid_HistoricalDiscussionsConfiguration_context_key_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_1d36524017b63b:
-        Text requires length(value) <= 15
+        Text requires length($) <= 15
 
     public intent ConstructorLength_2ddf47d7d2078c: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_26079011f4944f:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -467,8 +467,8 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public resource RoleRows of Role {
         identity(id) generated
     }
-    public intent Valid_Role_column_name_Length: Text requires length(value) <= 30
-    public intent Valid_Role_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_Role_column_name_Length: Text requires length($) <= 30
+    public intent Valid_Role_course_id_Length: Text requires length($) <= 255
 
     public record Permission {
         column_name: PermissionName_3b4a82dc72 key
@@ -476,7 +476,7 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public resource PermissionRows of Permission {
         identity(column_name) supplied
     }
-    public intent PermissionName_3b4a82dc72: Text requires length(value) <= 30
+    public intent PermissionName_3b4a82dc72: Text requires length($) <= 30
 
     public record ForumsConfig {
         id: StoredMySQLAutoField key
@@ -505,9 +505,9 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
         identity(id) generated
         unique(course_id)
     }
-    public intent Valid_CourseDiscussionSettings_course_id_Length: Text requires length(value) <=
+    public intent Valid_CourseDiscussionSettings_course_id_Length: Text requires length($) <=
         255
-    public intent Valid_CourseDiscussionSettings_division_scheme_Length: Text requires length(value)
+    public intent Valid_CourseDiscussionSettings_division_scheme_Length: Text requires length($)
         <= 20
     signature SourceDefaults_CourseDiscussionSettings {
         function default_CourseDiscussionSettings_division_scheme() : Text
@@ -522,7 +522,7 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public resource DiscussionsIdMappingRows of DiscussionsIdMapping {
         identity(course_id) supplied
     }
-    public intent Valid_DiscussionsIdMapping_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_DiscussionsIdMapping_course_id_Length: Text requires length($) <= 255
 
     public record Role_users {
         id: StoredMySQLAutoField key
@@ -553,7 +553,7 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     requires context lifecycle_ForumsConfig: Lifecycle_ForumsConfig
 
     public intent SourceValidated_CourseDiscussionSettings_division_scheme_choices: Text requires
-        value in {"none", "cohort", "enrollment_track"}
+        $ in {"none", "cohort", "enrollment_track"}
 
     public query Role_users_Navigation(owner:
         identity<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows>) {
@@ -572,7 +572,7 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -589,7 +589,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
         identity(id) generated
         unique(course_id)
     }
-    public intent Valid_EmbargoedCourse_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_EmbargoedCourse_course_id_Length: Text requires length($) <= 255
 
     public record EmbargoedState {
         id: StoredMySQLAutoField key
@@ -614,9 +614,9 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
         identity(id) generated
         unique(course_key)
     }
-    public intent Valid_RestrictedCourse_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_RestrictedCourse_enroll_msg_key_Length: Text requires length(value) <= 255
-    public intent Valid_RestrictedCourse_access_msg_key_Length: Text requires length(value) <= 255
+    public intent Valid_RestrictedCourse_course_key_Length: Text requires length($) <= 255
+    public intent Valid_RestrictedCourse_enroll_msg_key_Length: Text requires length($) <= 255
+    public intent Valid_RestrictedCourse_access_msg_key_Length: Text requires length($) <= 255
 
     public record Country {
         id: StoredMySQLAutoField key
@@ -641,7 +641,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
         identity(id) generated
         unique(restricted_course, country)
     }
-    public intent Valid_CountryAccessRule_rule_type_Length: Text requires length(value) <= 255
+    public intent Valid_CountryAccessRule_rule_type_Length: Text requires length($) <= 255
     signature SourceDefaults_CountryAccessRule {
         function default_CountryAccessRule_rule_type() : Text
     }
@@ -656,7 +656,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     public resource CourseAccessRuleHistoryRows of CourseAccessRuleHistory {
         identity(id) generated
     }
-    public intent Valid_CourseAccessRuleHistory_course_key_Length: Text requires length(value) <=
+    public intent Valid_CourseAccessRuleHistory_course_key_Length: Text requires length($) <=
         255
 
     public record GlobalRestrictedCountry {
@@ -701,7 +701,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     requires context choices_RestrictedCourse_enroll_msg_key:
         Choices_RestrictedCourse_enroll_msg_key
 
-    public intent SourceValidated_RestrictedCourse_enroll_msg_key_choices: Text requires value in
+    public intent SourceValidated_RestrictedCourse_enroll_msg_key_choices: Text requires $ in
         choices_RestrictedCourse_enroll_msg_key.values()
 
     signature Choices_RestrictedCourse_access_msg_key { function values() : list<Text> }
@@ -709,10 +709,10 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     requires context choices_RestrictedCourse_access_msg_key:
         Choices_RestrictedCourse_access_msg_key
 
-    public intent SourceValidated_RestrictedCourse_access_msg_key_choices: Text requires value in
+    public intent SourceValidated_RestrictedCourse_access_msg_key_choices: Text requires $ in
         choices_RestrictedCourse_access_msg_key.values()
 
-    public intent SourceValidated_CountryAccessRule_rule_type_choices: Text requires value in
+    public intent SourceValidated_CountryAccessRule_rule_type_choices: Text requires $ in
         {"whitelist", "blacklist"}
 
 }

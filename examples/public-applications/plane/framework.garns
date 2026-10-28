@@ -3,11 +3,11 @@ import "persistence_types.garns" as Types
 import "persistence_shapes.garns" as Shapes
 
 module DjangoPersistence {
-    public intent TextAtMost40 : Text requires length(value) <= 40
-    public intent TextAtMost100 : Text requires length(value) <= 100
-    public intent TextAtMost128 : Text requires length(value) <= 128
-    public intent TextAtMost150 : Text requires length(value) <= 150
-    public intent TextAtMost255 : Text requires length(value) <= 255
+    public intent TextAtMost40 : Text requires length($) <= 40
+    public intent TextAtMost100 : Text requires length($) <= 100
+    public intent TextAtMost128 : Text requires length($) <= 128
+    public intent TextAtMost150 : Text requires length($) <= 150
+    public intent TextAtMost255 : Text requires length($) <= 255
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
@@ -17,7 +17,7 @@ module DjangoPersistence {
     }
 
     public intent Native_Permission_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record PermissionRow {
         id: Native_Permission_id key
         name: TextAtMost255
@@ -30,7 +30,7 @@ module DjangoPersistence {
     }
 
     public intent Native_Group_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record GroupRow {
         id: Native_Group_id key
         name: TextAtMost150
@@ -47,7 +47,7 @@ module DjangoPersistence {
     }
 
     public intent Native_ContentType_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record ContentTypeRow {
         id: Native_ContentType_id key
         app_label: TextAtMost100
@@ -74,7 +74,7 @@ module DjangoPersistence {
     }
 
     public intent Native_Group_permissions_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record Group_permissionsRow {
         id: Native_Group_permissions_id key
         group: identity<GroupTable> deletion cascade
@@ -86,9 +86,9 @@ module DjangoPersistence {
     }
 
     // Django's dynamically declared migration-recorder table has no app migration of its own.
-    public intent MigrationRecordName : Text requires length(value) <= 255
+    public intent MigrationRecordName : Text requires length($) <= 255
     public intent Native_MigrationRecorder_Migration_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record MigrationRecordRow {
         id: Native_MigrationRecorder_Migration_id key
         app: MigrationRecordName

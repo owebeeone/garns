@@ -18,7 +18,7 @@ export module OpenEdxEdxRbacEdxRbac {
         column_name: Valid_UserRole_column_name_Length
         description: optional<Text>
     }
-    public intent Valid_UserRole_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserRole_column_name_Length: Text requires length($) <= 255
 
     public record UserRoleAssignment {
         created: Instant default

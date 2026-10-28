@@ -65,6 +65,13 @@ def expression(r, node, scope, env, expected=None):
 def _expression(r, node, scope, env, expected=None):
     kind = node.get('node')
     parts = children(node)
+    if kind == 'validation_input':
+        current = scope
+        while current:
+            if '$' in current.names:
+                return current.names['$']
+            current = current.parent
+        r.error('E_VALIDATION_INPUT', '$ is only available in a type or intent validation expression', node, scope)
     if kind == 'identifier':
         identifier = tokens(node)[0]
         enum = enum_expected(r, expected, scope, node)
@@ -784,7 +791,7 @@ def check_symbol(r, ref):
                 underlying = r.attempt(resolve_type, r, symbol.declared_type, scope, ref.env,
                                        'constraint')
                 if underlying:
-                    local(inner, 'value', symbol.node, underlying)
+                    local(inner, '$', symbol.node, underlying)
             for child in children(symbol.node):
                 if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES:
                     r.attempt(expression, r, child, inner, ref.env, underlying)

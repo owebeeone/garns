@@ -2,9 +2,9 @@
 export module OmsValues {
     requires pure function nativeTimestamp(value: Text): Boolean
     requires pure function nativeDate(value: Text): Boolean
-    public intent Uuid: Text requires matches(value,
+    public intent Uuid: Text requires matches($,
         "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-    public intent ObjectId: Text requires matches(value, "^[0-9a-fA-F]{24}$")
+    public intent ObjectId: Text requires matches($, "^[0-9a-fA-F]{24}$")
     public predicate TimestampDomain(value: Text) = nativeTimestamp(value)
     public intent Timestamp: Text requires TimestampDomain
     public predicate DateDomain(value: Text) = nativeDate(value)

@@ -1,6 +1,6 @@
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -19,7 +19,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_LtiToolKey_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_LtiToolKey_column_name_Length: Text requires length($) <= 255
 
     public record LtiTool {
         id: StoredMySQLAutoField key
@@ -42,13 +42,13 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         identity(id) generated
         unique(issuer, client_id)
     }
-    public intent Valid_LtiTool_title_Length: Text requires length(value) <= 255
-    public intent Valid_LtiTool_issuer_Length: Text requires length(value) <= 255
-    public intent Valid_LtiTool_client_id_Length: Text requires length(value) <= 255
-    public intent Valid_LtiTool_auth_login_url_Length: Text requires length(value) <= 1024
-    public intent Valid_LtiTool_auth_token_url_Length: Text requires length(value) <= 1024
-    public intent Valid_LtiTool_auth_audience_Length: Text requires length(value) <= 1024
-    public intent Valid_LtiTool_key_set_url_Length: Text requires length(value) <= 1024
+    public intent Valid_LtiTool_title_Length: Text requires length($) <= 255
+    public intent Valid_LtiTool_issuer_Length: Text requires length($) <= 255
+    public intent Valid_LtiTool_client_id_Length: Text requires length($) <= 255
+    public intent Valid_LtiTool_auth_login_url_Length: Text requires length($) <= 1024
+    public intent Valid_LtiTool_auth_token_url_Length: Text requires length($) <= 1024
+    public intent Valid_LtiTool_auth_audience_Length: Text requires length($) <= 1024
+    public intent Valid_LtiTool_key_set_url_Length: Text requires length($) <= 1024
     signature Validation_LtiTool_validators_auth_login_url { function accepts(value: Text) : Boolean
         }
 
@@ -56,7 +56,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         Validation_LtiTool_validators_auth_login_url
 
     public intent SourceValidated_LtiTool_validators_auth_login_url: Text requires
-        validation_LtiTool_validators_auth_login_url.accepts(value)
+        validation_LtiTool_validators_auth_login_url.accepts($)
 
     signature Validation_LtiTool_validators_auth_token_url { function accepts(value: Text) : Boolean
         }
@@ -65,7 +65,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         Validation_LtiTool_validators_auth_token_url
 
     public intent SourceValidated_LtiTool_validators_auth_token_url: Text requires
-        validation_LtiTool_validators_auth_token_url.accepts(value)
+        validation_LtiTool_validators_auth_token_url.accepts($)
 
     signature Validation_LtiTool_validators_key_set_url { function accepts(value: Text) : Boolean }
 
@@ -73,7 +73,7 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         Validation_LtiTool_validators_key_set_url
 
     public intent SourceValidated_LtiTool_validators_key_set_url: Text requires
-        validation_LtiTool_validators_key_set_url.accepts(value)
+        validation_LtiTool_validators_key_set_url.accepts($)
 
 }
 

@@ -4,25 +4,25 @@ import "persistence_shapes.garns" as Shapes
 import "framework.garns" as Framework
 
 module PlanePersistence<component Django: Framework.DjangoPersistence> {
-    public intent TextAtMost10 : Text requires length(value) <= 10
-    public intent TextAtMost12 : Text requires length(value) <= 12
-    public intent TextAtMost20 : Text requires length(value) <= 20
-    public intent TextAtMost30 : Text requires length(value) <= 30
-    public intent TextAtMost48 : Text requires length(value) <= 48
-    public intent TextAtMost50 : Text requires length(value) <= 50
-    public intent TextAtMost64 : Text requires length(value) <= 64
-    public intent TextAtMost80 : Text requires length(value) <= 80
-    public intent TextAtMost100 : Text requires length(value) <= 100
-    public intent TextAtMost128 : Text requires length(value) <= 128
-    public intent TextAtMost200 : Text requires length(value) <= 200
-    public intent TextAtMost255 : Text requires length(value) <= 255
-    public intent TextAtMost300 : Text requires length(value) <= 300
-    public intent TextAtMost400 : Text requires length(value) <= 400
-    public intent TextAtMost500 : Text requires length(value) <= 500
-    public intent TextAtMost512 : Text requires length(value) <= 512
-    public intent TextAtMost800 : Text requires length(value) <= 800
-    public intent TextAtMost1000 : Text requires length(value) <= 1000
-    public intent TextAtMost1024 : Text requires length(value) <= 1024
+    public intent TextAtMost10 : Text requires length($) <= 10
+    public intent TextAtMost12 : Text requires length($) <= 12
+    public intent TextAtMost20 : Text requires length($) <= 20
+    public intent TextAtMost30 : Text requires length($) <= 30
+    public intent TextAtMost48 : Text requires length($) <= 48
+    public intent TextAtMost50 : Text requires length($) <= 50
+    public intent TextAtMost64 : Text requires length($) <= 64
+    public intent TextAtMost80 : Text requires length($) <= 80
+    public intent TextAtMost100 : Text requires length($) <= 100
+    public intent TextAtMost128 : Text requires length($) <= 128
+    public intent TextAtMost200 : Text requires length($) <= 200
+    public intent TextAtMost255 : Text requires length($) <= 255
+    public intent TextAtMost300 : Text requires length($) <= 300
+    public intent TextAtMost400 : Text requires length($) <= 400
+    public intent TextAtMost500 : Text requires length($) <= 500
+    public intent TextAtMost512 : Text requires length($) <= 512
+    public intent TextAtMost800 : Text requires length($) <= 800
+    public intent TextAtMost1000 : Text requires length($) <= 1000
+    public intent TextAtMost1024 : Text requires length($) <= 1024
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
@@ -59,10 +59,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived InstanceAdmin_FormExcludedFields : set<Text> = {"id"}
-    public intent InstanceAdmin_role_ValidatedInput : Integer requires value in {20}
-    public intent InstanceAdmin_role_Value : Integer requires value >= 0
+    public intent InstanceAdmin_role_ValidatedInput : Integer requires $ in {20}
+    public intent InstanceAdmin_role_Value : Integer requires $ >= 0
     public intent Native_InstanceAdmin_role : InstanceAdmin_role_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public record InstanceAdminRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -176,9 +176,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IntakeIssue_FormExcludedFields : set<Text> = {"id"}
-    public intent IntakeIssue_status_ValidatedInput : Integer requires value in {-2, -1, 0, 1, 2}
+    public intent IntakeIssue_status_ValidatedInput : Integer requires $ in {-2, -1, 0, 1, 2}
     public intent Native_IntakeIssue_status : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record IntakeIssueRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -208,9 +208,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived Cycle_FormExcludedFields : set<Text> = {"id"}
     requires pure function Cycle_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Cycle_timezone_PolicyValidatedInput : Text requires
-        Cycle_timezone_InputAccepted(validationPolicy, value)
+        Cycle_timezone_InputAccepted(validationPolicy, $)
     public intent Native_Cycle_version : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record CycleRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -302,7 +302,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived User_FormExcludedFields : set<Text> = {"id"}
     requires pure function User_user_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent User_user_timezone_PolicyValidatedInput : Text requires
-        User_user_timezone_InputAccepted(validationPolicy, value)
+        User_user_timezone_InputAccepted(validationPolicy, $)
     public record UserRow {
         password: TextAtMost128
         last_login: optional<Types.PersistenceTypes.Timestamp>
@@ -355,13 +355,13 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Profile_FormExcludedFields : set<Text> = {"id"}
-    public intent Profile_notification_view_mode_ValidatedInput : Text requires value in { "full"
+    public intent Profile_notification_view_mode_ValidatedInput : Text requires $ in { "full"
         , "compact" }
-    public intent Profile_start_of_the_week_ValidatedInput : Integer requires value in {0, 1, 2,
+    public intent Profile_start_of_the_week_ValidatedInput : Integer requires $ in {0, 1, 2,
         3, 4, 5, 6}
-    public intent Profile_start_of_the_week_Value : Integer requires value >= 0
+    public intent Profile_start_of_the_week_Value : Integer requires $ >= 0
     public intent Native_Profile_start_of_the_week : Profile_start_of_the_week_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record ProfileRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -408,7 +408,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Account_FormExcludedFields : set<Text> = {"id"}
-    public intent Account_provider_ValidatedInput : Text requires value in { "google" , "github" ,
+    public intent Account_provider_ValidatedInput : Text requires $ in { "google" , "github" ,
         "gitlab" }
     public record AccountRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -479,8 +479,8 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Importer_FormExcludedFields : set<Text> = {"id"}
-    public intent Importer_service_ValidatedInput : Text requires value in {"github", "jira"}
-    public intent Importer_status_ValidatedInput : Text requires value in { "queued" ,
+    public intent Importer_service_ValidatedInput : Text requires $ in {"github", "jira"}
+    public intent Importer_status_ValidatedInput : Text requires $ in { "queued" ,
         "processing" , "completed" , "failed" }
     public record ImporterRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -542,7 +542,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived Webhook_FormExcludedFields : set<Text> = {"id"}
     requires pure function Webhook_url_InputAccepted(policy: Text, value: Text): Boolean
     public intent Webhook_url_PolicyValidatedInput : Text requires
-        Webhook_url_InputAccepted(validationPolicy, value)
+        Webhook_url_InputAccepted(validationPolicy, $)
     public record WebhookRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -571,9 +571,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived WebhookLog_FormExcludedFields : set<Text> = {"id"}
-    public intent WebhookLog_retry_count_Value : Integer requires value >= 0
+    public intent WebhookLog_retry_count_Value : Integer requires $ >= 0
     public intent Native_WebhookLog_retry_count : WebhookLog_retry_count_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record WebhookLogRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -621,7 +621,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Device_FormExcludedFields : set<Text> = {"id"}
-    public intent Device_device_type_ValidatedInput : Text requires value in { "ANDROID" , "IOS" ,
+    public intent Device_device_type_ValidatedInput : Text requires $ in { "ANDROID" , "IOS" ,
         "WEB" , "DESKTOP" }
     public record DeviceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -750,11 +750,11 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived ExporterHistory_FormExcludedFields : set<Text> = {"id"}
-    public intent ExporterHistory_type_ValidatedInput : Text requires value in { "issue_exports" ,
+    public intent ExporterHistory_type_ValidatedInput : Text requires $ in { "issue_exports" ,
         "issue_worklogs" }
-    public intent ExporterHistory_provider_ValidatedInput : Text requires value in { "json" ,
+    public intent ExporterHistory_provider_ValidatedInput : Text requires $ in { "json" ,
         "csv" , "xlsx" }
-    public intent ExporterHistory_status_ValidatedInput : Text requires value in { "queued" ,
+    public intent ExporterHistory_status_ValidatedInput : Text requires $ in { "queued" ,
         "processing" , "completed" , "failed" }
     public value ExporterHistory_project_NonnullElementInput =
         optional<list<Types.PersistenceTypes.Uuid>>
@@ -800,11 +800,11 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Page_FormExcludedFields : set<Text> = {"id"}
-    public intent Page_access_ValidatedInput : Integer requires value in {0, 1}
-    public intent Page_access_Value : Integer requires value >= 0
+    public intent Page_access_ValidatedInput : Integer requires $ in {0, 1}
+    public intent Page_access_Value : Integer requires $ >= 0
     public derived Page_FormRequiredAssociations : set<Text> = {"projects"}
     public intent Native_Page_access : Page_access_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record PageRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -975,10 +975,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived APIToken_FormExcludedFields : set<Text> = {"id"}
-    public intent APIToken_user_type_ValidatedInput : Integer requires value in {0, 1}
-    public intent APIToken_user_type_Value : Integer requires value >= 0
+    public intent APIToken_user_type_ValidatedInput : Integer requires $ in {0, 1}
+    public intent APIToken_user_type_Value : Integer requires $ >= 0
     public intent Native_APIToken_user_type : APIToken_user_type_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record APITokenRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1004,9 +1004,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived APIActivityLog_FormExcludedFields : set<Text> = {"id"}
-    public intent APIActivityLog_response_code_Value : Integer requires value >= 0
+    public intent APIActivityLog_response_code_Value : Integer requires $ >= 0
     public intent Native_APIActivityLog_response_code : APIActivityLog_response_code_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public record APIActivityLogRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1034,10 +1034,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueView_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueView_access_ValidatedInput : Integer requires value in {0, 1}
-    public intent IssueView_access_Value : Integer requires value >= 0
+    public intent IssueView_access_ValidatedInput : Integer requires $ in {0, 1}
+    public intent IssueView_access_Value : Integer requires $ >= 0
     public intent Native_IssueView_access : IssueView_access_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record IssueViewRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1101,7 +1101,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Estimate_FormExcludedFields : set<Text> = {"id"}
-    public intent Estimate_type_ValidatedInput : Text requires value in {"categories", "points"}
+    public intent Estimate_type_ValidatedInput : Text requires $ in {"categories", "points"}
     public record EstimateRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1125,10 +1125,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived EstimatePoint_FormExcludedFields : set<Text> = {"id"}
-    public intent EstimatePoint_key_ValidatedInput : Integer requires value >= 0
-    public intent EstimatePoint_key_Value : Integer requires value >= 0
+    public intent EstimatePoint_key_ValidatedInput : Integer requires $ >= 0
+    public intent EstimatePoint_key_Value : Integer requires $ >= 0
     public intent Native_EstimatePoint_key : EstimatePoint_key_Value requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record EstimatePointRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1201,9 +1201,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived ProjectIssueType_FormExcludedFields : set<Text> = {"id"}
-    public intent ProjectIssueType_level_Value : Integer requires value >= 0
+    public intent ProjectIssueType_level_Value : Integer requires $ >= 0
     public intent Native_ProjectIssueType_level : ProjectIssueType_level_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public record ProjectIssueTypeRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1228,7 +1228,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Module_FormExcludedFields : set<Text> = {"id"}
-    public intent Module_status_ValidatedInput : Text requires value in { "backlog" , "planned" ,
+    public intent Module_status_ValidatedInput : Text requires $ in { "backlog" , "planned" ,
         "in-progress" , "paused" , "completed" , "cancelled" }
     public record ModuleRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -1366,10 +1366,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived Workspace_FormExcludedFields : set<Text> = {"id"}
     requires pure function Workspace_slug_InputAccepted(policy: Text, value: Text): Boolean
     public intent Workspace_slug_PolicyValidatedInput : Text requires
-        Workspace_slug_InputAccepted(validationPolicy, value)
+        Workspace_slug_InputAccepted(validationPolicy, $)
     requires pure function Workspace_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Workspace_timezone_PolicyValidatedInput : Text requires
-        Workspace_timezone_InputAccepted(validationPolicy, value)
+        Workspace_timezone_InputAccepted(validationPolicy, $)
     public record WorkspaceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1411,10 +1411,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived WorkspaceMember_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceMember_role_ValidatedInput : Integer requires value in {20, 15, 5}
-    public intent WorkspaceMember_role_Value : Integer requires value >= 0
+    public intent WorkspaceMember_role_ValidatedInput : Integer requires $ in {20, 15, 5}
+    public intent WorkspaceMember_role_Value : Integer requires $ >= 0
     public intent Native_WorkspaceMember_role : WorkspaceMember_role_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record WorkspaceMemberRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1463,11 +1463,11 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived WorkspaceMemberInvite_FormExcludedFields : set<Text> = {"id"}
-    public intent WorkspaceMemberInvite_role_ValidatedInput : Integer requires value in {20, 15,
+    public intent WorkspaceMemberInvite_role_ValidatedInput : Integer requires $ in {20, 15,
         5}
-    public intent WorkspaceMemberInvite_role_Value : Integer requires value >= 0
+    public intent WorkspaceMemberInvite_role_Value : Integer requires $ >= 0
     public intent Native_WorkspaceMemberInvite_role : WorkspaceMemberInvite_role_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record WorkspaceMemberInviteRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1539,11 +1539,11 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
 
     public derived WorkspaceUserProperties_FormExcludedFields : set<Text> = {"id"}
     public intent WorkspaceUserProperties_navigation_control_preference_ValidatedInput : Text
-        requires value in { "ACCORDION" , "TABBED" }
+        requires $ in { "ACCORDION" , "TABBED" }
     public intent WorkspaceUserProperties_navigation_control_preference_Value : Text requires
-        length(value) <= 25
+        length($) <= 25
     public intent Native_WorkspaceUserProperties_navigation_project_limit : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record WorkspaceUserPropertiesRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1656,14 +1656,14 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Issue_FormExcludedFields : set<Text> = {"id"}
-    public intent Issue_point_ValidatedInput : Integer requires value <= 12
-    public intent Issue_point_Value : Integer requires value >= 0
-    public intent Issue_priority_ValidatedInput : Text requires value in { "urgent" , "high" ,
+    public intent Issue_point_ValidatedInput : Integer requires $ <= 12
+    public intent Issue_point_Value : Integer requires $ >= 0
+    public intent Issue_priority_ValidatedInput : Text requires $ in { "urgent" , "high" ,
         "medium" , "low" , "none" }
     public intent Native_Issue_point : Issue_point_Value requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public intent Native_Issue_sequence_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record IssueRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1808,7 +1808,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived IssueAttachment_FormExcludedFields : set<Text> = {"id"}
     requires pure function IssueAttachment_asset_InputAccepted(policy: Text, value: Text): Boolean
     public intent IssueAttachment_asset_PolicyValidatedInput : Text requires
-        IssueAttachment_asset_InputAccepted(validationPolicy, value)
+        IssueAttachment_asset_InputAccepted(validationPolicy, $)
     public record IssueAttachmentRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -1833,14 +1833,14 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueActivity_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueActivity_attachments_ElementValue : Text requires length(value) <= 200
+    public intent IssueActivity_attachments_ElementValue : Text requires length($) <= 200
     requires pure function IssueActivity_attachments_UrlAccepted(policy: Text, value: Text): Boolean
     public intent IssueActivity_attachments_ElementValidatedInput :
         IssueActivity_attachments_ElementValue requires
-        IssueActivity_attachments_UrlAccepted(validationPolicy, value)
+        IssueActivity_attachments_UrlAccepted(validationPolicy, $)
     public intent IssueActivity_attachments_ValidatedInput :
         list<IssueActivity_attachments_ElementValidatedInput>
-        requires length(value) <=
+        requires length($) <=
         10
     public record IssueActivityRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -1871,16 +1871,16 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueComment_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueComment_attachments_ElementValue : Text requires length(value) <= 200
+    public intent IssueComment_attachments_ElementValue : Text requires length($) <= 200
     requires pure function IssueComment_attachments_UrlAccepted(policy: Text, value: Text): Boolean
     public intent IssueComment_attachments_ElementValidatedInput :
         IssueComment_attachments_ElementValue requires
-        IssueComment_attachments_UrlAccepted(validationPolicy, value)
+        IssueComment_attachments_UrlAccepted(validationPolicy, $)
     public intent IssueComment_attachments_ValidatedInput :
         list<IssueComment_attachments_ElementValidatedInput>
-        requires length(value) <=
+        requires length($) <=
         10
-    public intent IssueComment_access_ValidatedInput : Text requires value in { "INTERNAL" ,
+    public intent IssueComment_access_ValidatedInput : Text requires $ in { "INTERNAL" ,
         "EXTERNAL" }
     public record IssueCommentRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -1933,9 +1933,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueSequence_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueSequence_sequence_Value : Integer requires value >= 0
+    public intent IssueSequence_sequence_Value : Integer requires $ >= 0
     public intent Native_IssueSequence_sequence : IssueSequence_sequence_Value requires
-        value >= 0 and value <= 9223372036854775807
+        $ >= 0 and $ <= 9223372036854775807
     public record IssueSequenceRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2025,9 +2025,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueVote_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueVote_vote_ValidatedInput : Integer requires value in {-1, 1}
+    public intent IssueVote_vote_ValidatedInput : Integer requires $ in {-1, 1}
     public intent Native_IssueVote_vote : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record IssueVoteRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2050,10 +2050,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived IssueVersion_FormExcludedFields : set<Text> = {"id"}
-    public intent IssueVersion_priority_ValidatedInput : Text requires value in { "urgent" ,
+    public intent IssueVersion_priority_ValidatedInput : Text requires $ in { "urgent" ,
         "high" , "medium" , "low" , "none" }
     public intent Native_IssueVersion_sequence_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public value IssueVersion_assignees_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
     public value IssueVersion_labels_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
     public value IssueVersion_modules_NonnullElementInput = list<Types.PersistenceTypes.Uuid>
@@ -2146,7 +2146,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived SocialLoginConnection_FormExcludedFields : set<Text> = {"id"}
-    public intent SocialLoginConnection_medium_ValidatedInput : Text requires value in { "Google"
+    public intent SocialLoginConnection_medium_ValidatedInput : Text requires $ in { "Google"
         , "Github" , "GitLab" , "Jira" }
     public record SocialLoginConnectionRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -2201,7 +2201,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived DraftIssue_FormExcludedFields : set<Text> = {"id"}
-    public intent DraftIssue_priority_ValidatedInput : Text requires value in { "urgent" , "high"
+    public intent DraftIssue_priority_ValidatedInput : Text requires $ in { "urgent" , "high"
         , "medium" , "low" , "none" }
     public record DraftIssueRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -2342,19 +2342,19 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     public derived Project_FormExcludedFields : set<Text> = {"id"}
     requires pure function Project_timezone_InputAccepted(policy: Text, value: Text): Boolean
     public intent Project_timezone_PolicyValidatedInput : Text requires
-        Project_timezone_InputAccepted(validationPolicy, value)
-    public intent Project_network_ValidatedInput : Integer requires value in {0, 2}
-    public intent Project_network_Value : Integer requires value >= 0
-    public intent Project_archive_in_ValidatedInput : Integer requires value <= 12
-    public intent Project_archive_in_Value : Integer requires value >= 0
-    public intent Project_close_in_ValidatedInput : Integer requires value <= 12
-    public intent Project_close_in_Value : Integer requires value >= 0
+        Project_timezone_InputAccepted(validationPolicy, $)
+    public intent Project_network_ValidatedInput : Integer requires $ in {0, 2}
+    public intent Project_network_Value : Integer requires $ >= 0
+    public intent Project_archive_in_ValidatedInput : Integer requires $ <= 12
+    public intent Project_archive_in_Value : Integer requires $ >= 0
+    public intent Project_close_in_ValidatedInput : Integer requires $ <= 12
+    public intent Project_close_in_Value : Integer requires $ >= 0
     public intent Native_Project_network : Project_network_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public intent Native_Project_archive_in : Project_archive_in_Value requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public intent Native_Project_close_in : Project_close_in_Value requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record ProjectRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2420,10 +2420,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived ProjectMemberInvite_FormExcludedFields : set<Text> = {"id"}
-    public intent ProjectMemberInvite_role_ValidatedInput : Integer requires value in {20, 15, 5}
-    public intent ProjectMemberInvite_role_Value : Integer requires value >= 0
+    public intent ProjectMemberInvite_role_ValidatedInput : Integer requires $ in {20, 15, 5}
+    public intent ProjectMemberInvite_role_Value : Integer requires $ >= 0
     public intent Native_ProjectMemberInvite_role : ProjectMemberInvite_role_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record ProjectMemberInviteRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2449,10 +2449,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived ProjectMember_FormExcludedFields : set<Text> = {"id"}
-    public intent ProjectMember_role_ValidatedInput : Integer requires value in {20, 15, 5}
-    public intent ProjectMember_role_Value : Integer requires value >= 0
+    public intent ProjectMember_role_ValidatedInput : Integer requires $ in {20, 15, 5}
+    public intent ProjectMember_role_Value : Integer requires $ >= 0
     public intent Native_ProjectMember_role : ProjectMember_role_Value requires
-        value >= 0 and value <= 32767
+        $ >= 0 and $ <= 32767
     public record ProjectMemberRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2493,7 +2493,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public intent Native_ProjectIdentifier_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record ProjectIdentifierRow {
         id: Native_ProjectIdentifier_id key
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -2608,7 +2608,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived State_FormExcludedFields : set<Text> = {"id"}
-    public intent State_group_ValidatedInput : Text requires value in { "backlog" , "unstarted" ,
+    public intent State_group_ValidatedInput : Text requires $ in { "backlog" , "unstarted" ,
         "started" , "completed" , "cancelled" , "triage" }
     public record StateRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
@@ -2640,7 +2640,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
 
     public derived GithubRepository_FormExcludedFields : set<Text> = {"id"}
     public intent Native_GithubRepository_repository_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record GithubRepositoryRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2694,9 +2694,9 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
 
     public derived GithubIssueSync_FormExcludedFields : set<Text> = {"id"}
     public intent Native_GithubIssueSync_repo_issue_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public intent Native_GithubIssueSync_github_issue_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record GithubIssueSyncRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2723,7 +2723,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
 
     public derived GithubCommentSync_FormExcludedFields : set<Text> = {"id"}
     public intent Native_GithubCommentSync_repo_comment_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record GithubCommentSyncRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2747,10 +2747,10 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public derived Integration_FormExcludedFields : set<Text> = {"id"}
-    public intent Integration_network_ValidatedInput : Integer requires value in {1, 2}
-    public intent Integration_network_Value : Integer requires value >= 0
+    public intent Integration_network_ValidatedInput : Integer requires $ in {1, 2}
+    public intent Integration_network_Value : Integer requires $ >= 0
     public intent Native_Integration_network : Integration_network_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public record IntegrationRow {
         created_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create
         updated_at: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
@@ -2831,7 +2831,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public intent Native_User_groups_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record User_groupsRow {
         id: Native_User_groups_id key
         user: identity<UserTable> deletion cascade
@@ -2843,7 +2843,7 @@ module PlanePersistence<component Django: Framework.DjangoPersistence> {
     }
 
     public intent Native_User_user_permissions_id : Integer requires
-        value >= -9223372036854775808 and value <= 9223372036854775807
+        $ >= -9223372036854775808 and $ <= 9223372036854775807
     public record User_user_permissionsRow {
         id: Native_User_user_permissions_id key
         user: identity<UserTable> deletion cascade

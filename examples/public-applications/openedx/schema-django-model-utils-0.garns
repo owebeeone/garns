@@ -41,7 +41,7 @@ export module OpenEdxDjangoModelUtilsModelUtils {
     }
     requires context lifecycle_TimeStampedModel: Lifecycle_TimeStampedModel
 
-    public intent Valid_StatusModel_column_status_ConstructorLength: Text requires length(value) <=
+    public intent Valid_StatusModel_column_status_ConstructorLength: Text requires length($) <=
         100
 
     signature Monitor_StatusModel {
@@ -50,7 +50,7 @@ export module OpenEdxDjangoModelUtilsModelUtils {
     }
     requires context monitor_StatusModel: Monitor_StatusModel
 
-    public intent Valid_UUIDModel_id_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_UUIDModel_id_ConstructorLength: Text requires length($) <= 32
 
     signature UUIDFactory { function create() : Text }
     requires context uuidFactory: UUIDFactory

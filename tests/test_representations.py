@@ -40,6 +40,13 @@ class RepresentationTests(unittest.TestCase):
         self.rejected(self.program(low=-100, high=100), 'E_REPRESENTATION_RANGE')
         self.rejected(self.program(logical='Text'), 'E_UNPROVEN_DOMAIN')
 
+    def test_validation_input_bounds_numeric_domain(self):
+        source = self.program(low=-100, high=100, logical='D.Small').replace(
+            'requires Bounded', 'requires $ >= -100 and $ <= 100')
+        self.accepted(source)
+        self.rejected(source.replace('minimum -100;', 'minimum -99;'),
+                      'E_REPRESENTATION_RANGE')
+
     def test_fractional_predicate_boundary_is_rounded_on_logical_grid(self):
         source = self.program(low=1).replace('value >= -100 and value <= 100',
                                             'value > 0.5 and value <= 100')

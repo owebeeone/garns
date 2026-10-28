@@ -2,7 +2,7 @@ import "schema-django-0.garns" as Django0Schema
 import "schema-edx-platform-10.garns" as EdxPlatform10Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsCourseHomeApi {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -31,10 +31,10 @@ export module OpenEdxEdxPlatformLmsCourseHomeApi {
     public resource DisableProgressPageStackedConfigRows of DisableProgressPageStackedConfig {
         identity(id) generated
     }
-    public intent Valid_DisableProgressPageStackedConfig_org_Length: Text requires length(value) <=
+    public intent Valid_DisableProgressPageStackedConfig_org_Length: Text requires length($) <=
         255
     public intent Valid_DisableProgressPageStackedConfig_org_course_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     signature Lifecycle_DisableProgressPageStackedConfig {
         function next_change_date() : Instant
     }
@@ -48,7 +48,7 @@ export module OpenEdxEdxPlatformLmsCourseHomeApi {
         Validation_DisableProgressPageStackedConfig_validators_org_course
 
     public intent SourceValidated_DisableProgressPageStackedConfig_validators_org_course: Text
-        requires validation_DisableProgressPageStackedConfig_validators_org_course.accepts(value)
+        requires validation_DisableProgressPageStackedConfig_validators_org_course.accepts($)
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -57,13 +57,13 @@ export module OpenEdxEdxPlatformLmsCourseware {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
-    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires $ >= 0 and $ <=
         18446744073709551615
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -88,10 +88,10 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(student, module_state_key, course_id)
     }
-    public intent Valid_StudentModule_module_type_Length: Text requires length(value) <= 32
-    public intent Valid_StudentModule_module_state_key_Length: Text requires length(value) <= 255
-    public intent Valid_StudentModule_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_StudentModule_done_Length: Text requires length(value) <= 8
+    public intent Valid_StudentModule_module_type_Length: Text requires length($) <= 32
+    public intent Valid_StudentModule_module_state_key_Length: Text requires length($) <= 255
+    public intent Valid_StudentModule_course_id_Length: Text requires length($) <= 255
+    public intent Valid_StudentModule_done_Length: Text requires length($) <= 8
 
     public record BaseStudentModuleHistory {
         version: optional<Valid_BaseStudentModuleHistory_version_Length>
@@ -100,7 +100,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         grade: optional<Float64>
         max_grade: optional<Float64>
     }
-    public intent Valid_BaseStudentModuleHistory_version_Length: Text requires length(value) <= 255
+    public intent Valid_BaseStudentModuleHistory_version_Length: Text requires length($) <= 255
 
     public record StudentModuleHistory {
         id: StoredMySQLAutoField key
@@ -115,7 +115,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
     public resource StudentModuleHistoryRows of StudentModuleHistory {
         identity(id) generated
     }
-    public intent Valid_StudentModuleHistory_version_Length: Text requires length(value) <= 255
+    public intent Valid_StudentModuleHistory_version_Length: Text requires length($) <= 255
 
     public record XBlockFieldBase {
         field_name: Valid_XBlockFieldBase_field_name_Length
@@ -123,7 +123,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         created: Instant assigned lifecycle_XBlockFieldBase.next_created() on create
         modified: Instant assigned lifecycle_XBlockFieldBase.next_modified() on create, change
     }
-    public intent Valid_XBlockFieldBase_field_name_Length: Text requires length(value) <= 64
+    public intent Valid_XBlockFieldBase_field_name_Length: Text requires length($) <= 64
 
     public record XModuleUserStateSummaryField {
         id: StoredMySQLAutoField key
@@ -138,9 +138,9 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(usage_id, field_name)
     }
-    public intent Valid_XModuleUserStateSummaryField_field_name_Length: Text requires length(value)
+    public intent Valid_XModuleUserStateSummaryField_field_name_Length: Text requires length($)
         <= 64
-    public intent Valid_XModuleUserStateSummaryField_usage_id_Length: Text requires length(value) <=
+    public intent Valid_XModuleUserStateSummaryField_usage_id_Length: Text requires length($) <=
         255
 
     public record XModuleStudentPrefsField {
@@ -159,9 +159,9 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(student, module_type, field_name)
     }
-    public intent Valid_XModuleStudentPrefsField_field_name_Length: Text requires length(value) <=
+    public intent Valid_XModuleStudentPrefsField_field_name_Length: Text requires length($) <=
         64
-    public intent Valid_XModuleStudentPrefsField_module_type_Length: Text requires length(value) <=
+    public intent Valid_XModuleStudentPrefsField_module_type_Length: Text requires length($) <=
         64
 
     public record XModuleStudentInfoField {
@@ -179,7 +179,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(student, field_name)
     }
-    public intent Valid_XModuleStudentInfoField_field_name_Length: Text requires length(value) <= 64
+    public intent Valid_XModuleStudentInfoField_field_name_Length: Text requires length($) <= 64
 
     public record OfflineComputedGrade {
         id: StoredMySQLAutoField key
@@ -195,7 +195,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(user, course_id)
     }
-    public intent Valid_OfflineComputedGrade_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_OfflineComputedGrade_course_id_Length: Text requires length($) <= 255
 
     public record OfflineComputedGradeLog {
         id: StoredMySQLAutoField key
@@ -208,7 +208,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
     public resource OfflineComputedGradeLogRows of OfflineComputedGradeLog {
         identity(id) generated
     }
-    public intent Valid_OfflineComputedGradeLog_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_OfflineComputedGradeLog_course_id_Length: Text requires length($) <= 255
 
     public record StudentFieldOverride {
         id: StoredMySQLAutoField key
@@ -230,9 +230,9 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
         unique(course_id, column_field, location, student)
     }
-    public intent Valid_StudentFieldOverride_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_StudentFieldOverride_location_Length: Text requires length(value) <= 255
-    public intent Valid_StudentFieldOverride_column_field_Length: Text requires length(value) <= 255
+    public intent Valid_StudentFieldOverride_course_id_Length: Text requires length($) <= 255
+    public intent Valid_StudentFieldOverride_location_Length: Text requires length($) <= 255
+    public intent Valid_StudentFieldOverride_column_field_Length: Text requires length($) <= 255
 
     public record DynamicUpgradeDeadlineConfiguration {
         id: StoredMySQLAutoField key
@@ -263,7 +263,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
     }
     public intent Valid_CourseDynamicUpgradeDeadlineConfiguration_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record OrgDynamicUpgradeDeadlineConfiguration {
         id: StoredMySQLAutoField key
@@ -281,7 +281,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
     }
     public intent Valid_OrgDynamicUpgradeDeadlineConfiguration_org_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record LastSeenCoursewareTimezone {
         id: StoredMySQLAutoField key
@@ -296,7 +296,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         unique(user)
     }
     public intent Valid_LastSeenCoursewareTimezone_last_seen_courseware_timezone_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record FinancialAssistanceConfiguration {
         id: StoredMySQLAutoField key
@@ -314,7 +314,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         identity(id) generated
     }
     public intent Valid_FinancialAssistanceConfiguration_service_username_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     signature Lifecycle_StudentModule {
         function next_created() : Instant
         function next_modified() : Instant
@@ -386,16 +386,16 @@ export module OpenEdxEdxPlatformLmsCourseware {
     requires context lifecycle_FinancialAssistanceConfiguration:
         Lifecycle_FinancialAssistanceConfiguration
 
-    public intent SourceValidated_StudentModule_done_choices: Text requires value in {"na", "f",
+    public intent SourceValidated_StudentModule_done_choices: Text requires $ in {"na", "f",
         "i"}
 
     public intent Valid_FinancialAssistanceConfiguration_api_base_url_ConstructorLength: Text
-        requires length(value) <= 200
+        requires length($) <= 200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsCoursewarehistoryextended {
-    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires $ >= 0 and $ <=
         18446744073709551615
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -415,7 +415,7 @@ export module OpenEdxEdxPlatformLmsCoursewarehistoryextended {
     public resource StudentModuleHistoryExtendedRows of StudentModuleHistoryExtended {
         identity(id) generated
     }
-    public intent Valid_StudentModuleHistoryExtended_version_Length: Text requires length(value) <=
+    public intent Valid_StudentModuleHistoryExtended_version_Length: Text requires length($) <=
         255
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -424,11 +424,11 @@ export module OpenEdxEdxPlatformLmsExperiments {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -452,7 +452,7 @@ export module OpenEdxEdxPlatformLmsExperiments {
         identity(id) generated
         unique(user, experiment_id, column_key)
     }
-    public intent Valid_ExperimentData_column_key_Length: Text requires length(value) <= 255
+    public intent Valid_ExperimentData_column_key_Length: Text requires length($) <= 255
 
     public record ExperimentKeyValue {
         id: StoredMySQLAutoField key
@@ -470,7 +470,7 @@ export module OpenEdxEdxPlatformLmsExperiments {
         identity(id) generated
         unique(experiment_id, column_key)
     }
-    public intent Valid_ExperimentKeyValue_column_key_Length: Text requires length(value) <= 255
+    public intent Valid_ExperimentKeyValue_column_key_Length: Text requires length($) <= 255
 
     public record HistoricalExperimentKeyValue {
         id: StoredMySQLIntegerField
@@ -491,9 +491,9 @@ export module OpenEdxEdxPlatformLmsExperiments {
     public resource HistoricalExperimentKeyValueRows of HistoricalExperimentKeyValue {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalExperimentKeyValue_column_key_Length: Text requires length(value)
+    public intent Valid_HistoricalExperimentKeyValue_column_key_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalExperimentKeyValue_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalExperimentKeyValue_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     signature Lifecycle_ExperimentData {
@@ -515,17 +515,17 @@ export module OpenEdxEdxPlatformLmsExperiments {
     requires context lifecycle_HistoricalExperimentKeyValue: Lifecycle_HistoricalExperimentKeyValue
 
     public intent Valid_HistoricalExperimentKeyValue_column_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_f0db93deb5bcb3: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsGradesConfig {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -557,11 +557,11 @@ export module OpenEdxEdxPlatformLmsGrades {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLUnsignedBigIntAutoField: Integer requires $ >= 0 and $ <=
         18446744073709551615
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -579,8 +579,8 @@ export module OpenEdxEdxPlatformLmsGrades {
         identity(id) generated
         unique(hashed)
     }
-    public intent Valid_VisibleBlocks_hashed_Length: Text requires length(value) <= 100
-    public intent Valid_VisibleBlocks_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_VisibleBlocks_hashed_Length: Text requires length($) <= 100
+    public intent Valid_VisibleBlocks_course_id_Length: Text requires length($) <= 255
 
     public record PersistentSubsectionGrade {
         created: Instant default
@@ -607,11 +607,11 @@ export module OpenEdxEdxPlatformLmsGrades {
         identity(id) generated
         unique(course_id, user_id, usage_key)
     }
-    public intent Valid_PersistentSubsectionGrade_course_id_Length: Text requires length(value) <=
+    public intent Valid_PersistentSubsectionGrade_course_id_Length: Text requires length($) <=
         255
-    public intent Valid_PersistentSubsectionGrade_usage_key_Length: Text requires length(value) <=
+    public intent Valid_PersistentSubsectionGrade_usage_key_Length: Text requires length($) <=
         255
-    public intent Valid_PersistentSubsectionGrade_course_version_Length: Text requires length(value)
+    public intent Valid_PersistentSubsectionGrade_course_version_Length: Text requires length($)
         <= 255
 
     public record PersistentCourseGrade {
@@ -635,12 +635,12 @@ export module OpenEdxEdxPlatformLmsGrades {
         identity(id) generated
         unique(course_id, user_id)
     }
-    public intent Valid_PersistentCourseGrade_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_PersistentCourseGrade_course_version_Length: Text requires length(value) <=
+    public intent Valid_PersistentCourseGrade_course_id_Length: Text requires length($) <= 255
+    public intent Valid_PersistentCourseGrade_course_version_Length: Text requires length($) <=
         255
     public intent Valid_PersistentCourseGrade_grading_policy_hash_Length: Text requires
-        length(value) <= 255
-    public intent Valid_PersistentCourseGrade_letter_grade_Length: Text requires length(value) <=
+        length($) <= 255
+    public intent Valid_PersistentCourseGrade_letter_grade_Length: Text requires length($) <=
         255
 
     public record PersistentSubsectionGradeOverride {
@@ -662,10 +662,10 @@ export module OpenEdxEdxPlatformLmsGrades {
         identity(id) generated
         unique(grade)
     }
-    public intent Valid_PersistentSubsectionGradeOverride_system_Length: Text requires length(value)
+    public intent Valid_PersistentSubsectionGradeOverride_system_Length: Text requires length($)
         <= 100
     public intent Valid_PersistentSubsectionGradeOverride_override_reason_Length: Text requires
-        length(value) <= 300
+        length($) <= 300
 
     public record HistoricalPersistentSubsectionGradeOverride {
         id: StoredMySQLIntegerField
@@ -690,11 +690,11 @@ export module OpenEdxEdxPlatformLmsGrades {
         identity(history_id) generated
     }
     public intent Valid_HistoricalPersistentSubsectionGradeOverride_system_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_8378d88921ab79: Text
-        requires length(value) <= 300
+        requires length($) <= 300
     public intent Valid_HistoricalPersistentSubsectionGradeOverride_history_type_Choice: Text
-        requires value in {"+", "~", "-"}
+        requires $ in {"+", "~", "-"}
     signature Lifecycle_PersistentSubsectionGrade {
         function next_created() : Instant
         function next_modified() : Instant
@@ -722,15 +722,15 @@ export module OpenEdxEdxPlatformLmsGrades {
         Lifecycle_HistoricalPersistentSubsectionGradeOverride
 
     public intent ConstructorLength_2c7a8927a1ed33: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent
         ConstructorLength_f19fe323e25908: Text
-        requires length(value) <= 300
+        requires length($) <= 300
 
     public intent
         ConstructorLength_c6cfcb66347e97:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 

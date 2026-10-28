@@ -5,9 +5,9 @@ export module OpenEdxEdxProctoringEdxProctoring {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -37,10 +37,10 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(id) generated
         unique(course_id, content_id)
     }
-    public intent Valid_ProctoredExam_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_ProctoredExam_content_id_Length: Text requires length(value) <= 255
-    public intent Valid_ProctoredExam_external_id_Length: Text requires length(value) <= 255
-    public intent Valid_ProctoredExam_backend_Length: Text requires length(value) <= 255
+    public intent Valid_ProctoredExam_course_id_Length: Text requires length($) <= 255
+    public intent Valid_ProctoredExam_content_id_Length: Text requires length($) <= 255
+    public intent Valid_ProctoredExam_external_id_Length: Text requires length($) <= 255
+    public intent Valid_ProctoredExam_backend_Length: Text requires length($) <= 255
 
     public record ProctoredExamReviewPolicy {
         id: StoredMySQLAutoField key
@@ -109,12 +109,12 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public resource ProctoredExamStudentAttemptRows of ProctoredExamStudentAttempt {
         identity(id) generated
     }
-    public intent Valid_ProctoredExamStudentAttempt_attempt_code_Length: Text requires length(value)
+    public intent Valid_ProctoredExamStudentAttempt_attempt_code_Length: Text requires length($)
         <= 255
-    public intent Valid_ProctoredExamStudentAttempt_external_id_Length: Text requires length(value)
+    public intent Valid_ProctoredExamStudentAttempt_external_id_Length: Text requires length($)
         <= 255
     public intent Valid_ProctoredExamStudentAttempt_column_status_Length: Text requires
-        length(value) <= 64
+        length($) <= 64
 
     public record ProctoredExamStudentAllowance {
         id: StoredMySQLAutoField key
@@ -135,10 +135,10 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(id) generated
         unique(user, proctored_exam, column_key)
     }
-    public intent Valid_ProctoredExamStudentAllowance_column_key_Length: Text requires length(value)
+    public intent Valid_ProctoredExamStudentAllowance_column_key_Length: Text requires length($)
         <= 255
     public intent Valid_ProctoredExamStudentAllowance_column_value_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record ProctoredExamStudentAllowanceHistory {
         id: StoredMySQLAutoField key
@@ -161,9 +161,9 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(id) generated
     }
     public intent Valid_ProctoredExamStudentAllowanceHistory_column_key_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_ProctoredExamStudentAllowanceHistory_column_value_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record ProctoredExamSoftwareSecureReview {
         id: StoredMySQLAutoField key
@@ -189,9 +189,9 @@ export module OpenEdxEdxProctoringEdxProctoring {
         unique(attempt_code)
     }
     public intent Valid_ProctoredExamSoftwareSecureReview_attempt_code_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_ProctoredExamSoftwareSecureReview_review_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record ProctoredExamSoftwareSecureReviewHistory {
         id: StoredMySQLAutoField key
@@ -217,9 +217,9 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(id) generated
     }
     public intent Valid_ProctoredExamSoftwareSecureReviewHistory_attempt_code_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_ProctoredExamSoftwareSecureReviewHistory_review_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record ProctoredExamSoftwareSecureComment {
         id: StoredMySQLAutoField key
@@ -242,7 +242,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(id) generated
     }
     public intent Valid_ProctoredExamSoftwareSecureComment_column_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record HistoricalProctoredExam {
         id: StoredMySQLIntegerField
@@ -272,13 +272,13 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public resource HistoricalProctoredExamRows of HistoricalProctoredExam {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalProctoredExam_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalProctoredExam_content_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalProctoredExam_course_id_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalProctoredExam_content_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalProctoredExam_external_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalProctoredExam_external_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalProctoredExam_backend_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalProctoredExam_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalProctoredExam_backend_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalProctoredExam_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     public record HistoricalProctoredExamStudentAttempt {
@@ -315,13 +315,13 @@ export module OpenEdxEdxProctoringEdxProctoring {
         identity(history_id) generated
     }
     public intent Valid_HistoricalProctoredExamStudentAttempt_attempt_code_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalProctoredExamStudentAttempt_external_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalProctoredExamStudentAttempt_column_status_Length: Text requires
-        length(value) <= 64
+        length($) <= 64
     public intent Valid_HistoricalProctoredExamStudentAttempt_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     signature Lifecycle_ProctoredExam {
         function next_created() : Instant
@@ -397,32 +397,32 @@ export module OpenEdxEdxProctoringEdxProctoring {
         Lifecycle_HistoricalProctoredExamStudentAttempt
 
     public intent Valid_HistoricalProctoredExam_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalProctoredExam_content_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalProctoredExam_external_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalProctoredExam_backend_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalProctoredExam_history_change_reason_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent ConstructorLength_806fcde2d7f8ec: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_c325f0e83cded0: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_f477f9d51c6eac: Text
-        requires length(value) <= 64
+        requires length($) <= 64
 
     public intent
         ConstructorLength_6f26bd9266c3eb: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 

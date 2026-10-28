@@ -5,7 +5,7 @@ export module OpenEdxEdxCompletionCompletion {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -30,9 +30,9 @@ export module OpenEdxEdxCompletionCompletion {
         identity(id) generated
         unique(context_key, block_key, user)
     }
-    public intent Valid_BlockCompletion_context_key_Length: Text requires length(value) <= 255
-    public intent Valid_BlockCompletion_block_key_Length: Text requires length(value) <= 255
-    public intent Valid_BlockCompletion_block_type_Length: Text requires length(value) <= 64
+    public intent Valid_BlockCompletion_context_key_Length: Text requires length($) <= 255
+    public intent Valid_BlockCompletion_block_key_Length: Text requires length($) <= 255
+    public intent Valid_BlockCompletion_block_type_Length: Text requires length($) <= 64
 
     signature Lifecycle_BlockCompletion {
         function next_created() : Instant
@@ -47,7 +47,7 @@ export module OpenEdxEdxCompletionCompletion {
         Validation_BlockCompletion_validators_completion
 
     public intent SourceValidated_BlockCompletion_validators_completion: Float64 requires
-        validation_BlockCompletion_validators_completion.accepts(value)
+        validation_BlockCompletion_validators_completion.accepts($)
 
 }
 

@@ -9,9 +9,9 @@ export module OpenEdxEdxPlatformCmsContentstore {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -73,7 +73,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         created: Instant
         updated: Instant
     }
-    public intent Valid_EntityLinkBase_upstream_context_key_Length: Text requires length(value) <=
+    public intent Valid_EntityLinkBase_upstream_context_key_Length: Text requires length($) <=
         500
 
     public record ComponentLink {
@@ -98,7 +98,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         unique(uuid)
         unique(downstream_usage_key)
     }
-    public intent Valid_ComponentLink_upstream_context_key_Length: Text requires length(value) <=
+    public intent Valid_ComponentLink_upstream_context_key_Length: Text requires length($) <=
         500
 
     public record ContainerLink {
@@ -123,7 +123,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         unique(uuid)
         unique(downstream_usage_key)
     }
-    public intent Valid_ContainerLink_upstream_context_key_Length: Text requires length(value) <=
+    public intent Valid_ContainerLink_upstream_context_key_Length: Text requires length($) <=
         500
 
     public record LearningContextLinksStatus {
@@ -137,7 +137,7 @@ export module OpenEdxEdxPlatformCmsContentstore {
         identity(id) generated
         unique(context_key)
     }
-    public intent Valid_LearningContextLinksStatus_column_status_Length: Text requires length(value)
+    public intent Valid_LearningContextLinksStatus_column_status_Length: Text requires length($)
         <= 20
     signature Lifecycle_VideoUploadConfig {
         function next_change_date() : Instant
@@ -156,40 +156,40 @@ export module OpenEdxEdxPlatformCmsContentstore {
         Lifecycle_CleanStaleCertificateAvailabilityDatesConfig
 
     public intent SourceValidated_LearningContextLinksStatus_column_status_choices: Text requires
-        value in {"pending", "processing", "failed", "completed"}
+        $ in {"pending", "processing", "failed", "completed"}
 
-    public intent Valid_EntityLinkBase_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_EntityLinkBase_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_EntityLinkBase_downstream_usage_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_EntityLinkBase_downstream_context_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_ComponentLink_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_ComponentLink_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_ComponentLink_downstream_usage_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_ComponentLink_downstream_context_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_ComponentLink_upstream_usage_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_ContainerLink_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_ContainerLink_uuid_ConstructorLength: Text requires length($) <= 32
 
     public intent Valid_ContainerLink_downstream_usage_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_ContainerLink_downstream_context_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_ContainerLink_upstream_container_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_LearningContextLinksStatus_context_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -198,7 +198,7 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -266,12 +266,12 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
         external_id: optional<Valid_CourseOutlineRegenerate_external_id_Length>
         language: optional<Text>
     }
-    public intent Valid_CourseOutlineRegenerate_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOutlineRegenerate__location_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOutlineRegenerate_org_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOutlineRegenerate_entrance_exam_id_Length: Text requires length(value)
+    public intent Valid_CourseOutlineRegenerate_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseOutlineRegenerate__location_Length: Text requires length($) <= 255
+    public intent Valid_CourseOutlineRegenerate_org_Length: Text requires length($) <= 255
+    public intent Valid_CourseOutlineRegenerate_entrance_exam_id_Length: Text requires length($)
         <= 255
-    public intent Valid_CourseOutlineRegenerate_external_id_Length: Text requires length(value) <=
+    public intent Valid_CourseOutlineRegenerate_external_id_Length: Text requires length($) <=
         128
 
     signature Lifecycle_CourseOutlineRegenerate {
@@ -284,15 +284,15 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
         Integer, places: Integer) : Boolean
 
     public intent SourceValidated_CourseOutlineRegenerate_lowest_passing_grade_max_digits: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 5, 2)
 
     public intent SourceValidated_CourseOutlineRegenerate_lowest_passing_grade_decimal_places: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 5, 2)
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsCourseCreators {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -314,8 +314,8 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_CourseCreator_column_state_Length: Text requires length(value) <= 24
-    public intent Valid_CourseCreator_note_Length: Text requires length(value) <= 512
+    public intent Valid_CourseCreator_column_state_Length: Text requires length($) <= 24
+    public intent Valid_CourseCreator_note_Length: Text requires length($) <= 512
     signature SourceDefaults_CourseCreator {
         function default_CourseCreator_column_state() : Text
     }
@@ -341,7 +341,7 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
     }
     requires context lifecycle_CourseCreator: Lifecycle_CourseCreator
 
-    public intent SourceValidated_CourseCreator_column_state_choices: Text requires value in
+    public intent SourceValidated_CourseCreator_column_state_choices: Text requires $ in
         {"unrequested", "pending", "granted", "denied"}
 
     public query CourseCreator_organizations_Navigation(owner:
@@ -358,7 +358,7 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -409,12 +409,12 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         identity(id) generated
         unique(staged_content)
     }
-    public intent Valid_ModulestoreMigration_source_version_Length: Text requires length(value) <=
+    public intent Valid_ModulestoreMigration_source_version_Length: Text requires length($) <=
         255
-    public intent Valid_ModulestoreMigration_composition_level_Length: Text requires length(value)
+    public intent Valid_ModulestoreMigration_composition_level_Length: Text requires length($)
         <= 255
     public intent Valid_ModulestoreMigration_repeat_handling_strategy_Length: Text requires
-        length(value) <= 24
+        length($) <= 24
     signature SourceDefaults_ModulestoreMigration {
         function default_ModulestoreMigration_composition_level() : Text
         function default_ModulestoreMigration_repeat_handling_strategy() : Text
@@ -487,21 +487,21 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         Choices_ModulestoreMigration_composition_level
 
     public intent SourceValidated_ModulestoreMigration_composition_level_choices: Text requires
-        value in choices_ModulestoreMigration_composition_level.values()
+        $ in choices_ModulestoreMigration_composition_level.values()
 
     public intent SourceValidated_ModulestoreMigration_repeat_handling_strategy_choices: Text
-        requires value in {"skip", "fork", "update"}
+        requires $ in {"skip", "fork", "update"}
 
-    public intent Valid_ModulestoreSource_column_key_ConstructorLength: Text requires length(value)
+    public intent Valid_ModulestoreSource_column_key_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_ModulestoreBlockSource_column_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsXblockConfig {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -539,7 +539,7 @@ export module OpenEdxEdxPlatformCmsLibXblockAuthoringMixin {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsLibXblockTagging {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -556,8 +556,8 @@ export module OpenEdxEdxPlatformCmsLibXblockTagging {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_TagCategories_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_TagCategories_title_Length: Text requires length(value) <= 255
+    public intent Valid_TagCategories_column_name_Length: Text requires length($) <= 255
+    public intent Valid_TagCategories_title_Length: Text requires length($) <= 255
 
     public record TagAvailableValues {
         id: StoredMySQLAutoField key
@@ -568,7 +568,7 @@ export module OpenEdxEdxPlatformCmsLibXblockTagging {
     public resource TagAvailableValuesRows of TagAvailableValues {
         identity(id) generated
     }
-    public intent Valid_TagAvailableValues_column_value_Length: Text requires length(value) <= 255
+    public intent Valid_TagAvailableValues_column_value_Length: Text requires length($) <= 255
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCmsLibXblockTaggingTagging {
@@ -599,7 +599,7 @@ export module OpenEdxEdxPlatformCmsLibXblockUpstreamSync {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformCommonCourseActionState {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -619,9 +619,9 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         action: Valid_CourseActionState_action_Length
         column_state: Valid_CourseActionState_column_state_Length
     }
-    public intent Valid_CourseActionState_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_CourseActionState_action_Length: Text requires length(value) <= 100
-    public intent Valid_CourseActionState_column_state_Length: Text requires length(value) <= 50
+    public intent Valid_CourseActionState_course_key_Length: Text requires length($) <= 255
+    public intent Valid_CourseActionState_action_Length: Text requires length($) <= 100
+    public intent Valid_CourseActionState_column_state_Length: Text requires length($) <= 50
 
     public record CourseActionUIState {
         created_time: Instant assigned lifecycle_CourseActionUIState.next_created_time() on create
@@ -637,9 +637,9 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         should_display: Boolean default false
         message: SourceValidated_CourseActionUIState_message_max_length
     }
-    public intent Valid_CourseActionUIState_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_CourseActionUIState_action_Length: Text requires length(value) <= 100
-    public intent Valid_CourseActionUIState_column_state_Length: Text requires length(value) <= 50
+    public intent Valid_CourseActionUIState_course_key_Length: Text requires length($) <= 255
+    public intent Valid_CourseActionUIState_action_Length: Text requires length($) <= 100
+    public intent Valid_CourseActionUIState_column_state_Length: Text requires length($) <= 50
 
     public record CourseRerunState {
         id: StoredMySQLAutoField key
@@ -662,12 +662,12 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         identity(id) generated
         unique(course_key, action)
     }
-    public intent Valid_CourseRerunState_course_key_Length: Text requires length(value) <= 255
-    public intent Valid_CourseRerunState_action_Length: Text requires length(value) <= 100
-    public intent Valid_CourseRerunState_column_state_Length: Text requires length(value) <= 50
-    public intent Valid_CourseRerunState_source_course_key_Length: Text requires length(value) <=
+    public intent Valid_CourseRerunState_course_key_Length: Text requires length($) <= 255
+    public intent Valid_CourseRerunState_action_Length: Text requires length($) <= 100
+    public intent Valid_CourseRerunState_column_state_Length: Text requires length($) <= 50
+    public intent Valid_CourseRerunState_source_course_key_Length: Text requires length($) <=
         255
-    public intent Valid_CourseRerunState_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_CourseRerunState_display_name_Length: Text requires length($) <= 255
     signature Lifecycle_CourseActionState {
         function next_created_time() : Instant
         function next_updated_time() : Instant
@@ -687,11 +687,11 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
     requires context lifecycle_CourseRerunState: Lifecycle_CourseRerunState
 
     public intent SourceValidated_CourseActionUIState_message_max_length: Text requires
-        length(value) <= 1000
+        length($) <= 1000
 
     requires value sourceLength_CourseRerunState_message: Integer
 
-    public intent SourceValidated_CourseRerunState_message_max_length: Text requires length(value)
+    public intent SourceValidated_CourseRerunState_message_max_length: Text requires length($)
         <= sourceLength_CourseRerunState_message
 
 }

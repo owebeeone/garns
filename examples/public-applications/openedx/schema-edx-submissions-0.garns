@@ -9,9 +9,9 @@ export module OpenEdxEdxSubmissionsSubmissions {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -30,9 +30,9 @@ export module OpenEdxEdxSubmissionsSubmissions {
         identity(id) generated
         unique(course_id, student_id, item_id)
     }
-    public intent Valid_StudentItem_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_StudentItem_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_StudentItem_item_type_Length: Text requires length(value) <= 100
+    public intent Valid_StudentItem_course_id_Length: Text requires length($) <= 255
+    public intent Valid_StudentItem_item_id_Length: Text requires length($) <= 255
+    public intent Valid_StudentItem_item_type_Length: Text requires length($) <= 100
 
     public record TeamSubmission {
         id: StoredMySQLAutoField key
@@ -54,11 +54,11 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public resource TeamSubmissionRows of TeamSubmission {
         identity(id) generated
     }
-    public intent Valid_TeamSubmission_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_TeamSubmission_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_TeamSubmission_team_id_Length: Text requires length(value) <= 255
-    public intent Valid_TeamSubmission_column_status_Length: Text requires length(value) <= 1
-    public intent Valid_TeamSubmission_column_status_Choice: Text requires value in {"D", "A"}
+    public intent Valid_TeamSubmission_course_id_Length: Text requires length($) <= 255
+    public intent Valid_TeamSubmission_item_id_Length: Text requires length($) <= 255
+    public intent Valid_TeamSubmission_team_id_Length: Text requires length($) <= 255
+    public intent Valid_TeamSubmission_column_status_Length: Text requires length($) <= 1
+    public intent Valid_TeamSubmission_column_status_Choice: Text requires $ in {"D", "A"}
 
     public record Submission {
         id: StoredMySQLAutoField key
@@ -77,8 +77,8 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public resource SubmissionRows of Submission {
         identity(id) generated
     }
-    public intent Valid_Submission_column_status_Length: Text requires length(value) <= 1
-    public intent Valid_Submission_column_status_Choice: Text requires value in {"D", "A"}
+    public intent Valid_Submission_column_status_Length: Text requires length($) <= 1
+    public intent Valid_Submission_column_status_Choice: Text requires $ in {"D", "A"}
 
     public record Score {
         id: StoredMySQLAutoField key
@@ -119,7 +119,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public resource ScoreAnnotationRows of ScoreAnnotation {
         identity(id) generated
     }
-    public intent Valid_ScoreAnnotation_annotation_type_Length: Text requires length(value) <= 255
+    public intent Valid_ScoreAnnotation_annotation_type_Length: Text requires length($) <= 255
 
     public record ExternalGraderDetail {
         id: StoredMySQLAutoField key
@@ -143,12 +143,12 @@ export module OpenEdxEdxSubmissionsSubmissions {
         identity(id) generated
         unique(submission)
     }
-    public intent Valid_ExternalGraderDetail_queue_name_Length: Text requires length(value) <= 128
-    public intent Valid_ExternalGraderDetail_queue_key_Length: Text requires length(value) <= 128
-    public intent Valid_ExternalGraderDetail_grader_file_name_Length: Text requires length(value) <=
+    public intent Valid_ExternalGraderDetail_queue_name_Length: Text requires length($) <= 128
+    public intent Valid_ExternalGraderDetail_queue_key_Length: Text requires length($) <= 128
+    public intent Valid_ExternalGraderDetail_grader_file_name_Length: Text requires length($) <=
         128
-    public intent Valid_ExternalGraderDetail_column_status_Length: Text requires length(value) <= 20
-    public intent Valid_ExternalGraderDetail_pullkey_Length: Text requires length(value) <= 128
+    public intent Valid_ExternalGraderDetail_column_status_Length: Text requires length($) <= 20
+    public intent Valid_ExternalGraderDetail_pullkey_Length: Text requires length($) <= 128
     signature SourceDefaults_ExternalGraderDetail {
         function default_ExternalGraderDetail_column_status() : Text
 
@@ -170,8 +170,8 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public resource SubmissionFileRows of SubmissionFile {
         identity(id) generated
     }
-    public intent Valid_SubmissionFile_file_Length: Text requires length(value) <= 512
-    public intent Valid_SubmissionFile_original_filename_Length: Text requires length(value) <= 255
+    public intent Valid_SubmissionFile_file_Length: Text requires length($) <= 512
+    public intent Valid_SubmissionFile_original_filename_Length: Text requires length($) <= 255
 
     signature Lifecycle_TeamSubmission {
         function next_created() : Instant
@@ -184,19 +184,19 @@ export module OpenEdxEdxSubmissionsSubmissions {
     requires context choices_ExternalGraderDetail_column_status:
         Choices_ExternalGraderDetail_column_status
 
-    public intent SourceValidated_ExternalGraderDetail_column_status_choices: Text requires value in
+    public intent SourceValidated_ExternalGraderDetail_column_status_choices: Text requires $ in
         choices_ExternalGraderDetail_column_status.values()
 
-    public intent Valid_StudentItem_student_id_ConstructorLength: Text requires length(value) <= 255
+    public intent Valid_StudentItem_student_id_ConstructorLength: Text requires length($) <= 255
 
-    public intent Valid_TeamSubmission_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_TeamSubmission_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_Submission_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_Submission_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_ScoreAnnotation_creator_ConstructorLength: Text requires length(value) <=
+    public intent Valid_ScoreAnnotation_creator_ConstructorLength: Text requires length($) <=
         255
 
-    public intent Valid_SubmissionFile_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_SubmissionFile_uuid_ConstructorLength: Text requires length($) <= 32
 
 }
 

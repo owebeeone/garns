@@ -6,11 +6,11 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -29,7 +29,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(anonymous_user_id)
     }
-    public intent Valid_AnonymousUserId_anonymous_user_id_Length: Text requires length(value) <= 32
+    public intent Valid_AnonymousUserId_anonymous_user_id_Length: Text requires length($) <= 32
 
     public record UserStanding {
         id: StoredMySQLAutoField key
@@ -45,7 +45,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_UserStanding_account_status_Length: Text requires length(value) <= 31
+    public intent Valid_UserStanding_account_status_Length: Text requires length($) <= 31
 
     public record UserProfile {
         id: StoredMySQLAutoField key
@@ -72,15 +72,15 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_UserProfile_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_UserProfile_courseware_Length: Text requires length(value) <= 255
-    public intent Valid_UserProfile_language_Length: Text requires length(value) <= 255
-    public intent Valid_UserProfile_location_Length: Text requires length(value) <= 255
-    public intent Valid_UserProfile_gender_Length: Text requires length(value) <= 6
-    public intent Valid_UserProfile_level_of_education_Length: Text requires length(value) <= 6
-    public intent Valid_UserProfile_column_state_Length: Text requires length(value) <= 2
-    public intent Valid_UserProfile_bio_Length: Text requires length(value) <= 3000
-    public intent Valid_UserProfile_phone_number_Length: Text requires length(value) <= 50
+    public intent Valid_UserProfile_column_name_Length: Text requires length($) <= 255
+    public intent Valid_UserProfile_courseware_Length: Text requires length($) <= 255
+    public intent Valid_UserProfile_language_Length: Text requires length($) <= 255
+    public intent Valid_UserProfile_location_Length: Text requires length($) <= 255
+    public intent Valid_UserProfile_gender_Length: Text requires length($) <= 6
+    public intent Valid_UserProfile_level_of_education_Length: Text requires length($) <= 6
+    public intent Valid_UserProfile_column_state_Length: Text requires length($) <= 2
+    public intent Valid_UserProfile_bio_Length: Text requires length($) <= 3000
+    public intent Valid_UserProfile_phone_number_Length: Text requires length($) <= 50
 
     public record UserSignupSource {
         id: StoredMySQLAutoField key
@@ -91,7 +91,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public resource UserSignupSourceRows of UserSignupSource {
         identity(id) generated
     }
-    public intent Valid_UserSignupSource_site_Length: Text requires length(value) <= 255
+    public intent Valid_UserSignupSource_site_Length: Text requires length($) <= 255
 
     public record UserTestGroup {
         id: StoredMySQLAutoField key
@@ -101,7 +101,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public resource UserTestGroupRows of UserTestGroup {
         identity(id) generated
     }
-    public intent Valid_UserTestGroup_column_name_Length: Text requires length(value) <= 32
+    public intent Valid_UserTestGroup_column_name_Length: Text requires length($) <= 32
 
     public record Registration {
         id: StoredMySQLAutoField key
@@ -115,7 +115,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         unique(user)
         unique(activation_key)
     }
-    public intent Valid_Registration_activation_key_Length: Text requires length(value) <= 32
+    public intent Valid_Registration_activation_key_Length: Text requires length($) <= 32
 
     public record PendingNameChange {
         id: StoredMySQLAutoField key
@@ -128,8 +128,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user)
     }
-    public intent Valid_PendingNameChange_new_name_Length: Text requires length(value) <= 255
-    public intent Valid_PendingNameChange_rationale_Length: Text requires length(value) <= 1024
+    public intent Valid_PendingNameChange_new_name_Length: Text requires length($) <= 255
+    public intent Valid_PendingNameChange_rationale_Length: Text requires length($) <= 1024
 
     public record PendingEmailChange {
         id: StoredMySQLAutoField key
@@ -143,8 +143,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         unique(user)
         unique(activation_key)
     }
-    public intent Valid_PendingEmailChange_new_email_Length: Text requires length(value) <= 255
-    public intent Valid_PendingEmailChange_activation_key_Length: Text requires length(value) <= 32
+    public intent Valid_PendingEmailChange_new_email_Length: Text requires length($) <= 255
+    public intent Valid_PendingEmailChange_activation_key_Length: Text requires length($) <= 32
 
     public record PendingSecondaryEmailChange {
         id: StoredMySQLAutoField key
@@ -160,9 +160,9 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         unique(activation_key)
     }
     public intent Valid_PendingSecondaryEmailChange_new_secondary_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_PendingSecondaryEmailChange_activation_key_Length: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public record LoginFailures {
         id: StoredMySQLAutoField key
@@ -187,8 +187,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user, org, course_id, role)
     }
-    public intent Valid_CourseAccessRole_org_Length: Text requires length(value) <= 64
-    public intent Valid_CourseAccessRole_role_Length: Text requires length(value) <= 64
+    public intent Valid_CourseAccessRole_org_Length: Text requires length($) <= 64
+    public intent Valid_CourseAccessRole_role_Length: Text requires length($) <= 64
 
     public record CourseAccessRoleHistory {
         id: StoredMySQLAutoField key
@@ -212,9 +212,9 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public resource CourseAccessRoleHistoryRows of CourseAccessRoleHistory {
         identity(id) generated
     }
-    public intent Valid_CourseAccessRoleHistory_org_Length: Text requires length(value) <= 64
-    public intent Valid_CourseAccessRoleHistory_role_Length: Text requires length(value) <= 64
-    public intent Valid_CourseAccessRoleHistory_action_type_Length: Text requires length(value) <=
+    public intent Valid_CourseAccessRoleHistory_org_Length: Text requires length($) <= 64
+    public intent Valid_CourseAccessRoleHistory_role_Length: Text requires length($) <= 64
+    public intent Valid_CourseAccessRoleHistory_action_type_Length: Text requires length($) <=
         10
 
     public record DashboardConfiguration {
@@ -269,7 +269,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(code, user_profile)
     }
-    public intent Valid_LanguageProficiency_code_Length: Text requires length(value) <= 16
+    public intent Valid_LanguageProficiency_code_Length: Text requires length($) <= 16
 
     public record SocialLink {
         id: StoredMySQLAutoField key
@@ -281,8 +281,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public resource SocialLinkRows of SocialLink {
         identity(id) generated
     }
-    public intent Valid_SocialLink_platform_Length: Text requires length(value) <= 30
-    public intent Valid_SocialLink_social_link_Length: Text requires length(value) <= 100
+    public intent Valid_SocialLink_platform_Length: Text requires length($) <= 30
+    public intent Valid_SocialLink_social_link_Length: Text requires length($) <= 100
 
     public record RegistrationCookieConfiguration {
         id: StoredMySQLAutoField key
@@ -298,9 +298,9 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
     }
     public intent Valid_RegistrationCookieConfiguration_utm_cookie_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_RegistrationCookieConfiguration_affiliate_cookie_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record UserAttribute {
         id: StoredMySQLAutoField key
@@ -317,8 +317,8 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         identity(id) generated
         unique(user, column_name)
     }
-    public intent Valid_UserAttribute_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_UserAttribute_column_value_Length: Text requires length(value) <= 255
+    public intent Valid_UserAttribute_column_name_Length: Text requires length($) <= 255
+    public intent Valid_UserAttribute_column_value_Length: Text requires length($) <= 255
 
     public record AccountRecovery {
         id: StoredMySQLAutoField key
@@ -398,7 +398,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     public resource UserPasswordToggleHistoryRows of UserPasswordToggleHistory {
         identity(id) generated
     }
-    public intent Valid_UserPasswordToggleHistory_comment_Length: Text requires length(value) <= 255
+    public intent Valid_UserPasswordToggleHistory_comment_Length: Text requires length($) <= 255
 
     public record UserTestGroup_users {
         id: StoredMySQLAutoField key
@@ -474,15 +474,15 @@ export module OpenEdxEdxPlatformCommonStudentUser {
     }
     requires context lifecycle_UserPasswordToggleHistory: Lifecycle_UserPasswordToggleHistory
 
-    public intent SourceValidated_UserStanding_account_status_choices: Text requires value in
+    public intent SourceValidated_UserStanding_account_status_choices: Text requires $ in
         {"disabled", "enabled"}
 
-    public intent SourceValidated_UserProfile_gender_choices: Text requires value in {"m", "f", "o"}
+    public intent SourceValidated_UserProfile_gender_choices: Text requires $ in {"m", "f", "o"}
 
-    public intent SourceValidated_UserProfile_level_of_education_choices: Text requires value in
+    public intent SourceValidated_UserProfile_level_of_education_choices: Text requires $ in
         {"p", "m", "b", "a", "hs", "jhs", "el", "none", "other"}
 
-    public intent SourceValidated_UserProfile_column_state_choices: Text requires value in {"AL",
+    public intent SourceValidated_UserProfile_column_state_choices: Text requires $ in {"AL",
         "AK", "AZ", "AR", "AA", "AE", "AP", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID",
         "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE",
         "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN",
@@ -495,16 +495,16 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         Validation_UserProfile_validators_phone_number
 
     public intent SourceValidated_UserProfile_validators_phone_number: Text requires
-        validation_UserProfile_validators_phone_number.accepts(value)
+        validation_UserProfile_validators_phone_number.accepts($)
 
-    public intent SourceValidated_CourseAccessRoleHistory_action_type_choices: Text requires value
+    public intent SourceValidated_CourseAccessRoleHistory_action_type_choices: Text requires $
         in {"created", "updated", "deleted"}
 
     signature Choices_LanguageProficiency_code { function values() : list<Text> }
 
     requires context choices_LanguageProficiency_code: Choices_LanguageProficiency_code
 
-    public intent SourceValidated_LanguageProficiency_code_choices: Text requires value in
+    public intent SourceValidated_LanguageProficiency_code_choices: Text requires $ in
         choices_LanguageProficiency_code.values()
 
     signature Validation_AccountRecoveryConfiguration_validators_csv_file { function accepts(value:
@@ -514,7 +514,7 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         Validation_AccountRecoveryConfiguration_validators_csv_file
 
     public intent SourceValidated_AccountRecoveryConfiguration_validators_csv_file: Text requires
-        validation_AccountRecoveryConfiguration_validators_csv_file.accepts(value)
+        validation_AccountRecoveryConfiguration_validators_csv_file.accepts($)
 
     public query UserTestGroup_users_Navigation(owner:
         identity<OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroupRows>) {
@@ -523,25 +523,25 @@ export module OpenEdxEdxPlatformCommonStudentUser {
         show member = edge.user
     }
 
-    public intent Valid_AnonymousUserId_course_id_ConstructorLength: Text requires length(value) <=
+    public intent Valid_AnonymousUserId_course_id_ConstructorLength: Text requires length($) <=
         255
 
-    public intent Valid_CourseAccessRole_course_id_ConstructorLength: Text requires length(value) <=
+    public intent Valid_CourseAccessRole_course_id_ConstructorLength: Text requires length($) <=
         255
 
     public intent Valid_CourseAccessRoleHistory_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_EntranceExamConfiguration_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_AccountRecovery_secondary_email_ConstructorLength: Text requires
-        length(value) <= 254
+        length($) <= 254
 
-    public intent Valid_AllowedAuthUser_email_ConstructorLength: Text requires length(value) <= 254
+    public intent Valid_AllowedAuthUser_email_ConstructorLength: Text requires length($) <= 254
 
     public intent Valid_AccountRecoveryConfiguration_csv_file_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
 }
 

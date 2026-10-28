@@ -1,6 +1,6 @@
 // Fixed BSON envelope shapes are distinct from plugin-owned XBlock field payloads.
 export module OpenEdxDocuments {
-    public intent ObjectId: Text requires matches(value, "^[0-9a-fA-F]{24}$")
+    public intent ObjectId: Text requires matches($, "^[0-9a-fA-F]{24}$")
     public intent BlockType: Text
     public intent BlockId: Text
     public intent UsageKey: Text
@@ -130,8 +130,8 @@ export module OpenEdxDocuments {
         raw_earned: Float64
         raw_possible: Float64
     }
-    public intent BookmarkPathPair: list<Text> requires length(value) == 2
-    public intent TextbookPair: list<Text> requires length(value) == 2
+    public intent BookmarkPathPair: list<Text> requires length($) == 2
+    public intent TextbookPair: list<Text> requires length($) == 2
     public record BookmarkPathItem {
         usage_key: UsageKey
         display_name: Text
@@ -152,8 +152,8 @@ export module OpenEdxDocuments {
         team_sets: list<TeamsetConfig>
     }
     public intent ValidScore: Score requires
-        value.raw_possible >= 0 and value.raw_earned >= 0
-        and value.raw_earned <= value.raw_possible
+        $.raw_possible >= 0 and $.raw_earned >= 0
+        and $.raw_earned <= $.raw_possible
     public signature DocumentCodecs {
         function legacyOrderedKey(value: LegacyLocation) : Binary
         function assetOrderedKey(value: AssetId) : Binary

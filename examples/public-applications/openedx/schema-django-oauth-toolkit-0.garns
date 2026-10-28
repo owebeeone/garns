@@ -5,7 +5,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     signature UuidModuleFactory { function next() : Text }
     requires context uuidModuleFactory: UuidModuleFactory
 
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -31,13 +31,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         updated: Instant assigned lifecycle_AbstractApplication.next_updated() on create, change
         algorithm: Valid_AbstractApplication_algorithm_Length default ""
     }
-    public intent Valid_AbstractApplication_client_id_Length: Text requires length(value) <= 100
-    public intent Valid_AbstractApplication_client_type_Length: Text requires length(value) <= 32
+    public intent Valid_AbstractApplication_client_id_Length: Text requires length($) <= 100
+    public intent Valid_AbstractApplication_client_type_Length: Text requires length($) <= 32
     public intent Valid_AbstractApplication_authorization_grant_type_Length: Text requires
-        length(value) <= 32
-    public intent Valid_AbstractApplication_client_secret_Length: Text requires length(value) <= 255
-    public intent Valid_AbstractApplication_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_AbstractApplication_algorithm_Length: Text requires length(value) <= 5
+        length($) <= 32
+    public intent Valid_AbstractApplication_client_secret_Length: Text requires length($) <= 255
+    public intent Valid_AbstractApplication_column_name_Length: Text requires length($) <= 255
+    public intent Valid_AbstractApplication_algorithm_Length: Text requires length($) <= 5
     signature SourceDefaults_AbstractApplication {
         function default_AbstractApplication_client_id() : Text
         function default_AbstractApplication_client_secret() : Text
@@ -66,13 +66,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         identity(id) generated
         unique(client_id)
     }
-    public intent Valid_Application_client_id_Length: Text requires length(value) <= 100
-    public intent Valid_Application_client_type_Length: Text requires length(value) <= 32
-    public intent Valid_Application_authorization_grant_type_Length: Text requires length(value) <=
+    public intent Valid_Application_client_id_Length: Text requires length($) <= 100
+    public intent Valid_Application_client_type_Length: Text requires length($) <= 32
+    public intent Valid_Application_authorization_grant_type_Length: Text requires length($) <=
         32
-    public intent Valid_Application_client_secret_Length: Text requires length(value) <= 255
-    public intent Valid_Application_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_Application_algorithm_Length: Text requires length(value) <= 5
+    public intent Valid_Application_client_secret_Length: Text requires length($) <= 255
+    public intent Valid_Application_column_name_Length: Text requires length($) <= 255
+    public intent Valid_Application_algorithm_Length: Text requires length($) <= 5
     signature SourceDefaults_Application {
         function default_Application_client_id() : Text
         function default_Application_client_secret() : Text
@@ -96,11 +96,11 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         nonce: Valid_AbstractGrant_nonce_Length default ""
         claims: Text
     }
-    public intent Valid_AbstractGrant_code_Length: Text requires length(value) <= 255
-    public intent Valid_AbstractGrant_code_challenge_Length: Text requires length(value) <= 128
-    public intent Valid_AbstractGrant_code_challenge_method_Length: Text requires length(value) <=
+    public intent Valid_AbstractGrant_code_Length: Text requires length($) <= 255
+    public intent Valid_AbstractGrant_code_challenge_Length: Text requires length($) <= 128
+    public intent Valid_AbstractGrant_code_challenge_method_Length: Text requires length($) <=
         10
-    public intent Valid_AbstractGrant_nonce_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractGrant_nonce_Length: Text requires length($) <= 255
 
     public record Grant {
         id: StoredMySQLBigAutoField key
@@ -122,10 +122,10 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         identity(id) generated
         unique(code)
     }
-    public intent Valid_Grant_code_Length: Text requires length(value) <= 255
-    public intent Valid_Grant_code_challenge_Length: Text requires length(value) <= 128
-    public intent Valid_Grant_code_challenge_method_Length: Text requires length(value) <= 10
-    public intent Valid_Grant_nonce_Length: Text requires length(value) <= 255
+    public intent Valid_Grant_code_Length: Text requires length($) <= 255
+    public intent Valid_Grant_code_challenge_Length: Text requires length($) <= 128
+    public intent Valid_Grant_code_challenge_method_Length: Text requires length($) <= 10
+    public intent Valid_Grant_nonce_Length: Text requires length($) <= 255
 
     public record AbstractAccessToken {
         id: Integer key
@@ -141,7 +141,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         created: Instant assigned lifecycle_AbstractAccessToken.next_created() on create
         updated: Instant assigned lifecycle_AbstractAccessToken.next_updated() on create, change
     }
-    public intent Valid_AbstractAccessToken_token_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractAccessToken_token_Length: Text requires length($) <= 255
 
     public record AccessToken {
         id: StoredMySQLBigAutoField key
@@ -163,7 +163,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         unique(token)
         unique(id_token)
     }
-    public intent Valid_AccessToken_token_Length: Text requires length(value) <= 255
+    public intent Valid_AccessToken_token_Length: Text requires length($) <= 255
 
     public record AbstractRefreshToken {
         id: Integer key
@@ -177,7 +177,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         updated: Instant assigned lifecycle_AbstractRefreshToken.next_updated() on create, change
         revoked: optional<Instant>
     }
-    public intent Valid_AbstractRefreshToken_token_Length: Text requires length(value) <= 255
+    public intent Valid_AbstractRefreshToken_token_Length: Text requires length($) <= 255
 
     public record RefreshToken {
         id: StoredMySQLBigAutoField key
@@ -196,7 +196,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         unique(access_token)
         unique(token, revoked)
     }
-    public intent Valid_RefreshToken_token_Length: Text requires length(value) <= 255
+    public intent Valid_RefreshToken_token_Length: Text requires length($) <= 255
 
     public record AbstractIDToken {
         id: Integer key
@@ -288,21 +288,21 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     }
     requires context lifecycle_IDToken: Lifecycle_IDToken
 
-    public intent SourceValidated_AbstractApplication_client_type_choices: Text requires value in
+    public intent SourceValidated_AbstractApplication_client_type_choices: Text requires $ in
         {"confidential", "public"}
 
     public intent SourceValidated_AbstractApplication_authorization_grant_type_choices: Text
-        requires value in {"authorization-code", "implicit", "password", "client-credentials",
+        requires $ in {"authorization-code", "implicit", "password", "client-credentials",
         "openid-hybrid"}
 
-    public intent SourceValidated_AbstractApplication_algorithm_choices: Text requires value in {"",
+    public intent SourceValidated_AbstractApplication_algorithm_choices: Text requires $ in {"",
         "RS256", "HS256"}
 
     signature Choices_Application_client_type { function values() : list<Text> }
 
     requires context choices_Application_client_type: Choices_Application_client_type
 
-    public intent SourceValidated_Application_client_type_choices: Text requires value in
+    public intent SourceValidated_Application_client_type_choices: Text requires $ in
         choices_Application_client_type.values()
 
     signature Choices_Application_authorization_grant_type { function values() : list<Text> }
@@ -310,29 +310,29 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     requires context choices_Application_authorization_grant_type:
         Choices_Application_authorization_grant_type
 
-    public intent SourceValidated_Application_authorization_grant_type_choices: Text requires value
+    public intent SourceValidated_Application_authorization_grant_type_choices: Text requires $
         in choices_Application_authorization_grant_type.values()
 
     signature Choices_Application_algorithm { function values() : list<Text> }
 
     requires context choices_Application_algorithm: Choices_Application_algorithm
 
-    public intent SourceValidated_Application_algorithm_choices: Text requires value in
+    public intent SourceValidated_Application_algorithm_choices: Text requires $ in
         choices_Application_algorithm.values()
 
-    public intent SourceValidated_AbstractGrant_code_challenge_method_choices: Text requires value
+    public intent SourceValidated_AbstractGrant_code_challenge_method_choices: Text requires $
         in {"plain", "S256"}
 
     signature Choices_Grant_code_challenge_method { function values() : list<Text> }
 
     requires context choices_Grant_code_challenge_method: Choices_Grant_code_challenge_method
 
-    public intent SourceValidated_Grant_code_challenge_method_choices: Text requires value in
+    public intent SourceValidated_Grant_code_challenge_method_choices: Text requires $ in
         choices_Grant_code_challenge_method.values()
 
-    public intent Valid_AbstractIDToken_jti_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_AbstractIDToken_jti_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_IDToken_jti_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_IDToken_jti_ConstructorLength: Text requires length($) <= 32
 
 }
 

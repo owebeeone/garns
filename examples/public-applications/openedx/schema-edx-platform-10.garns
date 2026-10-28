@@ -6,7 +6,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -34,13 +34,13 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
         identity(id) generated
         unique(data_usage_key)
     }
-    public intent Valid_BlockStructureModel_data_usage_key_Length: Text requires length(value) <=
+    public intent Valid_BlockStructureModel_data_usage_key_Length: Text requires length($) <=
         255
-    public intent Valid_BlockStructureModel_data_version_Length: Text requires length(value) <= 255
+    public intent Valid_BlockStructureModel_data_version_Length: Text requires length($) <= 255
     public intent Valid_BlockStructureModel_transformers_schema_version_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlockStructureModel_block_structure_schema_version_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     signature Lifecycle_BlockStructureModel {
         function next_created() : Instant
@@ -48,7 +48,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
     }
     requires context lifecycle_BlockStructureModel: Lifecycle_BlockStructureModel
 
-    public intent Valid_BlockStructureModel_data_ConstructorLength: Text requires length(value) <=
+    public intent Valid_BlockStructureModel_data_ConstructorLength: Text requires length($) <=
         100
 
 }
@@ -58,9 +58,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -129,11 +129,11 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public resource CourseOverviewRows of CourseOverview {
         identity(id) supplied
     }
-    public intent Valid_CourseOverview_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOverview__location_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOverview_org_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOverview_entrance_exam_id_Length: Text requires length(value) <= 255
-    public intent Valid_CourseOverview_external_id_Length: Text requires length(value) <= 128
+    public intent Valid_CourseOverview_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseOverview__location_Length: Text requires length($) <= 255
+    public intent Valid_CourseOverview_org_Length: Text requires length($) <= 255
+    public intent Valid_CourseOverview_entrance_exam_id_Length: Text requires length($) <= 255
+    public intent Valid_CourseOverview_external_id_Length: Text requires length($) <= 128
 
     public record CourseOverviewTab {
         id: StoredMySQLAutoField key
@@ -152,8 +152,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public resource CourseOverviewTabRows of CourseOverviewTab {
         identity(id) generated
     }
-    public intent Valid_CourseOverviewTab_tab_id_Length: Text requires length(value) <= 50
-    public intent Valid_CourseOverviewTab_column_type_Length: Text requires length(value) <= 50
+    public intent Valid_CourseOverviewTab_tab_id_Length: Text requires length($) <= 50
+    public intent Valid_CourseOverviewTab_column_type_Length: Text requires length($) <= 50
 
     public record CourseOverviewImageSet {
         id: StoredMySQLAutoField key
@@ -272,15 +272,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public resource HistoricalCourseOverviewRows of HistoricalCourseOverview {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseOverview_id_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalCourseOverview__location_Length: Text requires length(value) <=
+    public intent Valid_HistoricalCourseOverview_id_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalCourseOverview__location_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalCourseOverview_org_Length: Text requires length(value) <= 255
+    public intent Valid_HistoricalCourseOverview_org_Length: Text requires length($) <= 255
     public intent Valid_HistoricalCourseOverview_entrance_exam_id_Length: Text requires
-        length(value) <= 255
-    public intent Valid_HistoricalCourseOverview_external_id_Length: Text requires length(value) <=
+        length($) <= 255
+    public intent Valid_HistoricalCourseOverview_external_id_Length: Text requires length($) <=
         128
-    public intent Valid_HistoricalCourseOverview_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalCourseOverview_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     signature Lifecycle_CourseOverview {
@@ -315,28 +315,28 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         Integer, places: Integer) : Boolean
 
     public intent SourceValidated_CourseOverview_lowest_passing_grade_max_digits: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 5, 2)
 
     public intent SourceValidated_CourseOverview_lowest_passing_grade_decimal_places: D.
-        OpenEdxDocuments.DecimalInput requires sourceDecimalValid(value, 5, 2)
+        OpenEdxDocuments.DecimalInput requires sourceDecimalValid($, 5, 2)
 
-    public intent Valid_HistoricalCourseOverview_id_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseOverview_id_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_HistoricalCourseOverview__location_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_HistoricalCourseOverview_org_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalCourseOverview_org_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_HistoricalCourseOverview_entrance_exam_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalCourseOverview_external_id_ConstructorLength: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public intent Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -345,15 +345,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigAutoField: Integer requires value >= -9223372036854775808 and value
+    public intent StoredMySQLBigAutoField: Integer requires $ >= -9223372036854775808 and $
         <= 9223372036854775807
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -376,9 +376,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(id) generated
         unique(context_key)
     }
-    public intent Valid_LearningContext_context_key_Length: Text requires length(value) <= 255
-    public intent Valid_LearningContext_title_Length: Text requires length(value) <= 255
-    public intent Valid_LearningContext_published_version_Length: Text requires length(value) <= 255
+    public intent Valid_LearningContext_context_key_Length: Text requires length($) <= 255
+    public intent Valid_LearningContext_title_Length: Text requires length($) <= 255
+    public intent Valid_LearningContext_published_version_Length: Text requires length($) <= 255
 
     public record CourseContext {
         created: Instant default djangoDefaultClock.now()
@@ -398,8 +398,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(learning_context) supplied
         unique(learning_context)
     }
-    public intent Valid_CourseContext_course_visibility_Length: Text requires length(value) <= 32
-    public intent Valid_CourseContext_entrance_exam_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseContext_course_visibility_Length: Text requires length($) <= 32
+    public intent Valid_CourseContext_entrance_exam_id_Length: Text requires length($) <= 255
 
     public record LearningSequence {
         created: Instant default djangoDefaultClock.now()
@@ -419,8 +419,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(id) generated
         unique(learning_context, usage_key)
     }
-    public intent Valid_LearningSequence_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_LearningSequence_title_Length: Text requires length(value) <= 1000
+    public intent Valid_LearningSequence_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_LearningSequence_title_Length: Text requires length($) <= 1000
 
     public record CourseContentVisibilityMixin {
         hide_from_toc: Boolean default false
@@ -457,8 +457,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         identity(id) generated
         unique(course_context, usage_key)
     }
-    public intent Valid_CourseSection_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_CourseSection_title_Length: Text requires length(value) <= 1000
+    public intent Valid_CourseSection_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_CourseSection_title_Length: Text requires length($) <= 1000
 
     public record SectionPartitionGroup {
         id: StoredMySQLAutoField key
@@ -567,8 +567,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public resource ContentErrorRows of ContentError {
         identity(id) generated
     }
-    public intent Valid_ContentError_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_ContentError_message_Length: Text requires length(value) <= 10000
+    public intent Valid_ContentError_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_ContentError_message_Length: Text requires length($) <= 10000
     signature Lifecycle_LearningContext {
         function next_created() : Instant
         function next_modified() : Instant
@@ -610,7 +610,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     requires context choices_CourseContext_course_visibility:
         Choices_CourseContext_course_visibility
 
-    public intent SourceValidated_CourseContext_course_visibility_choices: Text requires value in
+    public intent SourceValidated_CourseContext_course_visibility_choices: Text requires $ in
         choices_CourseContext_course_visibility.values()
 
     public query CourseSection_new_user_partition_groups_Navigation(owner:

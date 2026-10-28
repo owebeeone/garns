@@ -12,7 +12,7 @@ export module OpenEdxSorlThumbnailSorlThumbnail {
     public resource KVStoreRows of KVStore {
         identity(column_key) supplied
     }
-    public intent Valid_KVStore_column_key_Length: Text requires length(value) <= 200
+    public intent Valid_KVStore_column_key_Length: Text requires length($) <= 200
 }
 
 create OpenEdxSorlThumbnailSorlThumbnail as OpenEdxSorlThumbnailSorlThumbnailOwner

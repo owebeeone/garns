@@ -161,3 +161,5 @@ work. Optional [live PostgreSQL/MongoDB adapters](garns/migrations/LIVE_BACKENDS
 execute the same bounded physical contract against those databases.
 
 See [frontend structure](FRONTEND_STRUCTURE.md) for the stages, source ownership and the distinction between a declaration, a template binding environment and a selected instance. [Promotion evidence](FRONTEND_PROMOTION.md) records inherited-module tests and current limits. The public application corpus remains separately authored work; syntax acceptance does not prove semantic completeness.
+
+Validation expressions on `type` and `intent` declarations use `$` for the input being checked, for example `intent BoundedText<value N: Integer>: Text requires length($) <= N`. The `value` keyword in a template parameter declaration is unchanged; ordinary explicitly declared names such as `predicate P(value: Text) = length(value) > 0` remain valid. Replace an old implicit `value` in a validation expression with `$`.

@@ -5,9 +5,9 @@ export module OpenEdxEdxOrganizationsOrganizations {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -31,9 +31,9 @@ export module OpenEdxEdxOrganizationsOrganizations {
         identity(id) generated
         unique(short_name)
     }
-    public intent Valid_Organization_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_Organization_short_name_Length: Text requires length(value) <= 255
-    public intent Valid_Organization_logo_Length: Text requires length(value) <= 255
+    public intent Valid_Organization_column_name_Length: Text requires length($) <= 255
+    public intent Valid_Organization_short_name_Length: Text requires length($) <= 255
+    public intent Valid_Organization_logo_Length: Text requires length($) <= 255
 
     public record OrganizationCourse {
         id: StoredMySQLAutoField key
@@ -53,7 +53,7 @@ export module OpenEdxEdxOrganizationsOrganizations {
         identity(id) generated
         unique(course_id, organization)
     }
-    public intent Valid_OrganizationCourse_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_OrganizationCourse_course_id_Length: Text requires length($) <= 255
 
     public record HistoricalOrganization {
         id: StoredMySQLIntegerField
@@ -77,11 +77,11 @@ export module OpenEdxEdxOrganizationsOrganizations {
     public resource HistoricalOrganizationRows of HistoricalOrganization {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalOrganization_column_name_Length: Text requires length(value) <=
+    public intent Valid_HistoricalOrganization_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalOrganization_short_name_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalOrganization_logo_Length: Text requires length(value) <= 255
-    public intent Valid_HistoricalOrganization_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalOrganization_short_name_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalOrganization_logo_Length: Text requires length($) <= 255
+    public intent Valid_HistoricalOrganization_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     public record HistoricalOrganizationCourse {
@@ -103,9 +103,9 @@ export module OpenEdxEdxOrganizationsOrganizations {
     public resource HistoricalOrganizationCourseRows of HistoricalOrganizationCourse {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalOrganizationCourse_course_id_Length: Text requires length(value)
+    public intent Valid_HistoricalOrganizationCourse_course_id_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalOrganizationCourse_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalOrganizationCourse_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
 
     signature Lifecycle_Organization {
@@ -133,22 +133,22 @@ export module OpenEdxEdxOrganizationsOrganizations {
     requires context lifecycle_HistoricalOrganizationCourse: Lifecycle_HistoricalOrganizationCourse
 
     public intent Valid_HistoricalOrganization_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalOrganization_short_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
-    public intent Valid_HistoricalOrganization_logo_ConstructorLength: Text requires length(value)
+    public intent Valid_HistoricalOrganization_logo_ConstructorLength: Text requires length($)
         <= 255
 
     public intent Valid_HistoricalOrganization_history_change_reason_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalOrganizationCourse_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_f1d75ada195cb9: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 

@@ -1,7 +1,7 @@
 import "schema-django-0.garns" as Django0Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -28,13 +28,13 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
         identity(id) generated
     }
     public intent Valid_AuthzCourseAuthoringMigrationRun_migration_type_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent Valid_AuthzCourseAuthoringMigrationRun_scope_type_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     public intent Valid_AuthzCourseAuthoringMigrationRun_scope_key_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_AuthzCourseAuthoringMigrationRun_column_status_Length: Text requires
-        length(value) <= 20
+        length($) <= 20
     signature SourceDefaults_AuthzCourseAuthoringMigrationRun {
         function default_AuthzCourseAuthoringMigrationRun_column_status() : Text
     }
@@ -48,13 +48,13 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigration {
         Lifecycle_AuthzCourseAuthoringMigrationRun
 
     public intent SourceValidated_AuthzCourseAuthoringMigrationRun_migration_type_choices: Text
-        requires value in {"forward", "rollback"}
+        requires $ in {"forward", "rollback"}
 
     public intent SourceValidated_AuthzCourseAuthoringMigrationRun_scope_type_choices: Text requires
-        value in {"course", "org"}
+        $ in {"course", "org"}
 
     public intent SourceValidated_AuthzCourseAuthoringMigrationRun_column_status_choices: Text
-        requires value in {"running", "completed", "partial_success", "failed", "skipped"}
+        requires $ in {"running", "completed", "partial_success", "failed", "skipped"}
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -77,9 +77,9 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzBase {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -95,7 +95,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
         identity(id) generated
         unique(external_key)
     }
-    public intent Valid_Scope_external_key_Length: Text requires length(value) <= 255
+    public intent Valid_Scope_external_key_Length: Text requires length($) <= 255
 
     public record Subject {
         id: StoredMySQLAutoField key
@@ -124,7 +124,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
         unique(casbin_rule_key)
         unique(casbin_rule)
     }
-    public intent Valid_ExtendedCasbinRule_casbin_rule_key_Length: Text requires length(value) <=
+    public intent Valid_ExtendedCasbinRule_casbin_rule_key_Length: Text requires length($) <=
         255
 
     public record RoleAssignmentAudit {
@@ -139,11 +139,11 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
     public resource RoleAssignmentAuditRows of RoleAssignmentAudit {
         identity(id) generated
     }
-    public intent Valid_RoleAssignmentAudit_column_operation_Length: Text requires length(value) <=
+    public intent Valid_RoleAssignmentAudit_column_operation_Length: Text requires length($) <=
         20
-    public intent Valid_RoleAssignmentAudit_subject_Length: Text requires length(value) <= 255
-    public intent Valid_RoleAssignmentAudit_role_Length: Text requires length(value) <= 255
-    public intent Valid_RoleAssignmentAudit_scope_Length: Text requires length(value) <= 255
+    public intent Valid_RoleAssignmentAudit_subject_Length: Text requires length($) <= 255
+    public intent Valid_RoleAssignmentAudit_role_Length: Text requires length($) <= 255
+    public intent Valid_RoleAssignmentAudit_scope_Length: Text requires length($) <= 255
     signature Lifecycle_ExtendedCasbinRule {
         function next_created_at() : Instant
         function next_updated_at() : Instant
@@ -155,7 +155,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzCore {
     requires context choices_RoleAssignmentAudit_column_operation:
         Choices_RoleAssignmentAudit_column_operation
 
-    public intent SourceValidated_RoleAssignmentAudit_column_operation_choices: Text requires value
+    public intent SourceValidated_RoleAssignmentAudit_column_operation_choices: Text requires $
         in choices_RoleAssignmentAudit_column_operation.values()
 
 }
@@ -165,7 +165,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzEngine {
     signature Uuid4Factory { function next() : Text }
     requires context uuid4Factory: Uuid4Factory
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -181,15 +181,15 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzEngine {
         identity(id) generated
     }
 
-    public intent Valid_PolicyCacheControl_version_ConstructorLength: Text requires length(value) <=
+    public intent Valid_PolicyCacheControl_version_ConstructorLength: Text requires length($) <=
         32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -212,13 +212,13 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(distribution, column_module)
     }
-    public intent Valid_AuthzSchemaSource_distribution_Length: Text requires length(value) <= 255
-    public intent Valid_AuthzSchemaSource_column_module_Length: Text requires length(value) <= 255
-    public intent Valid_AuthzSchemaSource_distribution_version_Length: Text requires length(value)
+    public intent Valid_AuthzSchemaSource_distribution_Length: Text requires length($) <= 255
+    public intent Valid_AuthzSchemaSource_column_module_Length: Text requires length($) <= 255
+    public intent Valid_AuthzSchemaSource_distribution_version_Length: Text requires length($)
         <= 64
-    public intent Valid_AuthzSchemaSource_resource_path_Length: Text requires length(value) <= 255
-    public intent Valid_AuthzSchemaSource_content_digest_Length: Text requires length(value) <= 64
-    public intent Valid_AuthzSchemaSource_schema_version_Length: Text requires length(value) <= 16
+    public intent Valid_AuthzSchemaSource_resource_path_Length: Text requires length($) <= 255
+    public intent Valid_AuthzSchemaSource_content_digest_Length: Text requires length($) <= 64
+    public intent Valid_AuthzSchemaSource_schema_version_Length: Text requires length($) <= 16
 
     public record AuthzPermissionCategory {
         id: StoredMySQLAutoField key
@@ -234,11 +234,11 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(category_id)
     }
-    public intent Valid_AuthzPermissionCategory_category_id_Length: Text requires length(value) <=
+    public intent Valid_AuthzPermissionCategory_category_id_Length: Text requires length($) <=
         255
-    public intent Valid_AuthzPermissionCategory_display_name_Length: Text requires length(value) <=
+    public intent Valid_AuthzPermissionCategory_display_name_Length: Text requires length($) <=
         255
-    public intent Valid_AuthzPermissionCategory_icon_Length: Text requires length(value) <= 128
+    public intent Valid_AuthzPermissionCategory_icon_Length: Text requires length($) <= 128
 
     public record AuthzPermissionDefinition {
         id: StoredMySQLAutoField key
@@ -260,13 +260,13 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(namespace, column_name)
     }
-    public intent Valid_AuthzPermissionDefinition_namespace_Length: Text requires length(value) <=
+    public intent Valid_AuthzPermissionDefinition_namespace_Length: Text requires length($) <=
         255
-    public intent Valid_AuthzPermissionDefinition_column_name_Length: Text requires length(value) <=
+    public intent Valid_AuthzPermissionDefinition_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_AuthzPermissionDefinition_display_name_Length: Text requires length(value)
+    public intent Valid_AuthzPermissionDefinition_display_name_Length: Text requires length($)
         <= 255
-    public intent Valid_AuthzPermissionDefinition_icon_Length: Text requires length(value) <= 128
+    public intent Valid_AuthzPermissionDefinition_icon_Length: Text requires length($) <= 128
 
     public record AuthzRoleDefinition {
         id: StoredMySQLAutoField key
@@ -284,9 +284,9 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(role_id)
     }
-    public intent Valid_AuthzRoleDefinition_role_id_Length: Text requires length(value) <= 255
-    public intent Valid_AuthzRoleDefinition_display_name_Length: Text requires length(value) <= 255
-    public intent Valid_AuthzRoleDefinition_icon_Length: Text requires length(value) <= 128
+    public intent Valid_AuthzRoleDefinition_role_id_Length: Text requires length($) <= 255
+    public intent Valid_AuthzRoleDefinition_display_name_Length: Text requires length($) <= 255
+    public intent Valid_AuthzRoleDefinition_icon_Length: Text requires length($) <= 128
 
     public record AuthzRolePermission {
         id: StoredMySQLAutoField key
@@ -305,7 +305,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(role, permission, scope)
     }
-    public intent Valid_AuthzRolePermission_scope_Length: Text requires length(value) <= 255
+    public intent Valid_AuthzRolePermission_scope_Length: Text requires length($) <= 255
 
     public record _BaseSourceLink {
         column_source: identity<OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
@@ -315,7 +315,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
             sourceDefaults__BaseSourceLink.default__BaseSourceLink_origin_kind()
         priority: StoredMySQLIntegerField default 0
     }
-    public intent Valid__BaseSourceLink_origin_kind_Length: Text requires length(value) <= 16
+    public intent Valid__BaseSourceLink_origin_kind_Length: Text requires length($) <= 16
     signature SourceDefaults__BaseSourceLink {
         function default__BaseSourceLink_origin_kind() : Text
     }
@@ -337,7 +337,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(category, column_source)
     }
-    public intent Valid_AuthzCategorySource_origin_kind_Length: Text requires length(value) <= 16
+    public intent Valid_AuthzCategorySource_origin_kind_Length: Text requires length($) <= 16
     signature SourceDefaults_AuthzCategorySource {
         function default_AuthzCategorySource_origin_kind() : Text
     }
@@ -359,7 +359,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(permission, column_source)
     }
-    public intent Valid_AuthzPermissionSource_origin_kind_Length: Text requires length(value) <= 16
+    public intent Valid_AuthzPermissionSource_origin_kind_Length: Text requires length($) <= 16
     signature SourceDefaults_AuthzPermissionSource {
         function default_AuthzPermissionSource_origin_kind() : Text
     }
@@ -381,7 +381,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(role, column_source)
     }
-    public intent Valid_AuthzRoleSource_origin_kind_Length: Text requires length(value) <= 16
+    public intent Valid_AuthzRoleSource_origin_kind_Length: Text requires length($) <= 16
     signature SourceDefaults_AuthzRoleSource {
         function default_AuthzRoleSource_origin_kind() : Text
     }
@@ -403,7 +403,7 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
         identity(id) generated
         unique(role_permission, column_source)
     }
-    public intent Valid_AuthzRolePermissionSource_origin_kind_Length: Text requires length(value) <=
+    public intent Valid_AuthzRolePermissionSource_origin_kind_Length: Text requires length($) <=
         16
     signature SourceDefaults_AuthzRolePermissionSource {
         function default_AuthzRolePermissionSource_origin_kind() : Text
@@ -440,19 +440,19 @@ export module OpenEdxOpenedxAuthzOpenedxAuthzSchema {
     }
     requires context lifecycle_AuthzRolePermission: Lifecycle_AuthzRolePermission
 
-    public intent SourceValidated__BaseSourceLink_origin_kind_choices: Text requires value in
+    public intent SourceValidated__BaseSourceLink_origin_kind_choices: Text requires $ in
         {"base", "extension"}
 
-    public intent SourceValidated_AuthzCategorySource_origin_kind_choices: Text requires value in
+    public intent SourceValidated_AuthzCategorySource_origin_kind_choices: Text requires $ in
         {"base", "extension"}
 
-    public intent SourceValidated_AuthzPermissionSource_origin_kind_choices: Text requires value in
+    public intent SourceValidated_AuthzPermissionSource_origin_kind_choices: Text requires $ in
         {"base", "extension"}
 
-    public intent SourceValidated_AuthzRoleSource_origin_kind_choices: Text requires value in
+    public intent SourceValidated_AuthzRoleSource_origin_kind_choices: Text requires $ in
         {"base", "extension"}
 
-    public intent SourceValidated_AuthzRolePermissionSource_origin_kind_choices: Text requires value
+    public intent SourceValidated_AuthzRolePermissionSource_origin_kind_choices: Text requires $
         in {"base", "extension"}
 
     public query AuthzPermissionCategory_sources_Navigation(owner:

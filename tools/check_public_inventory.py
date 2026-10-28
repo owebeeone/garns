@@ -143,12 +143,12 @@ def declarations(directory):
                     "unique_keys": unique_keys,
                     "field_types": field_types, "type_paths": type_paths(definition),
                     "length_bounds": [int(value) for value in re.findall(
-                        r"length\s*\(\s*value\s*\)\s*<=\s*([0-9]+)",
+                        r"length\s*\(\s*(?:\$|value)\s*\)\s*<=\s*([0-9]+)",
                         " ".join(str(token) for token in definition.scan_values(
                             lambda value: isinstance(value, Token))))],
                     "integer_bounds": [(operator, int(value.replace(" ", "")))
                         for operator, value in re.findall(
-                            r"value\s*(>=|<=)\s*(-?\s*[0-9]+)",
+                            r"(?:\$|value)\s*(>=|<=)\s*(-?\s*[0-9]+)",
                             " ".join(str(token) for token in definition.scan_values(
                                 lambda value: isinstance(value, Token))))],
                     "features": features, "kind": str(definition.data)}

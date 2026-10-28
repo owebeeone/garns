@@ -5,7 +5,7 @@ export module OpenEdxEdxWhenEdxWhen {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -43,13 +43,13 @@ export module OpenEdxEdxWhenEdxWhen {
         identity(id) generated
         unique(policy, location, column_field)
     }
-    public intent Valid_ContentDate_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_location_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_column_field_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_block_type_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_assignment_title_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_course_name_Length: Text requires length(value) <= 255
-    public intent Valid_ContentDate_subsection_name_Length: Text requires length(value) <= 255
+    public intent Valid_ContentDate_course_id_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_location_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_column_field_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_block_type_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_assignment_title_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_course_name_Length: Text requires length($) <= 255
+    public intent Valid_ContentDate_subsection_name_Length: Text requires length($) <= 255
 
     public record UserDate {
         id: StoredMySQLAutoField key
@@ -74,7 +74,7 @@ export module OpenEdxEdxWhenEdxWhen {
     public resource UserDateRows of UserDate {
         identity(id) generated
     }
-    public intent Valid_UserDate_first_component_block_id_Length: Text requires length(value) <= 255
+    public intent Valid_UserDate_first_component_block_id_Length: Text requires length($) <= 255
 
     signature Lifecycle_DatePolicy {
         function next_created() : Instant

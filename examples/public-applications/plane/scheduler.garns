@@ -4,29 +4,29 @@ import "persistence_shapes.garns" as Shapes
 import "framework.garns" as Framework
 
 module SchedulerPersistence {
-    public intent TextAtMost24 : Text requires length(value) <= 24
-    public intent TextAtMost63 : Text requires length(value) <= 63
-    public intent TextAtMost64 : Text requires length(value) <= 64
-    public intent TextAtMost96 : Text requires length(value) <= 96
-    public intent TextAtMost124 : Text requires length(value) <= 124
-    public intent TextAtMost200 : Text requires length(value) <= 200
-    public intent TextAtMost240 : Text requires length(value) <= 240
+    public intent TextAtMost24 : Text requires length($) <= 24
+    public intent TextAtMost63 : Text requires length($) <= 63
+    public intent TextAtMost64 : Text requires length($) <= 64
+    public intent TextAtMost96 : Text requires length($) <= 96
+    public intent TextAtMost124 : Text requires length($) <= 124
+    public intent TextAtMost200 : Text requires length($) <= 200
+    public intent TextAtMost240 : Text requires length($) <= 240
     requires context lifecycle: Types.PersistenceTypes.LifecycleInputs
     requires context validationPolicy: Text
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
-    public intent SolarSchedule_event_ValidatedInput : Text requires value in {
+    public intent SolarSchedule_event_ValidatedInput : Text requires $ in {
         "dawn_astronomical" , "dawn_civil" , "dawn_nautical" , "dusk_astronomical" , "dusk_civil"
         , "dusk_nautical" , "solar_noon" , "sunrise" , "sunset" }
-    public intent SolarSchedule_latitude_ValidatedInput : ExactNumber requires value * 1000000 % 1
-        == 0 and value > -1000 and value < 1000 and value >= -90 and value <= 90
-    public intent SolarSchedule_longitude_ValidatedInput : ExactNumber requires value * 1000000 %
-        1 == 0 and value > -1000 and value < 1000 and value >= -180 and value <= 180
+    public intent SolarSchedule_latitude_ValidatedInput : ExactNumber requires $ * 1000000 % 1
+        == 0 and $ > -1000 and $ < 1000 and $ >= -90 and $ <= 90
+    public intent SolarSchedule_longitude_ValidatedInput : ExactNumber requires $ * 1000000 %
+        1 == 0 and $ > -1000 and $ < 1000 and $ >= -180 and $ <= 180
     public intent SolarSchedule_latitude_StoredValue : ExactNumber requires
-        value * 1000000 % 1 == 0 and value > -1000 and value < 1000
+        $ * 1000000 % 1 == 0 and $ > -1000 and $ < 1000
     public intent SolarSchedule_longitude_StoredValue : ExactNumber requires
-        value * 1000000 % 1 == 0 and value > -1000 and value < 1000
+        $ * 1000000 % 1 == 0 and $ > -1000 and $ < 1000
     public intent Native_SolarSchedule_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record SolarScheduleRow {
         id: Native_SolarSchedule_id key
         event: TextAtMost24
@@ -38,13 +38,13 @@ module SchedulerPersistence {
         unique U0 (event, latitude, longitude)
     }
 
-    public intent IntervalSchedule_every_ValidatedInput : Integer requires value >= 1
-    public intent IntervalSchedule_period_ValidatedInput : Text requires value in { "days" ,
+    public intent IntervalSchedule_every_ValidatedInput : Integer requires $ >= 1
+    public intent IntervalSchedule_period_ValidatedInput : Text requires $ in { "days" ,
         "hours" , "minutes" , "seconds" , "microseconds" }
     public intent Native_IntervalSchedule_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public intent Native_IntervalSchedule_every : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record IntervalScheduleRow {
         id: Native_IntervalSchedule_id key
         every: Native_IntervalSchedule_every
@@ -55,7 +55,7 @@ module SchedulerPersistence {
     }
 
     public intent Native_ClockedSchedule_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record ClockedScheduleRow {
         id: Native_ClockedSchedule_id key
         clocked_time: Types.PersistenceTypes.Timestamp
@@ -66,26 +66,26 @@ module SchedulerPersistence {
 
     requires pure function CrontabSchedule_minute_InputAccepted(policy: Text, value: Text): Boolean
     public intent CrontabSchedule_minute_PolicyValidatedInput : Text requires
-        CrontabSchedule_minute_InputAccepted(validationPolicy, value)
+        CrontabSchedule_minute_InputAccepted(validationPolicy, $)
     requires pure function CrontabSchedule_hour_InputAccepted(policy: Text, value: Text): Boolean
     public intent CrontabSchedule_hour_PolicyValidatedInput : Text requires
-        CrontabSchedule_hour_InputAccepted(validationPolicy, value)
+        CrontabSchedule_hour_InputAccepted(validationPolicy, $)
     requires pure function CrontabSchedule_day_of_month_InputAccepted(
         policy: Text, value: Text): Boolean
     public intent CrontabSchedule_day_of_month_PolicyValidatedInput : Text requires
-        CrontabSchedule_day_of_month_InputAccepted(validationPolicy, value)
+        CrontabSchedule_day_of_month_InputAccepted(validationPolicy, $)
     requires pure function CrontabSchedule_month_of_year_InputAccepted(
         policy: Text, value: Text): Boolean
     public intent CrontabSchedule_month_of_year_PolicyValidatedInput : Text requires
-        CrontabSchedule_month_of_year_InputAccepted(validationPolicy, value)
+        CrontabSchedule_month_of_year_InputAccepted(validationPolicy, $)
     requires pure function CrontabSchedule_day_of_week_InputAccepted(
         policy: Text, value: Text): Boolean
     public intent CrontabSchedule_day_of_week_PolicyValidatedInput : Text requires
-        CrontabSchedule_day_of_week_InputAccepted(validationPolicy, value)
+        CrontabSchedule_day_of_week_InputAccepted(validationPolicy, $)
     public signature CeleryTimezoneDefault { function supply(): Text }
     requires context celeryTimezone: CeleryTimezoneDefault
     public intent Native_CrontabSchedule_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public record CrontabScheduleRow {
         id: Native_CrontabSchedule_id key
         minute: TextAtMost240 default "*"
@@ -100,7 +100,7 @@ module SchedulerPersistence {
     }
 
     public intent Native_PeriodicTasks_ident : Integer requires
-        value >= -32768 and value <= 32767
+        $ >= -32768 and $ <= 32767
     public record PeriodicTasksRow {
         ident: Native_PeriodicTasks_ident key default 1
         last_update: Types.PersistenceTypes.Timestamp
@@ -112,18 +112,18 @@ module SchedulerPersistence {
 
     public derived PeriodicTask_FormExcludedFields : set<Text> = { "last_run_at" ,
         "total_run_count" }
-    public intent PeriodicTask_priority_ValidatedInput : Integer requires value <= 255
-    public intent PeriodicTask_priority_Value : Integer requires value >= 0
-    public intent PeriodicTask_expire_seconds_Value : Integer requires value >= 0
-    public intent PeriodicTask_total_run_count_Value : Integer requires value >= 0
+    public intent PeriodicTask_priority_ValidatedInput : Integer requires $ <= 255
+    public intent PeriodicTask_priority_Value : Integer requires $ >= 0
+    public intent PeriodicTask_expire_seconds_Value : Integer requires $ >= 0
+    public intent PeriodicTask_total_run_count_Value : Integer requires $ >= 0
     public intent Native_PeriodicTask_id : Integer requires
-        value >= -2147483648 and value <= 2147483647
+        $ >= -2147483648 and $ <= 2147483647
     public intent Native_PeriodicTask_priority : PeriodicTask_priority_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public intent Native_PeriodicTask_expire_seconds : PeriodicTask_expire_seconds_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public intent Native_PeriodicTask_total_run_count : PeriodicTask_total_run_count_Value requires
-        value >= 0 and value <= 2147483647
+        $ >= 0 and $ <= 2147483647
     public record PeriodicTaskRow {
         id: Native_PeriodicTask_id key
         name: TextAtMost200

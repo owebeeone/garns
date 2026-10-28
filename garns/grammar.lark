@@ -194,6 +194,7 @@ argument: [name "="] expr
      | KW_TRUE -> true
      | KW_FALSE -> false
      | KW_NULL -> null
+     | "$" -> validation_input
      | VALUE_NAME -> identifier
      | "(" expr ")" -> grouped
      | "(" ordered_expr "," ordered_expr ("," ordered_expr)* ")" -> tuple_expr

@@ -5,13 +5,13 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -28,8 +28,8 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
         identity(id) generated
         unique(content_hash)
     }
-    public intent Valid_Rubric_content_hash_Length: Text requires length(value) <= 40
-    public intent Valid_Rubric_structure_hash_Length: Text requires length(value) <= 40
+    public intent Valid_Rubric_content_hash_Length: Text requires length($) <= 40
+    public intent Valid_Rubric_structure_hash_Length: Text requires length($) <= 40
 
     public record Criterion {
         id: StoredMySQLAutoField key
@@ -43,9 +43,9 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public resource CriterionRows of Criterion {
         identity(id) generated
     }
-    public intent Valid_Criterion_column_name_Length: Text requires length(value) <= 100
-    public intent Valid_Criterion_label_Length: Text requires length(value) <= 100
-    public intent Valid_Criterion_prompt_Length: Text requires length(value) <= 10000
+    public intent Valid_Criterion_column_name_Length: Text requires length($) <= 100
+    public intent Valid_Criterion_label_Length: Text requires length($) <= 100
+    public intent Valid_Criterion_prompt_Length: Text requires length($) <= 10000
 
     public record CriterionOption {
         id: StoredMySQLAutoField key
@@ -60,9 +60,9 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public resource CriterionOptionRows of CriterionOption {
         identity(id) generated
     }
-    public intent Valid_CriterionOption_column_name_Length: Text requires length(value) <= 100
-    public intent Valid_CriterionOption_label_Length: Text requires length(value) <= 100
-    public intent Valid_CriterionOption_explanation_Length: Text requires length(value) <= 10000
+    public intent Valid_CriterionOption_column_name_Length: Text requires length($) <= 100
+    public intent Valid_CriterionOption_label_Length: Text requires length($) <= 100
+    public intent Valid_CriterionOption_explanation_Length: Text requires length($) <= 10000
 
     public record Assessment {
         id: StoredMySQLAutoField key
@@ -77,10 +77,10 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public resource AssessmentRows of Assessment {
         identity(id) generated
     }
-    public intent Valid_Assessment_submission_uuid_Length: Text requires length(value) <= 128
-    public intent Valid_Assessment_scorer_id_Length: Text requires length(value) <= 40
-    public intent Valid_Assessment_score_type_Length: Text requires length(value) <= 2
-    public intent Valid_Assessment_feedback_Length: Text requires length(value) <= 10000
+    public intent Valid_Assessment_submission_uuid_Length: Text requires length($) <= 128
+    public intent Valid_Assessment_scorer_id_Length: Text requires length($) <= 40
+    public intent Valid_Assessment_score_type_Length: Text requires length($) <= 2
+    public intent Valid_Assessment_feedback_Length: Text requires length($) <= 10000
 
     public record AssessmentPart {
         id: StoredMySQLAutoField key
@@ -118,12 +118,12 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
         identity(id) generated
         unique(file_key)
     }
-    public intent Valid_SharedFileUpload_team_id_Length: Text requires length(value) <= 255
-    public intent Valid_SharedFileUpload_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_SharedFileUpload_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_SharedFileUpload_owner_id_Length: Text requires length(value) <= 255
-    public intent Valid_SharedFileUpload_file_key_Length: Text requires length(value) <= 255
-    public intent Valid_SharedFileUpload_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_SharedFileUpload_team_id_Length: Text requires length($) <= 255
+    public intent Valid_SharedFileUpload_course_id_Length: Text requires length($) <= 255
+    public intent Valid_SharedFileUpload_item_id_Length: Text requires length($) <= 255
+    public intent Valid_SharedFileUpload_owner_id_Length: Text requires length($) <= 255
+    public intent Valid_SharedFileUpload_file_key_Length: Text requires length($) <= 255
+    public intent Valid_SharedFileUpload_column_name_Length: Text requires length($) <= 255
 
     public record HistoricalSharedFileUpload {
         id: StoredMySQLIntegerField
@@ -149,19 +149,19 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     public resource HistoricalSharedFileUploadRows of HistoricalSharedFileUpload {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalSharedFileUpload_team_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalSharedFileUpload_team_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalSharedFileUpload_course_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalSharedFileUpload_course_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalSharedFileUpload_item_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalSharedFileUpload_item_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalSharedFileUpload_owner_id_Length: Text requires length(value) <=
+    public intent Valid_HistoricalSharedFileUpload_owner_id_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalSharedFileUpload_file_key_Length: Text requires length(value) <=
+    public intent Valid_HistoricalSharedFileUpload_file_key_Length: Text requires length($) <=
         255
-    public intent Valid_HistoricalSharedFileUpload_column_name_Length: Text requires length(value)
+    public intent Valid_HistoricalSharedFileUpload_column_name_Length: Text requires length($)
         <= 255
-    public intent Valid_HistoricalSharedFileUpload_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalSharedFileUpload_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     signature Lifecycle_SharedFileUpload {
@@ -177,25 +177,25 @@ export module OpenEdxOra2OpenassessmentAssessmentBase {
     requires context lifecycle_HistoricalSharedFileUpload: Lifecycle_HistoricalSharedFileUpload
 
     public intent Valid_HistoricalSharedFileUpload_team_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSharedFileUpload_course_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSharedFileUpload_item_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSharedFileUpload_owner_id_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSharedFileUpload_file_key_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent Valid_HistoricalSharedFileUpload_column_name_ConstructorLength: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public intent ConstructorLength_2d8829114dca65: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -204,7 +204,7 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -220,7 +220,7 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         identity(id) generated
         unique(text)
     }
-    public intent Valid_AssessmentFeedbackOption_text_Length: Text requires length(value) <= 255
+    public intent Valid_AssessmentFeedbackOption_text_Length: Text requires length($) <= 255
 
     public record AssessmentFeedback {
         id: StoredMySQLAutoField key
@@ -231,9 +231,9 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_AssessmentFeedback_submission_uuid_Length: Text requires length(value) <=
+    public intent Valid_AssessmentFeedback_submission_uuid_Length: Text requires length($) <=
         128
-    public intent Valid_AssessmentFeedback_feedback_text_Length: Text requires length(value) <=
+    public intent Valid_AssessmentFeedback_feedback_text_Length: Text requires length($) <=
         10000
 
     public record PeerWorkflow {
@@ -251,10 +251,10 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_PeerWorkflow_student_id_Length: Text requires length(value) <= 40
-    public intent Valid_PeerWorkflow_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_PeerWorkflow_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_PeerWorkflow_submission_uuid_Length: Text requires length(value) <= 128
+    public intent Valid_PeerWorkflow_student_id_Length: Text requires length($) <= 40
+    public intent Valid_PeerWorkflow_item_id_Length: Text requires length($) <= 255
+    public intent Valid_PeerWorkflow_course_id_Length: Text requires length($) <= 255
+    public intent Valid_PeerWorkflow_submission_uuid_Length: Text requires length($) <= 128
 
     public record PeerWorkflowItem {
         id: StoredMySQLAutoField key
@@ -273,7 +273,7 @@ export module OpenEdxOra2OpenassessmentAssessmentPeer {
     public resource PeerWorkflowItemRows of PeerWorkflowItem {
         identity(id) generated
     }
-    public intent Valid_PeerWorkflowItem_submission_uuid_Length: Text requires length(value) <= 128
+    public intent Valid_PeerWorkflowItem_submission_uuid_Length: Text requires length($) <= 128
 
     public record AssessmentFeedback_assessments {
         id: StoredMySQLAutoField key
@@ -326,7 +326,7 @@ export module OpenEdxOra2OpenassessmentAssessmentStaff {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -350,11 +350,11 @@ export module OpenEdxOra2OpenassessmentAssessmentStaff {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_StaffWorkflow_scorer_id_Length: Text requires length(value) <= 40
-    public intent Valid_StaffWorkflow_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_StaffWorkflow_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_StaffWorkflow_submission_uuid_Length: Text requires length(value) <= 128
-    public intent Valid_StaffWorkflow_assessment_Length: Text requires length(value) <= 128
+    public intent Valid_StaffWorkflow_scorer_id_Length: Text requires length($) <= 40
+    public intent Valid_StaffWorkflow_course_id_Length: Text requires length($) <= 255
+    public intent Valid_StaffWorkflow_item_id_Length: Text requires length($) <= 255
+    public intent Valid_StaffWorkflow_submission_uuid_Length: Text requires length($) <= 128
+    public intent Valid_StaffWorkflow_assessment_Length: Text requires length($) <= 128
 
     public record TeamStaffWorkflow {
         staffworkflow_ptr: identity<OpenEdxOra2OpenassessmentAssessmentStaffOwner.
@@ -367,14 +367,14 @@ export module OpenEdxOra2OpenassessmentAssessmentStaff {
         unique(staffworkflow_ptr)
         unique(team_submission_uuid)
     }
-    public intent Valid_TeamStaffWorkflow_team_submission_uuid_Length: Text requires length(value)
+    public intent Valid_TeamStaffWorkflow_team_submission_uuid_Length: Text requires length($)
         <= 128
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -393,11 +393,11 @@ export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_StudentTrainingWorkflow_submission_uuid_Length: Text requires length(value)
+    public intent Valid_StudentTrainingWorkflow_submission_uuid_Length: Text requires length($)
         <= 128
-    public intent Valid_StudentTrainingWorkflow_student_id_Length: Text requires length(value) <= 40
-    public intent Valid_StudentTrainingWorkflow_item_id_Length: Text requires length(value) <= 255
-    public intent Valid_StudentTrainingWorkflow_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_StudentTrainingWorkflow_student_id_Length: Text requires length($) <= 40
+    public intent Valid_StudentTrainingWorkflow_item_id_Length: Text requires length($) <= 255
+    public intent Valid_StudentTrainingWorkflow_course_id_Length: Text requires length($) <= 255
 
     public record StudentTrainingWorkflowItem {
         id: StoredMySQLAutoField key
@@ -425,7 +425,7 @@ export module OpenEdxOra2OpenassessmentAssessmentStudentTraining {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxOra2OpenassessmentAssessmentTraining {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -444,7 +444,7 @@ export module OpenEdxOra2OpenassessmentAssessmentTraining {
         identity(id) generated
         unique(content_hash)
     }
-    public intent Valid_TrainingExample_content_hash_Length: Text requires length(value) <= 40
+    public intent Valid_TrainingExample_content_hash_Length: Text requires length($) <= 40
 
     public record TrainingExample_options_selected {
         id: StoredMySQLAutoField key
@@ -474,7 +474,7 @@ export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -493,9 +493,9 @@ export module OpenEdxOra2OpenassessmentStaffgraderSubmissionLock {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_SubmissionGradingLock_submission_uuid_Length: Text requires length(value) <=
+    public intent Valid_SubmissionGradingLock_submission_uuid_Length: Text requires length($) <=
         128
-    public intent Valid_SubmissionGradingLock_owner_id_Length: Text requires length(value) <= 40
+    public intent Valid_SubmissionGradingLock_owner_id_Length: Text requires length($) <= 40
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -508,11 +508,11 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
-    public intent StoredMySQLSmallIntegerField: Integer requires value >= -32768 and value <= 32767
+    public intent StoredMySQLSmallIntegerField: Integer requires $ >= -32768 and $ <= 32767
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
@@ -540,9 +540,9 @@ export module OpenEdxOra2OpenassessmentWorkflow {
         unique(submission_uuid)
         unique(uuid)
     }
-    public intent Valid_AssessmentWorkflow_submission_uuid_Length: Text requires length(value) <= 36
-    public intent Valid_AssessmentWorkflow_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_AssessmentWorkflow_item_id_Length: Text requires length(value) <= 255
+    public intent Valid_AssessmentWorkflow_submission_uuid_Length: Text requires length($) <= 36
+    public intent Valid_AssessmentWorkflow_course_id_Length: Text requires length($) <= 255
+    public intent Valid_AssessmentWorkflow_item_id_Length: Text requires length($) <= 255
 
     public record TeamAssessmentWorkflow {
         assessmentworkflow_ptr: identity<OpenEdxOra2OpenassessmentWorkflowOwner.
@@ -556,7 +556,7 @@ export module OpenEdxOra2OpenassessmentWorkflow {
         unique(team_submission_uuid)
     }
     public intent Valid_TeamAssessmentWorkflow_team_submission_uuid_Length: Text requires
-        length(value) <= 128
+        length($) <= 128
 
     public record AssessmentWorkflowStep {
         id: StoredMySQLAutoField key
@@ -572,7 +572,7 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     public resource AssessmentWorkflowStepRows of AssessmentWorkflowStep {
         identity(id) generated
     }
-    public intent Valid_AssessmentWorkflowStep_column_name_Length: Text requires length(value) <= 20
+    public intent Valid_AssessmentWorkflowStep_column_name_Length: Text requires length($) <= 20
 
     public record AssessmentWorkflowCancellation {
         id: StoredMySQLAutoField key
@@ -587,10 +587,10 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     public resource AssessmentWorkflowCancellationRows of AssessmentWorkflowCancellation {
         identity(id) generated
     }
-    public intent Valid_AssessmentWorkflowCancellation_comments_Length: Text requires length(value)
+    public intent Valid_AssessmentWorkflowCancellation_comments_Length: Text requires length($)
         <= 10000
     public intent Valid_AssessmentWorkflowCancellation_cancelled_by_id_Length: Text requires
-        length(value) <= 40
+        length($) <= 40
 
     public record ORAReminder {
         id: StoredMySQLAutoField key
@@ -620,11 +620,11 @@ export module OpenEdxOra2OpenassessmentWorkflow {
         identity(id) generated
         unique(submission_uuid)
     }
-    public intent Valid_ORAReminder_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_ORAReminder_ora_usage_key_Length: Text requires length(value) <= 255
-    public intent Valid_ORAReminder_ora_name_Length: Text requires length(value) <= 255
-    public intent Valid_ORAReminder_submission_uuid_Length: Text requires length(value) <= 128
-    public intent Valid_ORAReminder_last_known_step_Length: Text requires length(value) <= 32
+    public intent Valid_ORAReminder_course_id_Length: Text requires length($) <= 255
+    public intent Valid_ORAReminder_ora_usage_key_Length: Text requires length($) <= 255
+    public intent Valid_ORAReminder_ora_name_Length: Text requires length($) <= 255
+    public intent Valid_ORAReminder_submission_uuid_Length: Text requires length($) <= 128
+    public intent Valid_ORAReminder_last_known_step_Length: Text requires length($) <= 32
 
     signature Lifecycle_AssessmentWorkflow {
         function next_created() : Instant
@@ -639,7 +639,7 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     requires context lifecycle_ORAReminder: Lifecycle_ORAReminder
 
     public intent Valid_AssessmentWorkflow_column_status_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     signature Monitor_AssessmentWorkflow {
         function get_default() : Instant
@@ -647,7 +647,7 @@ export module OpenEdxOra2OpenassessmentWorkflow {
     }
     requires context monitor_AssessmentWorkflow: Monitor_AssessmentWorkflow
 
-    public intent Valid_AssessmentWorkflow_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_AssessmentWorkflow_uuid_ConstructorLength: Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.

@@ -1,7 +1,7 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 export module OutreachLegacyMongo {
     requires pure function validEmail(value: Text) : Boolean
-    intent EmailAddress: Text requires validEmail(value)
+    intent EmailAddress: Text requires validEmail($)
     requires pure function normalizeEmail(value: Text) : EmailAddress
 
     primitive Timestamp { }

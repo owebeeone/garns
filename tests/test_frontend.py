@@ -37,6 +37,18 @@ class FrontendTests(unittest.TestCase):
             self.assertTrue(any(message in d['message'] for d in matches), matches)
         return matches
 
+    def test_validation_input_marker(self):
+        self.accepted('module A {public intent B<value N:Integer>:Text requires length($)<=N '
+                      'public type Positive=Integer requires $>0 '
+                      'public predicate P(value:Text)=length(value)>0}')
+        self.accepted('module A {public intent B:Integer requires every x in [1] {$ > x}}')
+        self.rejected('module A {public predicate P(value:Text)=length($)>0}',
+                      'E_VALIDATION_INPUT')
+        self.rejected('module A {public intent B:Text requires length(value)>0}',
+                      'E_NAME', 'use $ for the validation input')
+        self.accepted('module A {requires value value:Integer '
+                      'public intent B:Integer requires $>value}')
+
     def test_nominal_intent_arguments_remain_distinct(self):
         common = ('module A {public intent Tag<type T>:list<T>} '
                   'module Need<intent T:A.Tag<Text>> {} ')
@@ -131,8 +143,8 @@ class FrontendTests(unittest.TestCase):
         self.rejected('module S {public type T=Text} module D {public type T=Integer} module M<module X:S.Surface> {} create M<D> as x', 'E_CONSTRAINT')
 
     def test_nominal_intent_constraint(self):
-        self.accepted('module D {public intent Positive:Integer requires value>0 public intent More:Positive} module M<type T:D.Positive> {} create M<D.More> as x')
-        self.rejected('module D {public intent Positive:Integer requires value>0} module M<type T:D.Positive> {} create M<Integer> as x', 'E_CONSTRAINT')
+        self.accepted('module D {public intent Positive:Integer requires $>0 public intent More:Positive} module M<type T:D.Positive> {} create M<D.More> as x')
+        self.rejected('module D {public intent Positive:Integer requires $>0} module M<type T:D.Positive> {} create M<Integer> as x', 'E_CONSTRAINT')
 
     def test_resource_instance_identity(self):
         common = ('module Data {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} module M<component D:Data.Surface,target T:D.R> {} create Data as left create Data as right ')

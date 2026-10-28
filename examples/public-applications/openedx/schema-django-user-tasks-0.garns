@@ -9,9 +9,9 @@ export module OpenEdxDjangoUserTasksUserTasks {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -45,10 +45,10 @@ export module OpenEdxDjangoUserTasksUserTasks {
         unique(uuid)
         unique(task_id)
     }
-    public intent Valid_UserTaskStatus_task_id_Length: Text requires length(value) <= 128
-    public intent Valid_UserTaskStatus_task_class_Length: Text requires length(value) <= 128
-    public intent Valid_UserTaskStatus_column_name_Length: Text requires length(value) <= 255
-    public intent Valid_UserTaskStatus_column_state_Length: Text requires length(value) <= 128
+    public intent Valid_UserTaskStatus_task_id_Length: Text requires length($) <= 128
+    public intent Valid_UserTaskStatus_task_class_Length: Text requires length($) <= 128
+    public intent Valid_UserTaskStatus_column_name_Length: Text requires length($) <= 255
+    public intent Valid_UserTaskStatus_column_state_Length: Text requires length($) <= 128
 
     public record UserTaskArtifact {
         id: StoredMySQLAutoField key
@@ -69,7 +69,7 @@ export module OpenEdxDjangoUserTasksUserTasks {
         identity(id) generated
         unique(uuid)
     }
-    public intent Valid_UserTaskArtifact_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_UserTaskArtifact_column_name_Length: Text requires length($) <= 255
 
     signature Lifecycle_UserTaskStatus {
         function next_created() : Instant
@@ -89,13 +89,13 @@ export module OpenEdxDjangoUserTasksUserTasks {
         Validation_UserTaskArtifact_validators_url
 
     public intent SourceValidated_UserTaskArtifact_validators_url: Text requires
-        validation_UserTaskArtifact_validators_url.accepts(value)
+        validation_UserTaskArtifact_validators_url.accepts($)
 
-    public intent Valid_UserTaskStatus_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_UserTaskStatus_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_UserTaskArtifact_uuid_ConstructorLength: Text requires length(value) <= 32
+    public intent Valid_UserTaskArtifact_uuid_ConstructorLength: Text requires length($) <= 32
 
-    public intent Valid_UserTaskArtifact_file_ConstructorLength: Text requires length(value) <= 100
+    public intent Valid_UserTaskArtifact_file_ConstructorLength: Text requires length($) <= 100
 
 }
 

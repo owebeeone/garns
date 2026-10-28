@@ -1,5 +1,5 @@
 module TenantMindPlatform {
-    intent MongoObjectId : Bytes requires length(value) == 12
+    intent MongoObjectId : Bytes requires length($) == 12
     requires pure function objectIdHex(id: MongoObjectId): Text
     signature PlatformFactories {
         function nextObjectId(): MongoObjectId
@@ -32,7 +32,7 @@ module TenantMindPersistence<value DatabaseName: Text> {
     record Absent { }
     record Present<type T> { value: T }
     value Presence<type T> = Absent | Present<T>
-    intent MongoObjectId : Bytes requires length(value) == 12
+    intent MongoObjectId : Bytes requires length($) == 12
     requires pure function objectIdHex(id: MongoObjectId): Text
     record User {
         _id: MongoObjectId assigned factories.nextObjectId() on create

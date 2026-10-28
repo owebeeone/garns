@@ -4,9 +4,9 @@ export module OpenEdxDjangoDjangoContribAdmin {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -29,8 +29,8 @@ export module OpenEdxDjangoDjangoContribAdmin {
     public resource LogEntryRows of LogEntry {
         identity(id) generated
     }
-    public intent Valid_LogEntry_object_repr_Length: Text requires length(value) <= 200
-    public intent Valid_LogEntry_action_flag_Choice: Integer requires value in {1, 2, 3}
+    public intent Valid_LogEntry_object_repr_Length: Text requires length($) <= 200
+    public intent Valid_LogEntry_action_flag_Choice: Integer requires $ in {1, 2, 3}
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -39,7 +39,7 @@ export module OpenEdxDjangoDjangoContribAuth {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -59,8 +59,8 @@ export module OpenEdxDjangoDjangoContribAuth {
         identity(id) generated
         unique(content_type, codename)
     }
-    public intent PermissionName_5c88a254d2: Text requires length(value) <= 255
-    public intent Valid_Permission_codename_Length: Text requires length(value) <= 100
+    public intent PermissionName_5c88a254d2: Text requires length($) <= 255
+    public intent Valid_Permission_codename_Length: Text requires length($) <= 100
 
     public record Group {
         id: StoredMySQLAutoField key
@@ -70,7 +70,7 @@ export module OpenEdxDjangoDjangoContribAuth {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_Group_column_name_Length: Text requires length(value) <= 150
+    public intent Valid_Group_column_name_Length: Text requires length($) <= 150
 
     public record PermissionsMixin {
         is_superuser: Boolean default false
@@ -88,10 +88,10 @@ export module OpenEdxDjangoDjangoContribAuth {
         is_active: Boolean default true
         date_joined: Instant default djangoDefaultClock.now()
     }
-    public intent Valid_AbstractUser_password_Length: Text requires length(value) <= 128
-    public intent Valid_AbstractUser_username_Length: Text requires length(value) <= 150
-    public intent Valid_AbstractUser_first_name_Length: Text requires length(value) <= 150
-    public intent Valid_AbstractUser_last_name_Length: Text requires length(value) <= 150
+    public intent Valid_AbstractUser_password_Length: Text requires length($) <= 128
+    public intent Valid_AbstractUser_username_Length: Text requires length($) <= 150
+    public intent Valid_AbstractUser_first_name_Length: Text requires length($) <= 150
+    public intent Valid_AbstractUser_last_name_Length: Text requires length($) <= 150
 
     public record User {
         id: StoredMySQLAutoField key
@@ -110,10 +110,10 @@ export module OpenEdxDjangoDjangoContribAuth {
         identity(id) generated
         unique(username)
     }
-    public intent Valid_User_password_Length: Text requires length(value) <= 128
-    public intent Valid_User_username_Length: Text requires length(value) <= 150
-    public intent Valid_User_first_name_Length: Text requires length(value) <= 150
-    public intent Valid_User_last_name_Length: Text requires length(value) <= 150
+    public intent Valid_User_password_Length: Text requires length($) <= 128
+    public intent Valid_User_username_Length: Text requires length($) <= 150
+    public intent Valid_User_first_name_Length: Text requires length($) <= 150
+    public intent Valid_User_last_name_Length: Text requires length($) <= 150
 
     public record Group_permissions {
         id: StoredMySQLAutoField key
@@ -151,7 +151,7 @@ export module OpenEdxDjangoDjangoContribAuth {
     requires context validation_User_validators_username: Validation_User_validators_username
 
     public intent SourceValidated_User_validators_username: Text requires
-        validation_User_validators_username.accepts(value)
+        validation_User_validators_username.accepts($)
 
     public query Group_permissions_Navigation(owner:
         identity<OpenEdxDjangoDjangoContribAuthOwner.GroupRows>) {
@@ -174,14 +174,14 @@ export module OpenEdxDjangoDjangoContribAuth {
         show member = edge.permission
     }
 
-    public intent Valid_AbstractUser_email_ConstructorLength: Text requires length(value) <= 254
+    public intent Valid_AbstractUser_email_ConstructorLength: Text requires length($) <= 254
 
-    public intent Valid_User_email_ConstructorLength: Text requires length(value) <= 254
+    public intent Valid_User_email_ConstructorLength: Text requires length($) <= 254
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoDjangoContribContenttypes {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -198,12 +198,12 @@ export module OpenEdxDjangoDjangoContribContenttypes {
         identity(id) generated
         unique(app_label, column_model)
     }
-    public intent Valid_ContentType_app_label_Length: Text requires length(value) <= 100
-    public intent Valid_ContentType_column_model_Length: Text requires length(value) <= 100
+    public intent Valid_ContentType_app_label_Length: Text requires length($) <= 100
+    public intent Valid_ContentType_column_model_Length: Text requires length($) <= 100
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoDjangoContribRedirects {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -222,8 +222,8 @@ export module OpenEdxDjangoDjangoContribRedirects {
         identity(id) generated
         unique(site, old_path)
     }
-    public intent Valid_Redirect_old_path_Length: Text requires length(value) <= 200
-    public intent Valid_Redirect_new_path_Length: Text requires length(value) <= 200
+    public intent Valid_Redirect_old_path_Length: Text requires length($) <= 200
+    public intent Valid_Redirect_new_path_Length: Text requires length($) <= 200
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoDjangoContribSessionsBaseSession {
@@ -237,7 +237,7 @@ export module OpenEdxDjangoDjangoContribSessionsBaseSession {
         session_data: Text
         expire_date: Instant
     }
-    public intent Valid_AbstractBaseSession_session_key_Length: Text requires length(value) <= 40
+    public intent Valid_AbstractBaseSession_session_key_Length: Text requires length($) <= 40
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoDjangoContribSessions {
@@ -254,11 +254,11 @@ export module OpenEdxDjangoDjangoContribSessions {
     public resource SessionRows of Session {
         identity(session_key) supplied
     }
-    public intent Valid_Session_session_key_Length: Text requires length(value) <= 40
+    public intent Valid_Session_session_key_Length: Text requires length($) <= 40
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoDjangoContribSites {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -275,14 +275,14 @@ export module OpenEdxDjangoDjangoContribSites {
         identity(id) generated
         unique(domain)
     }
-    public intent Valid_Site_domain_Length: Text requires length(value) <= 100
-    public intent Valid_Site_column_name_Length: Text requires length(value) <= 50
+    public intent Valid_Site_domain_Length: Text requires length($) <= 100
+    public intent Valid_Site_column_name_Length: Text requires length($) <= 50
     signature Validation_Site_validators_domain { function accepts(value: Text) : Boolean }
 
     requires context validation_Site_validators_domain: Validation_Site_validators_domain
 
     public intent SourceValidated_Site_validators_domain: Text requires
-        validation_Site_validators_domain.accepts(value)
+        validation_Site_validators_domain.accepts($)
 
 }
 

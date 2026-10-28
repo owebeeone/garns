@@ -3,7 +3,7 @@ import "schema-edx-platform-1.garns" as EdxPlatform1Schema
 import "schema-edx-platform-11.garns" as EdxPlatform11Schema
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsBulkEmail {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -23,8 +23,8 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
         created: Instant assigned lifecycle_Email.next_created() on create
         modified: Instant assigned lifecycle_Email.next_modified() on create, change
     }
-    public intent Valid_Email_slug_Length: Text requires length(value) <= 128
-    public intent Valid_Email_subject_Length: Text requires length(value) <= 128
+    public intent Valid_Email_slug_Length: Text requires length($) <= 128
+    public intent Valid_Email_subject_Length: Text requires length($) <= 128
 
     public record Target {
         id: StoredMySQLAutoField key
@@ -33,7 +33,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public resource TargetRows of Target {
         identity(id) generated
     }
-    public intent Valid_Target_target_type_Length: Text requires length(value) <= 64
+    public intent Valid_Target_target_type_Length: Text requires length($) <= 64
 
     public record CohortTarget {
         target_ptr: identity<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> key deletion
@@ -79,12 +79,12 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public resource CourseEmailRows of CourseEmail {
         identity(id) generated
     }
-    public intent Valid_CourseEmail_slug_Length: Text requires length(value) <= 128
-    public intent Valid_CourseEmail_subject_Length: Text requires length(value) <= 128
-    public intent Valid_CourseEmail_to_option_Length: Text requires length(value) <= 64
-    public intent Valid_CourseEmail_to_option_Choice: Text requires value in {"deprecated"}
-    public intent Valid_CourseEmail_template_name_Length: Text requires length(value) <= 255
-    public intent Valid_CourseEmail_from_addr_Length: Text requires length(value) <= 255
+    public intent Valid_CourseEmail_slug_Length: Text requires length($) <= 128
+    public intent Valid_CourseEmail_subject_Length: Text requires length($) <= 128
+    public intent Valid_CourseEmail_to_option_Length: Text requires length($) <= 64
+    public intent Valid_CourseEmail_to_option_Choice: Text requires $ in {"deprecated"}
+    public intent Valid_CourseEmail_template_name_Length: Text requires length($) <= 255
+    public intent Valid_CourseEmail_from_addr_Length: Text requires length($) <= 255
 
     public record Optout {
         id: StoredMySQLAutoField key
@@ -108,7 +108,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_CourseEmailTemplate_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_CourseEmailTemplate_column_name_Length: Text requires length($) <= 255
 
     public record CourseAuthorization {
         id: StoredMySQLAutoField key
@@ -172,7 +172,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
 
     requires context choices_Target_target_type: Choices_Target_target_type
 
-    public intent SourceValidated_Target_target_type_choices: Text requires value in
+    public intent SourceValidated_Target_target_type_choices: Text requires $ in
         choices_Target_target_type.values()
 
     public query CourseEmail_targets_Navigation(owner:
@@ -182,20 +182,20 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
         show member = edge.target
     }
 
-    public intent Valid_CourseEmail_course_id_ConstructorLength: Text requires length(value) <= 255
+    public intent Valid_CourseEmail_course_id_ConstructorLength: Text requires length($) <= 255
 
-    public intent Valid_Optout_course_id_ConstructorLength: Text requires length(value) <= 255
+    public intent Valid_Optout_course_id_ConstructorLength: Text requires length($) <= 255
 
-    public intent Valid_CourseAuthorization_course_id_ConstructorLength: Text requires length(value)
+    public intent Valid_CourseAuthorization_course_id_ConstructorLength: Text requires length($)
         <= 255
 
-    public intent Valid_DisabledCourse_course_id_ConstructorLength: Text requires length(value) <=
+    public intent Valid_DisabledCourse_course_id_ConstructorLength: Text requires length($) <=
         255
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformLmsCcx {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -215,7 +215,7 @@ export module OpenEdxEdxPlatformLmsCcx {
     public resource CustomCourseForEdXRows of CustomCourseForEdX {
         identity(id) generated
     }
-    public intent Valid_CustomCourseForEdX_display_name_Length: Text requires length(value) <= 255
+    public intent Valid_CustomCourseForEdX_display_name_Length: Text requires length($) <= 255
 
     public record CcxFieldOverride {
         id: StoredMySQLAutoField key
@@ -229,11 +229,11 @@ export module OpenEdxEdxPlatformLmsCcx {
         identity(id) generated
         unique(ccx, location, column_field)
     }
-    public intent Valid_CcxFieldOverride_column_field_Length: Text requires length(value) <= 255
-    public intent Valid_CustomCourseForEdX_course_id_ConstructorLength: Text requires length(value)
+    public intent Valid_CcxFieldOverride_column_field_Length: Text requires length($) <= 255
+    public intent Valid_CustomCourseForEdX_course_id_ConstructorLength: Text requires length($)
         <= 255
 
-    public intent Valid_CcxFieldOverride_location_ConstructorLength: Text requires length(value) <=
+    public intent Valid_CcxFieldOverride_location_ConstructorLength: Text requires length($) <=
         255
 
 }

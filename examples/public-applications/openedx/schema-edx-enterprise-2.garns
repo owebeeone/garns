@@ -11,9 +11,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -34,9 +34,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     public resource BlackboardGlobalConfigurationRows of BlackboardGlobalConfiguration {
         identity(id) generated
     }
-    public intent Valid_BlackboardGlobalConfiguration_app_key_Length: Text requires length(value) <=
+    public intent Valid_BlackboardGlobalConfiguration_app_key_Length: Text requires length($) <=
         255
-    public intent Valid_BlackboardGlobalConfiguration_app_secret_Length: Text requires length(value)
+    public intent Valid_BlackboardGlobalConfiguration_app_secret_Length: Text requires length($)
         <= 255
 
     public record BlackboardEnterpriseCustomerConfiguration {
@@ -84,19 +84,19 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         unique(uuid)
     }
     public intent Valid_BlackboardEnterpriseCustomerConfiguration_display_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardEnterpriseCustomerConfiguration_idp_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_e9c3537e2036ac:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_1c0091a852e1c3: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_0ab90796b6a8b2:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_54fb3c03159a76: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_BlackboardEnterpriseCustomerConfiguration_refresh_token_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record BlackboardLearnerAssessmentDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -149,27 +149,27 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         unique(api_record)
     }
     public intent VarcharBound_8f7daa09908221: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_1035f375d1910d: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_dbf2d6084b2b93: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_ce49bdbf0d07f4:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_9bea0cfb7b6a8b:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_b202df219c7467: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_9cd5f811d081de:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_90dd234a5e4f0a: Text
-        requires length(value) <= 100
+        requires length($) <= 100
     public intent
         VarcharBound_f912b73504e786: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent
         VarcharBound_85397c9992f026: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record BlackboardLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -217,28 +217,28 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         unique(enterprise_course_enrollment_id, course_id)
     }
     public intent Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_content_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_progress_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_instructor_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_subsection_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_subsection_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_BlackboardLearnerDataTransmissionAudit_column_status_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_39c45dca801889: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_6e2e05bef4eab6: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent
         VarcharBound_44682b4612effe: Text
-        requires length(value) <= 10
+        requires length($) <= 10
 
     signature Lifecycle_BlackboardGlobalConfiguration {
         function next_change_date() : Instant
@@ -269,14 +269,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         Lifecycle_BlackboardLearnerDataTransmissionAudit
 
     public intent Valid_BlackboardEnterpriseCustomerConfiguration_uuid_ConstructorLength: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
     public intent
-        ConstructorLength_e4c171519cdec8: Text requires length(value) <= 32
+        ConstructorLength_e4c171519cdec8: Text requires length($) <= 32
 
     public intent
         ConstructorLength_4d9c98e40d1d47:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -289,11 +289,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -346,19 +346,19 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         unique(uuid)
     }
     public intent Valid_CanvasEnterpriseCustomerConfiguration_display_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasEnterpriseCustomerConfiguration_idp_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_0999daaf30f535: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CanvasEnterpriseCustomerConfiguration_decrypted_client_id_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_da7cc82ed62042: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CanvasEnterpriseCustomerConfiguration_canvas_base_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record CanvasLearnerAssessmentDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -409,25 +409,25 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         unique(api_record)
     }
     public intent Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CanvasLearnerAssessmentDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_5c2db363af8757: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_562ccea3da41d5: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_0d7f82e96536d0: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_5eb85d13500669: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_a5bead452d055b: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_f82c9027e25fc1: Text
-        requires length(value) <= 100
+        requires length($) <= 100
     public intent VarcharBound_40a3f7103459d0:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_23cf3be9c8dace: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record CanvasLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -472,29 +472,29 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         unique(enterprise_course_enrollment_id, course_id)
     }
     public intent Valid_CanvasLearnerDataTransmissionAudit_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_content_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_progress_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_instructor_name_Length: Text requires
-        length(value) <= 255
-    public intent Valid_CanvasLearnerDataTransmissionAudit_grade_Length: Text requires length(value)
+        length($) <= 255
+    public intent Valid_CanvasLearnerDataTransmissionAudit_grade_Length: Text requires length($)
         <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_subsection_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_subsection_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_column_status_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_cfbee5a53b510b: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CanvasLearnerDataTransmissionAudit_canvas_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_81a645c0e18b00: Text
-        requires length(value) <= 10
+        requires length($) <= 10
 
     signature Lifecycle_CanvasEnterpriseCustomerConfiguration {
         function next_created() : Instant
@@ -519,14 +519,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         Lifecycle_CanvasLearnerDataTransmissionAudit
 
     public intent Valid_CanvasEnterpriseCustomerConfiguration_uuid_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent
-        ConstructorLength_4b00d6b6d20938: Text requires length(value) <= 32
+        ConstructorLength_4b00d6b6d20938: Text requires length($) <= 32
 
     public intent
         ConstructorLength_fda9afa5e2e19e: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -535,9 +535,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -564,12 +564,12 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         identity(id) generated
     }
     public intent Valid_CornerstoneGlobalConfiguration_completion_status_api_path_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneGlobalConfiguration_oauth_api_path_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneGlobalConfiguration_column_key_Length: Text requires
-        length(value) <= 255
-    public intent Valid_CornerstoneGlobalConfiguration_secret_Length: Text requires length(value) <=
+        length($) <= 255
+    public intent Valid_CornerstoneGlobalConfiguration_secret_Length: Text requires length($) <=
         255
 
     public record CornerstoneEnterpriseCustomerConfiguration {
@@ -615,15 +615,15 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         identity(id) generated
     }
     public intent Valid_CornerstoneEnterpriseCustomerConfiguration_display_name_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneEnterpriseCustomerConfiguration_idp_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_7802efebeefbfe:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_ecf9e7e284d053: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneEnterpriseCustomerConfiguration_session_token_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record CornerstoneLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -674,33 +674,33 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         unique(user, course_id)
     }
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_content_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_progress_status_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_instructor_name_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_grade_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_subsection_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_subsection_name_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_column_status_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_7dab2449537514: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_user_guid_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_session_token_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_callback_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_CornerstoneLearnerDataTransmissionAudit_subdomain_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
 
     public record CornerstoneCourseKey {
         internal_course_id: Valid_CornerstoneCourseKey_internal_course_id_Length key
@@ -709,9 +709,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     public resource CornerstoneCourseKeyRows of CornerstoneCourseKey {
         identity(internal_course_id) supplied
     }
-    public intent Valid_CornerstoneCourseKey_internal_course_id_Length: Text requires length(value)
+    public intent Valid_CornerstoneCourseKey_internal_course_id_Length: Text requires length($)
         <= 255
-    public intent Valid_CornerstoneCourseKey_external_course_id_Length: Text requires length(value)
+    public intent Valid_CornerstoneCourseKey_external_course_id_Length: Text requires length($)
         <= 255
     signature Lifecycle_CornerstoneGlobalConfiguration {
         function next_change_date() : Instant
@@ -736,7 +736,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
 
     public intent
         ConstructorLength_f6035423cdc582:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
 }
 

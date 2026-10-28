@@ -11,17 +11,17 @@ module VeoPersistence {
     requires pure function isDjangoEmail(value: Text): Boolean
     requires pure function isDjangoUrl(value: Text): Boolean
     requires pure function isDjangoUsername(value: Text): Boolean
-    intent DjangoTimestamp : Text requires isDjangoTimestamp(value)
-    intent TextAtMost20 : Text requires length(value) <= 20
-    intent TextAtMost40 : Text requires length(value) <= 40
-    intent TextAtMost100 : Text requires length(value) <= 100
-    intent TextAtMost128 : Text requires length(value) <= 128
-    intent TextAtMost150 : Text requires length(value) <= 150
-    intent TextAtMost200 : Text requires length(value) <= 200
-    intent TextAtMost254 : Text requires length(value) <= 254
-    intent TextAtMost255 : Text requires length(value) <= 255
-    intent TextAtMost500 : Text requires length(value) <= 500
-    intent PositiveSmall : Integer requires value >= 0 and value <= 32767
+    intent DjangoTimestamp : Text requires isDjangoTimestamp($)
+    intent TextAtMost20 : Text requires length($) <= 20
+    intent TextAtMost40 : Text requires length($) <= 40
+    intent TextAtMost100 : Text requires length($) <= 100
+    intent TextAtMost128 : Text requires length($) <= 128
+    intent TextAtMost150 : Text requires length($) <= 150
+    intent TextAtMost200 : Text requires length($) <= 200
+    intent TextAtMost254 : Text requires length($) <= 254
+    intent TextAtMost255 : Text requires length($) <= 255
+    intent TextAtMost500 : Text requires length($) <= 500
+    intent PositiveSmall : Integer requires $ >= 0 and $ <= 32767
     predicate validateProjectStatus(value: Text) =
         value in {"pending", "processing", "completed", "failed"}
     predicate validateAdminActionFlag(value: Integer) = value in {1, 2, 3}

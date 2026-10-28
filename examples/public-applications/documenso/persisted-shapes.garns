@@ -36,7 +36,7 @@ module PersistedShapes {
         cscQesSigning: optional Boolean
         disableEmails: optional Boolean
     }
-    public type RateLimitWindow = Text requires matches(value, "^\\d+[smhd]$")
+    public type RateLimitWindow = Text requires matches($, "^\\d+[smhd]$")
 
     public record RateLimitArrayItem {
         window: RateLimitWindow
@@ -191,8 +191,8 @@ module PersistedShapes {
         rule { fontSize == null or (fontSize <= 96) }
     }
     public enum TextFieldMetaType { text }
-    public type FieldMetaLineHeight = ExactNumber requires value >= 1 and value <= 10
-    public type FieldMetaLetterSpacing = ExactNumber requires value >= 0 and value <= 100
+    public type FieldMetaLineHeight = ExactNumber requires $ >= 1 and $ <= 10
+    public type FieldMetaLetterSpacing = ExactNumber requires $ >= 0 and $ <= 100
     public enum FieldMetaVerticalAlign { top, middle, bottom }
 
     public record TextFieldMeta {

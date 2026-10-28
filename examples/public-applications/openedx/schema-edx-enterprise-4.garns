@@ -7,9 +7,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -64,23 +64,23 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
         identity(id) generated
     }
     public intent Valid_MoodleEnterpriseCustomerConfiguration_display_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_idp_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_ecfbead13077cb: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_moodle_base_url_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_service_short_name_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_username_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_password_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_MoodleEnterpriseCustomerConfiguration_decrypted_token_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_7d915fee1d03fd: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public record MoodleLearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -125,27 +125,27 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
         unique(enterprise_course_enrollment_id, course_id)
     }
     public intent Valid_MoodleLearnerDataTransmissionAudit_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_content_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_progress_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_instructor_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_subsection_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_subsection_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_column_status_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_ccd88091e1196d: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_MoodleLearnerDataTransmissionAudit_moodle_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_df7195c76b9eb2: Text
-        requires length(value) <= 10
+        requires length($) <= 10
 
     signature Lifecycle_MoodleEnterpriseCustomerConfiguration {
         function next_created() : Instant
@@ -164,7 +164,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsMoodle {
 
     public intent
         ConstructorLength_49f6633a1dbbc6: Text
-        requires length(value) <= 32
+        requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -173,11 +173,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -205,15 +205,15 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         identity(id) generated
     }
     public intent VarcharBound_45944b67971f0f: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_SAPSuccessFactorsGlobalConfiguration_course_api_path_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_SAPSuccessFactorsGlobalConfiguration_oauth_api_path_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent VarcharBound_7b3e2648e5ff33: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_SAPSuccessFactorsGlobalConfiguration_provider_id_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public record SAPSuccessFactorsEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
@@ -268,24 +268,24 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         identity(id) generated
     }
     public intent VarcharBound_9d1729cc4db051: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_SAPSuccessFactorsEnterpriseCustomerConfiguration_idp_id_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent
         VarcharBound_0279f8103b63a6: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_b2dfa81eb2e191: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_1f9aa4570df0c9: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_290aafc4bc9cae:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_f942b7830a6028: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_ae053e50da4e06:
-        Text requires length(value) <= 255
+        Text requires length($) <= 255
     public intent VarcharBound_9e98d59ecb976c: Text
-        requires length(value) <= 20
+        requires length($) <= 20
     signature SourceDefaults_SAPSuccessFactorsEnterpriseCustomerConfiguration {
 
         function default_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type() : Text
@@ -342,28 +342,28 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
         unique(enterprise_course_enrollment_id, course_id)
     }
     public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_user_email_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_course_id_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_6e6ebf3dbfac21: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_f62c8a90190401: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_858ef3d14300f9: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent Valid_SapSuccessFactorsLearnerDataTransmissionAudit_grade_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent VarcharBound_49373d07dd4fcd: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_a1591ea5a20369: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_653bef7092b966: Text
-        requires length(value) <= 100
+        requires length($) <= 100
     public intent
         VarcharBound_82a8f45e4887c2: Text
-        requires length(value) <= 255
+        requires length($) <= 255
     public intent VarcharBound_1a556f72d3c75b: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     signature Lifecycle_SAPSuccessFactorsGlobalConfiguration {
         function next_change_date() : Instant
@@ -388,10 +388,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactors {
 
     public intent
         SourceValidated_SAPSuccessFactorsEnterpriseCustomerConfiguration_user_type_choices: Text
-        requires value in {"user", "admin"}
+        requires $ in {"user", "admin"}
 
     public intent
-        ConstructorLength_8a4099422f63f5: Text requires length(value) <= 32
+        ConstructorLength_8a4099422f63f5: Text requires length($) <= 32
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -400,9 +400,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -430,9 +430,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
         identity(id) generated
         unique(enterprise_customer)
     }
-    public intent Valid_XAPILRSConfiguration_version_Length: Text requires length(value) <= 16
-    public intent Valid_XAPILRSConfiguration_column_key_Length: Text requires length(value) <= 255
-    public intent Valid_XAPILRSConfiguration_secret_Length: Text requires length(value) <= 255
+    public intent Valid_XAPILRSConfiguration_version_Length: Text requires length($) <= 16
+    public intent Valid_XAPILRSConfiguration_column_key_Length: Text requires length($) <= 255
+    public intent Valid_XAPILRSConfiguration_secret_Length: Text requires length($) <= 255
 
     public record XAPILearnerDataTransmissionAudit {
         id: StoredMySQLAutoField key
@@ -476,23 +476,23 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
         unique(user, course_id)
     }
     public intent Valid_XAPILearnerDataTransmissionAudit_user_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_course_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_content_title_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_progress_status_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_instructor_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_subsection_id_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_subsection_name_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_XAPILearnerDataTransmissionAudit_column_status_Length: Text requires
-        length(value) <= 100
+        length($) <= 100
     public intent Valid_XAPILearnerDataTransmissionAudit_friendly_status_message_Length: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     signature Lifecycle_XAPILRSConfiguration {
         function next_created() : Instant
@@ -507,11 +507,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsXapi {
     requires context lifecycle_XAPILearnerDataTransmissionAudit:
         Lifecycle_XAPILearnerDataTransmissionAudit
 
-    public intent Valid_XAPILRSConfiguration_endpoint_ConstructorLength: Text requires length(value)
+    public intent Valid_XAPILRSConfiguration_endpoint_ConstructorLength: Text requires length($)
         <= 200
 
     public intent ConstructorLength_5c2d5a2dcb07a9:
-        Text requires length(value) <= 32
+        Text requires length($) <= 32
 
 }
 

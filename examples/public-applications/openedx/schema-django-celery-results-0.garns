@@ -1,8 +1,8 @@
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -33,11 +33,11 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
         identity(id) generated
         unique(task_id)
     }
-    public intent Valid_TaskResult_periodic_task_name_Length: Text requires length(value) <= 255
-    public intent Valid_TaskResult_column_status_Length: Text requires length(value) <= 50
-    public intent Valid_TaskResult_worker_Length: Text requires length(value) <= 100
-    public intent Valid_TaskResult_content_type_Length: Text requires length(value) <= 128
-    public intent Valid_TaskResult_content_encoding_Length: Text requires length(value) <= 64
+    public intent Valid_TaskResult_periodic_task_name_Length: Text requires length($) <= 255
+    public intent Valid_TaskResult_column_status_Length: Text requires length($) <= 50
+    public intent Valid_TaskResult_worker_Length: Text requires length($) <= 100
+    public intent Valid_TaskResult_content_type_Length: Text requires length($) <= 128
+    public intent Valid_TaskResult_content_encoding_Length: Text requires length($) <= 64
     signature SourceDefaults_TaskResult {
         function default_TaskResult_column_status() : Text
     }
@@ -67,8 +67,8 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
         identity(id) generated
         unique(group_id)
     }
-    public intent Valid_GroupResult_content_type_Length: Text requires length(value) <= 128
-    public intent Valid_GroupResult_content_encoding_Length: Text requires length(value) <= 64
+    public intent Valid_GroupResult_content_type_Length: Text requires length($) <= 128
+    public intent Valid_GroupResult_content_encoding_Length: Text requires length($) <= 64
     signature Lifecycle_TaskResult {
         function next_date_created() : Instant
         function next_date_done() : Instant
@@ -83,22 +83,22 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
 
     requires value sourceLength_TaskResult_task_id: Integer
 
-    public intent SourceValidated_TaskResult_task_id_max_length: Text requires length(value) <=
+    public intent SourceValidated_TaskResult_task_id_max_length: Text requires length($) <=
         sourceLength_TaskResult_task_id
 
     requires value sourceLength_TaskResult_task_name: Integer
 
-    public intent SourceValidated_TaskResult_task_name_max_length: Text requires length(value) <=
+    public intent SourceValidated_TaskResult_task_name_max_length: Text requires length($) <=
         sourceLength_TaskResult_task_name
 
     requires value sourceLength_ChordCounter_group_id: Integer
 
-    public intent SourceValidated_ChordCounter_group_id_max_length: Text requires length(value) <=
+    public intent SourceValidated_ChordCounter_group_id_max_length: Text requires length($) <=
         sourceLength_ChordCounter_group_id
 
     requires value sourceLength_GroupResult_group_id: Integer
 
-    public intent SourceValidated_GroupResult_group_id_max_length: Text requires length(value) <=
+    public intent SourceValidated_GroupResult_group_id_max_length: Text requires length($) <=
         sourceLength_GroupResult_group_id
 
 }

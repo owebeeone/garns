@@ -6,11 +6,11 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLBigIntegerField: Integer requires value >= -9223372036854775808 and
-        value <= 9223372036854775807
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLBigIntegerField: Integer requires $ >= -9223372036854775808 and
+        $ <= 9223372036854775807
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -32,7 +32,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         identity(id) generated
         unique(user, course)
     }
-    public intent Valid_CourseEnrollment_mode_Length: Text requires length(value) <= 100
+    public intent Valid_CourseEnrollment_mode_Length: Text requires length($) <= 100
     signature SourceDefaults_CourseEnrollment {
         function default_CourseEnrollment_mode() : Text
     }
@@ -66,15 +66,15 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public resource ManualEnrollmentAuditRows of ManualEnrollmentAudit {
         identity(id) generated
     }
-    public intent Valid_ManualEnrollmentAudit_enrolled_email_Length: Text requires length(value) <=
+    public intent Valid_ManualEnrollmentAudit_enrolled_email_Length: Text requires length($) <=
         255
-    public intent Valid_ManualEnrollmentAudit_state_transition_Length: Text requires length(value)
+    public intent Valid_ManualEnrollmentAudit_state_transition_Length: Text requires length($)
         <= 255
-    public intent Valid_ManualEnrollmentAudit_state_transition_Choice: Text requires value in
+    public intent Valid_ManualEnrollmentAudit_state_transition_Choice: Text requires $ in
         {"from unenrolled to allowed to enroll", "from allowed to enroll to enrolled",
         "from enrolled to enrolled", "from enrolled to unenrolled", "from unenrolled to enrolled",
         "from allowed to enroll to unenrolled", "from unenrolled to unenrolled", "N/A"}
-    public intent Valid_ManualEnrollmentAudit_role_Length: Text requires length(value) <= 64
+    public intent Valid_ManualEnrollmentAudit_role_Length: Text requires length($) <= 64
 
     public record CourseEnrollmentAllowed {
         id: StoredMySQLAutoField key
@@ -91,8 +91,8 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         identity(id) generated
         unique(email, course_id)
     }
-    public intent Valid_CourseEnrollmentAllowed_email_Length: Text requires length(value) <= 255
-    public intent Valid_CourseEnrollmentAllowed_course_id_Length: Text requires length(value) <= 255
+    public intent Valid_CourseEnrollmentAllowed_email_Length: Text requires length($) <= 255
+    public intent Valid_CourseEnrollmentAllowed_course_id_Length: Text requires length($) <= 255
 
     public record CourseEnrollmentAttribute {
         id: StoredMySQLAutoField key
@@ -106,11 +106,11 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public resource CourseEnrollmentAttributeRows of CourseEnrollmentAttribute {
         identity(id) generated
     }
-    public intent Valid_CourseEnrollmentAttribute_namespace_Length: Text requires length(value) <=
+    public intent Valid_CourseEnrollmentAttribute_namespace_Length: Text requires length($) <=
         255
-    public intent Valid_CourseEnrollmentAttribute_column_name_Length: Text requires length(value) <=
+    public intent Valid_CourseEnrollmentAttribute_column_name_Length: Text requires length($) <=
         255
-    public intent Valid_CourseEnrollmentAttribute_column_value_Length: Text requires length(value)
+    public intent Valid_CourseEnrollmentAttribute_column_value_Length: Text requires length($)
         <= 255
 
     public record EnrollmentRefundConfiguration {
@@ -188,8 +188,8 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public resource HistoricalCourseEnrollmentRows of HistoricalCourseEnrollment {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalCourseEnrollment_mode_Length: Text requires length(value) <= 100
-    public intent Valid_HistoricalCourseEnrollment_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalCourseEnrollment_mode_Length: Text requires length($) <= 100
+    public intent Valid_HistoricalCourseEnrollment_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
     signature SourceDefaults_HistoricalCourseEnrollment {
         function default_HistoricalCourseEnrollment_mode() : Text
@@ -217,16 +217,16 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         identity(history_id) generated
     }
     public intent Valid_HistoricalManualEnrollmentAudit_enrolled_email_Length: Text requires
-        length(value) <= 255
+        length($) <= 255
     public intent Valid_HistoricalManualEnrollmentAudit_state_transition_Length: Text requires
-        length(value) <= 255
-    public intent Valid_HistoricalManualEnrollmentAudit_state_transition_Choice: Text requires value
+        length($) <= 255
+    public intent Valid_HistoricalManualEnrollmentAudit_state_transition_Choice: Text requires $
         in {"from unenrolled to allowed to enroll", "from allowed to enroll to enrolled",
         "from enrolled to enrolled", "from enrolled to unenrolled", "from unenrolled to enrolled",
         "from allowed to enroll to unenrolled", "from unenrolled to unenrolled", "N/A"}
-    public intent Valid_HistoricalManualEnrollmentAudit_role_Length: Text requires length(value) <=
+    public intent Valid_HistoricalManualEnrollmentAudit_role_Length: Text requires length($) <=
         64
-    public intent Valid_HistoricalManualEnrollmentAudit_history_type_Choice: Text requires value in
+    public intent Valid_HistoricalManualEnrollmentAudit_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
     signature Lifecycle_CourseEnrollment {
         function next_created() : optional<Instant>
@@ -288,7 +288,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         Validation_BulkUnenrollConfiguration_validators_csv_file
 
     public intent SourceValidated_BulkUnenrollConfiguration_validators_csv_file: Text requires
-        validation_BulkUnenrollConfiguration_validators_csv_file.accepts(value)
+        validation_BulkUnenrollConfiguration_validators_csv_file.accepts($)
 
     signature Validation_BulkChangeEnrollmentConfiguration_validators_csv_file { function
         accepts(value: Text) : Boolean }
@@ -297,34 +297,34 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         Validation_BulkChangeEnrollmentConfiguration_validators_csv_file
 
     public intent SourceValidated_BulkChangeEnrollmentConfiguration_validators_csv_file: Text
-        requires validation_BulkChangeEnrollmentConfiguration_validators_csv_file.accepts(value)
+        requires validation_BulkChangeEnrollmentConfiguration_validators_csv_file.accepts($)
 
     public intent Valid_BulkUnenrollConfiguration_csv_file_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public intent Valid_BulkChangeEnrollmentConfiguration_csv_file_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public intent Valid_HistoricalCourseEnrollment_mode_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
     public intent Valid_HistoricalCourseEnrollment_history_id_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent ConstructorLength_ac5d178e6a0ff3: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalManualEnrollmentAudit_enrolled_email_ConstructorLength: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent ConstructorLength_cdddf21609a49b: Text
-        requires length(value) <= 255
+        requires length($) <= 255
 
     public intent Valid_HistoricalManualEnrollmentAudit_role_ConstructorLength: Text requires
-        length(value) <= 64
+        length($) <= 64
 
     public intent ConstructorLength_6c16d729f1a342:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 

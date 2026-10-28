@@ -78,7 +78,7 @@ def domain(r, ref, scope, node, seen=None):
                 parameter = tokens(first(children(params)[0], 'name'))[0]
                 bounds = interval(children(function.symbol.node)[-1], parameter, result.quantum)
             else:
-                bounds = interval(predicate, 'value', result.quantum)
+                bounds = interval(predicate, '$', result.quantum)
             if bounds is None:
                 r.error('E_UNPROVEN_DOMAIN', 'numeric predicate requires a separate proof',
                         node, scope, [ref])

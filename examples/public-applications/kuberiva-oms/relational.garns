@@ -17,16 +17,16 @@ export module OmsRelational {
     public type JsonValue = Values.OmsValues.JsonValue
     public type BsonValue = Values.OmsValues.BsonValue
     public intent Decimal14_2: SqlNumericValue requires
-        value == NumericSpecial.NaN or (value > -1000000000000 and value < 1000000000000 and
-            value % 0.01 == 0)
+        $ == NumericSpecial.NaN or ($ > -1000000000000 and $ < 1000000000000 and
+            $ % 0.01 == 0)
     public intent Decimal12_2: SqlNumericValue requires
-        value == NumericSpecial.NaN or (value > -10000000000 and value < 10000000000 and value
+        $ == NumericSpecial.NaN or ($ > -10000000000 and $ < 10000000000 and $
             % 0.01 == 0)
     public intent Decimal10_3: SqlNumericValue requires
-        value == NumericSpecial.NaN or (value > -10000000 and value < 10000000 and value %
+        $ == NumericSpecial.NaN or ($ > -10000000 and $ < 10000000 and $ %
             0.001 == 0)
     public intent Decimal10_2: SqlNumericValue requires
-        value == NumericSpecial.NaN or (value > -100000000 and value < 100000000 and value %
+        $ == NumericSpecial.NaN or ($ > -100000000 and $ < 100000000 and $ %
             0.01 == 0)
     public enum ProposalType { SOURCING_RULE, CUSTOM_ATTRIBUTE, SCHEMA_MIGRATION, UI_WIDGET,
             CONFIG_CHANGE, SOURCING_EXPERIMENT }

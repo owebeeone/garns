@@ -8,9 +8,9 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -31,7 +31,7 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_ExternalIdType_column_name_Length: Text requires length(value) <= 32
+    public intent Valid_ExternalIdType_column_name_Length: Text requires length($) <= 32
 
     public record ExternalId {
         id: StoredMySQLAutoField key
@@ -77,9 +77,9 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
     public resource HistoricalExternalIdTypeRows of HistoricalExternalIdType {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalExternalIdType_column_name_Length: Text requires length(value) <=
+    public intent Valid_HistoricalExternalIdType_column_name_Length: Text requires length($) <=
         32
-    public intent Valid_HistoricalExternalIdType_history_type_Choice: Text requires value in {"+",
+    public intent Valid_HistoricalExternalIdType_history_type_Choice: Text requires $ in {"+",
         "~", "-"}
 
     public record HistoricalExternalId {
@@ -103,7 +103,7 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
     public resource HistoricalExternalIdRows of HistoricalExternalId {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalExternalId_history_type_Choice: Text requires value in {"+", "~",
+    public intent Valid_HistoricalExternalId_history_type_Choice: Text requires $ in {"+", "~",
         "-"}
     signature SourceDefaults_HistoricalExternalId {
 
@@ -134,20 +134,20 @@ export module OpenEdxEdxPlatformOpenedxCoreExternalUserIds {
     }
     requires context lifecycle_HistoricalExternalId: Lifecycle_HistoricalExternalId
 
-    public intent Valid_ExternalId_external_user_id_ConstructorLength: Text requires length(value)
+    public intent Valid_ExternalId_external_user_id_ConstructorLength: Text requires length($)
         <= 32
 
     public intent Valid_HistoricalExternalIdType_column_name_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalExternalIdType_history_change_reason_ConstructorLength: Text
-        requires length(value) <= 100
+        requires length($) <= 100
 
     public intent Valid_HistoricalExternalId_external_user_id_ConstructorLength: Text requires
-        length(value) <= 32
+        length($) <= 32
 
     public intent Valid_HistoricalExternalId_history_change_reason_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -156,7 +156,7 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -189,10 +189,10 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     public resource NotificationRows of Notification {
         identity(id) generated
     }
-    public intent Valid_Notification_course_id_Length: Text requires length(value) <= 255
-    public intent Valid_Notification_app_name_Length: Text requires length(value) <= 64
-    public intent Valid_Notification_notification_type_Length: Text requires length(value) <= 64
-    public intent Valid_Notification_group_by_id_Length: Text requires length(value) <= 255
+    public intent Valid_Notification_course_id_Length: Text requires length($) <= 255
+    public intent Valid_Notification_app_name_Length: Text requires length($) <= 64
+    public intent Valid_Notification_notification_type_Length: Text requires length($) <= 64
+    public intent Valid_Notification_group_by_id_Length: Text requires length($) <= 255
 
     public record NotificationPreference {
         id: StoredMySQLAutoField key
@@ -217,10 +217,10 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
         identity(id) generated
         unique(user, app, column_type)
     }
-    public intent Valid_NotificationPreference_column_type_Length: Text requires length(value) <=
+    public intent Valid_NotificationPreference_column_type_Length: Text requires length($) <=
         128
-    public intent Valid_NotificationPreference_app_Length: Text requires length(value) <= 128
-    public intent Valid_NotificationPreference_email_cadence_Length: Text requires length(value) <=
+    public intent Valid_NotificationPreference_app_Length: Text requires length($) <= 128
+    public intent Valid_NotificationPreference_email_cadence_Length: Text requires length($) <=
         64
 
     public record DigestSchedule {
@@ -239,8 +239,8 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
         identity(id) generated
         unique(user, cadence_type, delivery_time)
     }
-    public intent Valid_DigestSchedule_cadence_type_Length: Text requires length(value) <= 20
-    public intent Valid_DigestSchedule_task_id_Length: Text requires length(value) <= 255
+    public intent Valid_DigestSchedule_cadence_type_Length: Text requires length($) <= 20
+    public intent Valid_DigestSchedule_task_id_Length: Text requires length($) <= 255
 
     signature Lifecycle_Notification {
         function next_created() : Instant
@@ -265,16 +265,16 @@ export module OpenEdxEdxPlatformOpenedxCoreNotifications {
     requires context choices_NotificationPreference_email_cadence:
         Choices_NotificationPreference_email_cadence
 
-    public intent SourceValidated_NotificationPreference_email_cadence_choices: Text requires value
+    public intent SourceValidated_NotificationPreference_email_cadence_choices: Text requires $
         in choices_NotificationPreference_email_cadence.values()
 
-    public intent Valid_Notification_content_url_ConstructorLength: Text requires length(value) <=
+    public intent Valid_Notification_content_url_ConstructorLength: Text requires length($) <=
         200
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -316,7 +316,7 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
         identity(id) generated
         unique(application, relation_type, organization)
     }
-    public intent Valid_ApplicationOrganization_relation_type_Length: Text requires length(value) <=
+    public intent Valid_ApplicationOrganization_relation_type_Length: Text requires length($) <=
         32
     signature SourceDefaults_ApplicationOrganization {
         function default_ApplicationOrganization_relation_type() : Text
@@ -325,12 +325,12 @@ export module OpenEdxEdxPlatformOpenedxCoreOauthDispatch {
     requires pure function sourceCsvEncode(value: list<Text>) : Text
 
     public intent SourceValidated_ApplicationAccess_scopes_max_length: list<Text> requires
-        length(sourceCsvEncode(value)) <= 825
+        length(sourceCsvEncode($)) <= 825
 
     public intent SourceValidated_ApplicationAccess_filters_max_length: list<Text> requires
-        length(sourceCsvEncode(value)) <= 825
+        length(sourceCsvEncode($)) <= 825
 
-    public intent SourceValidated_ApplicationOrganization_relation_type_choices: Text requires value
+    public intent SourceValidated_ApplicationOrganization_relation_type_choices: Text requires $
         in {"content_org"}
 
 }
@@ -340,7 +340,7 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -359,7 +359,7 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
     public resource ProgramsApiConfigRows of ProgramsApiConfig {
         identity(id) generated
     }
-    public intent Valid_ProgramsApiConfig_marketing_path_Length: Text requires length(value) <= 255
+    public intent Valid_ProgramsApiConfig_marketing_path_Length: Text requires length($) <= 255
 
     public record AbstractProgramLTIConfiguration {
         created: Instant default
@@ -377,9 +377,9 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         provider_type: Valid_AbstractProgramLTIConfiguration_provider_type_Length
     }
     public intent Valid_AbstractProgramLTIConfiguration_program_uuid_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
     public intent Valid_AbstractProgramLTIConfiguration_provider_type_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
 
     public record ProgramLiveConfiguration {
         created: Instant default
@@ -399,9 +399,9 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
     public resource ProgramLiveConfigurationRows of ProgramLiveConfiguration {
         identity(program_uuid) supplied
     }
-    public intent Valid_ProgramLiveConfiguration_program_uuid_Length: Text requires length(value) <=
+    public intent Valid_ProgramLiveConfiguration_program_uuid_Length: Text requires length($) <=
         50
-    public intent Valid_ProgramLiveConfiguration_provider_type_Length: Text requires length(value)
+    public intent Valid_ProgramLiveConfiguration_provider_type_Length: Text requires length($)
         <= 50
 
     public record ProgramDiscussionsConfiguration {
@@ -423,9 +423,9 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         identity(program_uuid) supplied
     }
     public intent Valid_ProgramDiscussionsConfiguration_program_uuid_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
     public intent Valid_ProgramDiscussionsConfiguration_provider_type_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
 
     public record HistoricalProgramLiveConfiguration {
         created: Instant default
@@ -447,10 +447,10 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         identity(history_id) generated
     }
     public intent Valid_HistoricalProgramLiveConfiguration_program_uuid_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
     public intent Valid_HistoricalProgramLiveConfiguration_provider_type_Length: Text requires
-        length(value) <= 50
-    public intent Valid_HistoricalProgramLiveConfiguration_history_type_Choice: Text requires value
+        length($) <= 50
+    public intent Valid_HistoricalProgramLiveConfiguration_history_type_Choice: Text requires $
         in {"+", "~", "-"}
 
     public record HistoricalProgramDiscussionsConfiguration {
@@ -474,11 +474,11 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         identity(history_id) generated
     }
     public intent Valid_HistoricalProgramDiscussionsConfiguration_program_uuid_Length: Text requires
-        length(value) <= 50
+        length($) <= 50
     public intent Valid_HistoricalProgramDiscussionsConfiguration_provider_type_Length: Text
-        requires length(value) <= 50
+        requires length($) <= 50
     public intent Valid_HistoricalProgramDiscussionsConfiguration_history_type_Choice: Text requires
-        value in {"+", "~", "-"}
+        $ in {"+", "~", "-"}
 
     signature Lifecycle_ProgramsApiConfig {
         function next_change_date() : Instant
@@ -520,23 +520,23 @@ export module OpenEdxEdxPlatformOpenedxCorePrograms {
         Lifecycle_HistoricalProgramDiscussionsConfiguration
 
     public intent ConstructorLength_44ae3fd01de3c1: Text
-        requires length(value) <= 50
+        requires length($) <= 50
 
     public intent ConstructorLength_d4d2005c8e48e7: Text
-        requires length(value) <= 50
+        requires length($) <= 50
 
     public intent ConstructorLength_225cecdb347036:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
     public intent ConstructorLength_3a5f5914991442:
-        Text requires length(value) <= 50
+        Text requires length($) <= 50
 
     public intent ConstructorLength_2f03a6e01c1601:
-        Text requires length(value) <= 50
+        Text requires length($) <= 50
 
     public intent
         ConstructorLength_360d6f16613151:
-        Text requires length(value) <= 100
+        Text requires length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -545,11 +545,11 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveSmallIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveSmallIntegerField: Integer requires $ >= 0 and $ <=
         65535
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -632,7 +632,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
     public resource HistoricalScheduleRows of HistoricalSchedule {
         identity(history_id) generated
     }
-    public intent Valid_HistoricalSchedule_history_type_Choice: Text requires value in {"+", "~",
+    public intent Valid_HistoricalSchedule_history_type_Choice: Text requires $ in {"+", "~",
         "-"}
 
     signature Lifecycle_Schedule {
@@ -652,11 +652,11 @@ export module OpenEdxEdxPlatformOpenedxCoreSchedules {
     }
     requires context lifecycle_HistoricalSchedule: Lifecycle_HistoricalSchedule
 
-    public intent SourceValidated_ScheduleExperience_experience_type_choices: Integer requires value
+    public intent SourceValidated_ScheduleExperience_experience_type_choices: Integer requires $
         in {0, 1}
 
     public intent Valid_HistoricalSchedule_history_change_reason_ConstructorLength: Text requires
-        length(value) <= 100
+        length($) <= 100
 
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -665,7 +665,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSiteConfiguration {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -716,7 +716,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
     signature DjangoDefaultClock { function now() : Instant }
     requires context djangoDefaultClock: DjangoDefaultClock
 
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -737,7 +737,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
         identity(id) generated
         unique(column_name)
     }
-    public intent Valid_SystemWideRole_column_name_Length: Text requires length(value) <= 255
+    public intent Valid_SystemWideRole_column_name_Length: Text requires length($) <= 255
 
     public record SystemWideRoleAssignment {
         id: StoredMySQLAutoField key
@@ -774,7 +774,7 @@ export module OpenEdxEdxPlatformOpenedxCoreSystemWideRoles {
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
 export module OpenEdxEdxPlatformOpenedxCoreTheming {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
 
     public primitive Instant { epoch unix unit microsecond zone utc }
@@ -791,7 +791,7 @@ export module OpenEdxEdxPlatformOpenedxCoreTheming {
     public resource SiteThemeRows of SiteTheme {
         identity(id) generated
     }
-    public intent Valid_SiteTheme_theme_dir_name_Length: Text requires length(value) <= 255
+    public intent Valid_SiteTheme_theme_dir_name_Length: Text requires length($) <= 255
 }
 
 create OpenEdxEdxPlatformOpenedxCoreExternalUserIds as

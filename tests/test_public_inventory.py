@@ -161,8 +161,8 @@ class PublicInventoryTests(unittest.TestCase):
             self.write(root, inventory, mapping)
             (root / "schema.garns").write_text(
                 "module Example {"
-                "intent Correct:Text requires length(value)<=100 "
-                "intent Wrong:Text requires length(value)<=255 "
+                "intent Correct:Text requires length($)<=100 "
+                "intent Wrong:Text requires length($)<=255 "
                 "record Entry {id:Integer label:Wrong} "
                 "resource Entries of Entry {identity(id) supplied}}"
             )
@@ -181,7 +181,7 @@ class PublicInventoryTests(unittest.TestCase):
                 "status": "modeled", "target": "Correct.requires"}
             self.write(root, inventory, mapping)
             (root / "schema.garns").write_text(
-                "module Example {intent Correct:Text requires length(value)<=100 "
+                "module Example {intent Correct:Text requires length($)<=100 "
                 "record Entry {id:Integer label:Text} "
                 "resource Entries of Entry {identity(id) supplied}}"
             )
@@ -317,9 +317,9 @@ class PublicInventoryTests(unittest.TestCase):
                      ("Items", None)]
             for carrier, rejected in cases:
                 (root / "schema.garns").write_text(
-                    "module Example {intent Bounded:Text requires length(value)<=100 "
-                    "intent Wrong:Text requires length(value)<=255 "
-                    "type Items=list<optional<Bounded>> requires length(value)<=3 "
+                    "module Example {intent Bounded:Text requires length($)<=100 "
+                    "intent Wrong:Text requires length($)<=255 "
+                    "type Items=list<optional<Bounded>> requires length($)<=3 "
                     f"record Entry {{id:Integer label:optional<{carrier}>}} "
                     "resource Entries of Entry {identity(id) supplied}}")
                 result = audit(root)
@@ -340,8 +340,8 @@ class PublicInventoryTests(unittest.TestCase):
             for carrier, passed in [("Integer", False), ("Positive", False), ("Signed", True)]:
                 (root / "schema.garns").write_text(
                     "module Example {intent Signed:Integer "
-                    "requires value>=-32768 and value<=32767 "
-                    "intent Positive:Integer requires value>=0 and value<=32767 "
+                    "requires $>=-32768 and $<=32767 "
+                    "intent Positive:Integer requires $>=0 and $<=32767 "
                     f"record Entry {{id:Integer label:list<optional<{carrier}>>}} "
                     "resource Entries of Entry {identity(id) supplied}}")
                 result = audit(root)

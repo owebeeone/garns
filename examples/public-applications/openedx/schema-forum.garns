@@ -1,11 +1,11 @@
 import "schema-django-0.garns" as Django
 import "field-contracts.garns" as F
 export module OpenEdxForum {
-    public intent StoredMySQLAutoField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLAutoField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLIntegerField: Integer requires value >= -2147483648 and value <=
+    public intent StoredMySQLIntegerField: Integer requires $ >= -2147483648 and $ <=
         2147483647
-    public intent StoredMySQLPositiveIntegerField: Integer requires value >= 0 and value <=
+    public intent StoredMySQLPositiveIntegerField: Integer requires $ >= 0 and $ <=
         4294967295
 
 public primitive Instant { epoch unix unit microsecond zone utc }
@@ -22,7 +22,7 @@ public resource ForumUserRows of ForumUser {
 identity(id) generated
 unique(user)
 }
-public intent Bound_ForumUser_default_sort_key: Text requires length(value) <= 25
+public intent Bound_ForumUser_default_sort_key: Text requires length($) <= 25
 public record CourseStat {
 id: StoredMySQLAutoField key
 course_id: Bound_CourseStat_course_id
@@ -39,7 +39,7 @@ public resource CourseStatRows of CourseStat {
 identity(id) generated
 unique(user, course_id)
 }
-public intent Bound_CourseStat_course_id: Text requires length(value) <= 255
+public intent Bound_CourseStat_course_id: Text requires length($) <= 255
 public record Content {
 author: identity<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse content_set deletion
     cascade
@@ -55,10 +55,10 @@ group_id: optional<StoredMySQLPositiveIntegerField>
 created_at: Instant assigned lifecycle.now() on create
 updated_at: Instant assigned lifecycle.now() on create, change
 }
-public intent Bound_Content_author_username: Text requires length(value) <= 255
-public intent Bound_Content_retired_username: Text requires length(value) <= 255
-public intent Bound_Content_course_id: Text requires length(value) <= 255
-public intent Bound_Content_group_id: Integer requires value >= 0
+public intent Bound_Content_author_username: Text requires length($) <= 255
+public intent Bound_Content_retired_username: Text requires length($) <= 255
+public intent Bound_Content_course_id: Text requires length($) <= 255
+public intent Bound_Content_group_id: Integer requires $ >= 0
 public record CommentThread {
 id: StoredMySQLAutoField key
 author: identity<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse commentthread_set
@@ -89,17 +89,17 @@ commentable_id: optional<Bound_CommentThread_commentable_id> default null
 public resource CommentThreadRows of CommentThread {
 identity(id) generated
 }
-public intent Bound_CommentThread_author_username: Text requires length(value) <= 255
-public intent Bound_CommentThread_retired_username: Text requires length(value) <= 255
-public intent Bound_CommentThread_course_id: Text requires length(value) <= 255
-public intent Bound_CommentThread_group_id: Integer requires value >= 0
-public intent Bound_CommentThread_title: Text requires length(value) <= 1024
-public intent Bound_CommentThread_thread_type: Text requires length(value) <= 50
-public intent Bound_CommentThread_context: Text requires length(value) <= 50
-public intent Bound_CommentThread_close_reason_code: Text requires length(value) <= 255
-public intent Bound_CommentThread_commentable_id: Text requires length(value) <= 255
-public intent Validated_CommentThread_thread_type: Text requires value in {"question", "discussion"}
-public intent Validated_CommentThread_context: Text requires value in {"course", "standalone"}
+public intent Bound_CommentThread_author_username: Text requires length($) <= 255
+public intent Bound_CommentThread_retired_username: Text requires length($) <= 255
+public intent Bound_CommentThread_course_id: Text requires length($) <= 255
+public intent Bound_CommentThread_group_id: Integer requires $ >= 0
+public intent Bound_CommentThread_title: Text requires length($) <= 1024
+public intent Bound_CommentThread_thread_type: Text requires length($) <= 50
+public intent Bound_CommentThread_context: Text requires length($) <= 50
+public intent Bound_CommentThread_close_reason_code: Text requires length($) <= 255
+public intent Bound_CommentThread_commentable_id: Text requires length($) <= 255
+public intent Validated_CommentThread_thread_type: Text requires $ in {"question", "discussion"}
+public intent Validated_CommentThread_context: Text requires $ in {"course", "standalone"}
 public record Comment {
 id: StoredMySQLAutoField key
 author: identity<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse comment_set deletion
@@ -125,13 +125,13 @@ depth: StoredMySQLPositiveIntegerField default 0
 public resource CommentRows of Comment {
 identity(id) generated
 }
-public intent Bound_Comment_author_username: Text requires length(value) <= 255
-public intent Bound_Comment_retired_username: Text requires length(value) <= 255
-public intent Bound_Comment_course_id: Text requires length(value) <= 255
-public intent Bound_Comment_group_id: Integer requires value >= 0
-public intent Bound_Comment_sort_key: Text requires length(value) <= 255
-public intent Bound_Comment_child_count: Integer requires value >= 0
-public intent Bound_Comment_depth: Integer requires value >= 0
+public intent Bound_Comment_author_username: Text requires length($) <= 255
+public intent Bound_Comment_retired_username: Text requires length($) <= 255
+public intent Bound_Comment_course_id: Text requires length($) <= 255
+public intent Bound_Comment_group_id: Integer requires $ >= 0
+public intent Bound_Comment_sort_key: Text requires length($) <= 255
+public intent Bound_Comment_child_count: Integer requires $ >= 0
+public intent Bound_Comment_depth: Integer requires $ >= 0
 public record EditHistory {
 id: StoredMySQLAutoField key
 reason_code: optional<Bound_EditHistory_reason_code>
@@ -147,9 +147,9 @@ content_object_id: StoredMySQLPositiveIntegerField
 public resource EditHistoryRows of EditHistory {
 identity(id) generated
 }
-public intent Bound_EditHistory_reason_code: Text requires length(value) <= 100
-public intent Bound_EditHistory_content_object_id: Integer requires value >= 0
-public intent Validated_EditHistory_reason_code: Text requires value in {"grammar-spelling",
+public intent Bound_EditHistory_reason_code: Text requires length($) <= 100
+public intent Bound_EditHistory_content_object_id: Integer requires $ >= 0
+public intent Validated_EditHistory_reason_code: Text requires $ in {"grammar-spelling",
         "needs-clarity", "academic-integrity", "inappropriate-language", "format-change",
         "post-type-change", "contains-pii", "violates-guidelines"}
 public record AbuseFlagger {
@@ -166,7 +166,7 @@ public resource AbuseFlaggerRows of AbuseFlagger {
 identity(id) generated
 unique(user, content_type, content_object_id)
 }
-public intent Bound_AbuseFlagger_content_object_id: Integer requires value >= 0
+public intent Bound_AbuseFlagger_content_object_id: Integer requires $ >= 0
 public record HistoricalAbuseFlagger {
 id: StoredMySQLAutoField key
 content_type: identity<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows> inverse
@@ -181,7 +181,7 @@ public resource HistoricalAbuseFlaggerRows of HistoricalAbuseFlagger {
 identity(id) generated
 unique(user, content_type, content_object_id)
 }
-public intent Bound_HistoricalAbuseFlagger_content_object_id: Integer requires value >= 0
+public intent Bound_HistoricalAbuseFlagger_content_object_id: Integer requires $ >= 0
 public record ReadState {
 id: StoredMySQLAutoField key
 course_id: Bound_ReadState_course_id
@@ -192,7 +192,7 @@ public resource ReadStateRows of ReadState {
 identity(id) generated
 unique(course_id, user)
 }
-public intent Bound_ReadState_course_id: Text requires length(value) <= 255
+public intent Bound_ReadState_course_id: Text requires length($) <= 255
 public record LastReadTime {
 id: StoredMySQLAutoField key
 read_state: identity<OpenEdxForumOwner.ReadStateRows> inverse last_read_times deletion cascade
@@ -218,8 +218,8 @@ public resource UserVoteRows of UserVote {
 identity(id) generated
 unique(user, content_type, content_object_id)
 }
-public intent Bound_UserVote_content_object_id: Integer requires value >= 0
-public intent Validated_UserVote_vote: Integer requires value in {-1, 1}
+public intent Bound_UserVote_content_object_id: Integer requires $ >= 0
+public intent Validated_UserVote_vote: Integer requires $ in {-1, 1}
 public record Subscription {
 id: StoredMySQLAutoField key
 subscriber: identity<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse subscription_set
@@ -235,7 +235,7 @@ public resource SubscriptionRows of Subscription {
 identity(id) generated
 unique(subscriber, source_content_type, source_object_id)
 }
-public intent Bound_Subscription_source_object_id: Integer requires value >= 0
+public intent Bound_Subscription_source_object_id: Integer requires $ >= 0
 public record MongoContent {
 id: StoredMySQLAutoField key
 content_type: optional<identity<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>>
@@ -248,8 +248,8 @@ public resource MongoContentRows of MongoContent {
 identity(id) generated
 unique(mongo_id)
 }
-public intent Bound_MongoContent_content_object_id: Integer requires value >= 0
-public intent Bound_MongoContent_mongo_id: Text requires length(value) <= 50
+public intent Bound_MongoContent_content_object_id: Integer requires $ >= 0
+public intent Bound_MongoContent_mongo_id: Text requires length($) <= 50
 create F.DjangoFieldContract<Integer, Integer> as ForumUser_idField
 create F.DjangoFieldContract<identity<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
         Integer> as ForumUser_userField
