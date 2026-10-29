@@ -434,3 +434,59 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         self.assertTrue(any('cannot create components' in message for message in self.errors(result)), self.errors(result))
         self.assertEqual(len({item.component.identity for item in result.objects}), 1)
         self.assertEqual(result.objects[0].name, 'future')
+
+    def test_needed_complete_callable_signature_stays_hard_before_call_mismatch(self):
+        for signature, arguments in (
+            ('public predicate check(x:Integer,y:Unknown)=true', '"x",1'),
+            ('public predicate check(x:Integer,y:Unknown)=true', 'y=1,x="x"'),
+            ('public predicate check(x:Integer,y:Unknown)=true', 'wrong=1,x="x"'),
+            ('public predicate check(x:Integer,y:Unknown)=true', ''),
+            ('public predicate check(x:Integer,y:Unknown)=true', '"x",1,2'),
+            ('requires pure function check(x:Integer):Unknown', '"x"'),
+            ('requires pure function check(x:Integer):Unknown', 'wrong="x"'),
+            ('requires pure function check(x:Integer):Unknown', '')):
+            with self.subTest(signature=signature, arguments=arguments):
+                source = ('module P {'+signature+'} module F<module M> {} '
+                    'specialize<module M> module F<M> requires supports(M.check('+arguments+')) {} '
+                    'create F<P> as x')
+                fixtures.CandidateConceptTests.assert_hard_in_both_routes(self, source)
+                result = self.create(source)
+                self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
+                self.assertFalse(result.candidate_rejections)
+
+    def test_valid_callable_signature_wrong_argument_still_falls_back(self):
+        for signature, arguments in (
+                ('public predicate check(x:Integer,y:Integer)=true', '"x",1'),
+                ('public predicate check(x:Integer,y:Integer)=true', 'y=1,x="x"'),
+                ('requires pure function check(x:Integer):Boolean', '"x"')):
+            source = ('module P {'+signature+'} module F<module M> {record Fallback {id:Integer}} '
+                'specialize<module M> module F<M> requires supports(M.check('+arguments+')) {} create F<P> as x')
+            import test_concepts_acceptance as acceptance
+            _, result = acceptance.ConceptsAcceptanceTests.routes(self, source)
+            self.assertEqual(self.errors(result), [])
+            self.assertTrue(result.candidate_rejections)
+            self.assertIn('Fallback', [item.name for item in result.objects])
+
+    def test_signature_type_formation_checks_independent_later_types(self):
+        for signature in ('public predicate check(x:R.Missing,y:Unknown)=true',
+                          'requires pure function check(x:R.Missing):Unknown'):
+            result = self.create('module P {} module Provider<module R> {'+signature+'} '
+                'module F<module M> {} specialize<module M> module F<M> '
+                'requires supports(M.check("x",1)) {} create F<Provider<P>> as x')
+            self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
+            self.assertFalse(result.candidate_rejections)
+        result = self.create('module P {} module Provider<module R> {'
+            'public predicate check(x:R.Missing)=true} module F<module M> {record Fallback {id:Integer}} '
+            'specialize<module M> module F<M> requires supports(M.check(1)) {} create F<Provider<P>> as x')
+        self.assertEqual(self.errors(result), [])
+        self.assertTrue(result.candidate_rejections)
+        self.assertIn('Fallback', [item.name for item in result.objects])
+
+    def test_receiver_evidence_does_not_soften_independent_signature_type(self):
+        source = ('module Known {} module P {public predicate check(x:Known.Missing)=true} '
+            'module F<module M> {} specialize<module M> module F<M> '
+            'requires supports(M.check("x")) {} create F<P> as x')
+        fixtures.CandidateConceptTests.assert_hard_in_both_routes(self, source)
+        result = self.create(source)
+        self.assertTrue(any('Missing' in message for message in self.errors(result)), self.errors(result))
+        self.assertFalse(result.candidate_rejections)

@@ -88,6 +88,67 @@ class ConceptBoundariesTests(unittest.TestCase):
                 resolver = self.valid(prefix+arguments+suffix)
                 self.assertEqual(next(iter(resolver.components.values())).symbol.family is not None, viable)
 
+    def test_needed_callable_signature_errors_precede_dependent_call_rejection(self):
+        cases = (
+            ('public predicate check(x:Integer,y:Unknown)=true', '"wrong",1'),
+            ('public predicate check(x:Integer,y:Unknown)=true', 'x="wrong",y=1'),
+            ('public predicate check(x:Integer,y:Unknown)=true', 'y=1,x="wrong"'),
+            ('public predicate check(x:Integer,y:Unknown)=true', 'wrong=1'),
+            ('public predicate check(x:Integer,y:Unknown)=true', ''),
+            ('requires pure function check(x:Integer):Unknown', '"wrong"'),
+            ('requires pure function check(x:Integer):Unknown', 'wrong=1'),
+            ('requires pure function check(x:Integer):Unknown', ''))
+        for declaration, arguments in cases:
+            source = ('module P {'+declaration+'} module Consumer<module M> {} '
+                'specialize<module M> module Consumer<M> requires supports(M.check('+arguments+')) {} '
+                'world App {public create Consumer<P> as c} create App as app build mainBuild {world app}')
+            with self.subTest(declaration=declaration, arguments=arguments):
+                path, docs = self.documents(source)
+                _, report, _ = analyze_resolved(docs, path)
+                self.assertEqual({d['code'] for d in report['diagnostics']}, {'E_NAME'})
+                self.assertTrue(all('Unknown' in d['message'] for d in report['diagnostics']))
+                self.assertTrue(all(d['line'] > 0 and d['column'] > 0 for d in report['diagnostics']))
+
+    def test_signature_dependent_type_failure_does_not_hide_later_independent_error(self):
+        for declaration, arguments, expected in (
+                ('public predicate check(x:Q.Missing,y:Unknown)=true', '1,1', 'E_NAME'),
+                ('public predicate check(y:Unknown,x:Q.Missing)=true', 'y=1,x=1', 'E_NAME'),
+                ('requires pure function check(x:Q.Missing):Unknown', '1', 'E_NAME'),
+                ('public predicate check(x:Q.Missing,y:Integer)=true', '1,1+"x"', 'E_CONSTANT_OPERAND_TYPE')):
+            source = ('module Empty {} module P<module Q> {'+declaration+'} module Consumer<module M> {} '
+                'specialize<module M> module Consumer<M> requires supports(M.check('+arguments+')) {} '
+                'world App {public create Consumer<P<Empty>> as c} create App as app build mainBuild {world app}')
+            with self.subTest(declaration=declaration, arguments=arguments):
+                path, docs = self.documents(source)
+                _, report, _ = analyze_resolved(docs, path)
+                self.assertEqual({d['code'] for d in report['diagnostics']}, {expected})
+
+    def test_valid_signature_mismatch_and_dependent_signature_lookup_still_fall_back(self):
+        for provider, arguments in (
+                ('module P {public predicate check(x:Integer,y:Text)=true}', '"wrong",1'),
+                ('module P {public predicate check(x:Integer,y:Text)=true}', 'y=1,x="wrong"'),
+                ('module P {public predicate check(x:Integer)=true}', 'wrong=1'),
+                ('module P {public predicate check(x:Integer)=true}', ''),
+                ('module Empty {} module Generic<module Q> {public predicate check(x:Q.Missing)=true} alias P=Generic<Empty>;', '1')):
+            source = (provider+' module Consumer<module M> {} '
+                'specialize<module M> module Consumer<M> requires supports(M.check('+arguments+')) {} '
+                'world App {public create Consumer<P> as c} create App as app build mainBuild {world app}')
+            with self.subTest(provider=provider, arguments=arguments):
+                path, docs = self.documents(source)
+                resolver, report, _ = analyze_resolved(docs, path)
+                self.assertEqual(report['diagnostics'], [])
+                self.assertTrue(resolver.candidate_rejections)
+                selected = [component for component in resolver.components.values() if component.symbol.name == 'Consumer']
+                self.assertTrue(selected)
+                self.assertTrue(all(component.symbol.family is None for component in selected))
+        # An unrelated dependent receiver never lends permission to fixed-target arity.
+        source = ('module P {public predicate check(x:Integer)=true} module Consumer<module M> {} '
+            'specialize<module M> module Consumer<M> requires supports(P.check()) {} '
+            'world App {public create Consumer<P> as c} create App as app build mainBuild {world app}')
+        path, docs = self.documents(source)
+        _, report, _ = analyze_resolved(docs, path)
+        self.assertEqual({d['code'] for d in report['diagnostics']}, {'E_CONSTRAINT'})
+
     def test_b5_independent_bad_definitions_and_alias_constants_stay_hard(self):
         for condition in ('supports(1+"x")', 'supports(Bad)', 'evaluate(Bad == 1)'):
             source = ('alias Bad=1+"x"; module F<type T> {} '

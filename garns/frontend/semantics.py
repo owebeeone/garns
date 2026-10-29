@@ -496,16 +496,46 @@ def call_arguments(r, ref, arguments, scope, env):
     ref = r.dereference(ref, scope, arguments[0] if arguments else ref.symbol.node)
     params = first(ref.symbol.node, 'parameters')
     formals = children(params, 'parameter') if params else []
+    checked_probe = r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'}
+    expected_types = {}
     if r.supports_probe:
+        from dataclasses import replace
         from .concepts import operand_type
+        from .creation_arguments import SubstitutionFailure
+        from .template_core import bind_formals
         from ..values import EvaluationError
-        for argument in arguments:
+        # A callable's entire signature is needed, even if argument binding or
+        # the first actual would reject it. Schedule independent operands too,
+        # so a dependent signature lookup cannot hide malformed call syntax.
+        signature_ref = replace(ref, env={key: replace(binding,
+            substituted=binding.substituted | ref.substituted) for key, binding in ref.env.items()})
+        slots = []
+        if checked_probe:
+            slots.extend(('formal', next(n for n in children(formal) if n['node'] in TYPE_NODES), formal)
+                         for formal in formals)
+            if ref.symbol.declared_type is not None:
+                slots.append(('return', ref.symbol.declared_type, None))
+        slots.extend(('argument', children(argument)[-1] if argument.get('node') == 'argument' else argument, None)
+                     for argument in arguments)
+        def validate_slot(slot, unused, supplied, index):
+            role, syntax, formal = slot
+            if role != 'argument':
+                typed = r.declaration_type(signature_ref, syntax)
+                if formal is not None:
+                    expected_types[id(formal)] = typed
+                return typed
             try:
-                operand_type(r, children(argument)[-1] if argument.get('node') == 'argument' else argument, scope, env)
+                return operand_type(r, syntax, scope, env)
             except EvaluationError as error:
                 r.error('E_CONSTANT_'+error.code.value.upper(), error.message,
-                        argument, scope, dependent=error.dependent)
-    checked_probe = r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'}
+                        syntax, scope, dependent=error.dependent)
+        def recover(error, slot, unused, supplied, index):
+            if not r.substitution.can_reject(error.dependent):
+                raise error
+            return Ref(Symbol('<pending signature>', 'dependent', slot[1],
+                       r.scope_file(scope), scope), substituted=error.dependent)
+        bind_formals(slots, slots, lambda slot: None, validate_slot, lambda slot: None, lambda: None,
+                     failure_types=(SubstitutionFailure,), recover=recover)
     bindings = []
     if checked_probe:
         from .template_core import bind_call_arguments
@@ -522,7 +552,7 @@ def call_arguments(r, ref, arguments, scope, env):
         expected = None
         if formal is not None:
             typed = next(n for n in children(formal) if n['node'] in TYPE_NODES)
-            expected = r.declaration_type(ref, typed)
+            expected = expected_types[id(formal)] if checked_probe else r.declaration_type(ref, typed)
         actual = expression(r, argument, scope, env, expected)
         if checked_probe and expected is not None and actual is not None and not compatible(
                 r, value(r, actual, scope, argument), expected, scope, argument):

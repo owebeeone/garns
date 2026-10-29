@@ -59,13 +59,14 @@ class CreationConditions:
                         validate(member)
                 validate(bound.selected_body)
 
-    def dependent_environment(self, environment):
-        token = self.binder.probes.context.current_token
+    def dependent_environment(self, environment, dependent=None):
+        dependent = (frozenset({self.binder.probes.context.current_token})
+                     if dependent is None else dependent)
         return BindingEnvironment({key: ArgumentBinding(binding.formal,
             TemplateArgument(binding.argument.key, binding.argument.value,
-                             substituted=binding.argument.substituted | {token}), binding.origin)
+                             substituted=binding.argument.substituted | dependent), binding.origin)
             for key, binding in environment.bindings.items()},
-            self.dependent_environment(environment.enclosing) if environment.enclosing else None)
+            self.dependent_environment(environment.enclosing, dependent) if environment.enclosing else None)
 
     def evaluate(self, node, scope, environment, origin, frame=None):
         from .conditions import evaluate_condition
@@ -135,7 +136,7 @@ class CreationConditions:
                                     dependent=failure.dependent) from failure
                         def probe_call(part):
                             from .module_kinds import MemberKind
-                            from .template_core import bind_call_arguments
+                            from .template_core import bind_call_arguments, bind_formals
                             pieces = children(part)
                             if (not pieces or pieces[-1].get('node') != 'postfix_part' or
                                     tokens(pieces[-1])[:1] != ['(']):
@@ -161,8 +162,11 @@ class CreationConditions:
                                 hard = next((error for error in errors
                                     if error.code is EvaluationErrorCode.UNSUPPORTED or
                                     (error.code is not EvaluationErrorCode.DEPENDENT and not error.dependent)), None)
-                                raise hard or errors[0]
+                                if hard is not None or callee is None:
+                                    raise hard or errors[0]
                             if binder.argument_dependent(callee):
+                                if errors:
+                                    raise errors[0]
                                 return ExpressionType(None, callee.substituted, True)
                             value = callee.value
                             member = value.selected_body if isinstance(value, BoundModule) else value
@@ -173,6 +177,40 @@ class CreationConditions:
                                     'validity call requires a declared callable signature', dependent=callee.substituted)
                             signature = member.syntax
                             formals = children(first(signature, 'parameters') or {}, 'parameter')
+                            callee_environment = value.environment if isinstance(value, BoundModule) else active_environment[0]
+                            callee_environment = self.dependent_environment(callee_environment, callee.substituted)
+                            signature_types = [next(node for node in children(formal)
+                                if node['node'] not in {'name', 'field_block'}) for formal in formals]
+                            predicate = member.declaration_kind in {MemberKind.PREDICATE, MemberKind.POLICY}
+                            if not predicate:
+                                if member.declared_type_syntax is None:
+                                    raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
+                                        'validity call requires a declared return type')
+                                signature_types.append(member.declared_type_syntax)
+                            def signature_type(index, syntax, supplied, unused):
+                                argument = binder.resolve(syntax, member.parameter_scope,
+                                    callee_environment, origin, frame)
+                                if not binder.is_type_argument(argument):
+                                    binder.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                                        'callable signature requires a supported type', origin,
+                                        dependent=argument.substituted)
+                                return describe_type(argument)
+                            def recover_signature(failure, formal, syntax, supplied, index):
+                                if not binder.probes.context.can_reject(failure.dependent):
+                                    raise failure
+                                return ExpressionType(None, failure.dependent, True)
+                            def malformed_signature(*unused):
+                                binder.fail('malformed callable signature', origin)
+                            # All needed signature types belong to the interface,
+                            # even if an earlier supplied argument will not match.
+                            # The shared scheduler retains dependent type failures
+                            # while checking independent later parameter/return types.
+                            typed_signature = binder.probes.context.constant_lookup(lambda unused:
+                                bind_formals(tuple(range(len(signature_types))), signature_types,
+                                    lambda formal: None, signature_type, malformed_signature, malformed_signature,
+                                    failure_types=(SubstitutionFailure,), recover=recover_signature), ())
+                            if errors:
+                                raise errors[0]
                             def call_error(message, actual):
                                 raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, message,
                                     dependent=callee.substituted)
@@ -180,27 +218,22 @@ class CreationConditions:
                                 lambda formal: tokens(first(formal, 'name'))[0],
                                 lambda actual: tokens(first(actual, 'name'))[0] if first(actual, 'name') else None,
                                 call_error)
-                            callee_environment = value.environment if isinstance(value, BoundModule) else active_environment[0]
+                            expected_types = {id(formal): expected for formal, expected in zip(formals, typed_signature)}
                             causal = callee.substituted
+                            pending_call = any(typed.pending for typed in typed_signature)
                             for actual, formal in bindings:
-                                typed = binder.resolve(next(node for node in children(formal)
-                                    if node['node'] not in {'name', 'field_block'}),
-                                    member.parameter_scope, callee_environment, origin, frame)
-                                expected = describe_type(typed)
+                                expected = expected_types[id(formal)]
                                 actual_type = actuals[id(actual)]
                                 causal |= actual_type.dependent | expected.dependent
+                                pending_call |= actual_type.pending
                                 if not actual_type.pending and not expected.pending and actual_type.kind != expected.kind:
                                     raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
                                         'call argument has incompatible type for '+member.name,
                                         dependent=callee.substituted | actual_type.dependent | expected.dependent)
-                            if member.declaration_kind in {MemberKind.PREDICATE, MemberKind.POLICY}:
-                                return ExpressionType(ValueKind.BOOLEAN, causal)
-                            if member.declared_type_syntax is None:
-                                raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
-                                    'validity call requires a declared return type')
-                            result = describe_type(binder.resolve(member.declared_type_syntax,
-                                member.parameter_scope, callee_environment, origin, frame))
-                            return ExpressionType(result.kind, causal | result.dependent, result.pending)
+                            if predicate:
+                                return ExpressionType(ValueKind.BOOLEAN, causal, pending_call)
+                            result = typed_signature[-1]
+                            return ExpressionType(result.kind, causal | result.dependent, pending_call)
                         def probe_reference(part):
                             if part.get('node') == 'postfix':
                                 called = probe_call(part)
