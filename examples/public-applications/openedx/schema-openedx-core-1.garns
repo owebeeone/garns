@@ -7,11 +7,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Unit {
         container:
-            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+            identity::<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
         ContainerRows> key
             deletion cascade inverse unit
     }
@@ -22,7 +22,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsUnits {
 
     public record UnitVersion {
         container_version:
-            identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+            identity::<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
         ContainerVersionRows> key
             deletion cascade inverse unitversion
     }
@@ -39,7 +39,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatCollections {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Collection {
         id: StoredMySQLAutoField key
@@ -53,11 +53,11 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatComponents {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Component {
         publishable_entity:
-            identity<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
         PublishableEntityRows> key
             deletion cascade inverse component
     }
@@ -74,7 +74,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record LearningPackage {
         id: StoredMySQLAutoField key
@@ -106,7 +106,7 @@ export module OpenEdxOpenedxCoreOpenedxContentBackcompatPublishing {
 
     public record Container {
         publishable_entity:
-            identity<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
         PublishableEntityRows> key
             deletion cascade inverse container
     }
@@ -120,10 +120,10 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomy {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CompetencyTaxonomy {
-        taxonomy_ptr: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> key
+        taxonomy_ptr: identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> key
         deletion
             cascade inverse competencytaxonomy
         taxonomy_overrides_org: Boolean default false
@@ -151,23 +151,24 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CompetencyCriteriaGroup {
         id: StoredMySQLAutoField key
         uuid: Text default
             uuidModuleFactory.next()
         parent:
-            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+            optional::<identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows>> deletion cascade inverse child_groups
-        tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion cascade inverse
+        tag: identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion cascade inverse
             competency_criteria_groups
-        course: optional<identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
+        course: optional::<identity::<
+            OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
         CourseRunRows>>
             deletion cascade inverse competency_criteria_groups
         column_name: Valid_CompetencyCriteriaGroup_column_name_Length default ""
         ordering: StoredMySQLPositiveIntegerField default 0
-        logic_operator: optional<Valid_CompetencyCriteriaGroup_logic_operator_Length>
+        logic_operator: optional::<Valid_CompetencyCriteriaGroup_logic_operator_Length>
         archived: Boolean default false
     }
     public resource CompetencyCriteriaGroupRows of CompetencyCriteriaGroup {
@@ -184,16 +185,18 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         id: StoredMySQLAutoField key
         uuid: Text default uuidModuleFactory.next()
         organization:
-            optional<identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
         OrganizationRows>>
             deletion restrict inverse competency_rule_profiles
-        course: optional<identity<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
+        course: optional::<identity::<
+            OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
         CourseRunRows>>
             deletion cascade inverse competency_rule_profiles
         competency_taxonomy:
-            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner.
+            optional::<identity::<
+                OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner.
         CompetencyTaxonomyRows>> deletion cascade inverse rule_profiles
-        scope_code: optional<Valid_CompetencyRuleProfile_scope_code_Length>
+        scope_code: optional::<Valid_CompetencyRuleProfile_scope_code_Length>
         rule_type: Valid_CompetencyRuleProfile_rule_type_Length
         rule_payload: D.OpenEdxDocuments.GradeRulePayload
         archived: Boolean default false
@@ -214,15 +217,15 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         id: StoredMySQLAutoField key
         uuid: Text default uuidModuleFactory.next()
         column_group:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows> deletion cascade inverse criteria
-        object_tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.ObjectTagRows> deletion
+        object_tag: identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.ObjectTagRows> deletion
         cascade inverse competency_criteria
         rule_profile:
-            optional<identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+            optional::<identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyRuleProfileRows>> inverse criteria deletion restrict
-        rule_type_override: optional<Valid_CompetencyCriterion_rule_type_override_Length>
-        rule_payload_override: optional<D.OpenEdxDocuments.GradeRulePayload>
+        rule_type_override: optional::<Valid_CompetencyCriterion_rule_type_override_Length>
+        rule_payload_override: optional::<D.OpenEdxDocuments.GradeRulePayload>
         archived: Boolean default false
         rule { ((rule_profile != null and rule_type_override == null and rule_payload_override ==
             null) or (rule_profile == null and rule_type_override != null and rule_payload_override
@@ -239,19 +242,20 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         id: StoredMySQLIntegerField
         uuid: Text default
             uuidModuleFactory.next()
-        parent: optional<Integer>
-        tag: optional<StoredMySQLBigAutoField>
-        course: optional<StoredMySQLBigAutoField>
+        parent: optional::<Integer>
+        tag: optional::<StoredMySQLBigAutoField>
+        course: optional::<StoredMySQLBigAutoField>
         column_name: Valid_HistoricalCompetencyCriteriaGroup_column_name_ConstructorLength default
         ""
         ordering: StoredMySQLPositiveIntegerField default 0
-        logic_operator: optional<ConstructorLength_9cb664ef51ebd9>
+        logic_operator: optional::<ConstructorLength_9cb664ef51ebd9>
         archived: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_f8f9ccee0fd1ed>
+        history_change_reason: optional::<ConstructorLength_f8f9ccee0fd1ed>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyCriteriaGroupRows of HistoricalCompetencyCriteriaGroup {
@@ -268,18 +272,19 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         id: StoredMySQLIntegerField
         uuid: Text default
             uuidModuleFactory.next()
-        organization: optional<StoredMySQLAutoField>
-        course: optional<StoredMySQLBigAutoField>
-        competency_taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
+        organization: optional::<StoredMySQLAutoField>
+        course: optional::<StoredMySQLBigAutoField>
+        competency_taxonomy: optional::<identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
         TaxonomyRows>>
         rule_type: Valid_HistoricalCompetencyRuleProfile_rule_type_ConstructorLength
         rule_payload: D.OpenEdxDocuments.GradeRulePayload
         archived: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_7c3aaa1d597611>
+        history_change_reason: optional::<ConstructorLength_7c3aaa1d597611>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyRuleProfileRows of HistoricalCompetencyRuleProfile {
@@ -294,17 +299,18 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteria {
         id: StoredMySQLIntegerField
         uuid: Text default
             uuidModuleFactory.next()
-        column_group: optional<StoredMySQLAutoField>
-        object_tag: optional<StoredMySQLBigAutoField>
-        rule_profile: optional<StoredMySQLAutoField>
-        rule_type_override: optional<ConstructorLength_d237dc30d80617>
-        rule_payload_override: optional<D.OpenEdxDocuments.GradeRulePayload>
+        column_group: optional::<StoredMySQLAutoField>
+        object_tag: optional::<StoredMySQLBigAutoField>
+        rule_profile: optional::<StoredMySQLAutoField>
+        rule_type_override: optional::<ConstructorLength_d237dc30d80617>
+        rule_payload_override: optional::<D.OpenEdxDocuments.GradeRulePayload>
         archived: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_79bf0409fac962>
+        history_change_reason: optional::<ConstructorLength_79bf0409fac962>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCompetencyCriterionRows of HistoricalCompetencyCriterion {
@@ -373,7 +379,7 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CompetencyMasteryStatus {
         id: StoredMySQLSmallAutoField key
@@ -388,10 +394,11 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyStatus {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
-        tag: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion restrict
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        tag: identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows> deletion restrict
         column_status:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -404,13 +411,14 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyCriterionStatus {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         criterion:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriterionRows>
             deletion restrict
         column_status:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -422,12 +430,13 @@ export module OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatus {
 
     public record StudentCompetencyCriteriaGroupStatus {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
         column_group:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
         CompetencyCriteriaGroupRows> deletion restrict
         column_status:
-            identity<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
+            identity::<OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
         CompetencyMasteryStatusRows> deletion restrict
         created: Instant
         modified: Instant
@@ -448,14 +457,14 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Tag {
         id: StoredMySQLBigAutoField key
-        taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
+        taxonomy: optional::<identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
         default null
             deletion cascade inverse tag_set
-        parent: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default
+        parent: optional::<identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default
         null
             deletion cascade inverse children
         column_value: Valid_Tag_column_value_Length
@@ -496,10 +505,10 @@ export module OpenEdxOpenedxCoreOpenedxTaggingBase {
     public record ObjectTag {
         id: StoredMySQLBigAutoField key
         object_id: Valid_ObjectTag_object_id_Length
-        taxonomy: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
+        taxonomy: optional::<identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>>
         default null
             deletion detach inverse objecttag_set
-        tag: optional<identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default null
+        tag: optional::<identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> default null
         deletion
             detach inverse objecttag_set
         is_copied: Boolean default false
@@ -526,11 +535,11 @@ export module OpenEdxOpenedxCoreOpenedxTaggingImportExport {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record TagImportTask {
         id: StoredMySQLBigAutoField key
-        taxonomy: identity<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> deletion
+        taxonomy: identity::<OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows> deletion
         cascade inverse tagimporttask_set
         log: Text
         column_status: Valid_TagImportTask_column_status_Length

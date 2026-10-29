@@ -4,7 +4,7 @@ import "postgres.garns" as Source select { OutreachPostgres }
 export module Migration20260721DiscoveryQualification<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -144,7 +144,7 @@ export module Migration20260721DiscoveryQualification<component Current: Outreac
     }
     signature OrmLifecycle {
         function onUpdateDiscoveryCandidatesEffectiveUpdatedAt(
-            row: identity<DiscoveryCandidatesEffective>,
+            row: identity::<DiscoveryCandidatesEffective>,
             explicitlyAssigned: Boolean
         ) : Unit
     }
@@ -154,7 +154,7 @@ export module Migration20260721DiscoveryQualification<component Current: Outreac
 export module Migration20260721SecurityEvidenceAuthority<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -247,7 +247,7 @@ export module Migration20260721SecurityEvidenceAuthority<component Current: Outr
 export module Migration20260727TenantPromptSettings<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -267,7 +267,7 @@ export module Migration20260727TenantPromptSettings<component Current: OutreachP
 export module Migration20260729CrawlCancellation<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -305,7 +305,7 @@ export module Migration20260729CrawlCancellation<component Current: OutreachPost
     }
     signature OrmLifecycle {
         function onUpdateCompaniesEffectiveUpdatedAt(
-            row: identity<CompaniesEffective>,
+            row: identity::<CompaniesEffective>,
             explicitlyAssigned: Boolean
         ) : Unit
     }
@@ -315,7 +315,7 @@ export module Migration20260729CrawlCancellation<component Current: OutreachPost
 export module Migration20260729CrawlCoverageRecovery<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -362,7 +362,7 @@ export module Migration20260729CrawlCoverageRecovery<component Current: Outreach
 export module MigrationAddVettingCrawlFields<component Current: OutreachPostgres> {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
 
@@ -400,7 +400,7 @@ export module MigrationAddVettingCrawlFields<component Current: OutreachPostgres
     }
     signature OrmLifecycle {
         function onUpdateCompaniesEffectiveUpdatedAt(
-            row: identity<CompaniesEffective>,
+            row: identity::<CompaniesEffective>,
             explicitlyAssigned: Boolean
         ) : Unit
     }

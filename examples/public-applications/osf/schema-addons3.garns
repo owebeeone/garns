@@ -14,15 +14,17 @@ export module OsfAddonS3<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse addons_s3_node_settings
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<
+            Core.AbstractNodeRows>> { inverse addons_s3_node_settings
             deletion cascade }
-        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+        identity external_account: optional::<identity::<Core.ExternalAccountRows>> { inverse
             addons_s3_node_settings deletion cascade }
-        folder_id: optional<Text>
-        folder_name: optional<Text>
+        folder_id: optional::<Text>
+        folder_name: optional::<Text>
         encrypt_uploads: Boolean default encrypt_uploads_by_default
-        identity user_settings: optional<identity<S3UserSettingsRows>> { inverse nodesettings_set
+        identity user_settings: optional::<identity::<
+            S3UserSettingsRows>> { inverse nodesettings_set
             deletion cascade }
         id: T.Signed32
     }
@@ -37,8 +39,8 @@ export module OsfAddonS3<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_s3_user_settings
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.OSFUserRows>> { inverse addons_s3_user_settings
             deletion cascade }
         oauth_grants: T.DateTimeAwareDocument default {}
         id: T.Signed32

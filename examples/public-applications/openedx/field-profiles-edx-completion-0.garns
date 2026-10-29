@@ -2,10 +2,10 @@ import "schema-edx-completion-0.garns" as EdxCompletion0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_completion_0 {
-    create F.DjangoFieldContract<EdxCompletion0Schema.OpenEdxEdxCompletionCompletionOwner.Instant,
+    create F.DjangoFieldContract::<EdxCompletion0Schema.OpenEdxEdxCompletionCompletionOwner.Instant,
         EdxCompletion0Schema.
         OpenEdxEdxCompletionCompletionOwner.Instant> as BlockCompletion_createdField
-    create F.DjangoFieldContract<EdxCompletion0Schema.OpenEdxEdxCompletionCompletionOwner.Instant,
+    create F.DjangoFieldContract::<EdxCompletion0Schema.OpenEdxEdxCompletionCompletionOwner.Instant,
         EdxCompletion0Schema.
         OpenEdxEdxCompletionCompletionOwner.Instant> as BlockCompletion_modifiedField
 }

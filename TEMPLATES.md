@@ -18,13 +18,13 @@ parameter clauses from this change. A field can refer to an applied template.
 module Storage<type T> {
     public record Row {item:T}
 }
-specialize module Storage<Text> {
+specialize module Storage::<Text> {
     public record Row {item:Text length:Integer}
 }
-specialize<type T> module Storage<list<T>> {
+specialize<type T> module Storage::<list::<T>> {
     public record Row {item:T}
 }
-create Storage<list<Integer>> as integers
+create Storage::<list::<Integer>> as integers
 ```
 
 A full specialization has no free parameter clause. A partial specialization
@@ -39,12 +39,12 @@ Use the same header shape for each declaration kind:
 ```garns
 module Types {
     public type Item<type T> = T
-    specialize type Item<Text> = Integer
-    specialize<type T> type Item<list<T>> = T
+    specialize type Item::<Text> = Integer
+    specialize<type T> type Item::<list::<T>> = T
 
     public intent Bounded<value N:Integer>:Integer requires $ >= N
     public record Box<type T> {item:T}
-    specialize record Box<Text> {item:Text length:Integer}
+    specialize record Box::<Text> {item:Text length:Integer}
 }
 ```
 
@@ -59,8 +59,8 @@ establish that an expression is evaluable.
 
 ```garns
 module Named<value Label:Text,value Count:Integer,
-             value Indices:list<Integer>=[],value Enabled:Boolean=true> {}
-create Named<"crm"+"_sales",1+2*3,[1,2]> as sales
+             value Indices:list::<Integer> =[],value Enabled:Boolean=true> {}
+create Named::<"crm"+"_sales",1+2*3,[1,2]> as sales
 ```
 
 Value kinds are exact integers, strings, Booleans and recursively typed homogeneous
@@ -105,10 +105,10 @@ concept HasEnabled<module M> = supports(M.enabled)
 
 module GuardedCount<module M,value N:Integer>
     requires all evaluate(N >= 0)
-    requires evaluate(HasEnabled<M>) and evaluate(N > 0)
+    requires evaluate(HasEnabled::<M>) and evaluate(N > 0)
 {}
-specialize module GuardedCount<ConceptFlags,0> {}
-create GuardedCount<ConceptFlags,0> as guardedEmpty
+specialize module GuardedCount::<ConceptFlags,0> {}
+create GuardedCount::<ConceptFlags,0> as guardedEmpty
 ```
 
 Ordinary `requires` is local to its declaration, including the primary. The zero
@@ -125,11 +125,11 @@ primary/full/partial specialization services as other declaration families:
 
 ```garns
 concept AdmitsType<type T=Integer> = evaluate(true)
-specialize concept AdmitsType<Text> = evaluate(false)
-specialize<type U> concept AdmitsType<list<U>> = evaluate(AdmitsType<U>)
-alias AdmitsAlias<type T> = AdmitsType<T>;
-module ConceptConsumer<type T> requires evaluate(AdmitsAlias<T>) {}
-create ConceptConsumer<list<Integer>> as guardedTypes
+specialize concept AdmitsType::<Text> = evaluate(false)
+specialize<type U> concept AdmitsType::<list::<U>> = evaluate(AdmitsType::<U>)
+alias AdmitsAlias<type T> = AdmitsType::<T>;
+module ConceptConsumer<type T> requires evaluate(AdmitsAlias::<T>) {}
+create ConceptConsumer::<list::<Integer>> as guardedTypes
 ```
 
 A selected false concept result remains false; it does not retry its primary.
@@ -151,11 +151,11 @@ cannot supply an integer, string or Boolean value operand.
 ## General aliases
 
 ```garns
-alias Items<type T> = list<T>;
-specialize alias Items<Text> = Text;
-specialize<type T> alias Items<list<T>> = T;
+alias Items<type T> = list::<T>;
+specialize alias Items::<Text> = Text;
+specialize<type T> alias Items::<list::<T>> = T;
 
-alias NamedStorage = Storage<Integer>;
+alias NamedStorage = Storage::<Integer>;
 create NamedStorage as selected
 alias Existing = selected;
 ```
@@ -239,7 +239,7 @@ A creation may attach an ordinary module definition with `target_scope`:
 module prefix {}
 module Tag<public value Name:Text,public module Position=prefix> {}
 module Accounts {}
-create Accounts as personal target_scope Tag<"crm">
+create Accounts as personal target_scope Tag::<"crm">
 ```
 
 A resource header may supply a base-name module with `target_name`:
@@ -248,7 +248,7 @@ A resource header may supply a base-name module with `target_name`:
 module Name<public value Name:Text> {}
 module AccountStore<value TableName:Text> {
     public record Row {Id:Integer}
-    public resource Accounts of Row target_name Name<TableName> {identity(Id) supplied}
+    public resource Accounts of Row target_name Name::<TableName> {identity(Id) supplied}
 }
 ```
 

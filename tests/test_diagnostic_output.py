@@ -121,7 +121,7 @@ class DiagnosticOutputTests(unittest.TestCase):
             "parse", path, "--dump-tree", "--diagnostic-format=jsonl"
         )
         self.assertEqual(command.returncode, 0, command.stderr)
-        self.assertEqual(json.loads(command.stdout)["schema"], "garns.cst.v1")
+        self.assertEqual(json.loads(command.stdout)["schema"], "garns.cst.v2")
         self.assertEqual(command.stderr, "")
 
     def test_usage_limits_and_missing_files_obey_machine_format(self):
@@ -137,11 +137,10 @@ class DiagnosticOutputTests(unittest.TestCase):
                 self.assertEqual(command.stdout, "")
                 self.assertEqual(self.records(command)[0]["code"], expected)
 
-    def test_timeout_and_size_limit_are_machine_diagnostics(self):
+    def test_timeout_is_a_machine_diagnostic(self):
         path = ROOT / "tests/fixtures/catalogue.garns"
         for option, value, expected in [
             ("--timeout", "0.000001", "E_PARSE_TIMEOUT"),
-            ("--max-bytes", "1", "E_INPUT"),
         ]:
             command = self.command(
                 "parse", path, option, value, "--diagnostic-format=jsonl"

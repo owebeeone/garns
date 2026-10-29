@@ -45,3 +45,28 @@ are migrated; no full-suite or end-to-end acceptance is claimed.
 
 The old Earley grammar is available through Git history for comparison only.
 It is not a supported fallback and no old-AST compatibility normalizer is added.
+
+## Resolver integration checkpoint
+
+The main resolver, candidate route, graph and PostgreSQL probe now consume CST
+v2 directly. Flat Boolean chains avoid artificial depth growth; genuinely deep
+trees return a shared explicit budget diagnostic rather than stack overflow.
+The user subsequently requested removal of the CLI file-size cap; both the cap
+and its option are removed. The normal worker timeout is unchanged.
+
+Verification before this checkpoint: the full unit run passed 751 tests with
+one existing Windows symbolic-link privilege skip. The subsequent nested-optional
+type correction has three focused positive regressions. Parser tests pass,
+including input above the former file-size limit. Native generation/safety
+tests pass, and Python/native full-document equality holds across all 201
+corpus schemas. The actual corpus inventory/syntax test passes all 201 files.
+
+Corpus compiler/selected-world checks are still being finalized. TenantMind's
+previously reproduced runtime-to-constant error and TacticalRMM evidence-script
+hash discrepancies remain separately documented baseline findings; these are
+not hidden by updated schema artifact hashes. The corpus syntax-only migration
+and its narrowly scoped hash changes are documented in
+`LALR-Corpus-Migration-Audit.md` and its exact plan.
+
+This is the operator-requested commit/push checkpoint before the final Gate C
+review, not a GO verdict. A later settled run and dual review remain required.

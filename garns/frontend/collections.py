@@ -9,6 +9,7 @@ from .collection_queries import query_expression
 from .collection_types import (RELATIONS, collection_key, selected, shape, typed_expression,
                                unbound, value_type, typed_node, data_shape, data_contracts)
 from .model import Ref, children, first, tokens
+from ..cst import declaration_clause, declared_syntax, static_names
 
 
 DEPENDENCY_CALLABLES = {'policy', 'predicate', 'function', 'derived', 'query', 'question'}
@@ -31,8 +32,8 @@ def same_collection_contract(r, actual, expected, scope, node):
     if 'contextual' in actual.symbol.flags and 'contextual' not in expected.symbol.flags:
         return False
     def paths(ref):
-        key = first(ref.symbol.node, 'collection_key')
-        return tuple(tuple(tokens(path)[::2]) for path in children(first(key, 'path_list')))
+        key = declaration_clause(ref.symbol.node, 'collection_key')
+        return tuple(tuple(static_names(path)) for path in children(first(key, 'path_list')))
     actual_paths, expected_paths = paths(actual), paths(expected)
     if actual_paths != expected_paths:
         return False
@@ -112,7 +113,7 @@ def callable_dependencies(r, ref):
     with frames(r, ref), capture(r) as roots:
         scope = callable_scope(r, ref)
         for child in children(ref.symbol.node):
-            if child['node'] in TYPE_NODES | {'name', 'parameters', 'template_parameters', 'path'}:
+            if child is ref.symbol.declared_type or child['node'] in TYPE_NODES | {'name', 'parameters', 'template_parameters'}:
                 continue
             expression(r, child, scope, ref.env)
     return roots
@@ -143,7 +144,10 @@ def assertion(r, ref, clause, inferred):
     scope = ref.symbol.members or ref.symbol.scope
     declared = {}
     for path in children(clause, 'path'):
-        root = r.dereference(r.resolve_path(tokens(path)[::2], scope, ref.env, path), scope, path)
+        names = static_names(path)
+        if names is None:
+            r.error('E_DEPENDS_ROOT', 'depends needs a plain root reference', path, scope)
+        root = r.dereference(r.resolve_path(names, scope, ref.env, path), scope, path)
         if root.symbol.kind not in RELATIONS | DEPENDENCY_CALLABLES and not context_root(root):
             r.error('E_DEPENDS_ROOT', 'depends needs a relation, context or callable root',
                     path, scope, [root])
@@ -182,7 +186,7 @@ def lower_helpers(r, roots, seen=None):
             scope = callable_scope(r, ref)
             parameters = []
             for parameter in children(first(ref.symbol.node, 'parameters') or {}, 'parameter'):
-                typed = next(child for child in children(parameter) if child['node'] in TYPE_NODES)
+                typed = declared_syntax(parameter)
                 parameters.append(dict(name=tokens(first(parameter, 'name'))[0],
                                        value_type=selected(r, r.declaration_type(ref, typed))))
             if pure_port(ref):
@@ -192,8 +196,8 @@ def lower_helpers(r, roots, seen=None):
                                                   implementation_revision_required=True)))
                 continue
             expressions = [child for child in children(ref.symbol.node) if
-                           child['node'] not in TYPE_NODES | {
-                               'name', 'parameters', 'template_parameters', 'path'}]
+                           child is not ref.symbol.declared_type and child['node'] not in TYPE_NODES | {
+                               'name', 'parameters', 'template_parameters'}]
             if len(expressions) != 1:
                 r.error('E_COLLECTION_HELPER', 'helper requires one lowerable expression body',
                         ref.symbol.node, scope)

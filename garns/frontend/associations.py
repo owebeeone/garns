@@ -113,7 +113,7 @@ def inverse_member(r, target, name, scope, node):
                 if candidate.symbol.kind != 'target' or not r.accessible(candidate, scope):
                     continue
                 source = r.lookup(candidate.symbol.name, owner.symbol.members, owner.env, node)
-                shape = first(source.symbol.node, 'type_ref')
+                shape = source.symbol.declared_type
                 if not shape:
                     continue
                 record = canonical(r, r.declaration_type(source, shape))

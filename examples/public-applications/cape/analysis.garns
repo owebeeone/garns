@@ -5,11 +5,11 @@ export module CapeAnalysis inherits Canonical.CapePersistence as persistence {
     public type ObjectId = Documents.CapeDocuments.BsonId
     public type ReportValue = Documents.CapeDocuments.DocumentValue
     // Provider adapters retain all BSON wire keys, including absent versus present-null.
-    record AnalysisDocument { _id: ObjectId payload: object<Text, ReportValue> }
+    record AnalysisDocument { _id: ObjectId payload: object::<Text, ReportValue> }
     source analysis of AnalysisDocument { key(_id) }
-    requires pure function decodeAnalysis(raw: object<Text, ReportValue>): AnalysisDocument
-    requires pure function encodeAnalysis(report: AnalysisDocument): object<Text, ReportValue>
-    requires pure function reportTaskId(payload: object<Text, ReportValue>): optional Integer
+    requires pure function decodeAnalysis(raw: object::<Text, ReportValue>): AnalysisDocument
+    requires pure function encodeAnalysis(report: AnalysisDocument): object::<Text, ReportValue>
+    requires pure function reportTaskId(payload: object::<Text, ReportValue>): optional Integer
     // Auxiliary typed view; its slot.present reports wire-key existence, never nullness.
     query known_reports() {
         select {
@@ -28,13 +28,13 @@ export module CapeAnalysis inherits Canonical.CapePersistence as persistence {
             order task.priority descending, task.added_on ascending
         }
     }
-    query sample_tasks(sample: identity<Sample>) {
+    query sample_tasks(sample: identity::<Sample>) {
         select { from Task as task where task.sample_id == sample }
     }
     query task_report(task_id: Integer) {
         select { from analysis as report where reportTaskId(report.payload) == task_id }
     }
-    query sample_children(sample: identity<Sample>) {
+    query sample_children(sample: identity::<Sample>) {
         select {
             from SampleAssociation as edge
             where edge.parent_id == sample
@@ -46,11 +46,11 @@ export module CapeAnalysis inherits Canonical.CapePersistence as persistence {
     // These names are adapters, not evidence of Celery functions or job tables.
     requires task run_analysis(task_id: Integer)
     requires task process_report(task_id: Integer)
-    operation request_analysis(task: identity<Task>) {
+    operation request_analysis(task: identity::<Task>) {
         after_commit { enqueue run_analysis { task_id=task.id } }
     }
     // Mirrors set_task_status timestamp branches; now is a caller-supplied timestamp.
-    operation set_task_status(task: identity<Task>, status: Text, now: Timestamp) {
+    operation set_task_status(task: identity::<Task>, status: Text, now: Timestamp) {
         effects {
             set task { status=status }
             if status == "running" or status == "distributed" {
@@ -60,7 +60,7 @@ export module CapeAnalysis inherits Canonical.CapePersistence as persistence {
             if status == "reported" { set task { reporting_finished_on=now } }
         }
     }
-    operation add_error(task: identity<Task>, message: Text) {
+    operation add_error(task: identity::<Task>, message: Text) {
         effects { new Error { task_id=task, message=message } }
     }
 }

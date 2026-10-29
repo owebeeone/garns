@@ -26,7 +26,7 @@ class ValidationIntegrationTests(unittest.TestCase):
                 'export module Base<type T> {public type Item=T}'
             )
             app = root / 'app.garns'
-            app.write_text('import "base.garns" as p select {Base} module Child<type U> inherits Base<list<U>> {} module Grand<type V> inherits Child<V> {} create Grand<Text> as words create Grand<Integer> as numbers export words,numbers')
+            app.write_text('import "base.garns" as p select {Base} module Child<type U> inherits Base::<list::<U>> {} module Grand<type V> inherits Child::<V> {} create Grand::<Text> as words create Grand::<Integer> as numbers export words,numbers')
             result = self.command(app, '--require-complete')
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
             report = json.loads(result.stdout)

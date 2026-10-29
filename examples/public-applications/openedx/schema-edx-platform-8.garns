@@ -10,12 +10,13 @@ export module OpenEdxEdxPlatformLmsInstructorTaskConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record GradeReportSetting {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_GradeReportSetting.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse gradereportsetting_set
         enabled: Boolean default false
         batch_size: StoredMySQLIntegerField default 100
@@ -43,7 +44,7 @@ export module OpenEdxEdxPlatformLmsInstructorTask {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record InstructorTask {
         id: StoredMySQLAutoField key
@@ -52,12 +53,12 @@ export module OpenEdxEdxPlatformLmsInstructorTask {
         task_key: Valid_InstructorTask_task_key_Length
         task_input: Text
         task_id: Valid_InstructorTask_task_id_Length
-        task_state: optional<Valid_InstructorTask_task_state_Length>
-        task_output: optional<Valid_InstructorTask_task_output_Length>
-        requester: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        task_state: optional::<Valid_InstructorTask_task_state_Length>
+        task_output: optional::<Valid_InstructorTask_task_output_Length>
+        requester: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
             cascade inverse
         instructortask_set
-        created: optional<Instant> assigned lifecycle_InstructorTask.next_created() on create
+        created: optional::<Instant> assigned lifecycle_InstructorTask.next_created() on create
         updated: Instant assigned lifecycle_InstructorTask.next_updated() on create, change
         subtasks: Text
     }
@@ -79,7 +80,7 @@ export module OpenEdxEdxPlatformLmsInstructorTask {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_InstructorTaskSchedule.next_modified() on create, change
-        column_task: identity<OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows> inverse
+        column_task: identity::<OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows> inverse
             instructortaskschedule
         task_args: Text
         task_due: Instant
@@ -95,14 +96,15 @@ export module OpenEdxEdxPlatformLmsInstructorTask {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        column_task: optional<StoredMySQLAutoField>
+        column_task: optional::<StoredMySQLAutoField>
         task_args: Text
         task_due: Instant
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_ff1f36f1f5b86c>
+        history_change_reason: optional::<ConstructorLength_ff1f36f1f5b86c>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalInstructorTaskScheduleRows of HistoricalInstructorTaskSchedule {
@@ -112,7 +114,7 @@ export module OpenEdxEdxPlatformLmsInstructorTask {
         {"+", "~", "-"}
 
     signature Lifecycle_InstructorTask {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
         function next_updated() : Instant
     }
     requires context lifecycle_InstructorTask: Lifecycle_InstructorTask
@@ -139,14 +141,14 @@ export module OpenEdxEdxPlatformLmsLmsXblockMixin {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record LmsBlockMixin {
         hide_from_toc: Boolean default false
-        column_format: optional<Text> default null
-        chrome: optional<Text> default null
-        default_tab: optional<Text> default null
-        source_file: optional<Text> default null
+        column_format: optional::<Text> default null
+        chrome: optional::<Text> default null
+        default_tab: optional::<Text> default null
+        source_file: optional::<Text> default null
         visible_to_staff_only: Boolean default false
     }
 }
@@ -158,12 +160,13 @@ export module OpenEdxEdxPlatformLmsLmsXblock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record XBlockAsidesConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_XBlockAsidesConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse xblockasidesconfig_set
         enabled: Boolean default false
         disabled_blocks: Text default "about course_info static_tab"
@@ -187,7 +190,7 @@ export module OpenEdxEdxPlatformLmsLtiProvider {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record LtiConsumer {
         id: StoredMySQLAutoField key
@@ -196,7 +199,7 @@ export module OpenEdxEdxPlatformLmsLtiProvider {
         default_LtiConsumer_consumer_key()
         consumer_secret: Valid_LtiConsumer_consumer_secret_Length default
             sourceDefaults_LtiConsumer.default_LtiConsumer_consumer_secret()
-        instance_guid: optional<Valid_LtiConsumer_instance_guid_Length>
+        instance_guid: optional::<Valid_LtiConsumer_instance_guid_Length>
         require_user_account: Boolean default false
         use_lti_pii: Boolean default false
     }
@@ -220,7 +223,7 @@ export module OpenEdxEdxPlatformLmsLtiProvider {
     public record OutcomeService {
         id: StoredMySQLAutoField key
         lis_outcome_service_url: Valid_OutcomeService_lis_outcome_service_url_Length
-        lti_consumer: identity<OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows> deletion
+        lti_consumer: identity::<OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows> deletion
         cascade inverse outcomeservice_set
     }
     public resource OutcomeServiceRows of OutcomeService {
@@ -232,11 +235,12 @@ export module OpenEdxEdxPlatformLmsLtiProvider {
 
     public record GradedAssignment {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse gradedassignment_set
         course_key: Valid_GradedAssignment_course_key_ConstructorLength
         usage_key: Valid_GradedAssignment_usage_key_ConstructorLength
-        outcome_service: identity<OpenEdxEdxPlatformLmsLtiProviderOwner.OutcomeServiceRows>
+        outcome_service: identity::<OpenEdxEdxPlatformLmsLtiProviderOwner.OutcomeServiceRows>
         deletion
             cascade inverse gradedassignment_set
         lis_result_sourcedid: Valid_GradedAssignment_lis_result_sourcedid_Length
@@ -251,10 +255,10 @@ export module OpenEdxEdxPlatformLmsLtiProvider {
 
     public record LtiUser {
         id: StoredMySQLAutoField key
-        lti_consumer: identity<OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows> deletion
+        lti_consumer: identity::<OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows> deletion
         cascade inverse ltiuser_set
         lti_user_id: Valid_LtiUser_lti_user_id_Length
-        edx_user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        edx_user: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
             cascade inverse ltiuser_set
     }
     public resource LtiUserRows of LtiUser {
@@ -283,12 +287,13 @@ export module OpenEdxEdxPlatformLmsMobileApi {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record MobileApiConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_MobileApiConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse mobileapiconfig_set
         enabled: Boolean default false
         video_profiles: Text
@@ -304,7 +309,7 @@ export module OpenEdxEdxPlatformLmsMobileApi {
         major_version: StoredMySQLIntegerField
         minor_version: StoredMySQLIntegerField
         patch_version: StoredMySQLIntegerField
-        expire_at: optional<Instant>
+        expire_at: optional::<Instant>
         enabled: Boolean default true
         created_at: Instant assigned lifecycle_AppVersionConfig.next_created_at() on create
         updated_at: Instant assigned lifecycle_AppVersionConfig.next_updated_at() on create, change
@@ -320,7 +325,8 @@ export module OpenEdxEdxPlatformLmsMobileApi {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_IgnoreMobileAvailableFlagConfig.next_change_date()
             on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse ignoremobileavailableflagconfig_set
         enabled: Boolean default false
     }
@@ -366,7 +372,7 @@ export module OpenEdxEdxPlatformLmsMobileApi {
     }
     requires context lifecycle_MobileConfig: Lifecycle_MobileConfig
 
-    signature Choices_AppVersionConfig_platform { function values() : list<Text> }
+    signature Choices_AppVersionConfig_platform { function values() : list::<Text> }
 
     requires context choices_AppVersionConfig_platform: Choices_AppVersionConfig_platform
 
@@ -388,7 +394,7 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ProgramEnrollment {
         id: StoredMySQLAutoField key
@@ -398,10 +404,10 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ProgramEnrollment.next_modified() on create, change
-        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             deletion
         cascade inverse programenrollment_set
-        external_user_key: optional<Valid_ProgramEnrollment_external_user_key_Length>
+        external_user_key: optional::<Valid_ProgramEnrollment_external_user_key_Length>
         program_uuid: Text
         curriculum_uuid: Text
         column_status: Valid_ProgramEnrollment_column_status_Length
@@ -423,11 +429,11 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_ProgramCourseEnrollment.next_modified() on create, change
-        program_enrollment: identity<OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+        program_enrollment: identity::<OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
         ProgramEnrollmentRows>
             deletion cascade inverse program_course_enrollments
         course_enrollment:
-            optional<identity<EdxPlatform2Schema.
+            optional::<identity::<EdxPlatform2Schema.
                 OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>> deletion cascade inverse programcourseenrollment_set
         course_key: Valid_ProgramCourseEnrollment_course_key_ConstructorLength
@@ -449,7 +455,7 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
             djangoDefaultClock.now()
             assigned lifecycle_CourseAccessRoleAssignment.next_modified() on create, change
         role: Valid_CourseAccessRoleAssignment_role_Length
-        enrollment: identity<OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+        enrollment: identity::<OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
         ProgramCourseEnrollmentRows>
             deletion cascade inverse courseaccessroleassignment_set
     }
@@ -465,17 +471,18 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional<StoredMySQLAutoField>
+        user: optional::<StoredMySQLAutoField>
         external_user_key:
-        optional<Valid_HistoricalProgramEnrollment_external_user_key_ConstructorLength>
+        optional::<Valid_HistoricalProgramEnrollment_external_user_key_ConstructorLength>
         program_uuid: Text
         curriculum_uuid: Text
         column_status: Valid_HistoricalProgramEnrollment_column_status_ConstructorLength
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_1681e6b849af17>
+        history_change_reason: optional::<ConstructorLength_1681e6b849af17>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProgramEnrollmentRows of HistoricalProgramEnrollment {
@@ -494,15 +501,16 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        program_enrollment: optional<StoredMySQLAutoField>
-        course_enrollment: optional<Integer>
+        program_enrollment: optional::<StoredMySQLAutoField>
+        course_enrollment: optional::<Integer>
         course_key: Valid_HistoricalProgramCourseEnrollment_course_key_ConstructorLength
         column_status: ConstructorLength_991affec4663bd
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_d7db1ffe379832>
+        history_change_reason: optional::<ConstructorLength_d7db1ffe379832>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalProgramCourseEnrollmentRows of HistoricalProgramCourseEnrollment {
@@ -544,7 +552,7 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
     requires context lifecycle_HistoricalProgramCourseEnrollment:
         Lifecycle_HistoricalProgramCourseEnrollment
 
-    signature Choices_ProgramEnrollment_column_status { function values() : list<Text> }
+    signature Choices_ProgramEnrollment_column_status { function values() : list::<Text> }
 
     requires context choices_ProgramEnrollment_column_status:
         Choices_ProgramEnrollment_column_status
@@ -552,7 +560,7 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
     public intent SourceValidated_ProgramEnrollment_column_status_choices: Text requires $ in
         choices_ProgramEnrollment_column_status.values()
 
-    signature Choices_ProgramCourseEnrollment_column_status { function values() : list<Text> }
+    signature Choices_ProgramCourseEnrollment_column_status { function values() : list::<Text> }
 
     requires context choices_ProgramCourseEnrollment_column_status:
         Choices_ProgramCourseEnrollment_column_status
@@ -560,7 +568,7 @@ export module OpenEdxEdxPlatformLmsProgramEnrollments {
     public intent SourceValidated_ProgramCourseEnrollment_column_status_choices: Text requires $
         in choices_ProgramCourseEnrollment_column_status.values()
 
-    signature Choices_CourseAccessRoleAssignment_role { function values() : list<Text> }
+    signature Choices_CourseAccessRoleAssignment_role { function values() : list::<Text> }
 
     requires context choices_CourseAccessRoleAssignment_role:
         Choices_CourseAccessRoleAssignment_role
@@ -614,7 +622,7 @@ export module OpenEdxEdxPlatformLmsRssProxy {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record WhitelistedRssUrl {
         id: StoredMySQLAutoField key
@@ -653,7 +661,7 @@ export module OpenEdxEdxPlatformLmsSupport {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseResetCourseOptIn {
         id: StoredMySQLAutoField key
@@ -678,16 +686,16 @@ export module OpenEdxEdxPlatformLmsSupport {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_CourseResetAudit.next_modified() on create, change
-        course: identity<OpenEdxEdxPlatformLmsSupportOwner.CourseResetCourseOptInRows> deletion
+        course: identity::<OpenEdxEdxPlatformLmsSupportOwner.CourseResetCourseOptInRows> deletion
         cascade inverse courseresetaudit_set
         course_enrollment:
-            identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            identity::<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows> inverse courseresetaudit_set
-        reset_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
+        reset_by: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
             courseresetaudit_set
         column_status: Valid_CourseResetAudit_column_status_Length default
             sourceDefaults_CourseResetAudit.default_CourseResetAudit_column_status()
-        completed_at: optional<Instant> default null
+        completed_at: optional::<Instant> default null
         comment: Valid_CourseResetAudit_comment_Length default ""
     }
     public resource CourseResetAuditRows of CourseResetAudit {
@@ -703,18 +711,19 @@ export module OpenEdxEdxPlatformLmsSupport {
 
     public record HistoricalUserSocialAuth {
         id: StoredMySQLIntegerField
-        user: optional<Integer>
+        user: optional::<Integer>
         provider: Valid_HistoricalUserSocialAuth_provider_ConstructorLength
         uid: Text
-        extra_data: object<Text, JsonValue> default {}
+        extra_data: object::<Text, JsonValue> default {}
         created: Instant
         modified: Instant
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional<Valid_HistoricalUserSocialAuth_history_change_reason_ConstructorLength>
+        optional::<Valid_HistoricalUserSocialAuth_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalUserSocialAuthRows of HistoricalUserSocialAuth {
@@ -739,7 +748,7 @@ export module OpenEdxEdxPlatformLmsSupport {
     }
     requires context lifecycle_HistoricalUserSocialAuth: Lifecycle_HistoricalUserSocialAuth
 
-    signature Choices_CourseResetAudit_column_status { function values() : list<Text> }
+    signature Choices_CourseResetAudit_column_status { function values() : list::<Text> }
 
     requires context choices_CourseResetAudit_column_status: Choices_CourseResetAudit_column_status
 
@@ -768,7 +777,7 @@ export module OpenEdxEdxPlatformLmsSurvey {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SurveyForm {
         id: StoredMySQLAutoField key
@@ -791,13 +800,14 @@ export module OpenEdxEdxPlatformLmsSurvey {
             lifecycle_SurveyAnswer.next_created() on create
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_SurveyAnswer.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse surveyanswer_set
-        form: identity<OpenEdxEdxPlatformLmsSurveyOwner.SurveyFormRows> deletion cascade inverse
+        form: identity::<OpenEdxEdxPlatformLmsSurveyOwner.SurveyFormRows> deletion cascade inverse
             surveyanswer_set
         field_name: Valid_SurveyAnswer_field_name_Length
         field_value: Valid_SurveyAnswer_field_value_Length
-        course_key: optional<Valid_SurveyAnswer_course_key_Length>
+        course_key: optional::<Valid_SurveyAnswer_course_key_Length>
     }
     public resource SurveyAnswerRows of SurveyAnswer {
         identity(id) generated
@@ -829,7 +839,7 @@ export module OpenEdxEdxPlatformLmsTeams {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseTeam {
         id: StoredMySQLAutoField key
@@ -864,10 +874,11 @@ export module OpenEdxEdxPlatformLmsTeams {
 
     public record CourseTeamMembership {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         courseteammembership_set
-        team: identity<OpenEdxEdxPlatformLmsTeamsOwner.CourseTeamRows> deletion cascade inverse
+        team: identity::<OpenEdxEdxPlatformLmsTeamsOwner.CourseTeamRows> deletion cascade inverse
             membership
         date_joined: Instant assigned lifecycle_CourseTeamMembership.next_date_joined() on create
         last_activity_at: Instant
@@ -886,7 +897,7 @@ export module OpenEdxEdxPlatformLmsTeams {
     }
     requires context lifecycle_CourseTeamMembership: Lifecycle_CourseTeamMembership
 
-    public query CourseTeam_users_Navigation(owner: identity<OpenEdxEdxPlatformLmsTeamsOwner.
+    public query CourseTeam_users_Navigation(owner: identity::<OpenEdxEdxPlatformLmsTeamsOwner.
         CourseTeamRows>) {
         from OpenEdxEdxPlatformLmsTeamsOwner.CourseTeamMembershipRows as edge
         where edge.team == owner

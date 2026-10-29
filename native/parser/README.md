@@ -29,3 +29,30 @@ Standard PEP 517 tooling may also build `./native/parser` using its isolated
 `pyproject.toml` (maturin >=1.9,<2). Generated wheels are specific to the target
 Python ABI and platform; build one on each supported target. No universal ABI
 or cross-platform binary compatibility is claimed.
+
+`python tools/generate_native_parser.py --check` validates the complete committed
+artifact without writing it; use this in CI. `--output <path>` writes an isolated
+artifact (or checks it with `--check`). State IDs are assigned by breadth-first
+traversal from the start state with symbol-sorted edges; rules and terminal IDs
+are sorted separately. The ordered terminal candidates inside every contextual
+lexer retain Lark's exact priority. Output bytes are independent of Python hash
+randomization. Export rejects LR conflicts and unsupported lexer callbacks.
+Importing the generator performs no compilation, writing, or global patching.
+
+Generator regressions: `python -m unittest discover -s native/parser/tests -v`.
+
+Document parsing enforces a maximum of **128 retained CST node levels** in both
+engines. Genuinely nested expressions beyond this budget receive `E_PARSE_LIMIT`
+(`ParserLimitError`) at offset 0, line 1, column 1, with the message
+`syntax tree exceeds 128-node depth limit`. Boolean chains use a flat retained
+CST, so long conjunctions/disjunctions do not consume nesting depth. This is a document/serialization
+budget, separate from grammar recognition; raw Python `parse_text` still exposes
+its Tree API. Syntax errors take precedence, even in over-budget input.
+
+Native reductions track retained depth (inlined helpers add no level), discard
+bounded over-budget payloads and continue LR recognition. This prevents recursive
+conversion/destruction stack overflow while preserving syntax-error priority.
+API version 2 requires the dedicated `NativeLimitError` export and depth metadata;
+unsafe older binaries are unavailable and cannot be selected. Limit and internal
+failures never cause fallback. Crash regression probes run in isolated children
+with deadlines: `python -m unittest discover -s native/parser/tests -p test_safety.py -v`.

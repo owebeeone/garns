@@ -5,6 +5,7 @@ import json
 import math
 
 from .model import Ref, children, first, tokens
+from ..cst import scalar, boolean_chain, static_names, after_token
 
 UNITS = {'second': Fraction(1), 'millisecond': Fraction(1, 1000),
          'microsecond': Fraction(1, 1000000), 'nanosecond': Fraction(1, 1000000000)}
@@ -26,14 +27,23 @@ def literal(node):
 
 
 def interval(node, name, quantum):
+    node = scalar(node)
     parts = children(node)
+    chain = boolean_chain(node)
+    if chain is not None:
+        if any(op != 'and' for op in chain[1]):
+            return None
+        ranges = [interval(child, name, quantum) for child in chain[0]]
+        if any(x is None for x in ranges):
+            return None
+        return (max(x[0] for x in ranges), min(x[1] for x in ranges))
     if node['node'] == 'plain_and':
         ranges = [interval(child, name, quantum) for child in parts]
         if any(x is None for x in ranges):
             return None
         return (max(x[0] for x in ranges), min(x[1] for x in ranges))
     if node['node'] == 'comparison' and len(parts) == 2:
-        values = [c['text'] for c in node['children'] if c.get('token') == 'COMP_OP']
+        values = [c['text'] for c in node['children'] if c.get('text') in {'<','<=','>','>=','==','!='}]
         if len(values) != 1:
             return None
         op = values[0]
@@ -68,10 +78,11 @@ def domain(r, ref, scope, node, seen=None):
     if symbol.kind in {'type', 'intent', 'format'} and symbol.declared_type:
         base = r.value_type(ref, scope, node)
         result = domain(r, base, scope, node, seen)
-        if 'requires' in tokens(symbol.node):
-            predicate = children(symbol.node)[-1]
-            if predicate['node'] == 'identifier':
-                function = r.lookup(tokens(predicate)[0], symbol.members, ref.env, predicate)
+        predicate = after_token(symbol.node, 'requires')
+        if predicate is not None:
+            names = static_names(predicate)
+            if names is not None:
+                function = r.resolve_path(names, symbol.members, ref.env, predicate)
                 params = first(function.symbol.node, 'parameters')
                 if not params or len(children(params)) != 1:
                     r.error('E_UNPROVEN_DOMAIN', 'domain predicate is not unary', node, scope, [ref])

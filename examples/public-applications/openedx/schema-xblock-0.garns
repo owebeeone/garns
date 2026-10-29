@@ -3,12 +3,12 @@ export module OpenEdxXblockXblockCore {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record XBlock {
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
 }
 

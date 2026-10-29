@@ -14,7 +14,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
                                   ('x=1,x=2', False), ('x=1', False), ('1,x=2', False)):
             with self.subTest(actuals=actuals):
                 result = self.create('module P {public predicate check(x:Integer,y:Text)=Unknown} '
-                    'module F<module M> requires supports(M.check('+actuals+')) {} create F<P> as x')
+                    'module F<module M> requires supports(M.check('+actuals+')) {} create F::<P> as x')
                 self.assertEqual(not self.errors(result), succeeds, self.errors(result))
 
     def test_static_declared_function_call_and_runtime_member(self):
@@ -22,43 +22,37 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
             result = self.create('module P {requires pure function f(x:Integer):Boolean '
                 'requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} '
                 'module F<module M> requires supports('+operand+') {} '
-                'create F<P> as x')
+                'create F::<P> as x')
             self.assertEqual(self.errors(result), [])
-        result = self.create('module P {requires pure function f(x:Integer):Boolean} '
-            'module F<module M> requires evaluate(M.f(1)) {} create F<P> as x')
+        result = self.create('module P {requires pure function f(x:Integer):Boolean} module F<module M> requires evaluate(M.f(1)) {} create F::<P> as x')
         self.assertTrue(self.errors(result))
 
     def test_dependent_wrong_signature_rejects_candidate(self):
-        result = self.create('module P {public predicate check(x:Integer)=Unknown} '
-            'module F<module M> {record Fallback {id:Integer}} specialize<module M> module F<M> '
-            'requires supports(M.check("x")) {} create F<P> as x')
+        result = self.create('module P {public predicate check(x:Integer)=Unknown} module F<module M> {record Fallback {id:Integer}} specialize<module M> module F::<M> requires supports(M.check("x")) {} create F::<P> as x')
         self.assertEqual(self.errors(result), [])
         self.assertTrue(result.candidate_rejections)
         self.assertIn('Fallback', [item.name for item in result.objects])
 
     def test_call_independent_invalid_argument_stays_hard(self):
-        result = self.create('module P {public predicate check(x:Integer)=true} '
-            'module F<module M> {} specialize<module M> module F<M> '
-            'requires supports(M.check(1+"x")) {} create F<P> as x')
+        result = self.create('module P {public predicate check(x:Integer)=true} module F<module M> {} specialize<module M> module F::<M> requires supports(M.check(1+"x")) {} create F::<P> as x')
         self.assertTrue(self.errors(result))
         self.assertFalse(result.candidate_rejections)
 
     def test_selected_schema_body_failure_and_nested_ambiguity_are_hard(self):
         for definitions, operand, expected in (
-                ('module Target<type T> {record Bad {field:Unknown}}', 'Target<T>', 'Unknown'),
-                ('module Target<type T> {} specialize module Target<Text> requires evaluate(true) {} '
-                 'specialize module Target<Text> requires evaluate(1 > 0) {}', 'Target<T>', 'ambiguous')):
+                ('module Target<type T> {record Bad {field:Unknown}}', 'Target::<T>', 'Unknown'),
+                ('module Target<type T> {} specialize module Target::<Text> requires evaluate(true) {} specialize module Target::<Text> requires evaluate(1 > 0) {}', 'Target::<T>', 'ambiguous')):
             with self.subTest(expected=expected):
-                result = self.create(definitions+' module F<type T> {} specialize<type T> module F<T> '
-                    'requires supports('+operand+') {} create F<Text> as x')
+                result = self.create(definitions+' module F<type T> {} specialize<type T> module F::<T> '
+                    'requires supports('+operand+') {} create F::<Text> as x')
                 self.assertTrue(any(expected in message for message in self.errors(result)), self.errors(result))
                 self.assertFalse(result.candidate_rejections)
 
     def test_dependent_no_body_application_and_alias_preserve_fallback(self):
-        for operand in ('Target<T>', 'Via<T>'):
-            result = self.create('module Target<type T>; alias Via<type T> = Target<T>; '
+        for operand in ('Target::<T>', 'Via::<T>'):
+            result = self.create('module Target<type T>; alias Via<type T> = Target::<T>; '
                 'module F<type T> {record Fallback {id:Integer}} '
-                'specialize<type T> module F<T> requires supports('+operand+') {} create F<Text> as x')
+                'specialize<type T> module F::<T> requires supports('+operand+') {} create F::<Text> as x')
             self.assertEqual(self.errors(result), [])
             self.assertTrue(result.candidate_rejections)
             self.assertIn('Fallback', [item.name for item in result.objects])
@@ -70,8 +64,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         from garns.frontend.module_collector import collect_modules
         from garns import tree_document, parse_text
         from pathlib import Path
-        source = ('module Target<type T> {} specialize<type T> module Target<T> requires evaluate(false) {} '
-            'module F<type T> requires supports(Target<T>) {} create F<Text> as x')
+        source = ('module Target<type T> {} specialize<type T> module Target::<T> requires evaluate(false) {} module F<type T> requires supports(Target::<T>) {} create F::<Text> as x')
         path = Path('candidate-isolation.garns').resolve()
         documents = {path: tree_document(parse_text(source, self.parser), source, str(path))}
         creation = ComponentCreationPass(collect_modules(documents))
@@ -93,25 +86,21 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         self.assertEqual(creation.binder.alias_expansion.active, set())
 
     def test_concept_partial_selection_defaults_and_unchanged_false(self):
-        for actual, succeeds in (('Integer', True), ('Text', False), ('list<Integer>', True), ('list<Text>', False)):
+        for actual, succeeds in (('Integer', True), ('Text', False), ('list::<Integer>', True), ('list::<Text>', False)):
             result = self.create('concept C<type T=Integer> = evaluate(true) '
-                'specialize concept C<Text> = evaluate(false) '
-                'specialize<type U> concept C<list<U>> = evaluate(C<U>) '
-                'module F<type T> requires evaluate(C<T>) {} create F<'+actual+'> as x')
+                'specialize concept C::<Text> = evaluate(false) '
+                'specialize<type U> concept C::<list::<U>> = evaluate(C::<U>) '
+                'module F<type T> requires evaluate(C::<T>) {} create F::<'+actual+'> as x')
             self.assertEqual(not self.errors(result), succeeds, self.errors(result))
 
     def test_changing_argument_concept_recursion_is_bounded(self):
-        result = self.create('concept C<value N:Integer> = evaluate(C<N+1>) '
-            'module F<value N:Integer> requires evaluate(C<N>) {} create F<0> as x')
+        result = self.create('concept C<value N:Integer> = evaluate(C::<N+1>) module F<value N:Integer> requires evaluate(C::<N>) {} create F::<0> as x')
         self.assertTrue(any('depth' in message for message in self.errors(result)), self.errors(result))
         self.assertFalse(result.candidate_rejections)
 
     def test_receiver_captures_and_canonical_alias_identity(self):
         from garns.values import BooleanValue
-        result = self.create('module Box<value N:Integer> {} '
-            'module Outer<value N:Integer> {public concept Positive = evaluate(N>0) '
-            'public alias result=Positive; public alias A=Box<1+1>; public alias B=Box<2>;} '
-            'create Outer<1> as positive create Outer<-1> as negative')
+        result = self.create('module Box<value N:Integer> {} module Outer<value N:Integer> {public concept Positive = evaluate(N>0) public alias result=Positive; public alias A=Box::<1+1>; public alias B=Box::<2>;} create Outer::<1> as positive create Outer::<-1> as negative')
         self.assertEqual(self.errors(result), [])
         by_component = {}
         for item in result.objects:
@@ -126,21 +115,18 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
 
     def test_guarded_duplicate_definitions_rejected_without_family_use(self):
         for definitions in (
-            'module F<type T> {} specialize module F<Text> requires evaluate(true) {} '
-            'specialize module F<Text> requires evaluate(true) {}',
-            'concept F<type T> = evaluate(true) '
-            'specialize<type T> concept F<list<T>> requires evaluate(true) = evaluate(true) '
-            'specialize<type U> concept F<list<U>> requires evaluate(true) = evaluate(false)'):
+            'module F<type T> {} specialize module F::<Text> requires evaluate(true) {} specialize module F::<Text> requires evaluate(true) {}',
+            'concept F<type T> = evaluate(true) specialize<type T> concept F::<list::<T>> requires evaluate(true) = evaluate(true) specialize<type U> concept F::<list::<U>> requires evaluate(true) = evaluate(false)'):
             result = self.create(definitions+' module Unrelated {} create Unrelated as x')
             self.assertTrue(any('duplicate equivalent' in message for message in self.errors(result)), self.errors(result))
 
     def test_dependent_application_kind_and_arity_reject_without_allocation(self):
-        for operand in ('Target<M>', 'list<M>'):
+        for operand in ('Target::<M>', 'list::<M>'):
             with self.subTest(operand=operand):
                 result = self.create('module P {} module Target<type T> {} '
-                    'alias Via<type T> = Target<T>; '
+                    'alias Via<type T> = Target::<T>; '
                     'module F<module M> {record Fallback {id:Integer}} '
-                    'specialize<module M> module F<M> requires supports('+operand+') {} create F<P> as x')
+                    'specialize<module M> module F::<M> requires supports('+operand+') {} create F::<P> as x')
                 self.assertEqual(self.errors(result), [])
                 self.assertTrue(result.candidate_rejections)
                 self.assertIn('Fallback', [item.name for item in result.objects])
@@ -149,19 +135,17 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
     def test_accessibility_and_short_circuit_guarded_member_use(self):
         for declaration, selected in (('public type Key=Integer', True), ('private type Key=Integer', False), ('', False)):
             result = self.create('module P {'+declaration+'} module F<module M> {record Fallback {id:Integer}} '
-                'specialize<module M> module F<M> requires supports(M.Key) and evaluate(true) '
-                '{record Selected {id:Integer}} create F<P> as x')
+                'specialize<module M> module F::<M> requires supports(M.Key) and evaluate(true) '
+                '{record Selected {id:Integer}} create F::<P> as x')
             self.assertEqual(self.errors(result), [])
             self.assertEqual(any(item.name == 'Selected' for item in result.objects), selected)
             if not selected:
                 self.assertTrue(result.candidate_rejections)
                 self.assertGreater(result.candidate_rejections[0].failure_origin.site.line, 0)
-        result = self.create('module P {} module F<module M> {record Fallback {id:Integer}} '
-            'specialize<module M> module F<M> requires supports(M.Missing) and evaluate(M.Missing) {} '
-            'create F<P> as x')
+        result = self.create('module P {} module F<module M> {record Fallback {id:Integer}} specialize<module M> module F::<M> requires supports(M.Missing) and evaluate(M.Missing) {} create F::<P> as x')
         self.assertEqual(self.errors(result), [])
         self.assertTrue(result.candidate_rejections)
-        result = self.create('module F<type T> requires evaluate(true) or supports(Unknown) {} create F<Text> as x')
+        result = self.create('module F<type T> requires evaluate(true) or supports(Unknown) {} create F::<Text> as x')
         self.assertEqual(self.errors(result), [])
 
     def test_pending_capture_is_rechecked_after_concrete_binding(self):
@@ -214,20 +198,20 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         for supplied, succeeds in (('1', True), ('"x"', False)):
             result = self.create('module P {public predicate check(x:Integer)=Unknown} '
                 'alias Forward<module M> = M.check; '
-                'module F<module M> requires supports((Forward<M>)('+supplied+')) {} create F<P> as x')
+                'module F<module M> requires supports((Forward::<M>)('+supplied+')) {} create F::<P> as x')
             self.assertEqual(not self.errors(result), succeeds, self.errors(result))
 
     def test_arity_failure_depends_on_receiver_signature_not_argument_contents(self):
-        for operand in ('Target<M,M>', 'list<M,M>', 'Via<M,M>'):
-            result = self.create('module P {} module Target<type T> {} alias Via<type T> = Target<T>; '
-                'module F<module M> {} specialize<module M> module F<M> requires supports('+operand+') {} '
-                'create F<P> as x')
+        for operand in ('Target::<M,M>', 'list::<M,M>', 'Via::<M,M>'):
+            result = self.create('module P {} module Target<type T> {} alias Via<type T> = Target::<T>; '
+                'module F<module M> {} specialize<module M> module F::<M> requires supports('+operand+') {} '
+                'create F::<P> as x')
             self.assertTrue(self.errors(result))
             self.assertFalse(result.candidate_rejections)
-        for operand in ('M.Store<Text,Text>', 'M.Store'):
+        for operand in ('M.Store::<Text,Text>', 'M.Store'):
             result = self.create('module P {public module Store<type T> {}} '
-                'module F<module M> {record Fallback {id:Integer}} specialize<module M> module F<M> '
-                'requires supports('+operand+') {} create F<P> as x')
+                'module F<module M> {record Fallback {id:Integer}} specialize<module M> module F::<M> '
+                'requires supports('+operand+') {} create F::<P> as x')
             # A bare definition is an entity reference, not a missing-argument application.
             self.assertEqual(self.errors(result), [])
             if '<' in operand:
@@ -238,36 +222,32 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
                           'M.Missing,Text,Unknown', 'Text,M.Missing,Unknown'):
             with self.subTest(arguments=arguments):
                 result = self.create('module P {} module Target<type T,type U> {} '
-                    'module F<module M> {} specialize<module M> module F<M> '
-                    'requires supports(Target<'+arguments+'>) {} create F<P> as x')
+                    'module F<module M> {} specialize<module M> module F::<M> '
+                    'requires supports(Target::<'+arguments+'>) {} create F::<P> as x')
                 self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
                 self.assertFalse(result.candidate_rejections)
-        result = self.create('module P {} module Target<type T,type U=Unknown> {} '
-            'module F<module M> {} specialize<module M> module F<M> '
-            'requires supports(Target<M.Missing>) {} create F<P> as x')
+        result = self.create('module P {} module Target<type T,type U=Unknown> {} module F<module M> {} specialize<module M> module F::<M> requires supports(Target::<M.Missing>) {} create F::<P> as x')
         self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
         self.assertFalse(result.candidate_rejections)
 
     def test_builtin_formation_uses_shared_sibling_validation(self):
-        for operand in ('list<M.Missing,Unknown>', 'object<M,1>', 'object<1,M>'):
-            result = self.create('module P {} module F<module M> {} specialize<module M> module F<M> '
-                'requires supports('+operand+') {} create F<P> as x')
+        for operand in ('list::<M.Missing,Unknown>', 'object::<M,1>', 'object::<1,M>'):
+            result = self.create('module P {} module F<module M> {} specialize<module M> module F::<M> '
+                'requires supports('+operand+') {} create F::<P> as x')
             self.assertTrue(self.errors(result))
             self.assertFalse(result.candidate_rejections)
             if 'Unknown' in operand:
                 self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
 
     def test_recovered_formal_keeps_later_expected_type_validation_hard(self):
-        result = self.create('module P {} module Target<type T,value V:T> {} '
-            'module F<module M> {} specialize<module M> module F<M> '
-            'requires supports(Target<M.Missing,1+"x">) {} create F<P> as x')
+        result = self.create('module P {} module Target<type T,value V:T> {} module F<module M> {} specialize<module M> module F::<M> requires supports(Target::<M.Missing,1+"x">) {} create F::<P> as x')
         self.assertTrue(self.errors(result))
         self.assertFalse(result.candidate_rejections)
 
     def test_specialization_defaults_finish_independent_validation(self):
         for suffix, hard in (('type B=Unknown', True), ('type B=Text', False)):
             result = self.create('module P {} module F<module M> {record Fallback {id:Integer}} '
-                'specialize<module X,type A=X.Missing,'+suffix+'> module F<X> {} create F<P> as x')
+                'specialize<module X,type A=X.Missing,'+suffix+'> module F::<X> {} create F::<P> as x')
             self.assertEqual(bool(self.errors(result)), hard, self.errors(result))
             if hard:
                 self.assertTrue(any('Unknown' in message for message in self.errors(result)))
@@ -278,25 +258,22 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
 
     def test_direct_named_and_alias_wrappers_preserve_hard_failures(self):
         cases = (
-            ('module Target<type T> {record Bad {id:Unknown}}', 'supports(Target<T>)', 'Unknown'),
-            ('module Target<type T> {} specialize module Target<Text> requires evaluate(true) {} '
-             'specialize module Target<Text> requires evaluate(1>0) {}', 'supports(Target<T>)', 'ambiguous'),
+            ('module Target<type T> {record Bad {id:Unknown}}', 'supports(Target::<T>)', 'Unknown'),
+            ('module Target<type T> {} specialize module Target::<Text> requires evaluate(true) {} specialize module Target::<Text> requires evaluate(1>0) {}', 'supports(Target::<T>)', 'ambiguous'),
             ('alias Bad=(1+"x");', 'evaluate(Bad)', 'expected'))
         for definitions, direct, expected in cases:
             for form in ('direct', 'named', 'alias'):
                 with self.subTest(expected=expected, form=form):
-                    named = 'concept Check<type T> = '+direct+' alias Wrapped<type T> = Check<T>; '
-                    condition = direct if form == 'direct' else 'evaluate('+('Check' if form == 'named' else 'Wrapped')+'<T>)'
+                    named = 'concept Check<type T> = '+direct+' alias Wrapped<type T> = Check::<T>; '
+                    condition = direct if form == 'direct' else 'evaluate('+('Check' if form == 'named' else 'Wrapped')+'::<T>)'
                     result = self.create(definitions+' '+named+' module F<type T> {} '
-                        'specialize<type T> module F<T> requires '+condition+' {} create F<Text> as x')
+                        'specialize<type T> module F::<T> requires '+condition+' {} create F::<Text> as x')
                     self.assertTrue(self.errors(result))
                     self.assertTrue(any(expected in message for message in self.errors(result)), self.errors(result))
                     self.assertFalse(result.candidate_rejections)
 
     def test_indirect_concept_cycle_stays_hard(self):
-        result = self.create('concept First<type T> = evaluate(Second<T>) '
-            'concept Second<type T> = evaluate(First<T>) module F<type T> {} '
-            'specialize<type T> module F<T> requires evaluate(First<T>) {} create F<Text> as x')
+        result = self.create('concept First<type T> = evaluate(Second::<T>) concept Second<type T> = evaluate(First::<T>) module F<type T> {} specialize<type T> module F::<T> requires evaluate(First::<T>) {} create F::<Text> as x')
         self.assertTrue(any('circular' in message for message in self.errors(result)), self.errors(result))
         self.assertFalse(result.candidate_rejections)
 
@@ -305,10 +282,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         from garns import parse_text, tree_document
         from garns.frontend.module_collector import collect_modules
         from garns.frontend.module_creation import ComponentCreationPass
-        source = ('module Root {public module Target<type T> {public type Item=T} '
-            'public module F<type T> {} specialize<type T> module F<T> '
-            'requires supports(Target<T>) and evaluate(false) {} '
-            'public alias Later=Target<Text>; create F<Text> as f} create Root as root')
+        source = ('module Root {public module Target<type T> {public type Item=T} public module F<type T> {} specialize<type T> module F::<T> requires supports(Target::<T>) and evaluate(false) {} public alias Later=Target::<Text>; create F::<Text> as f} create Root as root')
         path = Path('candidate-rejected-reference.garns').resolve()
         creation = ComponentCreationPass(collect_modules({path: tree_document(
             parse_text(source, self.parser), source, str(path))}))
@@ -342,8 +316,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
                 applications.append((bound.key, args[4].site))
             return bound
         with patch.object(CreationBinder, 'bind', observe):
-            result = self.create('concept C<value N:Integer> = evaluate(N>0) '
-                'module M {public alias A=C<2>;\n public alias B=C<1+1>;} create M as x')
+            result = self.create('concept C<value N:Integer> = evaluate(N>0) module M {public alias A=C::<2>;\n public alias B=C::<1+1>;} create M as x')
         self.assertEqual(self.errors(result), [])
         self.assertEqual(len(applications), 2)
         self.assertEqual(applications[0][0], applications[1][0])
@@ -360,11 +333,11 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
             if getattr(bound.declaration, 'declaration_kind', None) is MemberKind.CONCEPT:
                 expanded.append(bound.key)
             return bound
-        for right in ('evaluate(Bad)', 'evaluate(Broken<T>)', 'evaluate(Via<T>)'):
+        for right in ('evaluate(Bad)', 'evaluate(Broken::<T>)', 'evaluate(Via::<T>)'):
             with self.subTest(right=right), patch.object(CreationBinder, 'bind', observe):
                 result = self.create('module Root {public alias Bad=(1+"x"); '
-                    'public concept Broken<type T> = evaluate(Bad) public alias Via<type T> = Broken<T>; '
-                    'module F<type T> requires evaluate(true) or '+right+' {} create F<Text> as f} '
+                    'public concept Broken<type T> = evaluate(Bad) public alias Via<type T> = Broken::<T>; '
+                    'module F<type T> requires evaluate(true) or '+right+' {} create F::<Text> as f} '
                     'create Root as root')
                 self.assertTrue(any('expected' in message for message in self.errors(result)), self.errors(result))
         self.assertEqual(expanded, [])
@@ -373,7 +346,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         for tail, hard in (('X.Missing,Unknown', True), ('Unknown,X.Missing', True),
                            ('X.Missing,Text', False)):
             result = self.create('module P {} module F<module M,type A,type B> {record Fallback {id:Integer}} '
-                'specialize<module X> module F<X,'+tail+'> {} create F<P,Text,Text> as x')
+                'specialize<module X> module F::<X,'+tail+'> {} create F::<P,Text,Text> as x')
             self.assertEqual(bool(self.errors(result)), hard, self.errors(result))
             if hard:
                 self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
@@ -384,19 +357,13 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
 
     def test_closed_full_duplicates_use_canonical_argument_identity(self):
         for definitions in (
-            'module F<value N:Integer> {} '
-            'specialize module F<1+1> requires evaluate(true) {} '
-            'specialize module F<2> requires evaluate(true) {}',
-            'alias Same=Text; module F<type T> {} '
-            'specialize module F<Same> requires evaluate(true) {} '
-            'specialize module F<Text> requires evaluate(true) {}'):
+            'module F<value N:Integer> {} specialize module F::<1+1> requires evaluate(true) {} specialize module F::<2> requires evaluate(true) {}',
+            'alias Same=Text; module F<type T> {} specialize module F::<Same> requires evaluate(true) {} specialize module F::<Text> requires evaluate(true) {}'):
             result = self.create(definitions+' module Unrelated {} create Unrelated as x')
             self.assertTrue(any('duplicate equivalent' in message for message in self.errors(result)), self.errors(result))
 
     def test_canonical_matching_patterns_with_distinct_guards_remain_eligible(self):
-        result = self.create('module F<value N:Integer> {} '
-            'specialize module F<1+1> requires evaluate(true) {} '
-            'specialize module F<2> requires evaluate(false) {} create F<2> as x')
+        result = self.create('module F<value N:Integer> {} specialize module F::<1+1> requires evaluate(true) {} specialize module F::<2> requires evaluate(false) {} create F::<2> as x')
         self.assertEqual(self.errors(result), [])
         self.assertTrue(result.candidate_rejections)
 
@@ -407,8 +374,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         from garns.frontend.module_collector import collect_modules
         from garns.frontend.module_creation import ComponentCreationPass
         from garns.frontend.creation_binding import CreationBinder
-        source = ('alias Same=(1+1); module F<value N:Integer> requires evaluate(false) {} '
-            'specialize module F<Same> requires evaluate(true) {} module Unrelated {} create Unrelated as x')
+        source = ('alias Same=(1+1); module F<value N:Integer> requires evaluate(false) {} specialize module F::<Same> requires evaluate(true) {} module Unrelated {} create Unrelated as x')
         path = Path('candidate-registration.garns').resolve()
         creation = ComponentCreationPass(collect_modules({path: tree_document(
             parse_text(source, self.parser), source, str(path))}))
@@ -428,9 +394,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         self.assertEqual(len({item.component.identity for item in result.objects}), 1)
 
     def test_registration_defers_component_dependent_full_pattern_identity(self):
-        result = self.create('module Provider<public type Item> {} module Choose<type T> {} '
-            'alias Later=future; specialize module Choose<Later.Item> requires evaluate(true) {} '
-            'create Choose<Text> as chosen create Provider<Text> as future')
+        result = self.create('module Provider<public type Item> {} module Choose<type T> {} alias Later=future; specialize module Choose::<Later.Item> requires evaluate(true) {} create Choose::<Text> as chosen create Provider::<Text> as future')
         self.assertTrue(any('cannot create components' in message for message in self.errors(result)), self.errors(result))
         self.assertEqual(len({item.component.identity for item in result.objects}), 1)
         self.assertEqual(result.objects[0].name, 'future')
@@ -447,8 +411,8 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
             ('requires pure function check(x:Integer):Unknown', '')):
             with self.subTest(signature=signature, arguments=arguments):
                 source = ('module P {'+signature+'} module F<module M> {} '
-                    'specialize<module M> module F<M> requires supports(M.check('+arguments+')) {} '
-                    'create F<P> as x')
+                    'specialize<module M> module F::<M> requires supports(M.check('+arguments+')) {} '
+                    'create F::<P> as x')
                 fixtures.CandidateConceptTests.assert_hard_in_both_routes(self, source)
                 result = self.create(source)
                 self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
@@ -460,7 +424,7 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
                 ('public predicate check(x:Integer,y:Integer)=true', 'y=1,x="x"'),
                 ('requires pure function check(x:Integer):Boolean', '"x"')):
             source = ('module P {'+signature+'} module F<module M> {record Fallback {id:Integer}} '
-                'specialize<module M> module F<M> requires supports(M.check('+arguments+')) {} create F<P> as x')
+                'specialize<module M> module F::<M> requires supports(M.check('+arguments+')) {} create F::<P> as x')
             import test_concepts_acceptance as acceptance
             _, result = acceptance.ConceptsAcceptanceTests.routes(self, source)
             self.assertEqual(self.errors(result), [])
@@ -471,21 +435,17 @@ class CandidateConceptBoundaryTests(unittest.TestCase):
         for signature in ('public predicate check(x:R.Missing,y:Unknown)=true',
                           'requires pure function check(x:R.Missing):Unknown'):
             result = self.create('module P {} module Provider<module R> {'+signature+'} '
-                'module F<module M> {} specialize<module M> module F<M> '
-                'requires supports(M.check("x",1)) {} create F<Provider<P>> as x')
+                'module F<module M> {} specialize<module M> module F::<M> '
+                'requires supports(M.check("x",1)) {} create F::<Provider::<P>> as x')
             self.assertTrue(any('Unknown' in message for message in self.errors(result)), self.errors(result))
             self.assertFalse(result.candidate_rejections)
-        result = self.create('module P {} module Provider<module R> {'
-            'public predicate check(x:R.Missing)=true} module F<module M> {record Fallback {id:Integer}} '
-            'specialize<module M> module F<M> requires supports(M.check(1)) {} create F<Provider<P>> as x')
+        result = self.create('module P {} module Provider<module R> {public predicate check(x:R.Missing)=true} module F<module M> {record Fallback {id:Integer}} specialize<module M> module F::<M> requires supports(M.check(1)) {} create F::<Provider::<P>> as x')
         self.assertEqual(self.errors(result), [])
         self.assertTrue(result.candidate_rejections)
         self.assertIn('Fallback', [item.name for item in result.objects])
 
     def test_receiver_evidence_does_not_soften_independent_signature_type(self):
-        source = ('module Known {} module P {public predicate check(x:Known.Missing)=true} '
-            'module F<module M> {} specialize<module M> module F<M> '
-            'requires supports(M.check("x")) {} create F<P> as x')
+        source = ('module Known {} module P {public predicate check(x:Known.Missing)=true} module F<module M> {} specialize<module M> module F::<M> requires supports(M.check("x")) {} create F::<P> as x')
         fixtures.CandidateConceptTests.assert_hard_in_both_routes(self, source)
         result = self.create(source)
         self.assertTrue(any('Missing' in message for message in self.errors(result)), self.errors(result))

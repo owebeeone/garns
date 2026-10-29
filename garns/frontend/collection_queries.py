@@ -2,6 +2,7 @@
 from .collection_types import (RELATIONS, actual_type, fields, field_type, require_type,
                                selected, type_key, typed_expression, typed_node, unique_keys)
 from .model import Ref, Scope, Symbol, children, first, spelling, tokens
+from ..cst import scalar, static_names, boolean_chain
 
 
 def relation(r, path, scope, env):
@@ -21,10 +22,9 @@ def bind(r, scope, name, ref, node):
 
 
 def origin(node, bindings, default):
-    words = tokens(node)
-    if not words or any(word != '.' for word in words[1::2]):
+    path = static_names(node)
+    if not path:
         return None
-    path = tuple(words[::2])
     if path[0] in bindings:
         alias, path = path[0], path[1:]
     else:
@@ -42,6 +42,12 @@ def keys(r, ref, alias, scope, node):
 
 
 def equations(r, node, scope):
+    node = scalar(node)
+    chain = boolean_chain(node)
+    if chain is not None:
+        if any(operator != 'and' for operator in chain[1]):
+            r.error('E_COLLECTION_JOIN', 'join needs conjunctions of field equality predicates', node, scope)
+        return [equation for operand in chain[0] for equation in equations(r, operand, scope)]
     if node['node'] == 'grouped':
         return equations(r, children(node)[0], scope)
     if node['node'] in {'plain_and', 'open_and'}:
@@ -146,8 +152,8 @@ def query_expression(r, node, scope, env, output=None, output_key=()):
     declared = fields(r, output) if output else set()
     mapped, typed_projection = {}, []
     for item in children(projected, 'projection_item') if projected else []:
-        label = tuple(tokens(first(item, 'path'))[::2])
-        if len(label) != 1 or label[0] in mapped:
+        label = static_names(first(item, 'path'))
+        if label is None or len(label) != 1 or label[0] in mapped:
             r.error('E_COLLECTION_PROJECTION', 'projection labels must be distinct output fields',
                     item, inner)
         name = label[0]

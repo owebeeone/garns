@@ -76,7 +76,7 @@ inventory itself contains no database objects, storage handles or runtime state.
 
 Source partial specializations can deduce type/module/component formals from
 ordinary pattern positions, then substitute dependent member paths in non-deduced
-positions. For example, a header `Choose<X, X.Item>` deduces `X` from the first
+positions. For example, a header `Choose::<X, X.Item>` deduces `X` from the first
 argument and checks `X.Item` against the second. Missing or inaccessible members,
 access through a value without member scope and wrong member categories reject
 that candidate. The same failures outside immediate candidate substitution remain

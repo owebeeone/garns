@@ -10,7 +10,7 @@ export module OutreachMigrationDDL<component Current: OutreachPostgres> {
     primitive ObjectId { }
     requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
 
     // backend/alembic/versions/20260714_postgres_authority.sql:3; organizations.
     record MigrationOrganizationsRow {

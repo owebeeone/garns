@@ -10,13 +10,13 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record AbstractUserSocialAuth {
         user: Integer deletion cascade inverse social_auth
         provider: Valid_AbstractUserSocialAuth_provider_Length
         uid: Text
-        extra_data: object<Text, JsonValue> default {}
+        extra_data: object::<Text, JsonValue> default {}
         created: Instant assigned lifecycle_AbstractUserSocialAuth.next_created() on create
         modified: Instant assigned lifecycle_AbstractUserSocialAuth.next_modified() on create,
             change
@@ -28,7 +28,7 @@ export module OpenEdxSocialAuthAppDjangoSocialDjango {
         user: Integer deletion cascade inverse social_auth
         provider: Valid_UserSocialAuth_provider_Length
         uid: Text
-        extra_data: object<Text, JsonValue> default {}
+        extra_data: object::<Text, JsonValue> default {}
         created: Instant assigned lifecycle_UserSocialAuth.next_created() on create
         modified: Instant assigned lifecycle_UserSocialAuth.next_modified() on create, change
     }

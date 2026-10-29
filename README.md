@@ -49,8 +49,8 @@ They add no storage configuration or claim of executable backend support.
 Templated consumers are bound explicitly at file scope:
 
 ```garns
-create ApplicationBuild<Text> as mainBuild
-create ApplicationDeployment<Text> as mainDeployment
+create ApplicationBuild::<Text> as mainBuild
+create ApplicationDeployment::<Text> as mainDeployment
 ```
 
 The complete [templated fixture](tests/analysis_fixtures/main.garns) forwards this
@@ -87,7 +87,7 @@ The library exports `make_parser`, `parse_text`, `tree_document` and `Validation
 
 CST JSON uses schema `garns.cst.v1`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
 
-The CLI parses each file in a subprocess with a default 256 KiB byte limit and 30-second wall-clock deadline, including grammar loading. `--max-bytes` and `--timeout` override those bounds. Exit status is zero for valid input, one for syntax/ambiguity failure and two for input/worker/budget errors. With `--dump-tree`, stdout contains one JSON document per valid file and status goes to stderr. The in-process library API has no execution deadline or input-size enforcement.
+The CLI parses each file in a subprocess with a default 30-second wall-clock deadline, including grammar loading. `--timeout` overrides that deadline. There is no file-size cap. Exit status is zero for valid input, one for syntax failure and two for input/worker/budget errors. With `--dump-tree`, stdout contains one JSON document per valid file and status goes to stderr. The in-process library API has no execution deadline or input-size enforcement.
 
 Use `python -m garns check PATH...` for semantic validation. `parse` (and legacy bare-path invocations) checks syntax only, so unresolved names may still parse. `check` follows imports, detects unresolved/duplicate/inaccessible names, checks template arguments and inherited contracts, and emits `garns.frontend.v1` reports with `--json`. `passed` means no diagnostics; `complete` additionally requires no dependent obligations. Open generic definitions may pass while remaining incomplete. `--require-complete` returns status 3 for that condition, status 1 for semantic diagnostics and status 2 for input/parser errors. Status zero with that flag establishes completion only for the frontend's admitted checks, not runtime executability. The validator does not execute operations or compile a general lowering IR. Promotion preserves the experimental syntax baseline; it does not promise every historical language version. See [promotion evidence](PARSER_PROMOTION.md) for compatibility coverage and [the starting brief](../docs/ParserStartingBrief.md) for the component boundary.
 
@@ -156,7 +156,7 @@ remain unmapped until reviewed. Package-only imports do not activate renamers.
 Naming validation does not certify a physical schema or database baseline.
 
 [Named ordinary inheritance](dev-docs/NamedInheritancePaths.md) uses
-`inherits Base<Arguments> as name`. At concrete instantiation, inherited branches
+`inherits Base::<Arguments> as name`. At concrete instantiation, inherited branches
 that contribute storage require names. The aliases work in normal member lookup
 and renamer paths, preserve inherited identity, and add no allocation. Type-only
 inheritance can remain unnamed.

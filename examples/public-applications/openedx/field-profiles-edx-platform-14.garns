@@ -3,29 +3,31 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_14 {
     create
-        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
+        F.DjangoFieldContract::<
+            EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
         EdxPlatform14Schema.
         OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant> as UserOrgTag_createdField
     create
-        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
+        F.DjangoFieldContract::<
+            EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant,
         EdxPlatform14Schema.
         OpenEdxEdxPlatformOpenedxCoreUserApiOwner.Instant> as UserOrgTag_modifiedField
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform14Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform14Schema.
             OpenEdxEdxPlatformOpenedxCoreUserApiOwner.
         RetirementStateRows>,
-            identity<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.
+            identity::<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreUserApiOwner.
                 RetirementStateRows>> as UserRetirementStatus_current_stateField
 
 
     create
-        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
+        F.DjangoFieldContract::<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
             Instant, EdxPlatform14Schema.
         OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.Instant> as
             MigrationEnqueuedCourse_createdField
     create
-        F.DjangoFieldContract<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
+        F.DjangoFieldContract::<EdxPlatform14Schema.OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.
             Instant, EdxPlatform14Schema.
         OpenEdxEdxPlatformOpenedxCoreVideoConfigOwner.Instant> as
             MigrationEnqueuedCourse_modifiedField

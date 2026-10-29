@@ -12,7 +12,7 @@ export module OpenEdxEdxPlatformCommonCourseModes {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseMode {
         id: StoredMySQLAutoField key
@@ -21,15 +21,15 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         mode_display_name: Valid_CourseMode_mode_display_name_Length
         min_price: StoredMySQLIntegerField default 0
         currency: Valid_CourseMode_currency_Length default "usd"
-        _expiration_datetime: optional<Instant> default null
+        _expiration_datetime: optional::<Instant> default null
         expiration_datetime_is_explicit: Boolean default false
-        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        expiration_date: optional::<Calendar.OpenEdxDocuments.CalendarDate> default null
         suggested_prices: Valid_CourseMode_suggested_prices_Length default ""
-        description: optional<Text>
-        sku: optional<Valid_CourseMode_sku_Length>
-        android_sku: optional<Valid_CourseMode_android_sku_Length>
-        ios_sku: optional<Valid_CourseMode_ios_sku_Length>
-        bulk_sku: optional<Valid_CourseMode_bulk_sku_Length> default null
+        description: optional::<Text>
+        sku: optional::<Valid_CourseMode_sku_Length>
+        android_sku: optional::<Valid_CourseMode_android_sku_Length>
+        ios_sku: optional::<Valid_CourseMode_ios_sku_Length>
+        bulk_sku: optional::<Valid_CourseMode_bulk_sku_Length> default null
     }
     public resource CourseModeRows of CourseMode {
         identity(id) generated
@@ -52,8 +52,8 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         min_price: StoredMySQLIntegerField default 0
         suggested_prices: Valid_CourseModesArchive_suggested_prices_Length default ""
         currency: Valid_CourseModesArchive_currency_Length default "usd"
-        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
-        expiration_datetime: optional<Instant> default null
+        expiration_date: optional::<Calendar.OpenEdxDocuments.CalendarDate> default null
+        expiration_datetime: optional::<Instant> default null
     }
     public resource CourseModesArchiveRows of CourseModesArchive {
         identity(id) generated
@@ -69,7 +69,8 @@ export module OpenEdxEdxPlatformCommonCourseModes {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseModeExpirationConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursemodeexpirationconfig_set
         enabled: Boolean default false
         verification_window: Duration default
@@ -87,26 +88,27 @@ export module OpenEdxEdxPlatformCommonCourseModes {
 
     public record HistoricalCourseMode {
         id: StoredMySQLIntegerField
-        course: optional<Text>
+        course: optional::<Text>
         mode_slug: Valid_HistoricalCourseMode_mode_slug_ConstructorLength
         mode_display_name: Valid_HistoricalCourseMode_mode_display_name_ConstructorLength
         min_price: StoredMySQLIntegerField default 0
         currency: Valid_HistoricalCourseMode_currency_ConstructorLength default "usd"
-        _expiration_datetime: optional<Instant> default null
+        _expiration_datetime: optional::<Instant> default null
         expiration_datetime_is_explicit: Boolean default false
-        expiration_date: optional<Calendar.OpenEdxDocuments.CalendarDate> default null
+        expiration_date: optional::<Calendar.OpenEdxDocuments.CalendarDate> default null
         suggested_prices: Valid_HistoricalCourseMode_suggested_prices_ConstructorLength default ""
-        description: optional<Text>
-        sku: optional<Valid_HistoricalCourseMode_sku_ConstructorLength>
-        android_sku: optional<Valid_HistoricalCourseMode_android_sku_ConstructorLength>
-        ios_sku: optional<Valid_HistoricalCourseMode_ios_sku_ConstructorLength>
-        bulk_sku: optional<Valid_HistoricalCourseMode_bulk_sku_ConstructorLength> default null
+        description: optional::<Text>
+        sku: optional::<Valid_HistoricalCourseMode_sku_ConstructorLength>
+        android_sku: optional::<Valid_HistoricalCourseMode_android_sku_ConstructorLength>
+        ios_sku: optional::<Valid_HistoricalCourseMode_ios_sku_ConstructorLength>
+        bulk_sku: optional::<Valid_HistoricalCourseMode_bulk_sku_ConstructorLength> default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional<Valid_HistoricalCourseMode_history_change_reason_ConstructorLength>
+        optional::<Valid_HistoricalCourseMode_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseModeRows of HistoricalCourseMode {
@@ -192,7 +194,7 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseEntitlementPolicy {
         id: StoredMySQLAutoField key
@@ -203,10 +205,10 @@ export module OpenEdxEdxPlatformCommonEntitlements {
             sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_refund_period()
         regain_period: Duration default
             sourceDefaults_CourseEntitlementPolicy.default_CourseEntitlementPolicy_regain_period()
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse courseentitlementpolicy_set
-        mode: optional<Valid_CourseEntitlementPolicy_mode_Length>
+        mode: optional::<Valid_CourseEntitlementPolicy_mode_Length>
     }
     public resource CourseEntitlementPolicyRows of CourseEntitlementPolicy {
         identity(id) generated
@@ -227,20 +229,21 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_CourseEntitlement.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse courseentitlement_set
         uuid: Text default sourceDefaults_CourseEntitlement.default_CourseEntitlement_uuid()
         course_uuid: Text
-        expired_at: optional<Instant>
+        expired_at: optional::<Instant>
         mode: Valid_CourseEntitlement_mode_Length
         enrollment_course_run:
-            optional<identity<EdxPlatform2Schema.
+            optional::<identity::<EdxPlatform2Schema.
                 OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>> deletion cascade inverse courseentitlement_set
-        order_number: optional<Valid_CourseEntitlement_order_number_Length> default null
+        order_number: optional::<Valid_CourseEntitlement_order_number_Length> default null
         refund_locked: Boolean default false
         _policy:
-            optional<identity<OpenEdxEdxPlatformCommonEntitlementsOwner.
+            optional::<identity::<OpenEdxEdxPlatformCommonEntitlementsOwner.
         CourseEntitlementPolicyRows>>
             deletion cascade inverse courseentitlement_set
     }
@@ -265,15 +268,16 @@ export module OpenEdxEdxPlatformCommonEntitlements {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CourseEntitlementSupportDetail.next_modified() on create, change
-        entitlement: identity<OpenEdxEdxPlatformCommonEntitlementsOwner.CourseEntitlementRows>
+        entitlement: identity::<OpenEdxEdxPlatformCommonEntitlementsOwner.CourseEntitlementRows>
         deletion
             cascade inverse courseentitlementsupportdetail_set
-        support_user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        support_user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
         cascade inverse courseentitlementsupportdetail_set
         reason: Valid_CourseEntitlementSupportDetail_reason_Length
         action: Valid_CourseEntitlementSupportDetail_action_Length
-        comments: optional<Text>
-        unenrolled_run: optional<Text> inverse courseentitlementsupportdetail_set
+        comments: optional::<Text>
+        unenrolled_run: optional::<Text> inverse courseentitlementsupportdetail_set
     }
     public resource CourseEntitlementSupportDetailRows of CourseEntitlementSupportDetail {
         identity(id) generated
@@ -289,22 +293,23 @@ export module OpenEdxEdxPlatformCommonEntitlements {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional<Integer>
+        user: optional::<Integer>
         uuid: Text default
             sourceDefaults_HistoricalCourseEntitlement.default_HistoricalCourseEntitlement_uuid()
         course_uuid: Text
-        expired_at: optional<Instant>
+        expired_at: optional::<Instant>
         mode: Valid_HistoricalCourseEntitlement_mode_ConstructorLength
-        enrollment_course_run: optional<Integer>
-        order_number: optional<Valid_HistoricalCourseEntitlement_order_number_ConstructorLength>
+        enrollment_course_run: optional::<Integer>
+        order_number: optional::<Valid_HistoricalCourseEntitlement_order_number_ConstructorLength>
         default null
         refund_locked: Boolean default false
-        _policy: optional<StoredMySQLAutoField>
+        _policy: optional::<StoredMySQLAutoField>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_5990f2f926515b>
+        history_change_reason: optional::<ConstructorLength_5990f2f926515b>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseEntitlementRows of HistoricalCourseEntitlement {
@@ -328,17 +333,18 @@ export module OpenEdxEdxPlatformCommonEntitlements {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        entitlement: optional<Integer>
-        support_user: optional<Integer>
+        entitlement: optional::<Integer>
+        support_user: optional::<Integer>
         reason: ConstructorLength_488f09c1aa0239
         action: ConstructorLength_3ecbaec5825ef7
-        comments: optional<Text>
-        unenrolled_run: optional<Text>
+        comments: optional::<Text>
+        unenrolled_run: optional::<Text>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_828c89a3c7d98e>
+        history_change_reason: optional::<ConstructorLength_828c89a3c7d98e>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseEntitlementSupportDetailRows of
@@ -378,7 +384,7 @@ export module OpenEdxEdxPlatformCommonEntitlements {
     requires context lifecycle_HistoricalCourseEntitlementSupportDetail:
         Lifecycle_HistoricalCourseEntitlementSupportDetail
 
-    signature Choices_CourseEntitlementPolicy_mode { function values() : list<Text> }
+    signature Choices_CourseEntitlementPolicy_mode { function values() : list::<Text> }
 
     requires context choices_CourseEntitlementPolicy_mode: Choices_CourseEntitlementPolicy_mode
 
@@ -432,7 +438,7 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SplitModulestoreCourseIndex {
         id: StoredMySQLAutoField key
@@ -444,7 +450,7 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
         library_version: Valid_SplitModulestoreCourseIndex_library_version_Length
         wiki_slug: Valid_SplitModulestoreCourseIndex_wiki_slug_Length
         base_store: Valid_SplitModulestoreCourseIndex_base_store_Length
-        edited_by_id: optional<StoredMySQLIntegerField>
+        edited_by_id: optional::<StoredMySQLIntegerField>
         edited_on: Instant
         last_update: Instant
         derived comparisonKey_abd36f61a97a: Text =
@@ -480,14 +486,15 @@ export module OpenEdxEdxPlatformCommonSplitModulestoreDjango {
         library_version: ConstructorLength_88d0ce1c0d1b6e
         wiki_slug: ConstructorLength_da778cc2aaccf7
         base_store: ConstructorLength_e11770c34343ab
-        edited_by_id: optional<StoredMySQLIntegerField>
+        edited_by_id: optional::<StoredMySQLIntegerField>
         edited_on: Instant
         last_update: Instant
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_b6defd85186917>
+        history_change_reason: optional::<ConstructorLength_b6defd85186917>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalSplitModulestoreCourseIndexRows of
@@ -555,12 +562,13 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record AssetBaseUrlConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_AssetBaseUrlConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse assetbaseurlconfig_set
         enabled: Boolean default false
         base_url: Text
@@ -573,7 +581,8 @@ export module OpenEdxEdxPlatformCommonStaticReplace {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_AssetExcludedExtensionsConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse assetexcludedextensionsconfig_set
         enabled: Boolean default false
         excluded_extensions: Text default "html"
@@ -601,15 +610,16 @@ export module OpenEdxEdxPlatformCommonStatus {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record GlobalStatusMessage {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_GlobalStatusMessage.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse globalstatusmessage_set
         enabled: Boolean default false
-        message: optional<Text>
+        message: optional::<Text>
     }
     public resource GlobalStatusMessageRows of GlobalStatusMessage {
         identity(id) generated
@@ -617,11 +627,11 @@ export module OpenEdxEdxPlatformCommonStatus {
 
     public record CourseMessage {
         id: StoredMySQLAutoField key
-        global_message: identity<OpenEdxEdxPlatformCommonStatusOwner.GlobalStatusMessageRows>
+        global_message: identity::<OpenEdxEdxPlatformCommonStatusOwner.GlobalStatusMessageRows>
         deletion
             cascade inverse coursemessage_set
         course_key: Valid_CourseMessage_course_key_ConstructorLength
-        message: optional<Text>
+        message: optional::<Text>
     }
     public resource CourseMessageRows of CourseMessage {
         identity(id) generated

@@ -11,25 +11,26 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record DiscountRestrictionConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DiscountRestrictionConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse discountrestrictionconfig_set
-        enabled: optional<Boolean> default null
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional::<Boolean> default null
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse discountrestrictionconfig_set
-        org: optional<Valid_DiscountRestrictionConfig_org_Length>
-        org_course: optional<Valid_DiscountRestrictionConfig_org_course_Length>
+        org: optional::<Valid_DiscountRestrictionConfig_org_Length>
+        org_course: optional::<Valid_DiscountRestrictionConfig_org_course_Length>
         course:
-            optional<identity<EdxPlatform10Schema.
+            optional::<identity::<EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse discountrestrictionconfig_set
-        disabled: optional<Boolean> default null
+        disabled: optional::<Boolean> default null
     }
     public resource DiscountRestrictionConfigRows of DiscountRestrictionConfig {
         identity(id) generated
@@ -42,16 +43,17 @@ export module OpenEdxEdxPlatformOpenedxFeaturesDiscounts {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DiscountPercentageConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse discountpercentageconfig_set
-        enabled: optional<Boolean> default null
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional::<Boolean> default null
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse discountpercentageconfig_set
-        org: optional<Valid_DiscountPercentageConfig_org_Length>
-        org_course: optional<Valid_DiscountPercentageConfig_org_course_Length>
+        org: optional::<Valid_DiscountPercentageConfig_org_Length>
+        org_course: optional::<Valid_DiscountPercentageConfig_org_course_Length>
         course:
-            optional<identity<EdxPlatform10Schema.
+            optional::<identity::<EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse discountpercentageconfig_set
         percentage: StoredMySQLPositiveIntegerField
@@ -107,7 +109,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SurveyReport {
         id: StoredMySQLAutoField key
@@ -116,7 +118,7 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
         registered_learners: StoredMySQLBigIntegerField default 0
         enrollments: StoredMySQLBigIntegerField default 0
         generated_certificates: StoredMySQLBigIntegerField default 0
-        extra_data: object<Text, JsonValue> default {}
+        extra_data: object::<Text, JsonValue> default {}
         created_at: Instant assigned lifecycle_SurveyReport.next_created_at() on create, change
         column_state: Valid_SurveyReport_column_state_Length default "processing"
     }
@@ -130,11 +132,11 @@ export module OpenEdxEdxPlatformOpenedxFeaturesSurveyReport {
     public record SurveyReportUpload {
         id: StoredMySQLAutoField key
         sent_at: Instant assigned lifecycle_SurveyReportUpload.next_sent_at() on create, change
-        report: identity<OpenEdxEdxPlatformOpenedxFeaturesSurveyReportOwner.SurveyReportRows>
+        report: identity::<OpenEdxEdxPlatformOpenedxFeaturesSurveyReportOwner.SurveyReportRows>
         deletion
             cascade inverse surveyreportupload_set
         status_code: StoredMySQLIntegerField
-        request_details: optional<Valid_SurveyReportUpload_request_details_Length>
+        request_details: optional::<Valid_SurveyReportUpload_request_details_Length>
     }
     public resource SurveyReportUploadRows of SurveyReportUpload {
         identity(id) generated
@@ -169,16 +171,16 @@ export module OpenEdxEdxPlatformXmoduleAnnotatableBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltInAnnotatableBlock {
-        data: optional<Text> default
+        data: optional::<Text> default
             sourceDefaults__BuiltInAnnotatableBlock.default__BuiltInAnnotatableBlock_data()
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        display_name: optional<Text> default "Annotation"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        display_name: optional::<Text> default "Annotation"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
     signature SourceDefaults__BuiltInAnnotatableBlock {
         function default__BuiltInAnnotatableBlock_data() : Text
@@ -191,42 +193,42 @@ export module OpenEdxEdxPlatformXmoduleCapaBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltInProblemBlock {
-        data: optional<Text> default ""
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        display_name: optional<Text> default "Blank Problem"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        attempts: optional<Integer> default 0
-        max_attempts: optional<Integer> default null
-        grading_method: optional<Text> default "last_score"
-        due: optional<Instant> default null
-        graceperiod: optional<Duration> default null
-        show_correctness: optional<Text> default "always"
-        showanswer: optional<Text> default "finished"
-        attempts_before_showanswer_button: optional<Integer> default 0
+        data: optional::<Text> default ""
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        display_name: optional::<Text> default "Blank Problem"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        attempts: optional::<Integer> default 0
+        max_attempts: optional::<Integer> default null
+        grading_method: optional::<Text> default "last_score"
+        due: optional::<Instant> default null
+        graceperiod: optional::<Duration> default null
+        show_correctness: optional::<Text> default "always"
+        showanswer: optional::<Text> default "finished"
+        attempts_before_showanswer_button: optional::<Integer> default 0
         force_save_button: Boolean default false
         show_reset_button: Boolean default false
-        correct_map: optional<object<Text, JsonValue>> default {}
-        correct_map_history: optional<list<JsonValue>> default []
-        input_state: optional<object<Text, JsonValue>> default {}
-        student_answers: optional<object<Text, JsonValue>> default {}
-        student_answers_history: optional<list<JsonValue>> default []
-        score: optional<D.OpenEdxDocuments.Score> default null
-        score_history: optional<list<D.OpenEdxDocuments.Score>> default []
+        correct_map: optional::<object::<Text, JsonValue>> default {}
+        correct_map_history: optional::<list::<JsonValue>> default []
+        input_state: optional::<object::<Text, JsonValue>> default {}
+        student_answers: optional::<object::<Text, JsonValue>> default {}
+        student_answers_history: optional::<list::<JsonValue>> default []
+        score: optional::<D.OpenEdxDocuments.Score> default null
+        score_history: optional::<list::<D.OpenEdxDocuments.Score>> default []
         has_saved_answers: Boolean default false
         done: Boolean default false
-        seed: optional<Integer> default null
-        last_submission_time: optional<Instant> default null
-        submission_wait_seconds: optional<Integer> default 0
-        weight: optional<Float64> default null
-        markdown: optional<Text> default null
-        source_code: optional<Text> default null
+        seed: optional::<Integer> default null
+        last_submission_time: optional::<Instant> default null
+        submission_wait_seconds: optional::<Integer> default 0
+        weight: optional::<Float64> default null
+        markdown: optional::<Text> default null
+        source_code: optional::<Text> default null
         use_latex_compiler: Boolean default false
-        matlab_api_key: optional<Text> default null
+        matlab_api_key: optional::<Text> default null
         markdown_edited: Boolean default false
     }
 }
@@ -235,24 +237,24 @@ export module OpenEdxEdxPlatformXmoduleConditionalBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ConditionalBlock {
-        position: optional<Integer> default null
-        due: optional<Instant> default null
-        relative_weeks_due: optional<Integer> default null
+        position: optional::<Integer> default null
+        due: optional::<Instant> default null
+        relative_weeks_due: optional::<Integer> default null
         hide_after_due: Boolean default false
         is_entrance_exam: Boolean default false
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        display_name: optional<Text> default "Conditional"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        show_tag_list: optional<list<JsonValue>> default []
-        sources_list: optional<list<JsonValue>> default []
-        conditional_attr: optional<Text> default "correct"
-        conditional_value: optional<Text> default "True"
-        conditional_message: optional<Text> default
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        display_name: optional::<Text> default "Conditional"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        show_tag_list: optional::<list::<JsonValue>> default []
+        sources_list: optional::<list::<JsonValue>> default []
+        conditional_attr: optional::<Text> default "correct"
+        conditional_value: optional::<Text> default "True"
+        conditional_message: optional::<Text> default
             "You must complete {link} before you can access this unit."
     }
 }

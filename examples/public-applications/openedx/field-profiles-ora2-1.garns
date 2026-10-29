@@ -3,18 +3,18 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_ora2_1 {
     create
-        F.XBlockFieldContract<optional<list<Ora21Schema.
+        F.XBlockFieldContract::<optional::<list::<Ora21Schema.
             OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner.
         JsonValue>>,
         Documents.
         OpenEdxDocuments.JsonValue> as xblock_editor_assessments_orderField
     create
-        F.XBlockFieldContract<optional<Ora21Schema.
+        F.XBlockFieldContract::<optional::<Ora21Schema.
             OpenEdxOra2OpenassessmentXblockOpenassessmentblockOwner.Instant>,
         Documents.
         OpenEdxDocuments.JsonValue> as xblock_startField
     create
-        F.XBlockFieldContract<optional<list<Ora21Schema.
+        F.XBlockFieldContract::<optional::<list::<Ora21Schema.
             OpenEdxOra2OpenassessmentXblockStudioMixinOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.

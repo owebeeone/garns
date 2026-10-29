@@ -16,14 +16,15 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseEnrollment {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse courseenrollment_set
         course: Text inverse courseenrollment_set
-        created: optional<Instant> assigned lifecycle_CourseEnrollment.next_created() on create
+        created: optional::<Instant> assigned lifecycle_CourseEnrollment.next_created() on create
         is_active: Boolean default true
         mode: Valid_CourseEnrollment_mode_Length default sourceDefaults_CourseEnrollment.
         default_CourseEnrollment_mode()
@@ -40,7 +41,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
 
     public record FBEEnrollmentExclusion {
         id: StoredMySQLAutoField key
-        enrollment: identity<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        enrollment: identity::<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows> inverse fbeenrollmentexclusion
     }
     public resource FBEEnrollmentExclusionRows of FBEEnrollmentExclusion {
@@ -51,17 +52,19 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public record ManualEnrollmentAudit {
         id: StoredMySQLAutoField key
         enrollment:
-            optional<identity<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            optional::<identity::<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>>
             deletion cascade inverse manualenrollmentaudit_set
-        enrolled_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        enrolled_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion cascade inverse manualenrollmentaudit_set
         enrolled_email: Valid_ManualEnrollmentAudit_enrolled_email_Length
-        time_stamp: optional<Instant> assigned lifecycle_ManualEnrollmentAudit.next_time_stamp() on
+        time_stamp: optional::<
+            Instant> assigned lifecycle_ManualEnrollmentAudit.next_time_stamp() on
             create
         state_transition: Valid_ManualEnrollmentAudit_state_transition_Length
-        reason: optional<Text>
-        role: optional<Valid_ManualEnrollmentAudit_role_Length>
+        reason: optional::<Text>
+        role: optional::<Valid_ManualEnrollmentAudit_role_Length>
     }
     public resource ManualEnrollmentAuditRows of ManualEnrollmentAudit {
         identity(id) generated
@@ -81,10 +84,10 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         email: Valid_CourseEnrollmentAllowed_email_Length
         course_id: Valid_CourseEnrollmentAllowed_course_id_Length
         auto_enroll: Boolean default 0
-        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             deletion
         cascade inverse courseenrollmentallowed_set
-        created: optional<Instant> assigned lifecycle_CourseEnrollmentAllowed.next_created() on
+        created: optional::<Instant> assigned lifecycle_CourseEnrollmentAllowed.next_created() on
             create
     }
     public resource CourseEnrollmentAllowedRows of CourseEnrollmentAllowed {
@@ -96,7 +99,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
 
     public record CourseEnrollmentAttribute {
         id: StoredMySQLAutoField key
-        enrollment: identity<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        enrollment: identity::<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>
             deletion cascade inverse attributes
         namespace: Valid_CourseEnrollmentAttribute_namespace_Length
@@ -117,7 +120,8 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_EnrollmentRefundConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse enrollmentrefundconfiguration_set
         enabled: Boolean default false
         refund_window_microseconds: StoredMySQLBigIntegerField default 1209600000000
@@ -130,7 +134,8 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BulkUnenrollConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse bulkunenrollconfiguration_set
         enabled: Boolean default false
         csv_file: Valid_BulkUnenrollConfiguration_csv_file_ConstructorLength
@@ -143,7 +148,8 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BulkChangeEnrollmentConfiguration.next_change_date()
             on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse bulkchangeenrollmentconfiguration_set
         enabled: Boolean default false
         csv_file: Valid_BulkChangeEnrollmentConfiguration_csv_file_ConstructorLength
@@ -160,7 +166,7 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CourseEnrollmentCelebration.next_modified() on create, change
-        enrollment: identity<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        enrollment: identity::<OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows> inverse celebration deletion cascade
         celebrate_first_section: Boolean default false
         celebrate_weekly_goal: Boolean default false
@@ -172,17 +178,18 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
 
     public record HistoricalCourseEnrollment {
         id: StoredMySQLIntegerField
-        user: optional<StoredMySQLAutoField>
-        course: optional<Text>
-        created: optional<Instant>
+        user: optional::<StoredMySQLAutoField>
+        course: optional::<Text>
+        created: optional::<Instant>
         is_active: Boolean default true
         mode: Valid_HistoricalCourseEnrollment_mode_ConstructorLength default
             sourceDefaults_HistoricalCourseEnrollment.default_HistoricalCourseEnrollment_mode()
         history_id: Text key default enrollmentHistoryIdentity.nextId()
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_ac5d178e6a0ff3>
+        history_change_reason: optional::<ConstructorLength_ac5d178e6a0ff3>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseEnrollmentRows of HistoricalCourseEnrollment {
@@ -199,18 +206,19 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
 
     public record HistoricalManualEnrollmentAudit {
         id: StoredMySQLIntegerField
-        enrollment: optional<StoredMySQLAutoField>
-        enrolled_by: optional<StoredMySQLAutoField>
+        enrollment: optional::<StoredMySQLAutoField>
+        enrolled_by: optional::<StoredMySQLAutoField>
         enrolled_email: Valid_HistoricalManualEnrollmentAudit_enrolled_email_ConstructorLength
-        time_stamp: optional<Instant>
+        time_stamp: optional::<Instant>
         state_transition: ConstructorLength_cdddf21609a49b
-        reason: optional<Text>
-        role: optional<Valid_HistoricalManualEnrollmentAudit_role_ConstructorLength>
+        reason: optional::<Text>
+        role: optional::<Valid_HistoricalManualEnrollmentAudit_role_ConstructorLength>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_6c16d729f1a342>
+        history_change_reason: optional::<ConstructorLength_6c16d729f1a342>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalManualEnrollmentAuditRows of HistoricalManualEnrollmentAudit {
@@ -229,17 +237,17 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     public intent Valid_HistoricalManualEnrollmentAudit_history_type_Choice: Text requires $ in
         {"+", "~", "-"}
     signature Lifecycle_CourseEnrollment {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
     }
     requires context lifecycle_CourseEnrollment: Lifecycle_CourseEnrollment
 
     signature Lifecycle_ManualEnrollmentAudit {
-        function next_time_stamp() : optional<Instant>
+        function next_time_stamp() : optional::<Instant>
     }
     requires context lifecycle_ManualEnrollmentAudit: Lifecycle_ManualEnrollmentAudit
 
     signature Lifecycle_CourseEnrollmentAllowed {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
     }
     requires context lifecycle_CourseEnrollmentAllowed: Lifecycle_CourseEnrollmentAllowed
 
@@ -267,12 +275,12 @@ export module OpenEdxEdxPlatformCommonStudentCourseEnrollment {
     requires context lifecycle_CourseEnrollmentCelebration: Lifecycle_CourseEnrollmentCelebration
 
     signature Lifecycle_HistoricalCourseEnrollment {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
     }
     requires context lifecycle_HistoricalCourseEnrollment: Lifecycle_HistoricalCourseEnrollment
 
     signature Lifecycle_HistoricalManualEnrollmentAudit {
-        function next_time_stamp() : optional<Instant>
+        function next_time_stamp() : optional::<Instant>
     }
     requires context lifecycle_HistoricalManualEnrollmentAudit:
         Lifecycle_HistoricalManualEnrollmentAudit

@@ -8,22 +8,7 @@ from garns.parser import make_parser, parse_text, tree_document
 from garns.renamers.writer import write_proposals
 
 
-SOURCE = '''
-module Data<type Id> {
-    public record Row { id: Id value: Text }
-    public resource Rows of Row { identity(id) supplied }
-}
-world App {
-    public create Data<Text> as left
-    public create Data<Integer> as right
-}
-deployment mainDeployment {
-    create App as application
-    world application
-    store main = backend("postgresql", "18")
-    import "names.garns" as Mapping select {Names}
-}
-'''
+SOURCE = '\nmodule Data<type Id> {\n    public record Row { id: Id value: Text }\n    public resource Rows of Row { identity(id) supplied }\n}\nworld App {\n    public create Data::<Text> as left\n    public create Data::<Integer> as right\n}\ndeployment mainDeployment {\n    create App as application\n    world application\n    store main = backend("postgresql", "18")\n    import "names.garns" as Mapping select {Names}\n}\n'
 INITIAL = 'export renamer Names { proposal "names.proposed.garns" }'
 
 
@@ -111,7 +96,7 @@ class RenamerMappingTests(unittest.TestCase):
         self.assertFalse(self.proposal(report)['writable'])
 
     def test_identical_arguments_do_not_merge_separate_creations(self):
-        source = SOURCE.replace('Data<Integer>', 'Data<Text>')
+        source = SOURCE.replace('Data::<Integer>', 'Data::<Text>')
         entries = self.proposal(self.analyze(source))['entries']
         self.assertEqual(len(entries), 6)
         self.assertEqual(len({e['object'] for e in entries}), 6)
@@ -124,7 +109,7 @@ class RenamerMappingTests(unittest.TestCase):
         self.assertNotIn('Ghost', proposal['text'])
 
     def test_aliases_do_not_allocate_duplicate_objects(self):
-        source = SOURCE.replace('public create Data<Integer> as right',
+        source = SOURCE.replace('public create Data::<Integer> as right',
                                 'public alias left as right')
         report = self.analyze(source)
         proposal = self.proposal(report)
@@ -213,10 +198,10 @@ class RenamerMappingTests(unittest.TestCase):
 
     def test_only_selected_specializations_contribute_storage(self):
         source = SOURCE.replace('world App {',
-            'specialize module Data<Integer> {'
+            'specialize module Data::<Integer> {'
             'public record R {id:Integer} '
             'public resource Numbers of R {identity(id) supplied}} '
-            'specialize module Data<Boolean> {'
+            'specialize module Data::<Boolean> {'
             'public record R {id:Boolean} '
             'public resource Never of R {identity(id) supplied}} world App {')
         entries = self.proposal(self.analyze(source))['entries']
@@ -294,7 +279,7 @@ class RenamerMappingTests(unittest.TestCase):
         source = SOURCE.replace('module Data<type Id> {',
                                 'module Base<type Id> {record R {id:Id} '
                                 'private resource Hidden of R {identity(id) supplied}} '
-                                'module Data<type Id> inherits Base<Id> {')
+                                'module Data<type Id> inherits Base::<Id> {')
         report = self.analyze(source)
         self.assertTrue(self.codes(report) & {'E_INHERITANCE_NAME'},
                         report['diagnostics'])

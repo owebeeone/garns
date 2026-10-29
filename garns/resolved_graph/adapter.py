@@ -1,8 +1,10 @@
 """Direct frontend graph views. No copied IR or physical naming policy."""
 from types import MappingProxyType
+from collections.abc import Mapping
 from .api import (TargetAttachment, Declaration, Concept, Requirement, Field, Type, Resource, World, ResolvedGraph, Callable,
                   Expression, NameExpression, CallExpression, ConceptApplicationExpression, LiteralExpression, ValidationInputExpression)
 from ..frontend.model import Ref, children, first, tokens, TYPE_KINDS, CALLABLE_KINDS
+from ..cst import declared_syntax, after_token, declaration_body, declaration_clause, reference_spine, static_names, call_arguments, scalar
 from ..frontend.conditions import FAMILY, LOCAL, GUARDS
 from ..frontend.collections import frames
 from ..frontend.analysis import analyze_resolved
@@ -16,7 +18,7 @@ class _TargetAttachment(TargetAttachment):
     def __init__(self, graph, ref, owner_path, symbol, kind):
         self._module = graph._view(ref)
         self._owner_path = owner_path
-        clause = first(symbol.node, kind)
+        clause = declaration_clause(symbol.node, kind)
         self._origin = MappingProxyType(dict(file=str(symbol.file), **clause.get('span', {})))
     @property
     def module(self):
@@ -157,21 +159,19 @@ class _Field(_Declaration, Field):
     @property
     def declared_type(self):
         r = self._graph._resolver
-        return self._graph._view(r.declaration_type(self._ref, self._ref.symbol.declared_type))
+        typed = declared_syntax(self._ref.symbol.node) or self._ref.symbol.declared_type
+        return self._graph._view(r.declaration_type(self._ref, typed))
 
 
 class _Type(_Declaration, Type):
     @property
     def base_type(self):
-        typed = self._ref.symbol.declared_type
+        typed = declared_syntax(self._ref.symbol.node) or self._ref.symbol.declared_type
         return self._graph._view(self._graph._resolver.declaration_type(self._ref, typed)) if typed else None
     @property
     def requires(self):
-        from ..frontend.semantics import TYPE_NODES
-        excluded = {'name', 'template_parameters', 'existence_block'} | TYPE_NODES | GUARDS
-        nodes = [n for n in children(self._ref.symbol.node)
-                 if n['node'] not in excluded and n['node'] not in {'type_ref', 'record_body'}]
-        return tuple(_expression_view(self._graph, self._ref, n) for n in nodes)
+        runtime = after_token(self._ref.symbol.node, 'requires')
+        return (_expression_view(self._graph, self._ref, runtime),) if runtime is not None else ()
     def fields(self):
         return self._graph._fields(self._ref)
 
@@ -185,18 +185,21 @@ class _Resource(_Declaration, Resource):
 
     @property
     def row_type(self):
-        typed = first(self._ref.symbol.node, 'type_ref')
+        typed = after_token(self._ref.symbol.node, 'of')
         return self._graph._view(self._graph._resolver.declaration_type(self._ref, typed)) if typed else None
     def fields(self):
         row = self.row_type
         return row.fields() if row else ()
     @property
     def identity_paths(self):
-        clause = first(self._ref.symbol.node, 'identity_clause')
+        clause = first(declaration_body(self._ref.symbol.node), 'identity_clause')
         paths = first(clause, 'path_list') if clause else None
-        return tuple(tuple(tokens(p)[::2]) for p in children(paths)) if paths else None
+        if paths is None:
+            return None
+        names = tuple(static_names(path) for path in children(paths))
+        return names if all(path is not None for path in names) else None
     def constraints(self):
-        nodes = children(self._ref.symbol.node)
+        nodes = children(declaration_body(self._ref.symbol.node))
         if any(n['node'] in {'unique_clause', 'rule_decl', 'relationship_decl', 'use_field'} for n in nodes):
             raise NotImplementedError('resource constraint views are not connected yet')
         return ()
@@ -300,12 +303,20 @@ class _Callable(_Declaration, Callable):
     def body(self):
         if self.implementation_kind != 'garns':
             return None
-        from ..frontend.semantics import TYPE_NODES
-        nodes = [n for n in children(self._ref.symbol.node)
-                 if n['node'] not in TYPE_NODES | GUARDS | {'name', 'parameters', 'template_parameters', 'path'}]
-        if len(nodes) != 1:
-            raise NotImplementedError('callable needs a single body syntax node')
-        return _expression_view(self._graph, self._ref, nodes[0])
+        node = self._ref.symbol.node
+        body = after_token(node, '=')
+        if body is None:
+            owned = declaration_body(node)
+            body = owned if owned is not node else None
+        if body is None:
+            declared = declared_syntax(node)
+            nodes = [child for child in children(node) if child is not declared and
+                     child['node'] not in GUARDS | {'name', 'parameters', 'template_parameters', 'path', 'type_ref'}]
+            if len(nodes) != 1:
+                raise NotImplementedError('callable needs a single body syntax node')
+            body = nodes[0]
+        return _expression_view(self._graph, self._ref, body)
+
 
 
 def _expression_view(graph, owner, node, *, condition=False):
@@ -347,15 +358,33 @@ def _expression_view(graph, owner, node, *, condition=False):
     finally:
         r.graph_observer = previous
         r.condition_observer = previous_condition
+    # Associate an authored terminal call step with its complete native path.
+    # Raw children remain untouched; the same call is not dispatched twice.
+    owned_calls = set()
+    pending = [node]
+    while pending:
+        syntax = pending.pop()
+        pending.extend(children(syntax))
+        if syntax['node'] not in {'path', 'postfix'}:
+            continue
+        spine = reference_spine(syntax)
+        if spine is not None and spine.steps and spine.steps[-1].kind == 'call':
+            call = spine.steps[-1].syntax
+            if id(call) in callees:
+                callees[id(syntax)] = callees[id(call)]
+                owned_calls.add(id(call))
+
     def view(syntax):
         kind = syntax['node']
-        condition_reference = id(syntax) in references and (kind == 'type_ref' or
-            kind == 'postfix' and all(tokens(part)[:1] == ['.'] for part in children(syntax)[1:]))
+        reference = reference_spine(syntax) if kind in {'path', 'postfix', 'identifier', 'type_ref'} else None
+        named = reference is not None and reference.name is not None and not any(
+            step.kind in {'call', 'index'} for step in reference.steps)
+        condition_reference = id(syntax) in references and named
         if kind != 'type_segment' and id(syntax) in applications:
             cls = _ConceptApplication
-        elif id(syntax) in callees:
+        elif id(syntax) in callees and id(syntax) not in owned_calls:
             cls = _Call
-        elif kind in {'identifier', 'path', 'callable_path'} and id(syntax) in facts or condition_reference:
+        elif (kind == 'callable_path' or named) and id(syntax) in facts or condition_reference:
             # A call's resolved result is a type, not a name occurrence.
             cls = _Name
         elif kind in {'number', 'string', 'true', 'false', 'null'}:
@@ -369,9 +398,9 @@ def _expression_view(graph, owner, node, *, condition=False):
 
 
 def _readonly(value):
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return MappingProxyType({k: _readonly(v) for k, v in value.items()})
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return tuple(_readonly(v) for v in value)
     return value
 
@@ -394,6 +423,8 @@ class _Expression(Expression):
     def result_type(self):
         ref = self._facts.get(id(self._node))
         if ref is None:
+            ref = self._facts.get(id(scalar(self._node)))
+        if ref is None:
             return None
         r = self._graph._resolver
         typed = r.value_type(ref, ref.symbol.scope, self._node) or ref
@@ -412,12 +443,10 @@ class _Call(_Expression, CallExpression):
         return self._graph._view(self._callees[id(self._node)])
     @property
     def arguments(self):
-        result = []
-        for n in children(self._node):
-            if n['node'] == 'argument':
-                label = first(n, 'name')
-                result.append((tokens(label)[0] if label else None, self._view(children(n)[-1])))
-        return tuple(result)
+        spine = reference_spine(self._node)
+        call = spine.steps[-1] if spine is not None and spine.steps and spine.steps[-1].kind == 'call' else self._node
+        return tuple((argument.name, self._view(argument.value)) for argument in call_arguments(call))
+
 
 
 class _ConceptApplication(_Expression, ConceptApplicationExpression):

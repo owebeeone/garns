@@ -1,7 +1,7 @@
 // Persisted payload and directly supporting builder projections; never extra tables.
 export module OutreachJobsPayloads {
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     primitive Timestamp { }
     primitive ObjectId { }
 
@@ -77,7 +77,7 @@ export module OutreachJobsPayloads {
         search_engines: JsonDocument
         region: JsonDocument
         domains: JsonDocument
-        candidate_domains: list<JsonDocument>
+        candidate_domains: list::<JsonDocument>
         proxy_stats: JsonDocument
         query_executions: JsonDocument
         execution_summary:
@@ -114,7 +114,7 @@ export module OutreachJobsPayloads {
         approval_state: JsonDocument
         discovery_score: Float64
         ranking_factors: JsonDocument
-        auto_approval_policy: object<Text, JsonDocument>
+        auto_approval_policy: object::<Text, JsonDocument>
     }
     format
 DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredictedOutcomePayloadWire
@@ -133,14 +133,14 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         rejected: Integer
         review: Integer
         saved: Integer
-        approved_domain_names: list<JsonDocument>
-        vetting_details: list<JsonDocument>
+        approved_domain_names: list::<JsonDocument>
+        vetting_details: list::<JsonDocument>
         secondary_evidence_rescues: Integer
         auto_rejected: Integer
         ai_adjudicated: Integer
         brand_duplicates: Integer
         prospect_site_block_rate: Float64
-        latency_summary: object<Text, JsonDocument>
+        latency_summary: object::<Text, JsonDocument>
     }
 
     // backend/app/services/discovery/proxy_manager.py:177;
@@ -251,7 +251,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         cache_hit: JsonDocument
         results_count: Integer
         new_unique_domains: Integer
-        domains: list<JsonDocument>
+        domains: list::<JsonDocument>
         success: Boolean
         error: JsonDocument
         provider_stats: JsonDocument
@@ -263,21 +263,21 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
     // model_payload:DiscoveryCandidate.ranking_factors, stored_field:result, s.
     record SearchUniqueDomainsStoppedReasonPerEngineUniquePerEngineUniqueQuotaPayloadRow {
         stopped_reason: Text
-        per_engine_unique: object<Text, Integer>
+        per_engine_unique: object::<Text, Integer>
         per_engine_unique_quota: JsonDocument
         cache_hits: Integer
         queries_attempted: Integer
         successful_queries: Integer
         provider_network_retries: Integer
         transient_provider_network_failures: Integer
-        status_403_by_provider: object<Text, JsonDocument>
-        status_422_by_provider: object<Text, JsonDocument>
-        status_429_by_provider: object<Text, JsonDocument>
+        status_403_by_provider: object::<Text, JsonDocument>
+        status_422_by_provider: object::<Text, JsonDocument>
+        status_429_by_provider: object::<Text, JsonDocument>
         zero_result_rate: Float64
         estimated_search_cost_usd: Float64
         cost_per_unique_domain_usd: JsonDocument
         excluded_by_negative_filter: Integer
-        excluded_by_negative_term: object<Text, Integer>
+        excluded_by_negative_term: object::<Text, Integer>
     }
 
     // backend/app/services/vetting/enhanced_vet.py:391; model_payload:DiscoveryCandidate.evidence,
@@ -437,10 +437,10 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         distinct_qualifying_queries: Integer
         distinct_intent_queries: Integer
         generic_catalog_or_aggregator: Boolean
-        generic_catalog_phrases: list<JsonDocument>
-        enumerated_names: list<JsonDocument>
-        identity_tokens: list<Text>
-        intent_tokens: list<Text>
+        generic_catalog_phrases: list::<JsonDocument>
+        enumerated_names: list::<JsonDocument>
+        identity_tokens: list::<Text>
+        intent_tokens: list::<Text>
     }
 
     // backend/app/services/vetting/enhanced_vet.py:892; model_payload:DiscoveryCandidate.evidence,
@@ -454,7 +454,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
     // model_payload:DiscoveryCandid.
     record ScoreSiteEvidenceScoreReasonCodesEvidencePayloadRow {
         score: Float64
-        reason_codes: list<JsonDocument>
+        reason_codes: list::<JsonDocument>
         evidence: JsonDocument
     }
 
@@ -462,7 +462,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
     // model_payload:DiscoveryCandid.
     record VetDomainDomainNameScoreSerpClassificationSecondaryEvidencePayloadRow {
         domain_name_score: Float64
-        serp_classification: object<Text, JsonDocument>
+        serp_classification: object::<Text, JsonDocument>
         secondary_evidence: optional JsonDocument
         evidence_source: Text
     }
@@ -495,10 +495,10 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         status: Text
         outcome: Text
         reason: Text
-        reason_codes: list<Text>
+        reason_codes: list::<Text>
         evidence: VetDomainDomainNameScoreSerpClassificationSecondaryEvidencePayloadRow
         has_ecommerce: Boolean
-        ecommerce_keywords: list<JsonDocument>
+        ecommerce_keywords: list::<JsonDocument>
         relevance_score: Float64
         keyword_matches: VetDomainQuerySpecificSerpPayloadRow
         total_keyword_mentions: JsonDocument
@@ -531,7 +531,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
     // model_payload:DiscoveryCandid.
     record VetDomainDomainNameScoreSerpClassificationFetchStatusPayloadRow {
         domain_name_score: Float64
-        serp_classification: object<Text, JsonDocument>
+        serp_classification: object::<Text, JsonDocument>
         fetch_status: JsonDocument
         blocked: Boolean
         fetch_strategy: JsonDocument
@@ -560,12 +560,12 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         status: Text
         outcome: Text
         reason: Text
-        reason_codes: list<Text>
+        reason_codes: list::<Text>
         evidence: VetDomainDomainNameScoreSerpClassificationFetchStatusPayloadRow
         has_ecommerce: Boolean
-        ecommerce_keywords: list<JsonDocument>
+        ecommerce_keywords: list::<JsonDocument>
         relevance_score: JsonDocument
-        keyword_matches: object<Text, JsonDocument>
+        keyword_matches: object::<Text, JsonDocument>
         total_keyword_mentions: Integer
         fetch_status: JsonDocument
         secondary_evidence_rescue: Boolean
@@ -584,7 +584,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
     // backend/app/services/vetting/enhanced_vet.py:1332; model_payload:DiscoveryCandidate.evidence,
     // model_payload:DiscoveryCandid.
     record VetDomainSerpClassificationEvidenceSourceFetchStrategyPayloadRow {
-        serp_classification: object<Text, JsonDocument>
+        serp_classification: object::<Text, JsonDocument>
         evidence_source: Text
         fetch_strategy: JsonDocument
         final_url: JsonDocument
@@ -652,7 +652,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         status: Text
         outcome: Text
         reason: Text
-        reason_codes: list<Text>
+        reason_codes: list::<Text>
         evidence: VetDomainsBatchEvidenceSourceVettingSkippedPayloadRow
         relevance_score: Float64
         fetch_status: null
@@ -668,8 +668,8 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         company_name: JsonDocument
         description: JsonDocument
         smykm_notes: JsonDocument
-        contacts: list<object<Text, JsonDocument>>
-        social_media: list<object<Text, JsonDocument>>
+        contacts: list::<object::<Text, JsonDocument>>
+        social_media: list::<object::<Text, JsonDocument>>
     }
 
     // backend/celery_app/tasks.py:617; raw_mongo:insert_one, raw_mongo:update_one,
@@ -713,9 +713,9 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         user_id: Text
         domain: JsonDocument
         company_name: JsonDocument
-        contacts: list<JsonDocument>
-        social_media: list<JsonDocument>
-        smykm_notes: list<JsonDocument>
+        contacts: list::<JsonDocument>
+        social_media: list::<JsonDocument>
+        smykm_notes: list::<JsonDocument>
         created_at: Timestamp
         updated_at: Timestamp
     }
@@ -769,7 +769,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         description: JsonDocument
         smykm_notes: JsonDocument
         contacts: JsonDocument
-        social_media: list<object<Text, JsonDocument>>
+        social_media: list::<object::<Text, JsonDocument>>
         relevance_status: Text
         relevance_reason: optional Text
         crawl_status: Text
@@ -922,7 +922,7 @@ DiscoveryServiceSaveDiscoveredDomainsDiscoveryObservationIdDiscoveryJobIdPredict
         approved_domains: Integer
         rejected_domains: Integer
         saved_domains: Integer
-        vetting_details: list<JsonDocument>
+        vetting_details: list::<JsonDocument>
     }
 
     // backend/celery_app/tasks.py:1916; stored_field:result,

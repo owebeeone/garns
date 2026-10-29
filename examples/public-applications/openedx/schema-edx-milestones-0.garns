@@ -12,7 +12,7 @@ export module OpenEdxEdxMilestonesMilestones {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Milestone {
         id: StoredMySQLAutoField key
@@ -60,11 +60,11 @@ export module OpenEdxEdxMilestonesMilestones {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseMilestone.next_modified() on create, change
         course_id: Valid_CourseMilestone_course_id_Length
-        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+        milestone: identity::<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
             inverse
         coursemilestone_set
         milestone_relationship_type:
-            identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
+            identity::<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
         deletion cascade inverse coursemilestone_set
         active: Boolean default true
     }
@@ -84,13 +84,13 @@ export module OpenEdxEdxMilestonesMilestones {
             lifecycle_CourseContentMilestone.next_modified() on create, change
         course_id: Valid_CourseContentMilestone_course_id_Length
         content_id: Valid_CourseContentMilestone_content_id_Length
-        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+        milestone: identity::<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
             inverse
         coursecontentmilestone_set
         milestone_relationship_type:
-            identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
+            identity::<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRelationshipTypeRows>
         deletion cascade inverse coursecontentmilestone_set
-        requirements: optional<Valid_CourseContentMilestone_requirements_Length>
+        requirements: optional::<Valid_CourseContentMilestone_requirements_Length>
         active: Boolean default true
     }
     public resource CourseContentMilestoneRows of CourseContentMilestone {
@@ -109,11 +109,11 @@ export module OpenEdxEdxMilestonesMilestones {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserMilestone.next_modified() on create, change
         user_id: StoredMySQLIntegerField
-        milestone: identity<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
+        milestone: identity::<OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows> deletion cascade
             inverse
         usermilestone_set
         column_source: Text
-        collected: optional<Instant>
+        collected: optional::<Instant>
         active: Boolean default true
     }
     public resource UserMilestoneRows of UserMilestone {

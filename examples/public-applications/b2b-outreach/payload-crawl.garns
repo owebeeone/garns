@@ -1,16 +1,16 @@
 // Persisted payload and directly supporting builder projections; never extra tables.
 export module OutreachCrawlPayloads {
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     primitive Timestamp { }
     primitive ObjectId { }
 
     // backend/app/db/repositories/sql_crawling_repo.py:22; persistence_update_contract.
     record CalculatePageDiffAddedRemovedChangedPayloadRow {
-        added: list<JsonDocument>
-        removed: list<JsonDocument>
-        changed: list<JsonDocument>
-        unchanged: list<JsonDocument>
+        added: list::<JsonDocument>
+        removed: list::<JsonDocument>
+        changed: list::<JsonDocument>
+        unchanged: list::<JsonDocument>
     }
 
     // backend/app/db/repositories/sql_crawling_repo.py:46; persistence_update_contract.
@@ -62,8 +62,8 @@ export module OutreachCrawlPayloads {
         completed_at: Timestamp
         lease_owner: null
         lease_expires_at: null
-        metrics: object<Text, JsonDocument>
-        diff_summary: object<Text, list<Text>>
+        metrics: object::<Text, JsonDocument>
+        diff_summary: object::<Text, list::<Text>>
     }
 
     // backend/app/services/crawling/crawl.py:205; stored_field:metrics.
@@ -82,7 +82,7 @@ export module OutreachCrawlPayloads {
         crawled_domains: Integer
         skipped_domains: Integer
         total_pages: Integer
-        results: list<JsonDocument>
+        results: list::<JsonDocument>
     }
 
     // backend/app/services/crawling/crawl.py:1441; stored_field:result,
@@ -92,7 +92,7 @@ export module OutreachCrawlPayloads {
         crawled_domains: Integer
         skipped_domains: Integer
         total_pages: JsonDocument
-        results: list<JsonDocument>
+        results: list::<JsonDocument>
     }
 
     // backend/app/services/crawling/deduplicate.py:41; raw_mongo:update_one.
@@ -106,7 +106,7 @@ export module OutreachCrawlPayloads {
     record SaveHomepageFeaturesDomainExtractedAtFeaturesPayloadRow {
         domain: Text
         extracted_at: Timestamp
-        features: object<Text, JsonDocument>
+        features: object::<Text, JsonDocument>
     }
 
     // backend/app/services/crawling/deduplicate.py:225; raw_mongo:insert_one, raw_mongo:update_one,
@@ -115,8 +115,8 @@ export module OutreachCrawlPayloads {
         company_name: Text
         title: Text
         description: Text
-        emails: list<JsonDocument>
-        social: object<Text, JsonDocument>
+        emails: list::<JsonDocument>
+        social: object::<Text, JsonDocument>
     }
 
     // backend/app/services/crawling/deduplicate.py:567; raw_mongo:insert_one,
@@ -140,7 +140,7 @@ export module OutreachCrawlPayloads {
     record CheckBeforeCrawlDomainCheckedAtScoresPayloadRow {
         domain: Text
         checked_at: Timestamp
-        scores: object<Text, JsonDocument>
+        scores: object::<Text, JsonDocument>
         evidence: CheckBeforeCrawlNewCompanyNameNewEmailsNewSocialPayloadRow
     }
 

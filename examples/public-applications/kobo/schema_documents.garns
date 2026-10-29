@@ -4,90 +4,90 @@ import "structured_values.garns" as T
 // Named properties from shipped JSON Schema fragments; combinator gaps are explicit.
 export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
     public record DocumentShape1 {
-        f__actionConfigs: optional<object<Text, V.KoboValues.JsonValue>>
-        f__version: optional<Text>
+        f__actionConfigs: optional::<object::<Text, V.KoboValues.JsonValue>>
+        f__version: optional::<Text>
     }
     public record DocumentShape2 {
-        f__version: optional<S.JsonValue>
+        f__version: optional::<S.JsonValue>
     }
     public record DocumentShape3 {
-        f__versions: optional<list<DocumentShape5>>
+        f__versions: optional::<list::<DocumentShape5>>
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
     }
     public record DocumentShape4 {
-        f__versions: optional<list<DocumentShape6>>
+        f__versions: optional::<list::<DocumentShape6>>
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
     }
     public record DocumentShape5 {
-        f__data: optional<DocumentShape34 | DocumentShape35>
+        f__data: optional::<DocumentShape34 | DocumentShape35>
         f__dateCreated: S.Timestamp
-        f__dateAccepted: optional<S.Timestamp>
+        f__dateAccepted: optional::<S.Timestamp>
         f__uuid: Text
     }
     public record DocumentShape6 {
-        f__data: optional<DocumentShape34 | DocumentShape35>
+        f__data: optional::<DocumentShape34 | DocumentShape35>
         f__dateCreated: S.Timestamp
-        f__dateAccepted: optional<S.Timestamp>
+        f__dateAccepted: optional::<S.Timestamp>
         f__uuid: Text
-        f__dependency: optional<DocumentShape7>
+        f__dependency: optional::<DocumentShape7>
     }
     public record DocumentShape7 {
         f__uuid: Text
         f__actionId: Text
     }
     public record DocumentShape8 {
-        f__data: optional<DocumentShape9>
+        f__data: optional::<DocumentShape9>
     }
     public record DocumentShape9 {
         f_value: null
     }
     public record DocumentShape10 {
-        f_uuid: optional<Text>
-        f_value: optional<S.JsonValue>
-        f_verified: optional<Boolean>
+        f_uuid: optional::<Text>
+        f_value: optional::<S.JsonValue>
+        f_verified: optional::<Boolean>
     }
     public record DocumentShape11 {
-        f_value: optional<Integer | null>
+        f_value: optional::<Integer | null>
     }
     public record DocumentShape12 {
-        f_value: optional<Text>
+        f_value: optional::<Text>
     }
     public record DocumentShape13 {
-        f_value: optional<list<Text>>
+        f_value: optional::<list::<Text>>
     }
     public record DocumentShape14 {
-        f_value: optional<list<Text>>
+        f_value: optional::<list::<Text>>
     }
     public record DocumentShape15 {
-        f_value: optional<Text>
+        f_value: optional::<Text>
     }
     public record DocumentShape16 {
-        f_labels: object<Text, Text>
+        f_labels: object::<Text, Text>
         f_uuid: Text
-        f_options: optional<object<Text, V.KoboValues.JsonValue>>
-        f_hint: optional<DocumentShape17>
+        f_options: optional::<object::<Text, V.KoboValues.JsonValue>>
+        f_hint: optional::<DocumentShape17>
     }
     public record DocumentShape17 {
-        f_labels: optional<object<Text, Text>>
+        f_labels: optional::<object::<Text, Text>>
     }
     public record DocumentShape18 {
         f_uuid: Text
         f_type: Text
-        f_labels: object<Text, Text>
-        f_hint: optional<DocumentShape17>
-        f_choices: optional<list<S.JsonValue>>
-        f_options: optional<object<Text, V.KoboValues.JsonValue>>
+        f_labels: object::<Text, Text>
+        f_hint: optional::<DocumentShape17>
+        f_choices: optional::<list::<S.JsonValue>>
+        f_options: optional::<object::<Text, V.KoboValues.JsonValue>>
     }
     public record DocumentShape19 {
         f_options: DocumentShape22
     }
     public record DocumentShape20 {
-        f_type: optional<Text>
+        f_type: optional::<Text>
     }
     public record DocumentShape21 {
-        f__versions: optional<list<DocumentShape24>>
+        f__versions: optional::<list::<DocumentShape24>>
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
     }
@@ -95,18 +95,18 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_deleted: Boolean
     }
     public record DocumentShape23 {
-        f_uuid: optional<S.JsonValue>
+        f_uuid: optional::<S.JsonValue>
     }
     public record DocumentShape24 {
-        f__data: T.KoboStructuredValues<S>.QualitativeAnswer
+        f__data: T.KoboStructuredValues::<S>.QualitativeAnswer
         f__dateCreated: S.Timestamp
-        f__dateVerified: optional<S.Timestamp>
+        f__dateVerified: optional::<S.Timestamp>
         f__uuid: Text
-        f_verified: optional<Boolean>
+        f_verified: optional::<Boolean>
     }
     public record DocumentShape25 {
         f_uuid: Text
-        f_verified: optional<Boolean>
+        f_verified: optional::<Boolean>
     }
     public record DocumentShape26 {
         f_uuid: Text
@@ -121,17 +121,17 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_status: Text
     }
     public record DocumentShape30 {
-        f__versions: optional<list<DocumentShape31>>
+        f__versions: optional::<list::<DocumentShape31>>
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
     }
     public record DocumentShape31 {
-        f__data: T.KoboStructuredValues<S>.AutomaticQualitativeAnswer
+        f__data: T.KoboStructuredValues::<S>.AutomaticQualitativeAnswer
         f__dateCreated: S.Timestamp
-        f__dateVerified: optional<S.Timestamp>
+        f__dateVerified: optional::<S.Timestamp>
         f__uuid: Text
         f_verified: Boolean
-        f__dependency: optional<DocumentShape32>
+        f__dependency: optional::<DocumentShape32>
     }
     public record DocumentShape32 {
         f__uuid: Text
@@ -142,25 +142,25 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
     }
     public record DocumentShape34 {
         f_language: Text
-        f_locale: optional<Text | null>
+        f_locale: optional::<Text | null>
         f_value: Text | null
     }
     public record DocumentShape35 {
         f_language: Text
-        f_locale: optional<Text | null>
+        f_locale: optional::<Text | null>
         f_status: Text
-        f_value: optional<Text | null>
-        f_error: optional<Text>
-        f_accepted: optional<Boolean>
-        f_bulk_action_uid: optional<Text>
+        f_value: optional::<Text | null>
+        f_error: optional::<Text>
+        f_accepted: optional::<Boolean>
+        f_bulk_action_uid: optional::<Text>
     }
     public record DocumentShape36 {
         f_language: Text
-        f_locale: optional<Text | null>
+        f_locale: optional::<Text | null>
         f_value: null
-        f_accepted: optional<Boolean>
-        f_auto_accept: optional<Boolean>
-        f_bulk_action_uid: optional<Text>
+        f_accepted: optional::<Boolean>
+        f_auto_accept: optional::<Boolean>
+        f_bulk_action_uid: optional::<Text>
     }
     public record DocumentShape37 {
         f_status: Text
@@ -186,16 +186,16 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
     public record DocumentShape44 {
         f_name: Text
         f_required: Boolean
-        f_label: optional<DocumentShape45>
-        f_scim_mapping: optional<Text>
-        f_scim_value_mapping: optional<object<Text, Text>>
+        f_label: optional::<DocumentShape45>
+        f_scim_mapping: optional::<Text>
+        f_scim_value_mapping: optional::<object::<Text, Text>>
     }
     public record DocumentShape45 {
         f_default: Text
     }
 
     public record SchemaValue1 {
-        f_value: object<Text, V.KoboValues.JsonValue>
+        f_value: object::<Text, V.KoboValues.JsonValue>
     }
     public record SchemaValue2 {
         f_value: Text
@@ -210,7 +210,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
                 or f_value == "deleted")
     }
     public record SchemaValue5 {
-        f_value: list<DocumentShape5>
+        f_value: list::<DocumentShape5>
         rule: (length(f_value) >= 1)
     }
     public record SchemaValue6 {
@@ -226,7 +226,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: Text
     }
     public record SchemaValue10 {
-        f_value: list<DocumentShape6>
+        f_value: list::<DocumentShape6>
         rule: (length(f_value) >= 1)
     }
     public record SchemaValue11 {
@@ -289,10 +289,10 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
                 or f_value == "deleted")
     }
     public record SchemaValue30 {
-        f_value: object<Text, Text>
+        f_value: object::<Text, Text>
     }
     public record SchemaValue31 {
-        f_value: list<DocumentShape19>
+        f_value: list::<DocumentShape19>
     }
     public record SchemaValue32 {
         f_value: Text
@@ -326,28 +326,28 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: Text
     }
     public record SchemaValue41 {
-        f_value: list<Text>
+        f_value: list::<Text>
     }
     public record SchemaValue42 {
-        f_value: list<Text>
+        f_value: list::<Text>
     }
     public record SchemaValue43 {
         f_value: Text
     }
     public record SchemaValue44 {
-        f_value: object<Text, Text>
+        f_value: object::<Text, Text>
     }
     public record SchemaValue45 {
         f_value: Text
     }
     public record SchemaValue46 {
-        f_value: object<Text, V.KoboValues.JsonValue>
+        f_value: object::<Text, V.KoboValues.JsonValue>
     }
     public record SchemaValue47 {
         f_value: DocumentShape17
     }
     public record SchemaValue48 {
-        f_value: object<Text, Text>
+        f_value: object::<Text, Text>
     }
     public record SchemaValue49 {
         f_value: Text
@@ -359,16 +359,16 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: Text
     }
     public record SchemaValue52 {
-        f_value: object<Text, Text>
+        f_value: object::<Text, Text>
     }
     public record SchemaValue53 {
         f_value: DocumentShape17
     }
     public record SchemaValue54 {
-        f_value: list<S.JsonValue>
+        f_value: list::<S.JsonValue>
     }
     public record SchemaValue55 {
-        f_value: object<Text, V.KoboValues.JsonValue>
+        f_value: object::<Text, V.KoboValues.JsonValue>
     }
     public record SchemaValue56 {
         f_value: S.JsonValue
@@ -402,16 +402,16 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: S.JsonValue
     }
     public record SchemaValue66 {
-        f_value: list<Text>
+        f_value: list::<Text>
     }
     public record SchemaValue67 {
-        f_value: list<S.JsonValue>
+        f_value: list::<S.JsonValue>
     }
     public record SchemaValue68 {
         f_value: Text
     }
     public record SchemaValue69 {
-        f_value: list<DocumentShape24>
+        f_value: list::<DocumentShape24>
         rule: (length(f_value) >= 1)
     }
     public record SchemaValue70 {
@@ -428,13 +428,13 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: DocumentShape16
     }
     public record SchemaValue74 {
-        f_value: list<DocumentShape19>
+        f_value: list::<DocumentShape19>
     }
     public record SchemaValue75 {
         f_value: S.JsonValue
     }
     public record SchemaValue76 {
-        f_value: T.KoboStructuredValues<S>.QualitativeAnswer
+        f_value: T.KoboStructuredValues::<S>.QualitativeAnswer
     }
     public record SchemaValue77 {
         f_value: S.Timestamp
@@ -452,7 +452,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: S.JsonValue
     }
     public record SchemaValue82 {
-        f_value: list<DocumentShape26>
+        f_value: list::<DocumentShape26>
     }
     public record SchemaValue83 {
         f_value: Text
@@ -510,7 +510,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         rule: (f_value == "failed")
     }
     public record SchemaValue100 {
-        f_value: list<DocumentShape31>
+        f_value: list::<DocumentShape31>
         rule: (length(f_value) >= 1)
     }
     public record SchemaValue101 {
@@ -520,7 +520,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: S.Timestamp
     }
     public record SchemaValue103 {
-        f_value: T.KoboStructuredValues<S>.AutomaticQualitativeAnswer
+        f_value: T.KoboStructuredValues::<S>.AutomaticQualitativeAnswer
     }
     public record SchemaValue104 {
         f_value: S.Timestamp
@@ -541,7 +541,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: Text
     }
     public record SchemaValue110 {
-        f_value: list<DocumentShape33>
+        f_value: list::<DocumentShape33>
     }
     public record SchemaValue111 {
         f_value: Text
@@ -687,7 +687,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: null
     }
     public record SchemaValue156 {
-        f_value: list<DocumentShape44>
+        f_value: list::<DocumentShape44>
     }
     public record SchemaValue157 {
         f_value: Text
@@ -702,7 +702,7 @@ export module KoboSchemaDocuments<module S: V.KoboValues.Surface> {
         f_value: Text
     }
     public record SchemaValue161 {
-        f_value: object<Text, Text>
+        f_value: object::<Text, Text>
     }
     public record SchemaValue162 {
         f_value: Text

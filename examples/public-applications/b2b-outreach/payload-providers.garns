@@ -1,7 +1,7 @@
 // Persisted payload and directly supporting builder projections; never extra tables.
 export module OutreachProvidersPayloads {
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     primitive Timestamp { }
     primitive ObjectId { }
 
@@ -13,7 +13,7 @@ export module OutreachProvidersPayloads {
         status: Text
         subject: Text
         body: Text
-        to_emails: list<Text>
+        to_emails: list::<Text>
         generation_method: Text
     }
 
@@ -71,7 +71,7 @@ export module OutreachProvidersPayloads {
         status: Text
         subject: Text
         body: Text
-        to_emails: list<Text>
+        to_emails: list::<Text>
         generation_method: Text
         sent: Boolean
         sent_at: Timestamp
@@ -178,7 +178,7 @@ export module OutreachProvidersPayloads {
         content_hash: Text
         url: JsonDocument
         title: JsonDocument
-        metadata: object<Text, JsonDocument>
+        metadata: object::<Text, JsonDocument>
     }
 
     // backend/app/services/rag/pipeline.py:165; raw_mongo:replace_one.
@@ -268,9 +268,9 @@ export module OutreachProvidersPayloads {
 
     // backend/app/services/rag/rag.py:487; chroma:documents, chroma:metadatas.
     record PrepareCompanyChunksEmailPhoneAddressPayloadRow {
-        email: list<JsonDocument>
-        phone: list<JsonDocument>
-        address: list<JsonDocument>
+        email: list::<JsonDocument>
+        phone: list::<JsonDocument>
+        address: list::<JsonDocument>
     }
 
     // backend/app/services/rag/rag.py:483; chroma:documents, chroma:metadatas.

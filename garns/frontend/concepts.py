@@ -1,5 +1,6 @@
 """Thin Ref/Symbol adapters for shared concept conditions and guard clauses."""
 from dataclasses import replace
+from ..cst import scalar, reference_spine, static_names
 
 from .model import Ref, Symbol, children, tokens
 from .conditions import check_clauses, condition_body
@@ -40,8 +41,11 @@ def operand_type(r, node, scope, env):
     from ..values.evaluator import element_identity
 
     def describe(syntax):
+        syntax = scalar(syntax)
+        view = reference_spine(syntax)
         ref = (r.resolve_type(syntax, scope, env, 'argument')
-               if syntax['node'] == 'type_ref' else expression(r, syntax, scope, env))
+               if view is not None and all(step.kind in {'member', 'application'} for step in view.steps)
+               else expression(r, syntax, scope, env))
         if ref is None:
             raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
                                   'unresolved validity operand', syntax.get('span'))
@@ -65,8 +69,7 @@ def operand_type(r, node, scope, env):
         # return a type description, whereas bare names retain entity category.
         value_reference = ref.symbol.kind in {'field', 'local', 'member', 'host',
                                                'derived', 'value'}
-        call_result = syntax['node'] == 'postfix' and any(
-            tokens(part)[:1] in (['('], ['[']) for part in children(syntax)[1:])
+        call_result = view is not None and any(step.kind in {'call', 'index'} for step in view.steps)
         if not value_reference and not call_result:
             return ExpressionType(('entity', ref.identity()), ref.substituted)
         typed = value(r, ref, scope, syntax)
@@ -112,21 +115,15 @@ def evaluate(r, node, scope, env):
         return r.substitution.constant_lookup(resolve, path)
 
     def application(syntax):
-        if syntax.get('node') in {'identifier', 'path', 'callable_path'}:
-            ref = r.resolve_path(tuple(name for name in tokens(syntax) if name != '.'),
-                                 scope, env, syntax)
-        elif syntax.get('node') == 'postfix':
-            parts = children(syntax)
-            if any(part['node'] != 'postfix_part' or tokens(part)[:1] != ['.']
-                   for part in parts[1:]):
-                return NotImplemented
-            ref = expression(r, syntax, scope, env)
-        else:
-            ref = r.resolve_type(syntax, scope, env, 'argument')
-        path = tuple(name for name in tokens(syntax) if name != '.')
-        references[path] = ref.substituted
-        if syntax.get('node') == 'postfix' and path:
-            references[path[:1]] = ref.substituted
+        view = reference_spine(syntax)
+        if view is None or view.name is None or any(
+                step.kind not in {'member', 'application'} for step in view.steps):
+            return NotImplemented
+        ref = r.resolve_type(syntax, scope, env, 'argument')
+        path = static_names(syntax)
+        if path is not None:
+            references[path] = ref.substituted
+        references[(view.name,)] = ref.substituted
         return constant(ref, syntax)
 
     def supports(operand):

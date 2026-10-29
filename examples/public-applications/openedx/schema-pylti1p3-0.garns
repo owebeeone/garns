@@ -6,14 +6,14 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record LtiToolKey {
         id: StoredMySQLAutoField key
         column_name: Valid_LtiToolKey_column_name_Length
         private_key: Text
-        public_key: optional<Text>
-        public_jwk: optional<Text>
+        public_key: optional::<Text>
+        public_jwk: optional::<Text>
     }
     public resource LtiToolKeyRows of LtiToolKey {
         identity(id) generated
@@ -30,10 +30,10 @@ export module OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfig {
         use_by_default: Boolean default false
         auth_login_url: Valid_LtiTool_auth_login_url_Length
         auth_token_url: Valid_LtiTool_auth_token_url_Length
-        auth_audience: optional<Valid_LtiTool_auth_audience_Length>
-        key_set_url: optional<Valid_LtiTool_key_set_url_Length>
-        key_set: optional<Text>
-        tool_key: identity<OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
+        auth_audience: optional::<Valid_LtiTool_auth_audience_Length>
+        key_set_url: optional::<Valid_LtiTool_key_set_url_Length>
+        key_set: optional::<Text>
+        tool_key: identity::<OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
         LtiToolKeyRows>
             deletion restrict inverse lti_tools
         deployment_ids: Text

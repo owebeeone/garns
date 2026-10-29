@@ -98,8 +98,8 @@ class AnalysisTests(unittest.TestCase):
     def test_templated_consumers_forward_concrete_type_into_world_and_records(self):
         source = (Path(__file__).parent / 'analysis_fixtures/main.garns').read_text()
         self.assertTrue(self.accepted(source)['coverage_complete'])
-        report = self.accepted(source.replace('ApplicationDeployment<Text>',
-                                              'ApplicationDeployment<Integer>'))
+        report = self.accepted(source.replace('ApplicationDeployment::<Text>',
+                                              'ApplicationDeployment::<Integer>'))
         build, deployment = report['analysis_targets']
         self.assertNotEqual(build['worlds'][0]['instance'], deployment['worlds'][0]['instance'])
         contracts = {tuple(check['relation']['instance']): check
@@ -112,32 +112,17 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(key_types, {'Text', 'Integer'})
 
     def test_same_parameter_keeps_independent_consumer_worlds_distinct(self):
-        report = self.accepted('world App<type T> {} '
-                              'build Api<type T> {create App<T> as app world app} '
-                              'deployment Storage<type T> {create App<T> as app world app} '
-                              'create Api<Text> as mainBuild '
-                              'create Storage<Text> as mainDeployment')
+        report = self.accepted('world App<type T> {} build Api<type T> {create App::<T> as app world app} deployment Storage<type T> {create App::<T> as app world app} create Api::<Text> as mainBuild create Storage::<Text> as mainDeployment')
         worlds = [target['worlds'][0] for target in report['analysis_targets']]
         self.assertNotEqual(worlds[0]['reference_id'], worlds[1]['reference_id'])
 
     def test_bad_forwarded_argument_and_inherited_deployment(self):
-        self.rejected('world App<type T> {} '
-                      'build Api<type T> {create App<Missing> as app world app} '
-                      'create Api<Text> as mainBuild', 'E_NAME')
+        self.rejected('world App<type T> {} build Api<type T> {create App::<Missing> as app world app} create Api::<Text> as mainBuild', 'E_NAME')
         self.accepted('world App {} create App as app deployment Base {world app} '
                       'deployment mainDeployment extends Base {}')
 
     def test_entry_files_choose_different_concrete_profiles_from_same_templates(self):
-        definitions = '''
-module Data<type T> {public record Row {id:T} public source Rows of Row {key(id)}}
-world App<type T> {create Data<T> as data}
-build Api<type T> {create App<T> as app world app}
-deployment Storage<type T> {create App<T> as app world app}
-export create Api<Text> as TextBuild
-export create Storage<Text> as TextDeployment
-export create Api<Integer> as IntegerBuild
-export create Storage<Integer> as IntegerDeployment
-'''
+        definitions = '\nmodule Data<type T> {public record Row {id:T} public source Rows of Row {key(id)}}\nworld App<type T> {create Data::<T> as data}\nbuild Api<type T> {create App::<T> as app world app}\ndeployment Storage<type T> {create App::<T> as app world app}\nexport create Api::<Text> as TextBuild\nexport create Storage::<Text> as TextDeployment\nexport create Api::<Integer> as IntegerBuild\nexport create Storage::<Integer> as IntegerDeployment\n'
         for prefix in ['Text', 'Integer']:
             with self.subTest(profile=prefix):
                 report = self.accepted({

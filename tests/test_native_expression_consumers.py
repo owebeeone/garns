@@ -58,13 +58,31 @@ class NativeExpressionConsumersTests(unittest.TestCase):
     def test_right_associated_native_implication_does_not_use_python_recursion(self):
         def literal(flag):
             return {'node': 'true' if flag else 'false', 'children': []}
-        chain = {'node': 'boolean_sequence', 'children': [literal(False), {'node': 'boolean_tail', 'children': []}]}
+        parts = []
         for _ in range(1500):
-            chain = {'node': 'boolean_sequence', 'children': [literal(True), {'node': 'boolean_tail', 'children': [
-                {'node': 'boolean_operator', 'children': [{'token': 'KW_IMPLIES', 'text': 'implies'}]}, chain]}]}
+            parts.extend((literal(True), {'node': 'boolean_operator', 'children': [
+                {'token': 'KW_IMPLIES', 'text': 'implies'}]}))
+        parts.append(literal(False))
+        chain = {'node': 'boolean_sequence', 'children': parts}
         self.assertEqual(evaluate(chain, lambda path: None), BooleanValue(False))
         self.assertEqual(probe_expression(chain, lambda node: NotImplemented).kind, ValueKind.BOOLEAN)
         self.assertEqual(expression_dependence(chain, {}), frozenset())
+
+    def test_249_flat_boolean_terms_do_not_consume_genuine_nesting_budget(self):
+        node = self.expression(' or '.join(['false']*248+['true']))
+        operands, operators = boolean_chain(node)
+        self.assertEqual(len(operands), 249)
+        self.assertEqual(len(operators), 248)
+        self.assertEqual(len(children(node)), 497)
+        self.assertTrue(all(child['node'] == 'boolean_operator' for child in children(node)[1::2]))
+        self.assertEqual(evaluate(node, lambda path: None), BooleanValue(True))
+        self.assertEqual(probe_expression(node, lambda part: NotImplemented).kind, ValueKind.BOOLEAN)
+        pending, maximum = [(node, 1)], 0
+        while pending:
+            current, depth = pending.pop()
+            maximum = max(maximum, depth)
+            pending.extend((part, depth+1) for part in children(current))
+        self.assertLess(maximum, 128)
 
     def test_native_short_circuit_skips_every_reference_effect(self):
         def forbidden(path):

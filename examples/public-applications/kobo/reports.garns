@@ -5,9 +5,9 @@ export module KoboReports {
     public intent ReadUserReportId: Text
     public record KpiUserReports {
         f_user_id: Integer
-        f_organization_id: optional<Text>
+        f_organization_id: optional::<Text>
         f_id: ReadUserReportId
-        f_user_uid: optional<Text>
+        f_user_uid: optional::<Text>
         f_username: Text
         f_first_name: Text
         f_last_name: Text
@@ -16,20 +16,20 @@ export module KoboReports {
         f_is_staff: Boolean
         f_is_active: Boolean
         f_date_joined: Text
-        f_last_login: optional<Text>
+        f_last_login: optional::<Text>
         f_validated_email: Boolean
         f_mfa_is_active: Boolean
         f_sso_is_active: Boolean
         f_accepted_tos: Boolean
         f_social_accounts: V.KoboValues.JsonValue
-        f_organization: optional<V.KoboValues.JsonValue>
-        f_extra_details: optional<V.KoboValues.JsonValue>
+        f_organization: optional::<V.KoboValues.JsonValue>
+        f_extra_details: optional::<V.KoboValues.JsonValue>
         f_subscriptions: V.KoboValues.JsonValue
         f_asset_count: Integer
         f_active_project_count: Integer
-        f_current_period_start: optional<V.KoboValues.Timestamp>
-        f_current_period_end: optional<V.KoboValues.Timestamp>
-        f_service_usage: optional<V.KoboValues.JsonValue>
+        f_current_period_start: optional::<V.KoboValues.Timestamp>
+        f_current_period_end: optional::<V.KoboValues.Timestamp>
+        f_service_usage: optional::<V.KoboValues.JsonValue>
         f_last_updated: Text
     }
     public source KpiUserReportsRows of KpiUserReports { key (f_id) }

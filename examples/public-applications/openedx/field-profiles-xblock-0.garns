@@ -2,7 +2,7 @@ import "schema-xblock-0.garns" as Xblock0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_xblock_0 {
-    create F.XBlockFieldContract<optional<list<Xblock0Schema.OpenEdxXblockXblockCoreOwner.
+    create F.XBlockFieldContract::<optional::<list::<Xblock0Schema.OpenEdxXblockXblockCoreOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.JsonValue> as xblock_tagsField
 }

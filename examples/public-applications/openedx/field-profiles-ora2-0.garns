@@ -2,105 +2,121 @@ import "schema-ora2-0.garns" as Ora20Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_ora2_0 {
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
-        RubricRows>, identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.RubricRows>>
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+        RubricRows>, identity::<
+            Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.RubricRows>>
             as Criterion_rubricField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionRows>> as
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionRows>> as
             CriterionOption_criterionField
 
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         AssessmentRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>> as
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>> as
             AssessmentPart_assessmentField
     create
-        F.DjangoFieldContract<optional<identity<Ora20Schema.
+        F.DjangoFieldContract::<optional::<identity::<Ora20Schema.
             OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionOptionRows>>,
-        optional<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+        optional::<identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionOptionRows>>> as AssessmentPart_optionField
-    create F.DjangoFieldContract<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant,
+    create F.DjangoFieldContract::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant,
         Ora20Schema.
         OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant> as SharedFileUpload_createdField
-    create F.DjangoFieldContract<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant,
+    create F.DjangoFieldContract::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant,
         Ora20Schema.
         OpenEdxOra2OpenassessmentAssessmentBaseOwner.Instant> as SharedFileUpload_modifiedField
 
 
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
         PeerWorkflowRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.PeerWorkflowRows>> as
+            identity::<
+                Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.PeerWorkflowRows>> as
             PeerWorkflowItem_scorerField
     create
-        F.DjangoFieldContract<optional<identity<Ora20Schema.
+        F.DjangoFieldContract::<optional::<identity::<Ora20Schema.
             OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         AssessmentRows>>,
-            optional<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+            optional::<identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
                 AssessmentRows>>> as PeerWorkflowItem_assessmentField
 
 
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStaffOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStaffOwner.
         StaffWorkflowRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStaffOwner.StaffWorkflowRows>>
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStaffOwner.StaffWorkflowRows>>
             as TeamStaffWorkflow_staffworkflow_ptrField
     create
-        F.DjangoFieldContract<identity<Ora20Schema.
+        F.DjangoFieldContract::<identity::<Ora20Schema.
             OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner.
         StudentTrainingWorkflowRows>,
-        identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner.
+        identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentStudentTrainingOwner.
         StudentTrainingWorkflowRows>> as StudentTrainingWorkflowItem_workflowField
 
 
     create
-        F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
+        F.DjangoFieldContract::<identity::<
+            Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
         TrainingExampleRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
                 TrainingExampleRows>> as StudentTrainingWorkflowItem_training_exampleField
 
-    create F.DjangoFieldContract<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
+    create F.DjangoFieldContract::<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
         Ora20Schema.
         OpenEdxOra2OpenassessmentWorkflowOwner.Instant> as AssessmentWorkflow_createdField
-    create F.DjangoFieldContract<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
+    create F.DjangoFieldContract::<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
         Ora20Schema.
         OpenEdxOra2OpenassessmentWorkflowOwner.Instant> as AssessmentWorkflow_modifiedField
-    create F.DjangoFieldContract<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
+    create F.DjangoFieldContract::<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.Instant,
         Ora20Schema.
         OpenEdxOra2OpenassessmentWorkflowOwner.Instant> as AssessmentWorkflow_status_changedField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.
+    create F.DjangoFieldContract::<identity::<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.
         AssessmentWorkflowRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>> as
+            identity::<
+                Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>> as
             TeamAssessmentWorkflow_assessmentworkflow_ptrField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.
+    create F.DjangoFieldContract::<identity::<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.
         AssessmentWorkflowRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>> as
+            identity::<
+                Ora20Schema.OpenEdxOra2OpenassessmentWorkflowOwner.AssessmentWorkflowRows>> as
             AssessmentWorkflowStep_workflowField
 
 
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
         AssessmentFeedbackRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
                 AssessmentFeedbackRows>> as assessments_assessmentfeedbackField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         AssessmentRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>> as
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.AssessmentRows>> as
             assessments_assessmentField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
         AssessmentFeedbackOptionRows>,
-        identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
+        identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentPeerOwner.
             AssessmentFeedbackOptionRows>> as options_assessmentfeedbackoptionField
     create
-        F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
+        F.DjangoFieldContract::<identity::<
+            Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
         TrainingExampleRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
+            identity::<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentTrainingOwner.
                 TrainingExampleRows>> as options_selected_trainingexampleField
-    create F.DjangoFieldContract<identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
+    create F.DjangoFieldContract::<identity::<
+        Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.
         CriterionOptionRows>,
-            identity<Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionOptionRows>>
+            identity::<
+                Ora20Schema.OpenEdxOra2OpenassessmentAssessmentBaseOwner.CriterionOptionRows>>
             as options_selected_criterionoptionField
 
     create
-        F.XBlockFieldContract<optional<Ora20Schema.OpenEdxOra2OpenassessmentXblockLmsMixinOwner.
+        F.XBlockFieldContract::<optional::<Ora20Schema.OpenEdxOra2OpenassessmentXblockLmsMixinOwner.
             Instant>,
         Documents.OpenEdxDocuments.
         JsonValue> as xblock_startField

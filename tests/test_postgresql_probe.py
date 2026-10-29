@@ -116,6 +116,23 @@ class ProbeTests(unittest.TestCase):
                       (Column(field.identity, field.name, 'numeric', False),), ('Id',))
         self.assertEqual(generate(world, (table,)), (root / 'expected.sql').read_text())
 
+    def test_flat_boolean_chain_lowers_without_artificial_source_nesting(self):
+        from pathlib import Path
+        from garns import make_parser, parse_text, tree_document
+        from garns.resolved_graph import from_documents
+        from garns.backends.postgresql.probe.expressions import lower_expression
+        condition = ' or '.join(['false']*248+['true'])
+        source = ('module Data {public intent Flag:Boolean requires '+condition+'} '
+                  'world App {public create Data as data} create App as app build mainBuild {world app}')
+        path = Path('flat-boolean-sql.garns').resolve()
+        document = tree_document(parse_text(source, make_parser()), source, str(path))
+        runtime, = from_documents({path: document}, path).world('App').find(('data', 'Flag')).requires
+        self.assertEqual(len(runtime.children), 497)
+        sql = lower_expression(runtime)
+        self.assertEqual(sql.count(' OR '), 248)
+        self.assertIn('TRUE', sql)
+        self.assertEqual(sql.count('FALSE'), 248)
+
     def test_predicate_call_retains_definition(self):
         import test_frontend as fixtures
         from pathlib import Path
@@ -142,6 +159,34 @@ class ProbeTests(unittest.TestCase):
         from garns.backends.postgresql.probe.expressions import lower_expression
         sql = lower_expression(world.find(('data', 'Label')).requires[0], validation_input='label')
         self.assertEqual(sql, '((char_length("label") > 3::numeric))')
+
+    def boolean_requirement(self, expression):
+        from pathlib import Path
+        from garns.parser import parse_document
+        from garns.resolved_graph import from_documents
+        source = ('module Data {public intent Flag:Boolean requires '+expression+'} '
+                  'world App {public create Data as data} create App as app '
+                  'build mainBuild {world app}')
+        entry = Path('/virtual/native-boolean.garns')
+        graph = from_documents({entry: parse_document(source, str(entry))}, entry)
+        return graph.world('App').find(('data', 'Flag')).requires[0]
+
+    def test_native_boolean_chain_preserves_sql_precedence(self):
+        from garns.backends.postgresql.probe.expressions import lower_expression
+        cases = {'true or false and false': '(TRUE OR (FALSE AND FALSE))',
+                 'true and false or true and false': '((TRUE AND FALSE) OR (TRUE AND FALSE))',
+                 '(true or false) and false': '(((TRUE OR FALSE)) AND FALSE)'}
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(lower_expression(self.boolean_requirement(source)), expected)
+
+    def test_native_unsupported_boolean_and_arithmetic_fail_explicitly(self):
+        from garns.backends.postgresql.probe.expressions import lower_expression
+        from garns.backends.postgresql.probe.ddl import ProbeUnsupported
+        for source in ('true implies false', '1/1 == 1'):
+            with self.subTest(source=source):
+                with self.assertRaises(ProbeUnsupported):
+                    lower_expression(self.boolean_requirement(source))
 
     def test_two_worlds_keep_owned_resources_separate(self):
         import test_frontend as fixtures
@@ -205,7 +250,7 @@ class ProbeTests(unittest.TestCase):
         from garns.resolved_graph import from_documents
         helper = mapping.RenamerMappingTests()
         helper.parser = mapping.make_parser()
-        source = mapping.SOURCE.replace('    public create Data<Integer> as right', '')
+        source = mapping.SOURCE.replace('    public create Data::<Integer> as right', '')
         accepted = helper.accepted(source)
         initial = helper.analyze(source, accepted)
         self.assertTrue(initial['complete'], initial['diagnostics'])

@@ -1,4 +1,5 @@
 """Usage coverage for the selected application graph, separate from type checking."""
+from ..cst import declared_syntax
 from collections import defaultdict
 
 from ..diagnostics import DiagnosticSeverity, location, record
@@ -114,8 +115,8 @@ class References:
         origin = self.origin()
         if origin and node.get('node') == 'change_handler':
             self.callbacks.add(origin.identity())
-        if not ref or node.get('node') not in {'identifier', 'path', 'callable_path',
-                                              'postfix', 'expr_call'}:
+        if not ref or node.get('node') not in {'name', 'identifier', 'path', 'callable_path',
+                                              'postfix', 'postfix_part', 'expr_call'}:
             return
         if origin is None:
             return
@@ -189,7 +190,7 @@ class References:
             return None
         parameters = []
         for parameter in children(first(ref.symbol.node, 'parameters') or {}, 'parameter'):
-            typed = next(child for child in children(parameter) if child['node'] in TYPE_NODES)
+            typed = declared_syntax(parameter)
             actual = self.r.declaration_type(ref, typed)
             parameters.append(dict(name=tokens(first(parameter, 'name'))[0],
                                    label=self.type_label(actual), selection=selected(self.r, actual)))

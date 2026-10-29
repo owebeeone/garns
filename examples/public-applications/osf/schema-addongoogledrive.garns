@@ -12,14 +12,14 @@ export module OsfAddonGoogledrive<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
             addons_googledrive_node_settings deletion cascade }
-        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+        identity external_account: optional::<identity::<Core.ExternalAccountRows>> { inverse
             addons_googledrive_node_settings deletion cascade }
-        folder_id: optional<Text>
-        folder_path: optional<Text>
-        identity user_settings: optional<identity<GoogledriveUserSettingsRows>> { inverse
+        folder_id: optional::<Text>
+        folder_path: optional::<Text>
+        identity user_settings: optional::<identity::<GoogledriveUserSettingsRows>> { inverse
             nodesettings_set deletion cascade }
         id: T.Signed32
     }
@@ -34,8 +34,8 @@ export module OsfAddonGoogledrive<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.OSFUserRows>> { inverse
             addons_googledrive_user_settings deletion cascade }
         oauth_grants: T.DateTimeAwareDocument default {}
         id: T.Signed32

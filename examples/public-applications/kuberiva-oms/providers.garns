@@ -7,7 +7,7 @@ export module OmsObjects {
         key: Text
         body: Bytes
         content_type: Text
-        acl: optional<Text>
+        acl: optional::<Text>
         last_modified: Timestamp
         size: Integer
     }
@@ -22,7 +22,7 @@ export module OmsCache {
     public record CacheEntry {
         key: Text
         value: Text
-        expires_at: optional<Timestamp>
+        expires_at: optional::<Timestamp>
     }
     public resource CacheEntryRows of CacheEntry {
         identity (key) supplied
@@ -36,33 +36,33 @@ export module OmsSearch {
     public record OrderSearchDocument {
         _id: Text
         _index: Text
-        id: optional<Text>
-        order_number: optional<Text>
-        channel: optional<Text>
-        status: optional<Text>
-        fulfillment_type: optional<Text>
-        customer_email: optional<Text>
-        customer_name: optional<Text>
-        total_amount: optional<Float64>
-        currency: optional<Text>
-        created_at: optional<Timestamp>
-        updated_at: optional<Timestamp>
-        shipping_city: optional<Text>
-        shipping_state: optional<Text>
-        shipping_country: optional<Text>
-        line_items: optional<list<SearchLine>>
-        tags: optional<Text>
+        id: optional::<Text>
+        order_number: optional::<Text>
+        channel: optional::<Text>
+        status: optional::<Text>
+        fulfillment_type: optional::<Text>
+        customer_email: optional::<Text>
+        customer_name: optional::<Text>
+        total_amount: optional::<Float64>
+        currency: optional::<Text>
+        created_at: optional::<Timestamp>
+        updated_at: optional::<Timestamp>
+        shipping_city: optional::<Text>
+        shipping_state: optional::<Text>
+        shipping_country: optional::<Text>
+        line_items: optional::<list::<SearchLine>>
+        tags: optional::<Text>
     }
     public record ProductSearchDocument {
         _id: Text
         _index: Text
-        sku: optional<Text>
-        name: optional<Text>
-        description: optional<Text>
-        category: optional<Text>
-        price: optional<Float64>
-        weight: optional<Float64>
-        active: optional<Boolean>
+        sku: optional::<Text>
+        name: optional::<Text>
+        description: optional::<Text>
+        category: optional::<Text>
+        price: optional::<Float64>
+        weight: optional::<Float64>
+        active: optional::<Boolean>
     }
     public source OrderSearchDocumentRows of OrderSearchDocument {
         key (_id)

@@ -8,25 +8,26 @@ export module OpenEdxEdxPlatformLmsCourseHomeApi {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record DisableProgressPageStackedConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DisableProgressPageStackedConfig.next_change_date()
             on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse disableprogresspagestackedconfig_set
-        enabled: optional<Boolean> default null
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional::<Boolean> default null
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse disableprogresspagestackedconfig_set
-        org: optional<Valid_DisableProgressPageStackedConfig_org_Length>
-        org_course: optional<Valid_DisableProgressPageStackedConfig_org_course_Length>
+        org: optional::<Valid_DisableProgressPageStackedConfig_org_Length>
+        org_course: optional::<Valid_DisableProgressPageStackedConfig_org_course_Length>
         course:
-            optional<identity<EdxPlatform10Schema.
+            optional::<identity::<EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse disableprogresspagestackedconfig_set
-        disabled: optional<Boolean> default null
+        disabled: optional::<Boolean> default null
     }
     public resource DisableProgressPageStackedConfigRows of DisableProgressPageStackedConfig {
         identity(id) generated
@@ -69,7 +70,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StudentModule {
         id: StoredMySQLUnsignedBigIntAutoField key
@@ -77,9 +78,9 @@ export module OpenEdxEdxPlatformLmsCourseware {
         module_state_key: Valid_StudentModule_module_state_key_Length
         student: StoredMySQLAutoField deletion cascade inverse studentmodule_set
         course_id: Valid_StudentModule_course_id_Length
-        column_state: optional<Text>
-        grade: optional<Float64>
-        max_grade: optional<Float64>
+        column_state: optional::<Text>
+        grade: optional::<Float64>
+        max_grade: optional::<Float64>
         done: Valid_StudentModule_done_Length default "na"
         created: Instant assigned lifecycle_StudentModule.next_created() on create
         modified: Instant assigned lifecycle_StudentModule.next_modified() on create, change
@@ -94,21 +95,21 @@ export module OpenEdxEdxPlatformLmsCourseware {
     public intent Valid_StudentModule_done_Length: Text requires length($) <= 8
 
     public record BaseStudentModuleHistory {
-        version: optional<Valid_BaseStudentModuleHistory_version_Length>
+        version: optional::<Valid_BaseStudentModuleHistory_version_Length>
         created: Instant
-        column_state: optional<Text>
-        grade: optional<Float64>
-        max_grade: optional<Float64>
+        column_state: optional::<Text>
+        grade: optional::<Float64>
+        max_grade: optional::<Float64>
     }
     public intent Valid_BaseStudentModuleHistory_version_Length: Text requires length($) <= 255
 
     public record StudentModuleHistory {
         id: StoredMySQLAutoField key
-        version: optional<Valid_StudentModuleHistory_version_Length>
+        version: optional::<Valid_StudentModuleHistory_version_Length>
         created: Instant
-        column_state: optional<Text>
-        grade: optional<Float64>
-        max_grade: optional<Float64>
+        column_state: optional::<Text>
+        grade: optional::<Float64>
+        max_grade: optional::<Float64>
         student_module: StoredMySQLUnsignedBigIntAutoField deletion cascade inverse
         studentmodulehistory_set
     }
@@ -151,7 +152,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         modified: Instant assigned lifecycle_XModuleStudentPrefsField.next_modified() on create,
             change
         module_type: Valid_XModuleStudentPrefsField_module_type_Length
-        student: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        student: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
             cascade inverse
         xmodulestudentprefsfield_set
     }
@@ -171,7 +172,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
         created: Instant assigned lifecycle_XModuleStudentInfoField.next_created() on create
         modified: Instant assigned lifecycle_XModuleStudentInfoField.next_modified() on create,
             change
-        student: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        student: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
             cascade inverse
         xmodulestudentinfofield_set
     }
@@ -183,13 +184,15 @@ export module OpenEdxEdxPlatformLmsCourseware {
 
     public record OfflineComputedGrade {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         offlinecomputedgrade_set
         course_id: Valid_OfflineComputedGrade_course_id_Length
-        created: optional<Instant> assigned lifecycle_OfflineComputedGrade.next_created() on create
+        created: optional::<
+            Instant> assigned lifecycle_OfflineComputedGrade.next_created() on create
         updated: Instant assigned lifecycle_OfflineComputedGrade.next_updated() on create, change
-        gradeset: optional<Text>
+        gradeset: optional::<Text>
     }
     public resource OfflineComputedGradeRows of OfflineComputedGrade {
         identity(id) generated
@@ -200,7 +203,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
     public record OfflineComputedGradeLog {
         id: StoredMySQLAutoField key
         course_id: Valid_OfflineComputedGradeLog_course_id_Length
-        created: optional<Instant> assigned lifecycle_OfflineComputedGradeLog.next_created() on
+        created: optional::<Instant> assigned lifecycle_OfflineComputedGradeLog.next_created() on
             create
         seconds: StoredMySQLIntegerField default 0
         nstudents: StoredMySQLIntegerField default 0
@@ -220,7 +223,7 @@ export module OpenEdxEdxPlatformLmsCourseware {
             lifecycle_StudentFieldOverride.next_modified() on create, change
         course_id: Valid_StudentFieldOverride_course_id_Length
         location: Valid_StudentFieldOverride_location_Length
-        student: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        student: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
             cascade inverse
         studentfieldoverride_set
         column_field: Valid_StudentFieldOverride_column_field_Length
@@ -238,7 +241,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_DynamicUpgradeDeadlineConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse dynamicupgradedeadlineconfiguration_set
         enabled: Boolean default false
         deadline_days: StoredMySQLPositiveSmallIntegerField default 21
@@ -251,7 +255,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CourseDynamicUpgradeDeadlineConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse coursedynamicupgradedeadlineconfiguration_set
         enabled: Boolean default false
         course_id: Valid_CourseDynamicUpgradeDeadlineConfiguration_course_id_Length
@@ -269,7 +274,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_OrgDynamicUpgradeDeadlineConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse orgdynamicupgradedeadlineconfiguration_set
         enabled: Boolean default false
         org_id: Valid_OrgDynamicUpgradeDeadlineConfiguration_org_id_Length
@@ -285,7 +291,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
 
     public record LastSeenCoursewareTimezone {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         lastseencoursewaretimezone
         last_seen_courseware_timezone:
@@ -302,7 +309,8 @@ export module OpenEdxEdxPlatformLmsCourseware {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_FinancialAssistanceConfiguration.next_change_date()
             on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse financialassistanceconfiguration_set
         enabled: Boolean default false
         api_base_url: Valid_FinancialAssistanceConfiguration_api_base_url_ConstructorLength
@@ -346,13 +354,13 @@ export module OpenEdxEdxPlatformLmsCourseware {
     requires context lifecycle_XModuleStudentInfoField: Lifecycle_XModuleStudentInfoField
 
     signature Lifecycle_OfflineComputedGrade {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
         function next_updated() : Instant
     }
     requires context lifecycle_OfflineComputedGrade: Lifecycle_OfflineComputedGrade
 
     signature Lifecycle_OfflineComputedGradeLog {
-        function next_created() : optional<Instant>
+        function next_created() : optional::<Instant>
     }
     requires context lifecycle_OfflineComputedGradeLog: Lifecycle_OfflineComputedGradeLog
 
@@ -401,14 +409,14 @@ export module OpenEdxEdxPlatformLmsCoursewarehistoryextended {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StudentModuleHistoryExtended {
-        version: optional<Valid_StudentModuleHistoryExtended_version_Length>
+        version: optional::<Valid_StudentModuleHistoryExtended_version_Length>
         created: Instant
-        column_state: optional<Text>
-        grade: optional<Float64>
-        max_grade: optional<Float64>
+        column_state: optional::<Text>
+        grade: optional::<Float64>
+        max_grade: optional::<Float64>
         id: StoredMySQLUnsignedBigIntAutoField key
         student_module: StoredMySQLUnsignedBigIntAutoField inverse studentmodulehistoryextended_set
     }
@@ -434,7 +442,7 @@ export module OpenEdxEdxPlatformLmsExperiments {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ExperimentData {
         id: StoredMySQLAutoField key
@@ -442,7 +450,8 @@ export module OpenEdxEdxPlatformLmsExperiments {
             assigned lifecycle_ExperimentData.next_created() on create
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_ExperimentData.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse experimentdata_set
         experiment_id: StoredMySQLPositiveSmallIntegerField
         column_key: Valid_ExperimentData_column_key_Length
@@ -483,9 +492,10 @@ export module OpenEdxEdxPlatformLmsExperiments {
         column_value: Text
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_f0db93deb5bcb3>
+        history_change_reason: optional::<ConstructorLength_f0db93deb5bcb3>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalExperimentKeyValueRows of HistoricalExperimentKeyValue {
@@ -531,12 +541,13 @@ export module OpenEdxEdxPlatformLmsGradesConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ComputeGradesSetting {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ComputeGradesSetting.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse computegradessetting_set
         enabled: Boolean default false
         batch_size: StoredMySQLIntegerField default 100
@@ -567,7 +578,7 @@ export module OpenEdxEdxPlatformLmsGrades {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record VisibleBlocks {
         id: StoredMySQLAutoField key
@@ -593,14 +604,14 @@ export module OpenEdxEdxPlatformLmsGrades {
         user_id: StoredMySQLIntegerField
         course_id: Valid_PersistentSubsectionGrade_course_id_Length
         usage_key: Valid_PersistentSubsectionGrade_usage_key_Length
-        subtree_edited_timestamp: optional<Instant>
+        subtree_edited_timestamp: optional::<Instant>
         course_version: Valid_PersistentSubsectionGrade_course_version_Length
         earned_all: Float64
         possible_all: Float64
         earned_graded: Float64
         possible_graded: Float64
-        first_attempted: optional<Instant>
-        visible_blocks: identity<OpenEdxEdxPlatformLmsGradesOwner.VisibleBlocksRows> deletion
+        first_attempted: optional::<Instant>
+        visible_blocks: identity::<OpenEdxEdxPlatformLmsGradesOwner.VisibleBlocksRows> deletion
         cascade inverse persistentsubsectiongrade_set
     }
     public resource PersistentSubsectionGradeRows of PersistentSubsectionGrade {
@@ -624,12 +635,12 @@ export module OpenEdxEdxPlatformLmsGrades {
         id: StoredMySQLUnsignedBigIntAutoField key
         user_id: StoredMySQLIntegerField
         course_id: Valid_PersistentCourseGrade_course_id_Length
-        course_edited_timestamp: optional<Instant>
+        course_edited_timestamp: optional::<Instant>
         course_version: Valid_PersistentCourseGrade_course_version_Length
         grading_policy_hash: Valid_PersistentCourseGrade_grading_policy_hash_Length
         percent_grade: Float64
         letter_grade: Valid_PersistentCourseGrade_letter_grade_Length
-        passed_timestamp: optional<Instant>
+        passed_timestamp: optional::<Instant>
     }
     public resource PersistentCourseGradeRows of PersistentCourseGrade {
         identity(id) generated
@@ -645,18 +656,18 @@ export module OpenEdxEdxPlatformLmsGrades {
 
     public record PersistentSubsectionGradeOverride {
         id: StoredMySQLAutoField key
-        grade: identity<OpenEdxEdxPlatformLmsGradesOwner.PersistentSubsectionGradeRows>
+        grade: identity::<OpenEdxEdxPlatformLmsGradesOwner.PersistentSubsectionGradeRows>
         deletion cascade inverse override
         created: Instant assigned lifecycle_PersistentSubsectionGradeOverride.next_created() on
             create
         modified: Instant assigned lifecycle_PersistentSubsectionGradeOverride.next_modified() on
             create, change
-        earned_all_override: optional<Float64>
-        possible_all_override: optional<Float64>
-        earned_graded_override: optional<Float64>
-        possible_graded_override: optional<Float64>
-        system: optional<Valid_PersistentSubsectionGradeOverride_system_Length>
-        override_reason: optional<Valid_PersistentSubsectionGradeOverride_override_reason_Length>
+        earned_all_override: optional::<Float64>
+        possible_all_override: optional::<Float64>
+        earned_graded_override: optional::<Float64>
+        possible_graded_override: optional::<Float64>
+        system: optional::<Valid_PersistentSubsectionGradeOverride_system_Length>
+        override_reason: optional::<Valid_PersistentSubsectionGradeOverride_override_reason_Length>
     }
     public resource PersistentSubsectionGradeOverrideRows of PersistentSubsectionGradeOverride {
         identity(id) generated
@@ -669,20 +680,21 @@ export module OpenEdxEdxPlatformLmsGrades {
 
     public record HistoricalPersistentSubsectionGradeOverride {
         id: StoredMySQLIntegerField
-        grade: optional<StoredMySQLUnsignedBigIntAutoField>
+        grade: optional::<StoredMySQLUnsignedBigIntAutoField>
         created: Instant
         modified: Instant
-        earned_all_override: optional<Float64>
-        possible_all_override: optional<Float64>
-        earned_graded_override: optional<Float64>
-        possible_graded_override: optional<Float64>
-        system: optional<ConstructorLength_2c7a8927a1ed33>
-        override_reason: optional<ConstructorLength_f19fe323e25908>
+        earned_all_override: optional::<Float64>
+        possible_all_override: optional::<Float64>
+        earned_graded_override: optional::<Float64>
+        possible_graded_override: optional::<Float64>
+        system: optional::<ConstructorLength_2c7a8927a1ed33>
+        override_reason: optional::<ConstructorLength_f19fe323e25908>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_c6cfcb66347e97>
+        history_change_reason: optional::<ConstructorLength_c6cfcb66347e97>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalPersistentSubsectionGradeOverrideRows of

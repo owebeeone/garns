@@ -6,7 +6,7 @@ export module OmsRelational {
     requires pure function coerceDecimal(value: SqlNumericValue, precision: Integer,
         scale: Integer): SqlNumericValue
     requires pure function firstTrackingItems(events: JsonValue): JsonValue
-    requires pure function sumPaymentAmounts(values: list<{amount: SqlNumericValue}>)
+    requires pure function sumPaymentAmounts(values: list::<{amount: SqlNumericValue}>)
        : Float64
     public signature UuidFactory { function freshUuidV4(): Uuid }
     requires context ids: UuidFactory
@@ -113,37 +113,37 @@ export module OmsRelational {
         sku: Text
         quantity: Integer
         allocation_id: Uuid
-        node_id: optional<Uuid>
+        node_id: optional::<Uuid>
     }
     public record TrackingEntry {
         timestamp: Timestamp
         status: Text
         location: Text
         description: Text
-        items: optional<list<ShippedItem>>
+        items: optional::<list::<ShippedItem>>
     }
     public record ShopifyConfig {
-        shop_url: optional<Text>
-        access_token: optional<Text>
-        webhook_secret: optional<Text>
-        api_version: optional<Text>
-        primary_location_id: optional<Text>
+        shop_url: optional::<Text>
+        access_token: optional::<Text>
+        webhook_secret: optional::<Text>
+        api_version: optional::<Text>
+        primary_location_id: optional::<Text>
     }
     public record AmazonConfig {
-        client_id: optional<Text>
-        client_secret: optional<Text>
-        refresh_token: optional<Text>
-        region: optional<Text>
-        marketplace_id: optional<Text>
-        api_version: optional<Text>
-        seller_id: optional<Text>
+        client_id: optional::<Text>
+        client_secret: optional::<Text>
+        refresh_token: optional::<Text>
+        region: optional::<Text>
+        marketplace_id: optional::<Text>
+        api_version: optional::<Text>
+        seller_id: optional::<Text>
     }
     public record ExperimentFilter {
-        channel: optional<Text>
-        fulfillment_type: optional<Text>
-        region: optional<Text>
-        amount_min: optional<Float64>
-        amount_max: optional<Float64>
+        channel: optional::<Text>
+        fulfillment_type: optional::<Text>
+        region: optional::<Text>
+        amount_min: optional::<Float64>
+        amount_max: optional::<Float64>
     }
     public record ExperimentArm {
         count: Integer
@@ -155,7 +155,7 @@ export module OmsRelational {
         description: Text
         priority: Integer
         strategy: Text
-        conditions: list<SourcingCondition>
+        conditions: list::<SourcingCondition>
         max_split_nodes: Integer
         is_active: Boolean
         cluster_key: Text
@@ -245,18 +245,18 @@ export module OmsRelational {
         id: Uuid default ids.freshUuidV4()
         proposal_type: ProposalType
         title: Text
-        description: optional<Text>
-        rationale: optional<Text>
-        confidence_score: optional<Float64> default 0.0
+        description: optional::<Text>
+        rationale: optional::<Text>
+        confidence_score: optional::<Float64> default 0.0
         proposal_data: SourcingProposal | JsonValue
         status: ProposalStatus default ProposalStatus.PENDING
-        generated_by: optional<Text>
-        approved_by: optional<Text>
-        applied_at: optional<Timestamp>
-        rollback_data: optional<RuleRollback | JsonValue>
-        rejection_reason: optional<Text>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        generated_by: optional::<Text>
+        approved_by: optional::<Text>
+        applied_at: optional::<Timestamp>
+        rollback_data: optional::<RuleRollback | JsonValue>
+        rejection_reason: optional::<Text>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on AIProposal_updated_at_OmittedOnUpdate(id) {
             set AIProposalRows for id { updated_at = transaction_time() }
         }
@@ -273,15 +273,15 @@ export module OmsRelational {
         attribute_key: Text
         attribute_label: Text
         data_type: AttributeDataType
-        enum_values: optional<list<Text> | JsonValue>
-        is_required: optional<Boolean> default false
-        default_value: optional<JsonValue>
-        is_searchable: optional<Boolean> default false
-        display_order: optional<Integer> default 0
-        is_active: optional<Boolean> default true
-        created_by: optional<Text>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        enum_values: optional::<list::<Text> | JsonValue>
+        is_required: optional::<Boolean> default false
+        default_value: optional::<JsonValue>
+        is_searchable: optional::<Boolean> default false
+        display_order: optional::<Integer> default 0
+        is_active: optional::<Boolean> default true
+        created_by: optional::<Text>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on CustomAttributeDefinition_updated_at_OmittedOnUpdate(id) {
             set CustomAttributeDefinitionRows for id { updated_at = transaction_time() }
         }
@@ -301,14 +301,14 @@ export module OmsRelational {
         widget_key: Text
         title: Text
         widget_type: WidgetType
-        page_target: optional<Text> default "dashboard"
+        page_target: optional::<Text> default "dashboard"
         config: JsonValue
-        display_order: optional<Integer> default 0
-        is_active: optional<Boolean> default true
-        created_by: optional<Text>
-        proposal_id: optional<identity<AIProposalRows>> deletion restrict
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        display_order: optional::<Integer> default 0
+        is_active: optional::<Boolean> default true
+        created_by: optional::<Text>
+        proposal_id: optional::<identity::<AIProposalRows>> deletion restrict
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on UIWidget_updated_at_OmittedOnUpdate(id) {
             set UIWidgetRows for id { updated_at = transaction_time() }
         }
@@ -326,18 +326,18 @@ export module OmsRelational {
     public record AIExperiment {
         id: Uuid default ids.freshUuidV4()
         name: Text
-        description: optional<Text>
+        description: optional::<Text>
         strategy_a: Text
         strategy_b: Text
-        traffic_split_pct: optional<Float64> default 10.0
-        filter_conditions: optional<ExperimentFilter | object<Text, JsonValue>> default {}
+        traffic_split_pct: optional::<Float64> default 10.0
+        filter_conditions: optional::<ExperimentFilter | object::<Text, JsonValue>> default {}
         status: ExperimentStatus default ExperimentStatus.RUNNING
-        started_at: optional<Timestamp> default transaction_time()
-        ended_at: optional<Timestamp>
-        winner: optional<Text>
-        results: optional<object<Text, ExperimentArm> | JsonValue>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        started_at: optional::<Timestamp> default transaction_time()
+        ended_at: optional::<Timestamp>
+        winner: optional::<Text>
+        results: optional::<object::<Text, ExperimentArm> | JsonValue>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on AIExperiment_updated_at_OmittedOnUpdate(id) {
             set AIExperimentRows for id { updated_at = transaction_time() }
         }
@@ -351,17 +351,17 @@ export module OmsRelational {
     }
     public record SourcingOutcomeLabel {
         id: Uuid default ids.freshUuidV4()
-        order_id: identity<OrderRows> deletion restrict
-        allocation_id: optional<identity<FulfillmentAllocationRows>> deletion restrict
-        strategy_used: optional<Text>
-        experiment_id: optional<identity<AIExperimentRows>> deletion restrict
-        outcome_score: optional<Float64>
-        delivery_hours_actual: optional<Float64>
-        cost_variance_pct: optional<Float64>
-        was_backordered: optional<Boolean> default false
-        was_returned: optional<Boolean> default false
-        labeled_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
+        order_id: identity::<OrderRows> deletion restrict
+        allocation_id: optional::<identity::<FulfillmentAllocationRows>> deletion restrict
+        strategy_used: optional::<Text>
+        experiment_id: optional::<identity::<AIExperimentRows>> deletion restrict
+        outcome_score: optional::<Float64>
+        delivery_hours_actual: optional::<Float64>
+        cost_variance_pct: optional::<Float64>
+        was_backordered: optional::<Boolean> default false
+        was_returned: optional::<Boolean> default false
+        labeled_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
         rule: absent(strategy_used) or length(strategy_used) <= 50
     }
     public resource SourcingOutcomeLabelRows of SourcingOutcomeLabel {
@@ -372,11 +372,11 @@ export module OmsRelational {
         key_prefix: Text
         key_hash: Text
         name: Text
-        owner_user_id: optional<identity<UserRows>> deletion detach
-        scopes: list<Text> | JsonValue default []
+        owner_user_id: optional::<identity::<UserRows>> deletion detach
+        scopes: list::<Text> | JsonValue default []
         is_active: Boolean default true
-        expires_at: optional<Timestamp>
-        last_used_at: optional<Timestamp>
+        expires_at: optional::<Timestamp>
+        last_used_at: optional::<Timestamp>
         created_at: Timestamp default transaction_time()
         rule: length(key_prefix) <= 12
         rule: length(key_hash) <= 64
@@ -389,8 +389,8 @@ export module OmsRelational {
     public record UserGroup {
         id: Uuid default ids.freshUuidV4()
         name: Text
-        description: optional<Text>
-        permissions: list<Text> | JsonValue default []
+        description: optional::<Text>
+        permissions: list::<Text> | JsonValue default []
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         on UserGroup_updated_at_OmittedOnUpdate(id) {
@@ -407,12 +407,12 @@ export module OmsRelational {
     public record User {
         id: Uuid default ids.freshUuidV4()
         email: Text
-        full_name: optional<Text>
+        full_name: optional::<Text>
         hashed_password: Text
         is_active: Boolean default true
         is_superadmin: Boolean default false
-        platform_role: optional<Text>
-        group_id: optional<identity<UserGroupRows>> inverse users deletion restrict
+        platform_role: optional::<Text>
+        group_id: optional::<identity::<UserGroupRows>> inverse users deletion restrict
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived group = group_id
@@ -435,36 +435,36 @@ export module OmsRelational {
         id: Uuid default ids.freshUuidV4()
         account_number: Text
         company_name: Text
-        trading_name: optional<Text>
-        industry: optional<Text>
-        website: optional<Text>
+        trading_name: optional::<Text>
+        industry: optional::<Text>
+        website: optional::<Text>
         account_type: AccountType default AccountType.PROSPECT
-        contact_name: optional<Text>
-        contact_email: optional<Text>
-        contact_phone: optional<Text>
-        credit_limit: optional<Decimal14_2> default 0
-        credit_used: optional<Decimal14_2> default 0
-        payment_terms: optional<Text> default "PREPAID"
+        contact_name: optional::<Text>
+        contact_email: optional::<Text>
+        contact_phone: optional::<Text>
+        credit_limit: optional::<Decimal14_2> default 0
+        credit_used: optional::<Decimal14_2> default 0
+        payment_terms: optional::<Text> default "PREPAID"
         pricing_tier: PricingTier default PricingTier.STANDARD
-        tax_exempt: optional<Boolean> default false
-        tax_exempt_id: optional<Text>
-        billing_name: optional<Text>
-        billing_address1: optional<Text>
-        billing_address2: optional<Text>
-        billing_city: optional<Text>
-        billing_state: optional<Text>
-        billing_postal_code: optional<Text>
-        billing_country: optional<Text> default "US"
-        account_manager_id: optional<identity<UserRows>> deletion restrict
-        brand_id: optional<identity<BrandRows>> inverse customer_accounts deletion restrict
-        parent_account_id: optional<identity<CustomerAccountRows>>
+        tax_exempt: optional::<Boolean> default false
+        tax_exempt_id: optional::<Text>
+        billing_name: optional::<Text>
+        billing_address1: optional::<Text>
+        billing_address2: optional::<Text>
+        billing_city: optional::<Text>
+        billing_state: optional::<Text>
+        billing_postal_code: optional::<Text>
+        billing_country: optional::<Text> default "US"
+        account_manager_id: optional::<identity::<UserRows>> deletion restrict
+        brand_id: optional::<identity::<BrandRows>> inverse customer_accounts deletion restrict
+        parent_account_id: optional::<identity::<CustomerAccountRows>>
             inverse child_accounts deletion restrict
-        approval_threshold: optional<Decimal14_2>
-        notes: optional<Text>
-        metadata_: optional<JsonValue> default {}
+        approval_threshold: optional::<Decimal14_2>
+        notes: optional::<Text>
+        metadata_: optional::<JsonValue> default {}
         is_active: Boolean default true
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived brand = brand_id
         derived account_manager = account_manager_id
         derived credit_remaining = binary64(present(credit_limit) ? credit_limit : 0) -
@@ -497,18 +497,18 @@ export module OmsRelational {
     }
     public record AccountContact {
         id: Uuid default ids.freshUuidV4()
-        customer_account_id: identity<CustomerAccountRows> inverse contacts deletion cascade
+        customer_account_id: identity::<CustomerAccountRows> inverse contacts deletion cascade
         role: ContactRole default ContactRole.OTHER
         first_name: Text
         last_name: Text
-        email: optional<Text>
-        phone: optional<Text>
-        title: optional<Text>
+        email: optional::<Text>
+        phone: optional::<Text>
+        title: optional::<Text>
         is_primary: Boolean default false
         receives_invoices: Boolean default false
         receives_order_updates: Boolean default true
         is_active: Boolean default true
-        notes: optional<Text>
+        notes: optional::<Text>
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived customer_account = customer_account_id
@@ -530,17 +530,17 @@ export module OmsRelational {
     }
     public record AccountAddress {
         id: Uuid default ids.freshUuidV4()
-        customer_account_id: identity<CustomerAccountRows> inverse addresses deletion cascade
+        customer_account_id: identity::<CustomerAccountRows> inverse addresses deletion cascade
         address_type: AddressType default AddressType.SHIPPING
-        label: optional<Text>
+        label: optional::<Text>
         address1: Text
-        address2: optional<Text>
+        address2: optional::<Text>
         city: Text
-        state: optional<Text>
+        state: optional::<Text>
         postal_code: Text
         country: Text default "US"
-        latitude: optional<Float64>
-        longitude: optional<Float64>
+        latitude: optional::<Float64>
+        longitude: optional::<Float64>
         is_default: Boolean default false
         is_active: Boolean default true
         created_at: Timestamp default transaction_time()
@@ -569,11 +569,11 @@ export module OmsRelational {
         slug: Text
         name: Text
         tenant_mode: BrandTenantMode default BrandTenantMode.HYBRID
-        description: optional<Text>
+        description: optional::<Text>
         is_active: Boolean default true
         inventory_mode: Text default "SHARED"
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived config = Brand_config_first(Brand_config_rows(id))
         on Brand_updated_at_OmittedOnUpdate(id) {
             set BrandRows for id { updated_at = transaction_time() }
@@ -589,16 +589,16 @@ export module OmsRelational {
     }
     public record BrandConfig {
         id: Uuid default ids.freshUuidV4()
-        brand_id: identity<BrandRows> inverse config deletion cascade
+        brand_id: identity::<BrandRows> inverse config deletion cascade
         default_currency: Text default "USD"
         default_locale: Text default "en-US"
         sla_ship_hours: Integer default 48
         sla_deliver_days: Integer default 5
         return_window_days: Integer default 30
-        logo_url: optional<Text>
-        support_email: optional<Text>
-        support_phone: optional<Text>
-        default_fulfillment_type: optional<Text>
+        logo_url: optional::<Text>
+        support_email: optional::<Text>
+        support_phone: optional::<Text>
+        default_fulfillment_type: optional::<Text>
         auto_approve_orders: Boolean default false
         ai_sourcing_enabled: Boolean default true
         created_at: Timestamp default transaction_time()
@@ -626,11 +626,11 @@ export module OmsRelational {
     }
     public record BrandNode {
         id: Uuid default ids.freshUuidV4()
-        brand_id: identity<BrandRows> inverse brand_nodes deletion cascade
-        node_id: identity<FulfillmentNodeRows> deletion cascade
+        brand_id: identity::<BrandRows> inverse brand_nodes deletion cascade
+        node_id: identity::<FulfillmentNodeRows> deletion cascade
         priority: Integer default 100
         is_active: Boolean default true
-        max_daily_orders: optional<Integer>
+        max_daily_orders: optional::<Integer>
         created_at: Timestamp default transaction_time()
         derived brand = brand_id
         derived node = node_id
@@ -652,15 +652,15 @@ export module OmsRelational {
         connector_type: ConnectorType
         direction: ConnectorDirection default ConnectorDirection.BIDIRECTIONAL
         status: ConnectorStatus default ConnectorStatus.INACTIVE
-        config: optional<ShopifyConfig | AmazonConfig | object<Text, JsonValue>> default {}
-        orders_received: optional<Integer> default 0
-        orders_synced: optional<Integer> default 0
-        last_error: optional<Text>
-        last_error_at: optional<Timestamp>
-        last_synced_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
-        brand_id: optional<identity<BrandRows>> inverse connectors deletion restrict
+        config: optional::<ShopifyConfig | AmazonConfig | object::<Text, JsonValue>> default {}
+        orders_received: optional::<Integer> default 0
+        orders_synced: optional::<Integer> default 0
+        last_error: optional::<Text>
+        last_error_at: optional::<Timestamp>
+        last_synced_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
+        brand_id: optional::<identity::<BrandRows>> inverse connectors deletion restrict
         derived brand = brand_id
         on Connector_updated_at_OmittedOnUpdate(id) {
             set ConnectorRows for id { updated_at = transaction_time() }
@@ -676,16 +676,16 @@ export module OmsRelational {
     }
     public record ConnectorEvent {
         id: Uuid default ids.freshUuidV4()
-        connector_id: identity<ConnectorRows> inverse events deletion restrict
-        order_id: optional<identity<OrderRows>> deletion restrict
-        external_order_id: optional<Text>
+        connector_id: identity::<ConnectorRows> inverse events deletion restrict
+        order_id: optional::<identity::<OrderRows>> deletion restrict
+        external_order_id: optional::<Text>
         event_type: Text
         direction: Text
         status: Text
-        payload: optional<JsonValue>
-        response: optional<JsonValue>
-        error_message: optional<Text>
-        created_at: optional<Timestamp> default transaction_time()
+        payload: optional::<JsonValue>
+        response: optional::<JsonValue>
+        error_message: optional::<Text>
+        created_at: optional::<Timestamp> default transaction_time()
         derived connector = connector_id
         on Connector_events_Orphaned(id) { remove ConnectorEventRows for id }
         on Connector_events_ParentDeleteChild(id) {
@@ -701,17 +701,17 @@ export module OmsRelational {
     }
     public record ConnectorInventoryMapping {
         id: Uuid default ids.freshUuidV4()
-        connector_id: identity<ConnectorRows> deletion cascade
-        inventory_item_id: identity<InventoryItemRows> deletion cascade
+        connector_id: identity::<ConnectorRows> deletion cascade
+        inventory_item_id: identity::<InventoryItemRows> deletion cascade
         sku: Text
-        shopify_inventory_item_id: optional<Text>
-        shopify_location_id: optional<Text>
-        amazon_asin: optional<Text>
-        amazon_fnsku: optional<Text>
-        platform_sku: optional<Text>
-        extra: optional<JsonValue> default {}
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        shopify_inventory_item_id: optional::<Text>
+        shopify_location_id: optional::<Text>
+        amazon_asin: optional::<Text>
+        amazon_fnsku: optional::<Text>
+        platform_sku: optional::<Text>
+        extra: optional::<JsonValue> default {}
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on ConnectorInventoryMapping_updated_at_OmittedOnUpdate(id) {
             set ConnectorInventoryMappingRows for id { updated_at = transaction_time() }
         }
@@ -729,20 +729,20 @@ export module OmsRelational {
     public record CustomerProfile {
         id: Uuid default ids.freshUuidV4()
         email: Text
-        first_name: optional<Text>
-        last_name: optional<Text>
-        phone: optional<Text>
-        brand_id: optional<identity<BrandRows>> deletion restrict
-        tags: optional<list<Text> | JsonValue> default []
+        first_name: optional::<Text>
+        last_name: optional::<Text>
+        phone: optional::<Text>
+        brand_id: optional::<identity::<BrandRows>> deletion restrict
+        tags: optional::<list::<Text> | JsonValue> default []
         email_opt_in: Boolean default true
         sms_opt_in: Boolean default false
         preferred_language: Text default "en"
         total_orders: Integer default 0
         total_spent: Decimal14_2 default 0
-        last_order_at: optional<Timestamp>
+        last_order_at: optional::<Timestamp>
         is_active: Boolean default true
-        notes: optional<Text>
-        metadata_: optional<JsonValue> default {}
+        notes: optional::<Text>
+        metadata_: optional::<JsonValue> default {}
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived brand = brand_id
@@ -762,18 +762,18 @@ export module OmsRelational {
     }
     public record CustomerProfileAddress {
         id: Uuid default ids.freshUuidV4()
-        customer_id: identity<CustomerProfileRows> inverse addresses deletion cascade
-        label: optional<Text>
+        customer_id: identity::<CustomerProfileRows> inverse addresses deletion cascade
+        label: optional::<Text>
         is_default: Boolean default false
-        first_name: optional<Text>
-        last_name: optional<Text>
+        first_name: optional::<Text>
+        last_name: optional::<Text>
         address1: Text
-        address2: optional<Text>
+        address2: optional::<Text>
         city: Text
-        state: optional<Text>
+        state: optional::<Text>
         postal_code: Text
         country: Text default "US"
-        phone: optional<Text>
+        phone: optional::<Text>
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived customer = customer_id
@@ -800,22 +800,22 @@ export module OmsRelational {
     }
     public record InventoryItem {
         id: Uuid default ids.freshUuidV4()
-        node_id: identity<FulfillmentNodeRows> inverse inventory_items deletion restrict
+        node_id: identity::<FulfillmentNodeRows> inverse inventory_items deletion restrict
         sku: Text
-        product_name: optional<Text>
+        product_name: optional::<Text>
         quantity_on_hand: Integer default 0
         quantity_reserved: Integer default 0
         quantity_available: Integer default 0
-        quantity_on_order: optional<Integer> default 0
-        reorder_point: optional<Integer> default 10
-        reorder_quantity: optional<Integer> default 100
-        unit_cost: optional<Float64> default 0.0
-        weight_lbs: optional<Float64> default 0.0
-        brand_id: optional<identity<BrandRows>> deletion restrict
-        is_active: optional<Boolean> default true
-        last_counted_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        quantity_on_order: optional::<Integer> default 0
+        reorder_point: optional::<Integer> default 10
+        reorder_quantity: optional::<Integer> default 100
+        unit_cost: optional::<Float64> default 0.0
+        weight_lbs: optional::<Float64> default 0.0
+        brand_id: optional::<identity::<BrandRows>> deletion restrict
+        is_active: optional::<Boolean> default true
+        last_counted_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived node = node_id
         on InventoryItem_updated_at_OmittedOnUpdate(id) {
             set InventoryItemRows for id { updated_at = transaction_time() }
@@ -842,15 +842,15 @@ export module OmsRelational {
     }
     public record InventoryAdjustment {
         id: Uuid default ids.freshUuidV4()
-        inventory_item_id: identity<InventoryItemRows> inverse adjustments deletion restrict
+        inventory_item_id: identity::<InventoryItemRows> inverse adjustments deletion restrict
         reason: InventoryAdjustmentReason
         quantity_delta: Integer
         quantity_before: Integer
         quantity_after: Integer
-        reference_id: optional<Text>
-        notes: optional<Text>
-        created_by: optional<Text> default "system"
-        created_at: optional<Timestamp> default transaction_time()
+        reference_id: optional::<Text>
+        notes: optional::<Text>
+        created_by: optional::<Text> default "system"
+        created_at: optional::<Timestamp> default transaction_time()
         derived inventory_item = inventory_item_id
         on InventoryItem_adjustments_Orphaned(id) { remove InventoryAdjustmentRows for id }
         on InventoryItem_adjustments_ParentDeleteChild(id) {
@@ -869,13 +869,13 @@ export module OmsRelational {
         id: Uuid default ids.freshUuidV4()
         order_id: Uuid
         order_item_id: Uuid
-        node_id: identity<FulfillmentNodeRows> deletion restrict
+        node_id: identity::<FulfillmentNodeRows> deletion restrict
         sku: Text
         quantity_reserved: Integer
-        status: optional<Text> default "ACTIVE"
-        expires_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        status: optional::<Text> default "ACTIVE"
+        expires_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on InventoryReservation_updated_at_OmittedOnUpdate(id) {
             set InventoryReservationRows for id { updated_at = transaction_time() }
         }
@@ -889,8 +889,8 @@ export module OmsRelational {
     public record Invoice {
         id: Uuid default ids.freshUuidV4()
         invoice_number: Text
-        customer_account_id: identity<CustomerAccountRows> deletion restrict
-        order_id: optional<identity<OrderRows>> deletion restrict
+        customer_account_id: identity::<CustomerAccountRows> deletion restrict
+        order_id: optional::<identity::<OrderRows>> deletion restrict
         status: InvoiceStatus default InvoiceStatus.DRAFT
         subtotal: Decimal12_2
         tax_amount: Decimal12_2 default 0
@@ -898,10 +898,10 @@ export module OmsRelational {
         currency: Text default "USD"
         issued_date: CalendarDate
         due_date: CalendarDate
-        paid_date: optional<CalendarDate>
+        paid_date: optional::<CalendarDate>
         payment_terms: Text
-        notes: optional<Text>
-        metadata_: optional<JsonValue> default {}
+        notes: optional::<Text>
+        metadata_: optional::<JsonValue> default {}
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived customer_account = customer_account_id
@@ -922,8 +922,8 @@ export module OmsRelational {
     }
     public record InvoiceLineItem {
         id: Uuid default ids.freshUuidV4()
-        invoice_id: identity<InvoiceRows> inverse line_items deletion cascade
-        order_item_id: optional<identity<OrderItemRows>> deletion restrict
+        invoice_id: identity::<InvoiceRows> inverse line_items deletion cascade
+        order_item_id: optional::<identity::<OrderItemRows>> deletion restrict
         sku: Text
         description: Text
         quantity: Decimal10_3
@@ -945,13 +945,13 @@ export module OmsRelational {
     }
     public record InvoicePayment {
         id: Uuid default ids.freshUuidV4()
-        invoice_id: identity<InvoiceRows> inverse payments deletion cascade
+        invoice_id: identity::<InvoiceRows> inverse payments deletion cascade
         amount: Decimal12_2
         payment_date: CalendarDate
         payment_method: PaymentMethod
-        reference_number: optional<Text>
-        notes: optional<Text>
-        recorded_by_id: optional<identity<UserRows>> deletion restrict
+        reference_number: optional::<Text>
+        notes: optional::<Text>
+        recorded_by_id: optional::<identity::<UserRows>> deletion restrict
         created_at: Timestamp default transaction_time()
         derived invoice = invoice_id
         on Invoice_payments_Orphaned(id) { remove InvoicePaymentRows for id }
@@ -966,16 +966,16 @@ export module OmsRelational {
     public record CreditMemo {
         id: Uuid default ids.freshUuidV4()
         memo_number: Text
-        customer_account_id: identity<CustomerAccountRows> deletion restrict
-        invoice_id: optional<identity<InvoiceRows>> deletion restrict
-        order_id: optional<identity<OrderRows>> deletion restrict
+        customer_account_id: identity::<CustomerAccountRows> deletion restrict
+        invoice_id: optional::<identity::<InvoiceRows>> deletion restrict
+        order_id: optional::<identity::<OrderRows>> deletion restrict
         status: CreditMemoStatus default CreditMemoStatus.DRAFT
         amount: Decimal12_2
         currency: Text default "USD"
         reason: Text
-        notes: optional<Text>
-        issued_date: optional<CalendarDate>
-        applied_date: optional<CalendarDate>
+        notes: optional::<Text>
+        issued_date: optional::<CalendarDate>
+        applied_date: optional::<CalendarDate>
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived customer_account = customer_account_id
@@ -995,18 +995,18 @@ export module OmsRelational {
     public record Lifecycle {
         id: Uuid default ids.freshUuidV4()
         name: Text
-        description: optional<Text>
+        description: optional::<Text>
         pipeline_type: Text default "ORDER"
-        fulfillment_types: optional<list<Text> | JsonValue> default []
-        channels: optional<list<Text> | JsonValue> default []
-        order_type: optional<Text>
-        brand_id: optional<identity<BrandRows>> deletion restrict
-        custom_statuses: optional<list<CustomStatus> | JsonValue> default []
+        fulfillment_types: optional::<list::<Text> | JsonValue> default []
+        channels: optional::<list::<Text> | JsonValue> default []
+        order_type: optional::<Text>
+        brand_id: optional::<identity::<BrandRows>> deletion restrict
+        custom_statuses: optional::<list::<CustomStatus> | JsonValue> default []
         is_active: Boolean default true
         is_default: Boolean default false
-        created_by: optional<Text> default "system"
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        created_by: optional::<Text> default "system"
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived brand = brand_id
         on Lifecycle_updated_at_OmittedOnUpdate(id) {
             set LifecycleRows for id { updated_at = transaction_time() }
@@ -1021,14 +1021,14 @@ export module OmsRelational {
     }
     public record LifecycleStep {
         id: Uuid default ids.freshUuidV4()
-        lifecycle_id: identity<LifecycleRows> inverse steps deletion cascade
+        lifecycle_id: identity::<LifecycleRows> inverse steps deletion cascade
         status: Text
         label: Text
-        description: optional<Text> default ""
+        description: optional::<Text> default ""
         step_order: Integer default 0
-        allowed_next_statuses: optional<list<Text> | JsonValue> default []
-        action_type: optional<Text>
-        sla_hours: optional<Float64>
+        allowed_next_statuses: optional::<list::<Text> | JsonValue> default []
+        action_type: optional::<Text>
+        sla_hours: optional::<Float64>
         derived lifecycle = lifecycle_id
         on Lifecycle_steps_Orphaned(id) { remove LifecycleStepRows for id }
         on Lifecycle_steps_ParentDeleteChild(id) {
@@ -1048,25 +1048,25 @@ export module OmsRelational {
         name: Text
         node_type: NodeType
         status: NodeStatus default NodeStatus.ACTIVE
-        address_line1: optional<Text>
-        address_line2: optional<Text>
-        city: optional<Text>
-        state: optional<Text>
-        postal_code: optional<Text>
-        country: optional<Text> default "US"
+        address_line1: optional::<Text>
+        address_line2: optional::<Text>
+        city: optional::<Text>
+        state: optional::<Text>
+        postal_code: optional::<Text>
+        country: optional::<Text> default "US"
         latitude: Float64
         longitude: Float64
-        can_ship: optional<Boolean> default true
-        can_pickup: optional<Boolean> default false
-        can_curbside: optional<Boolean> default false
-        can_same_day: optional<Boolean> default false
-        daily_order_capacity: optional<Integer> default 500
-        current_daily_orders: optional<Integer> default 0
-        avg_processing_hours: optional<Float64> default 24.0
-        shipping_cost_multiplier: optional<Float64> default 1.0
-        metadata_: optional<JsonValue> default {}
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        can_ship: optional::<Boolean> default true
+        can_pickup: optional::<Boolean> default false
+        can_curbside: optional::<Boolean> default false
+        can_same_day: optional::<Boolean> default false
+        daily_order_capacity: optional::<Integer> default 500
+        current_daily_orders: optional::<Integer> default 0
+        avg_processing_hours: optional::<Float64> default 24.0
+        shipping_cost_multiplier: optional::<Float64> default 1.0
+        metadata_: optional::<JsonValue> default {}
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on FulfillmentNode_updated_at_OmittedOnUpdate(id) {
             set FulfillmentNodeRows for id { updated_at = transaction_time() }
         }
@@ -1095,59 +1095,59 @@ export module OmsRelational {
         order_type: Text default "RETAIL"
         fulfillment_type: FulfillmentType
         status: OrderStatus default OrderStatus.CONFIRMED
-        payment_status: optional<PaymentStatus> default PaymentStatus.PENDING
-        customer_id: optional<Text>
+        payment_status: optional::<PaymentStatus> default PaymentStatus.PENDING
+        customer_id: optional::<Text>
         customer_email: Text
-        customer_phone: optional<Text>
-        customer_name: optional<Text>
-        customer_account_id: optional<identity<CustomerAccountRows>>
+        customer_phone: optional::<Text>
+        customer_name: optional::<Text>
+        customer_account_id: optional::<identity::<CustomerAccountRows>>
             inverse orders deletion restrict
-        po_number: optional<Text>
+        po_number: optional::<Text>
         payment_terms: Text default "PREPAID"
         approval_status: Text default "NOT_REQUIRED"
-        approved_by_id: optional<identity<UserRows>> deletion restrict
-        approved_at: optional<Timestamp>
-        payment_due_date: optional<Timestamp>
-        billing_name: optional<Text>
-        billing_address1: optional<Text>
-        billing_address2: optional<Text>
-        billing_city: optional<Text>
-        billing_state: optional<Text>
-        billing_postal_code: optional<Text>
-        billing_country: optional<Text> default "US"
-        subtotal: optional<Decimal12_2> default 0
-        tax_amount: optional<Decimal12_2> default 0
-        shipping_amount: optional<Decimal12_2> default 0
-        discount_amount: optional<Decimal12_2> default 0
+        approved_by_id: optional::<identity::<UserRows>> deletion restrict
+        approved_at: optional::<Timestamp>
+        payment_due_date: optional::<Timestamp>
+        billing_name: optional::<Text>
+        billing_address1: optional::<Text>
+        billing_address2: optional::<Text>
+        billing_city: optional::<Text>
+        billing_state: optional::<Text>
+        billing_postal_code: optional::<Text>
+        billing_country: optional::<Text> default "US"
+        subtotal: optional::<Decimal12_2> default 0
+        tax_amount: optional::<Decimal12_2> default 0
+        shipping_amount: optional::<Decimal12_2> default 0
+        discount_amount: optional::<Decimal12_2> default 0
         total_amount: Decimal12_2
-        currency: optional<Text> default "USD"
-        shipping_name: optional<Text>
-        shipping_address1: optional<Text>
-        shipping_address2: optional<Text>
-        shipping_city: optional<Text>
-        shipping_state: optional<Text>
-        shipping_postal_code: optional<Text>
-        shipping_country: optional<Text> default "US"
-        shipping_latitude: optional<Float64>
-        shipping_longitude: optional<Float64>
-        pickup_node_id: optional<identity<FulfillmentNodeRows>> deletion restrict
-        pickup_ready_at: optional<Timestamp>
-        sourcing_rule_id: optional<identity<SourcingRuleRows>> deletion restrict
-        sourcing_completed_at: optional<Timestamp>
-        lifecycle_id: optional<identity<LifecycleRows>> deletion restrict
-        external_order_id: optional<Text>
-        connector_id: optional<identity<ConnectorRows>> deletion restrict
-        tags: optional<list<Text> | JsonValue> default []
-        notes: optional<Text>
-        metadata_: optional<JsonValue> default {}
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
-        confirmed_at: optional<Timestamp>
-        cancelled_at: optional<Timestamp>
-        delivered_at: optional<Timestamp>
-        backordered_since: optional<Timestamp>
-        brand_id: optional<identity<BrandRows>> inverse orders deletion restrict
-        seller_brand_id: optional<identity<BrandRows>> inverse seller_orders deletion restrict
+        currency: optional::<Text> default "USD"
+        shipping_name: optional::<Text>
+        shipping_address1: optional::<Text>
+        shipping_address2: optional::<Text>
+        shipping_city: optional::<Text>
+        shipping_state: optional::<Text>
+        shipping_postal_code: optional::<Text>
+        shipping_country: optional::<Text> default "US"
+        shipping_latitude: optional::<Float64>
+        shipping_longitude: optional::<Float64>
+        pickup_node_id: optional::<identity::<FulfillmentNodeRows>> deletion restrict
+        pickup_ready_at: optional::<Timestamp>
+        sourcing_rule_id: optional::<identity::<SourcingRuleRows>> deletion restrict
+        sourcing_completed_at: optional::<Timestamp>
+        lifecycle_id: optional::<identity::<LifecycleRows>> deletion restrict
+        external_order_id: optional::<Text>
+        connector_id: optional::<identity::<ConnectorRows>> deletion restrict
+        tags: optional::<list::<Text> | JsonValue> default []
+        notes: optional::<Text>
+        metadata_: optional::<JsonValue> default {}
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
+        confirmed_at: optional::<Timestamp>
+        cancelled_at: optional::<Timestamp>
+        delivered_at: optional::<Timestamp>
+        backordered_since: optional::<Timestamp>
+        brand_id: optional::<identity::<BrandRows>> inverse orders deletion restrict
+        seller_brand_id: optional::<identity::<BrandRows>> inverse seller_orders deletion restrict
         derived brand = brand_id
         derived seller_brand = seller_brand_id
         derived customer_account = customer_account_id
@@ -1188,23 +1188,23 @@ export module OmsRelational {
     }
     public record OrderItem {
         id: Uuid default ids.freshUuidV4()
-        order_id: identity<OrderRows> inverse line_items deletion restrict
+        order_id: identity::<OrderRows> inverse line_items deletion restrict
         sku: Text
         product_name: Text
         quantity: Integer
-        quantity_pending: optional<Integer> default 0
-        quantity_allocated: optional<Integer> default 0
-        quantity_backordered: optional<Integer> default 0
-        quantity_shipped: optional<Integer> default 0
-        quantity_delivered: optional<Integer> default 0
-        quantity_fulfilled: optional<Integer> default 0
-        status: optional<OrderItemStatus> default OrderItemStatus.PENDING
+        quantity_pending: optional::<Integer> default 0
+        quantity_allocated: optional::<Integer> default 0
+        quantity_backordered: optional::<Integer> default 0
+        quantity_shipped: optional::<Integer> default 0
+        quantity_delivered: optional::<Integer> default 0
+        quantity_fulfilled: optional::<Integer> default 0
+        status: optional::<OrderItemStatus> default OrderItemStatus.PENDING
         unit_price: Decimal12_2
-        discount_amount: optional<Decimal12_2> default 0
-        tax_amount: optional<Decimal12_2> default 0
+        discount_amount: optional::<Decimal12_2> default 0
+        tax_amount: optional::<Decimal12_2> default 0
         total_price: Decimal12_2
-        weight_lbs: optional<Float64> default 0.0
-        metadata_: optional<JsonValue> default {}
+        weight_lbs: optional::<Float64> default 0.0
+        metadata_: optional::<JsonValue> default {}
         derived order = order_id
         on Order_line_items_Orphaned(id) { remove OrderItemRows for id }
         on Order_line_items_ParentDeleteChild(id) {
@@ -1231,21 +1231,21 @@ export module OmsRelational {
     }
     public record FulfillmentAllocation {
         id: Uuid default ids.freshUuidV4()
-        order_id: identity<OrderRows> inverse fulfillment_allocations deletion restrict
-        order_item_id: optional<identity<OrderItemRows>>
+        order_id: identity::<OrderRows> inverse fulfillment_allocations deletion restrict
+        order_item_id: optional::<identity::<OrderItemRows>>
             inverse fulfillment_allocations deletion restrict
-        node_id: identity<FulfillmentNodeRows> inverse fulfillment_allocations deletion restrict
+        node_id: identity::<FulfillmentNodeRows> inverse fulfillment_allocations deletion restrict
         sku: Text
         quantity_allocated: Integer
-        status: optional<AllocationStatus> default AllocationStatus.PENDING
-        allocated_at: optional<Timestamp> default transaction_time()
-        picking_started_at: optional<Timestamp>
-        packed_at: optional<Timestamp>
-        shipped_at: optional<Timestamp>
-        delivered_at: optional<Timestamp>
-        cancelled_at: optional<Timestamp>
-        sourcing_score: optional<Float64>
-        sourcing_metadata: optional<AllocationMetadata | object<Text, JsonValue>> default {}
+        status: optional::<AllocationStatus> default AllocationStatus.PENDING
+        allocated_at: optional::<Timestamp> default transaction_time()
+        picking_started_at: optional::<Timestamp>
+        packed_at: optional::<Timestamp>
+        shipped_at: optional::<Timestamp>
+        delivered_at: optional::<Timestamp>
+        cancelled_at: optional::<Timestamp>
+        sourcing_score: optional::<Float64>
+        sourcing_metadata: optional::<AllocationMetadata | object::<Text, JsonValue>> default {}
         derived order = order_id
         derived order_item = order_item_id
         derived node = node_id
@@ -1261,21 +1261,21 @@ export module OmsRelational {
     }
     public record Shipment {
         id: Uuid default ids.freshUuidV4()
-        order_id: identity<OrderRows> inverse shipments deletion restrict
-        allocation_id: optional<identity<FulfillmentAllocationRows>> deletion restrict
-        tracking_number: optional<Text>
-        carrier: optional<Text>
-        service_level: optional<Text>
-        status: optional<ShipmentStatus> default ShipmentStatus.PENDING
-        label_url: optional<Text>
-        label_created_at: optional<Timestamp>
-        tracking_events: optional<list<TrackingEntry> | JsonValue> default []
-        shipped_at: optional<Timestamp>
-        estimated_delivery_at: optional<Timestamp>
-        actual_delivery_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
-        shipping_cost: optional<Decimal10_2> default 0
+        order_id: identity::<OrderRows> inverse shipments deletion restrict
+        allocation_id: optional::<identity::<FulfillmentAllocationRows>> deletion restrict
+        tracking_number: optional::<Text>
+        carrier: optional::<Text>
+        service_level: optional::<Text>
+        status: optional::<ShipmentStatus> default ShipmentStatus.PENDING
+        label_url: optional::<Text>
+        label_created_at: optional::<Timestamp>
+        tracking_events: optional::<list::<TrackingEntry> | JsonValue> default []
+        shipped_at: optional::<Timestamp>
+        estimated_delivery_at: optional::<Timestamp>
+        actual_delivery_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
+        shipping_cost: optional::<Decimal10_2> default 0
         derived order = order_id
         derived line_items = firstTrackingItems(present(tracking_events) ? tracking_events : [])
         on Order_shipments_Orphaned(id) { remove ShipmentRows for id }
@@ -1297,12 +1297,12 @@ export module OmsRelational {
         name: Text
         url: Text
         secret: Text
-        is_active: optional<Boolean> default true
-        event_types: optional<list<Text> | JsonValue> default []
-        headers: optional<object<Text, Text> | JsonValue> default {}
-        retry_count: optional<Integer> default 0
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        is_active: optional::<Boolean> default true
+        event_types: optional::<list::<Text> | JsonValue> default []
+        headers: optional::<object::<Text, Text> | JsonValue> default {}
+        retry_count: optional::<Integer> default 0
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         on WebhookEndpoint_updated_at_OmittedOnUpdate(id) {
             set WebhookEndpointRows for id { updated_at = transaction_time() }
         }
@@ -1315,18 +1315,18 @@ export module OmsRelational {
     }
     public record WebhookEvent {
         id: Uuid default ids.freshUuidV4()
-        endpoint_id: identity<WebhookEndpointRows> inverse events deletion restrict
-        order_id: optional<identity<OrderRows>> inverse webhook_events deletion restrict
+        endpoint_id: identity::<WebhookEndpointRows> inverse events deletion restrict
+        order_id: optional::<identity::<OrderRows>> inverse webhook_events deletion restrict
         event_type: Text
         payload: JsonValue
-        status: optional<Text> default "PENDING"
-        attempt_count: optional<Integer> default 0
-        next_retry_at: optional<Timestamp>
-        last_response_code: optional<Integer>
-        last_response_body: optional<Text>
-        delivered_at: optional<Timestamp>
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        status: optional::<Text> default "PENDING"
+        attempt_count: optional::<Integer> default 0
+        next_retry_at: optional::<Timestamp>
+        last_response_code: optional::<Integer>
+        last_response_body: optional::<Text>
+        delivered_at: optional::<Timestamp>
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived endpoint = endpoint_id
         derived order = order_id
         on Order_webhook_events_Orphaned(id) { remove WebhookEventRows for id }
@@ -1354,7 +1354,7 @@ export module OmsRelational {
         id: Uuid default ids.freshUuidV4()
         name: Text
         slug: Text
-        description: optional<Text>
+        description: optional::<Text>
         is_active: Boolean default true
         tenant_mode: Text default "HYBRID"
         created_at: Timestamp default transaction_time()
@@ -1373,7 +1373,7 @@ export module OmsRelational {
     }
     public record Environment {
         id: Uuid default ids.freshUuidV4()
-        organization_id: identity<OrganizationRows> inverse environments deletion cascade
+        organization_id: identity::<OrganizationRows> inverse environments deletion cascade
         name: Text
         slug: Text
         env_type: EnvironmentType default EnvironmentType.DEV
@@ -1382,13 +1382,13 @@ export module OmsRelational {
         mongo_events_db: Text
         mongo_ai_db: Text
         es_index_prefix: Text
-        pg_host: optional<Text>
-        pg_port: optional<Text>
-        pg_user: optional<Text>
-        pg_password: optional<Text>
-        base_url: optional<Text>
+        pg_host: optional::<Text>
+        pg_port: optional::<Text>
+        pg_user: optional::<Text>
+        pg_password: optional::<Text>
+        base_url: optional::<Text>
         is_default: Boolean default false
-        provisioned_at: optional<Timestamp>
+        provisioned_at: optional::<Timestamp>
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived organization = organization_id
@@ -1418,10 +1418,10 @@ export module OmsRelational {
     }
     public record UserEnvironmentRole {
         id: Uuid default ids.freshUuidV4()
-        user_id: identity<UserRows> deletion cascade
-        environment_id: identity<EnvironmentRows> inverse member_roles deletion cascade
+        user_id: identity::<UserRows> deletion cascade
+        environment_id: identity::<EnvironmentRows> inverse member_roles deletion cascade
         role: EnvironmentRole default EnvironmentRole.MEMBER
-        granted_by: optional<identity<UserRows>> deletion detach
+        granted_by: optional::<identity::<UserRows>> deletion detach
         created_at: Timestamp default transaction_time()
         derived environment = environment_id
         on Environment_member_roles_Orphaned(id) { remove UserEnvironmentRoleRows for id }
@@ -1435,10 +1435,10 @@ export module OmsRelational {
     }
     public record UserOrganizationRole {
         id: Uuid default ids.freshUuidV4()
-        user_id: identity<UserRows> deletion cascade
-        organization_id: identity<OrganizationRows> inverse org_member_roles deletion cascade
+        user_id: identity::<UserRows> deletion cascade
+        organization_id: identity::<OrganizationRows> inverse org_member_roles deletion cascade
         role: OrgRole default OrgRole.ORG_MEMBER
-        granted_by: optional<identity<UserRows>> deletion detach
+        granted_by: optional::<identity::<UserRows>> deletion detach
         created_at: Timestamp default transaction_time()
         derived organization = organization_id
         on Organization_org_member_roles_Orphaned(id) { remove UserOrganizationRoleRows for id }
@@ -1453,15 +1453,15 @@ export module OmsRelational {
     public record OrderReturn {
         id: Uuid default ids.freshUuidV4()
         return_number: Text
-        order_id: identity<OrderRows> deletion restrict
+        order_id: identity::<OrderRows> deletion restrict
         status: ReturnStatus default ReturnStatus.REQUESTED
         reason: ReturnReason
-        customer_notes: optional<Text>
-        staff_notes: optional<Text>
-        return_tracking_number: optional<Text>
-        return_carrier: optional<Text>
-        received_at: optional<Timestamp>
-        restocked_at: optional<Timestamp>
+        customer_notes: optional::<Text>
+        staff_notes: optional::<Text>
+        return_tracking_number: optional::<Text>
+        return_carrier: optional::<Text>
+        received_at: optional::<Timestamp>
+        restocked_at: optional::<Timestamp>
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived order = order_id
@@ -1480,13 +1480,13 @@ export module OmsRelational {
     }
     public record ReturnItem {
         id: Uuid default ids.freshUuidV4()
-        return_id: identity<OrderReturnRows> inverse items deletion cascade
-        order_item_id: optional<identity<OrderItemRows>> deletion restrict
+        return_id: identity::<OrderReturnRows> inverse items deletion cascade
+        order_item_id: optional::<identity::<OrderItemRows>> deletion restrict
         sku: Text
         description: Text
         quantity_requested: Decimal10_3
-        quantity_received: optional<Decimal10_3>
-        condition: optional<ReturnCondition>
+        quantity_received: optional::<Decimal10_3>
+        condition: optional::<ReturnCondition>
         restock: Boolean default true
         created_at: Timestamp default transaction_time()
         derived order_return = return_id
@@ -1503,17 +1503,17 @@ export module OmsRelational {
     public record Refund {
         id: Uuid default ids.freshUuidV4()
         refund_number: Text
-        order_id: identity<OrderRows> deletion restrict
-        return_id: optional<identity<OrderReturnRows>> inverse refund deletion restrict
+        order_id: identity::<OrderRows> deletion restrict
+        return_id: optional::<identity::<OrderReturnRows>> inverse refund deletion restrict
         status: RefundStatus default RefundStatus.PENDING
         refund_method: RefundMethod
         amount: Decimal12_2
         currency: Text default "USD"
-        transaction_id: optional<Text>
+        transaction_id: optional::<Text>
         reason: Text
-        notes: optional<Text>
-        processed_at: optional<Timestamp>
-        processed_by_id: optional<identity<UserRows>> deletion restrict
+        notes: optional::<Text>
+        processed_at: optional::<Timestamp>
+        processed_by_id: optional::<identity::<UserRows>> deletion restrict
         created_at: Timestamp default transaction_time()
         updated_at: Timestamp default transaction_time()
         derived order = order_id
@@ -1535,11 +1535,11 @@ export module OmsRelational {
     public record DistributionGroup {
         id: Uuid default ids.freshUuidV4()
         name: Text
-        description: optional<Text>
+        description: optional::<Text>
         is_active: Boolean default true
-        brand_id: optional<identity<BrandRows>> deletion restrict
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        brand_id: optional::<identity::<BrandRows>> deletion restrict
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived brand = brand_id
         on DistributionGroup_updated_at_OmittedOnUpdate(id) {
             set DistributionGroupRows for id { updated_at = transaction_time() }
@@ -1551,8 +1551,8 @@ export module OmsRelational {
     }
     public record DistributionGroupMember {
         id: Uuid default ids.freshUuidV4()
-        group_id: identity<DistributionGroupRows> inverse members deletion cascade
-        node_id: identity<FulfillmentNodeRows> deletion cascade
+        group_id: identity::<DistributionGroupRows> inverse members deletion cascade
+        node_id: identity::<FulfillmentNodeRows> deletion cascade
         priority: Integer default 1
         derived group = group_id
         derived node = node_id
@@ -1569,23 +1569,23 @@ export module OmsRelational {
     public record SourcingRule {
         id: Uuid default ids.freshUuidV4()
         name: Text
-        description: optional<Text>
+        description: optional::<Text>
         priority: Integer default 100
-        is_active: optional<Boolean> default true
+        is_active: optional::<Boolean> default true
         strategy: SourcingStrategy
-        conditions: optional<list<SourcingCondition> | JsonValue> default []
-        allowed_node_types: optional<list<Text> | JsonValue> default []
-        excluded_node_ids: optional<list<Uuid> | JsonValue> default []
-        required_capabilities: optional<list<Text> | JsonValue> default []
-        sourcing_targets: optional<list<SourcingTarget> | JsonValue> default []
-        max_split_nodes: optional<Integer> default 3
-        max_distance_km: optional<Float64>
-        cost_weight: optional<Float64> default 0.5
-        distance_weight: optional<Float64> default 0.5
-        brand_id: optional<identity<BrandRows>> inverse sourcing_rules deletion restrict
-        created_by: optional<Text> default "system"
-        created_at: optional<Timestamp> default transaction_time()
-        updated_at: optional<Timestamp> default transaction_time()
+        conditions: optional::<list::<SourcingCondition> | JsonValue> default []
+        allowed_node_types: optional::<list::<Text> | JsonValue> default []
+        excluded_node_ids: optional::<list::<Uuid> | JsonValue> default []
+        required_capabilities: optional::<list::<Text> | JsonValue> default []
+        sourcing_targets: optional::<list::<SourcingTarget> | JsonValue> default []
+        max_split_nodes: optional::<Integer> default 3
+        max_distance_km: optional::<Float64>
+        cost_weight: optional::<Float64> default 0.5
+        distance_weight: optional::<Float64> default 0.5
+        brand_id: optional::<identity::<BrandRows>> inverse sourcing_rules deletion restrict
+        created_by: optional::<Text> default "system"
+        created_at: optional::<Timestamp> default transaction_time()
+        updated_at: optional::<Timestamp> default transaction_time()
         derived brand = brand_id
         on SourcingRule_updated_at_OmittedOnUpdate(id) {
             set SourcingRuleRows for id { updated_at = transaction_time() }
@@ -1601,12 +1601,12 @@ export module OmsRelational {
     }
     public record UserBrandRole {
         id: Uuid default ids.freshUuidV4()
-        user_id: identity<UserRows> deletion cascade
-        brand_id: identity<BrandRows> deletion cascade
-        environment_id: identity<EnvironmentRows> deletion cascade
+        user_id: identity::<UserRows> deletion cascade
+        brand_id: identity::<BrandRows> deletion cascade
+        environment_id: identity::<EnvironmentRows> deletion cascade
         role: Text
         created_at: Timestamp default transaction_time()
-        created_by_id: optional<identity<UserRows>> deletion detach
+        created_by_id: optional::<identity::<UserRows>> deletion detach
         rule: length(role) <= 20
     }
     public resource UserBrandRoleRows of UserBrandRole {
@@ -1618,223 +1618,224 @@ export module OmsRelational {
         where payment.invoice_id.id == invoice_id
         show amount = payment.amount
     }
-    public query UserGroup_users(owner: identity<UserGroupRows>) {
+    public query UserGroup_users(owner: identity::<UserGroupRows>) {
         from UserRows as related
         where related.group_id == owner
         show related
     }
-    public query CustomerAccount_orders(owner: identity<CustomerAccountRows>) {
+    public query CustomerAccount_orders(owner: identity::<CustomerAccountRows>) {
         from OrderRows as related
         where related.customer_account_id == owner
         show related
     }
-    public query CustomerAccount_child_accounts(owner: identity<CustomerAccountRows>) {
+    public query CustomerAccount_child_accounts(owner: identity::<CustomerAccountRows>) {
         from CustomerAccountRows as child
         where child.parent_account_id == owner
         show child
     }
-    public query CustomerAccount_contacts(owner: identity<CustomerAccountRows>) {
+    public query CustomerAccount_contacts(owner: identity::<CustomerAccountRows>) {
         from AccountContactRows as related
         where related.customer_account_id == owner
         show related
     }
-    public query CustomerAccount_addresses(owner: identity<CustomerAccountRows>) {
+    public query CustomerAccount_addresses(owner: identity::<CustomerAccountRows>) {
         from AccountAddressRows as related
         where related.customer_account_id == owner
         show related
     }
-    public query Brand_orders(owner: identity<BrandRows>) {
+    public query Brand_orders(owner: identity::<BrandRows>) {
         from OrderRows as related
         where related.brand_id == owner
         show related
     }
-    public query Brand_seller_orders(owner: identity<BrandRows>) {
+    public query Brand_seller_orders(owner: identity::<BrandRows>) {
         from OrderRows as related
         where related.seller_brand_id == owner
         show related
     }
-    public query Brand_sourcing_rules(owner: identity<BrandRows>) {
+    public query Brand_sourcing_rules(owner: identity::<BrandRows>) {
         from SourcingRuleRows as related
         where related.brand_id == owner
         show related
     }
-    public query Brand_customer_accounts(owner: identity<BrandRows>) {
+    public query Brand_customer_accounts(owner: identity::<BrandRows>) {
         from CustomerAccountRows as related
         where related.brand_id == owner
         show related
     }
-    public query Brand_connectors(owner: identity<BrandRows>) {
+    public query Brand_connectors(owner: identity::<BrandRows>) {
         from ConnectorRows as related
         where related.brand_id == owner
         show related
     }
-    requires pure function Brand_config_first(rows: list<BrandConfig>): optional<BrandConfig>
+    requires pure function Brand_config_first(rows: list::<BrandConfig>): optional::<BrandConfig>
     query Brand_config_rows(owner_id: Uuid) {
         from BrandConfigRows as related
         where related.brand_id.id == owner_id
         show related
     }
-    public query Brand_brand_nodes(owner: identity<BrandRows>) {
+    public query Brand_brand_nodes(owner: identity::<BrandRows>) {
         from BrandNodeRows as related
         where related.brand_id == owner
         show related
     }
-    public query Connector_events(owner: identity<ConnectorRows>) {
+    public query Connector_events(owner: identity::<ConnectorRows>) {
         from ConnectorEventRows as related
         where related.connector_id == owner
         show related
     }
-    public query CustomerProfile_addresses(owner: identity<CustomerProfileRows>) {
+    public query CustomerProfile_addresses(owner: identity::<CustomerProfileRows>) {
         from CustomerProfileAddressRows as related
         where related.customer_id == owner
         show related
     }
-    public query InventoryItem_adjustments(owner: identity<InventoryItemRows>) {
+    public query InventoryItem_adjustments(owner: identity::<InventoryItemRows>) {
         from InventoryAdjustmentRows as related
         where related.inventory_item_id == owner
         show related
     }
-    public query Invoice_line_items(owner: identity<InvoiceRows>) {
+    public query Invoice_line_items(owner: identity::<InvoiceRows>) {
         from InvoiceLineItemRows as related
         where related.invoice_id == owner
         show related
     }
-    public query Invoice_payments(owner: identity<InvoiceRows>) {
+    public query Invoice_payments(owner: identity::<InvoiceRows>) {
         from InvoicePaymentRows as related
         where related.invoice_id == owner
         show related
     }
-    public query Lifecycle_steps(owner: identity<LifecycleRows>) {
+    public query Lifecycle_steps(owner: identity::<LifecycleRows>) {
         from LifecycleStepRows as related
         where related.lifecycle_id == owner
         show related
         order related.step_order ascending
     }
-    public query FulfillmentNode_inventory_items(owner: identity<FulfillmentNodeRows>) {
+    public query FulfillmentNode_inventory_items(owner: identity::<FulfillmentNodeRows>) {
         from InventoryItemRows as related
         where related.node_id == owner
         show related
     }
-    public query FulfillmentNode_fulfillment_allocations(owner: identity<FulfillmentNodeRows>) {
+    public query FulfillmentNode_fulfillment_allocations(owner: identity::<FulfillmentNodeRows>) {
         from FulfillmentAllocationRows as related
         where related.node_id == owner
         show related
     }
-    public query Order_line_items(owner: identity<OrderRows>) {
+    public query Order_line_items(owner: identity::<OrderRows>) {
         from OrderItemRows as related
         where related.order_id == owner
         show related
     }
-    public query Order_fulfillment_allocations(owner: identity<OrderRows>) {
+    public query Order_fulfillment_allocations(owner: identity::<OrderRows>) {
         from FulfillmentAllocationRows as related
         where related.order_id == owner
         show related
     }
-    public query Order_shipments(owner: identity<OrderRows>) {
+    public query Order_shipments(owner: identity::<OrderRows>) {
         from ShipmentRows as related
         where related.order_id == owner
         show related
     }
-    public query Order_webhook_events(owner: identity<OrderRows>) {
+    public query Order_webhook_events(owner: identity::<OrderRows>) {
         from WebhookEventRows as related
         where related.order_id == owner
         show related
     }
-    public query OrderItem_fulfillment_allocations(owner: identity<OrderItemRows>) {
+    public query OrderItem_fulfillment_allocations(owner: identity::<OrderItemRows>) {
         from FulfillmentAllocationRows as related
         where related.order_item_id == owner
         show related
     }
-    public query WebhookEndpoint_events(owner: identity<WebhookEndpointRows>) {
+    public query WebhookEndpoint_events(owner: identity::<WebhookEndpointRows>) {
         from WebhookEventRows as related
         where related.endpoint_id == owner
         show related
     }
-    public query Organization_environments(owner: identity<OrganizationRows>) {
+    public query Organization_environments(owner: identity::<OrganizationRows>) {
         from EnvironmentRows as related
         where related.organization_id == owner
         show related
     }
-    public query Organization_org_member_roles(owner: identity<OrganizationRows>) {
+    public query Organization_org_member_roles(owner: identity::<OrganizationRows>) {
         from UserOrganizationRoleRows as related
         where related.organization_id == owner
         show related
     }
-    public query Environment_member_roles(owner: identity<EnvironmentRows>) {
+    public query Environment_member_roles(owner: identity::<EnvironmentRows>) {
         from UserEnvironmentRoleRows as related
         where related.environment_id == owner
         show related
     }
-    public query OrderReturn_items(owner: identity<OrderReturnRows>) {
+    public query OrderReturn_items(owner: identity::<OrderReturnRows>) {
         from ReturnItemRows as related
         where related.return_id == owner
         show related
     }
-    requires pure function OrderReturn_refund_first(rows: list<Refund>): optional<Refund>
+    requires pure function OrderReturn_refund_first(rows: list::<Refund>): optional::<Refund>
     query OrderReturn_refund_rows(owner_id: Uuid) {
         from RefundRows as related
         where related.return_id.id == owner_id
         show related
     }
-    public query DistributionGroup_members(owner: identity<DistributionGroupRows>) {
+    public query DistributionGroup_members(owner: identity::<DistributionGroupRows>) {
         from DistributionGroupMemberRows as related
         where related.group_id == owner
         show related
         order related.priority ascending
     }
-    requires task task_carrier_book_shipment(order_id: identity<OrderRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
-    requires task task_carrier_simulate_delivery(order_id: identity<OrderRows>,
-            shipment_id: identity<ShipmentRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_carrier_book_shipment(order_id: identity::<OrderRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
+    requires task task_carrier_simulate_delivery(order_id: identity::<OrderRows>,
+            shipment_id: identity::<ShipmentRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
     requires task task_carrier_sync_all_tracking()
     requires task task_carrier_process_packed_allocations_without_shipments()
-    requires task task_connectors_sync_fulfillment_to_connector(order_id: identity<OrderRows>)
-    requires task task_connectors_sync_order_cancel_to_connector(order_id: identity<OrderRows>)
+    requires task task_connectors_sync_fulfillment_to_connector(order_id: identity::<OrderRows>)
+    requires task task_connectors_sync_order_cancel_to_connector(order_id: identity::<OrderRows>)
     requires task task_connectors_poll_amazon_orders()
-    requires task task_fulfillment_start_picking(order_id: identity<OrderRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
-    requires task task_fulfillment_complete_packing(order_id: identity<OrderRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_fulfillment_start_picking(order_id: identity::<OrderRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
+    requires task task_fulfillment_complete_packing(order_id: identity::<OrderRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
     requires task task_fulfillment_reset_node_daily_counters()
     requires task task_inventory_sync_push_inventory_to_connectors(inventory_item_id: Text,
             quantity_available: Integer)
-    requires task task_invoices_auto_create_invoice(order_id: identity<OrderRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_invoices_auto_create_invoice(order_id: identity::<OrderRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
     requires task task_invoices_escalate_overdue_invoices()
     requires task task_learning_label_sourcing_outcomes(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_learning_discover_patterns(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_learning_update_node_performance(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_learning_evaluate_ai_experiments(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_learning_label_sourcing_outcomes_fanout()
     requires task task_learning_discover_patterns_fanout()
     requires task task_learning_update_node_performance_fanout()
     requires task task_learning_evaluate_ai_experiments_fanout()
-    requires task task_notifications_send_order_confirmation(order_id: identity<OrderRows>)
-    requires task task_notifications_send_packing_notification(order_id: identity<OrderRows>)
-    requires task task_notifications_send_shipment_notification(order_id: identity<OrderRows>,
+    requires task task_notifications_send_order_confirmation(order_id: identity::<OrderRows>)
+    requires task task_notifications_send_packing_notification(order_id: identity::<OrderRows>)
+    requires task task_notifications_send_shipment_notification(order_id: identity::<OrderRows>,
             tracking_number: Text, carrier: Text, est_delivery: Text)
-    requires task task_notifications_send_delivery_notification(order_id: identity<OrderRows>)
-    requires task task_notifications_send_pickup_ready_notification(order_id: identity<OrderRows>)
+    requires task task_notifications_send_delivery_notification(order_id: identity::<OrderRows>)
+    requires task task_notifications_send_pickup_ready_notification(order_id: identity::<OrderRows>)
     requires task task_notifications_send_cancellation_notification(order_id:
-            identity<OrderRows>, reason: Text)
+            identity::<OrderRows>, reason: Text)
     requires task task_notifications_send_approval_request_notification(order_id:
-            identity<OrderRows>, account_name: Text, total_amount: Float64, order_number: Text)
-    requires task task_sla_check_sla_breaches(environment_id: optional<identity<EnvironmentRows>>)
+            identity::<OrderRows>, account_name: Text, total_amount: Float64, order_number: Text)
+    requires task task_sla_check_sla_breaches(environment_id: optional::<identity::<
+        EnvironmentRows>>)
     requires task task_sla_check_sla_breaches_fanout()
-    requires task task_sourcing_source_order(order_id: identity<OrderRows>,
-            environment_id: optional<identity<EnvironmentRows>>)
+    requires task task_sourcing_source_order(order_id: identity::<OrderRows>,
+            environment_id: optional::<identity::<EnvironmentRows>>)
     requires task task_sourcing_retry_backordered_orders(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_sourcing_source_pending_orders(environment_id:
-            optional<identity<EnvironmentRows>>)
+            optional::<identity::<EnvironmentRows>>)
     requires task task_sourcing_source_pending_orders_fanout()
     requires task task_sourcing_retry_backordered_orders_fanout()
-    requires task task_webhooks_dispatch_webhook(order_id: identity<OrderRows>, event_type: Text)
+    requires task task_webhooks_dispatch_webhook(order_id: identity::<OrderRows>, event_type: Text)
     requires task task_webhooks_retry_failed_webhooks()
     requires task task_webhooks_retry_webhook_event(event_id: Text)
 }

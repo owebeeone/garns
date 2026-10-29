@@ -191,8 +191,8 @@ ordered_expr: expr [KW_ASCENDING | KW_DESCENDING]
 paging: KW_PAGE expr KW_LIMIT expr
 ?expr: conditional
 ?conditional: boolean_sequence ["?" expr ":" expr]
-?boolean_sequence: negation boolean_tail | exists_expr
-boolean_tail: boolean_operator boolean_sequence |
+boolean_sequence: negation _boolean_tail | exists_expr
+_boolean_tail: boolean_operator negation _boolean_tail | boolean_operator exists_expr |
 boolean_operator: KW_AND | KW_OR | KW_IMPLIES
 ?negation: KW_NOT negation -> not_expr
          | comparison
@@ -380,7 +380,7 @@ retention_contract: KW_RETENTION "{" KW_KEEP KW_DEDUP KW_RECEIPTS KW_BEYOND KW_P
 name_list: name ("," name)*
 path_list: path ("," path)*
 path: name postfix_part*
-name: NAME
+name: NAME | FIELD_NAME | KW_VALUE
 signed_number: ["-"] NUMBER
 COMP_OP: "==" | "!=" | "<=" | ">=" | "<" | ">"
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
@@ -788,8 +788,8 @@ WILDCARD_SUFFIX: ".*"
 ?argument_type_expr: argument_expr ("|" argument_expr)* | argument_optional
 argument_optional: KW_OPTIONAL (argument_expr | argument_optional)
 ?argument_expr: argument_boolean ["?" argument_expr ":" argument_expr]
-?argument_boolean: argument_negation argument_boolean_tail | argument_exists
-argument_boolean_tail: boolean_operator argument_boolean |
+argument_boolean: argument_negation _argument_boolean_tail | argument_exists
+_argument_boolean_tail: boolean_operator argument_negation _argument_boolean_tail | boolean_operator argument_exists |
 ?argument_negation: KW_NOT argument_negation -> not_expr | argument_comparison
 ?argument_comparison: concatenation (_argument_comparison_operator concatenation | KW_IN concatenation | KW_IS KW_IMMUTABLE)*
 _argument_comparison_operator: "==" | "!="
@@ -799,3 +799,5 @@ argument_exists: [KW_NOT] KW_EXISTS path name KW_WHERE argument_boolean
 FOR_LOOP.2: /for(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+each(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+in(?![A-Za-z0-9_]))/
 
 HOST_REQUIRES.2: /requires(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:pure(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:function|grammar)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\(|(?:context|value)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*:|task(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\())/
+
+FIELD_NAME.2: /(?!rule\b)[A-Za-z_][A-Za-z0-9_]*(?=(?:\s|\/\/(?!\/)[^\n]*\n)*:(?!:))/

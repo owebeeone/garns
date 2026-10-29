@@ -12,14 +12,14 @@ export module OsfAddonMendeley<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
             addons_mendeley_node_settings deletion cascade }
-        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+        identity external_account: optional::<identity::<Core.ExternalAccountRows>> { inverse
             addons_mendeley_node_settings deletion cascade }
-        identity user_settings: optional<identity<MendeleyUserSettingsRows>> { inverse
+        identity user_settings: optional::<identity::<MendeleyUserSettingsRows>> { inverse
             nodesettings_set deletion cascade }
-        list_id: optional<Text>
+        list_id: optional::<Text>
         id: T.Signed32
     }
     public resource MendeleyNodeSettingsRows of MendeleyNodeSettings {
@@ -33,8 +33,9 @@ export module OsfAddonMendeley<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_mendeley_user_settings
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<
+            Core.OSFUserRows>> { inverse addons_mendeley_user_settings
             deletion cascade }
         oauth_grants: T.DateTimeAwareDocument default {}
         id: T.Signed32

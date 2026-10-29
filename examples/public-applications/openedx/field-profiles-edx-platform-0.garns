@@ -9,37 +9,39 @@ module FieldProfiles_edx_platform_0 {
 
 
     create
-        F.DjangoFieldContract<optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
-        UserRows>>, optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>>
+        F.DjangoFieldContract::<optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
+        UserRows>>, optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>>
             as ConfigurationModel_changed_byField
 
-    create F.DjangoFieldContract<Text, Text> as LogEntry_change_messageField
-    create F.DjangoFieldContract<Integer, Integer> as history_idField
+    create F.DjangoFieldContract::<Text, Text> as LogEntry_change_messageField
+    create F.DjangoFieldContract::<Integer, Integer> as history_idField
 
 
-    create F.DjangoFieldContract<Text, Text> as BlockCompletion_block_keyField
-    create F.DjangoFieldContract<Text, Text> as EntityLinkBase_downstream_context_keyField
+    create F.DjangoFieldContract::<Text, Text> as BlockCompletion_block_keyField
+    create F.DjangoFieldContract::<Text, Text> as EntityLinkBase_downstream_context_keyField
     create
-        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>,
-            optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsContentstoreOwner.
+            optional::<identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsContentstoreOwner.
                 ContainerLinkRows>>> as EntityLinkBase_top_level_parentField
 
 
-    create F.DjangoFieldContract<list<Text>, Text> as EntityLinkBase_downstream_customizedField
+    create F.DjangoFieldContract::<list::<Text>, Text> as EntityLinkBase_downstream_customizedField
 
-    create F.DjangoFieldContract<optional<Integer>, optional<Integer>> as
+    create F.DjangoFieldContract::<optional::<Integer>, optional::<Integer>> as
         AbstractAccessToken_applicationField
-    create F.DjangoFieldContract<Text, Text> as ContainerLink_upstream_container_keyField
+    create F.DjangoFieldContract::<Text, Text> as ContainerLink_upstream_container_keyField
 
     create
-        F.DjangoFieldContract<EdxPlatform0Schema.
+        F.DjangoFieldContract::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant, EdxPlatform0Schema.
         OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant> as
             CourseOutlineRegenerate_createdField
     create
-        F.DjangoFieldContract<EdxPlatform0Schema.
+        F.DjangoFieldContract::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant, EdxPlatform0Schema.
         OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerateOwner.Instant> as
             CourseOutlineRegenerate_modifiedField
@@ -52,98 +54,103 @@ module FieldProfiles_edx_platform_0 {
 
 
     create
-        F.DjangoFieldContract<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as
+        F.DjangoFieldContract::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
+        identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as
             CourseCreator_userField
 
-    create F.DjangoFieldContract<Text, Text> as BlockCompletion_context_keyField
+    create F.DjangoFieldContract::<Text, Text> as BlockCompletion_context_keyField
     create
-        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>>,
-        optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        optional::<identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>>> as ModulestoreSource_forwardedField
     create
-        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreSourceRows>,
-            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
                 ModulestoreSourceRows>> as ModulestoreMigration_sourceField
-    create F.DjangoFieldContract<Integer, Integer> as AbstractGrant_applicationField
+    create F.DjangoFieldContract::<Integer, Integer> as AbstractGrant_applicationField
     create
-        F.DjangoFieldContract<identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
+        F.DjangoFieldContract::<identity::<
+            DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
         UserTaskStatusRows>,
-            identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
+            identity::<
+                DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
                 > as ModulestoreMigration_task_statusField
     create
-        F.DjangoFieldContract<optional<identity<EdxPlatform11Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>>,
-        optional<identity<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
+        optional::<identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>>> as ModulestoreMigration_staged_contentField
     create
-        F.DjangoFieldContract<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        F.DjangoFieldContract::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
             Instant, EdxPlatform0Schema.
         OpenEdxEdxPlatformCmsModulestoreMigratorOwner.Instant> as
             ModulestoreBlockSource_createdField
     create
-        F.DjangoFieldContract<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        F.DjangoFieldContract::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
             Instant, EdxPlatform0Schema.
         OpenEdxEdxPlatformCmsModulestoreMigratorOwner.Instant> as
             ModulestoreBlockSource_modifiedField
     create
-        F.DjangoFieldContract<optional<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockMigrationRows>>,
-        optional<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        optional::<identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockMigrationRows>>> as ModulestoreBlockSource_forwardedField
     create
-        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>,
-            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
                 ModulestoreMigrationRows>> as ModulestoreBlockMigration_overall_migrationField
     create
-        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockSourceRows>,
-            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
                 ModulestoreBlockSourceRows>> as ModulestoreBlockMigration_sourceField
-    create F.DjangoFieldContract<optional<Integer>, optional<Integer>> as
+    create F.DjangoFieldContract::<optional::<Integer>, optional::<Integer>> as
         AbstractAccessToken_source_refresh_tokenField
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform0Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsLibXblockTaggingOwner.
         TagCategoriesRows>,
-            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockTaggingOwner.
+            identity::<EdxPlatform0Schema.OpenEdxEdxPlatformCmsLibXblockTaggingOwner.
                 TagCategoriesRows>> as TagAvailableValues_categoryField
 
-    create F.DjangoFieldContract<Integer, Integer> as permissions_idField
+    create F.DjangoFieldContract::<Integer, Integer> as permissions_idField
     create
-        F.DjangoFieldContract<identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.
+        F.DjangoFieldContract::<identity::<
+            EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.
         CourseCreatorRows>,
-            identity<EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>>
+            identity::<
+                EdxPlatform0Schema.OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>>
             as organizations_coursecreatorField
     create
-        F.DjangoFieldContract<identity<EdxOrganizations0Schema.
+        F.DjangoFieldContract::<identity::<EdxOrganizations0Schema.
             OpenEdxEdxOrganizationsOrganizationsOwner.
         OrganizationRows>,
-            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows>> as organizations_organizationField
-    create F.XBlockFieldContract<optional<Text>, Documents.
+    create F.XBlockFieldContract::<optional::<Text>, Documents.
         OpenEdxDocuments.
         JsonValue> as xblock_copied_from_blockField
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform0Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform0Schema.
         OpenEdxEdxPlatformCmsLibXblockTaggingTaggingOwner.
         JsonValue>>, Documents.
         OpenEdxDocuments.JsonValue> as xblock_saved_tagsField
-    create F.XBlockFieldContract<optional<Text>, Documents.
+    create F.XBlockFieldContract::<optional::<Text>, Documents.
         OpenEdxDocuments.JsonValue> as xblock_upstreamField
-    create F.XBlockFieldContract<optional<Integer>, Documents.
+    create F.XBlockFieldContract::<optional::<Integer>, Documents.
         OpenEdxDocuments.JsonValue> as xblock_upstream_versionField
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform0Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform0Schema.
             OpenEdxEdxPlatformCmsLibXblockUpstreamSyncOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.

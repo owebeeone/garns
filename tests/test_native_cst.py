@@ -3,7 +3,8 @@ import unittest
 from types import MappingProxyType
 from garns.parser import make_parser, parse_text, tree_document
 from garns.cst import (children, scalar, boolean_chain, reference_spine,
-                       call_arguments, static_names, body_items, parameter_kind)
+                       call_arguments, static_names, body_items, parameter_kind,
+                       conformance_types, declaration_clause)
 
 class NativeCSTTests(unittest.TestCase):
     @classmethod
@@ -48,6 +49,26 @@ class NativeCSTTests(unittest.TestCase):
         nodes = self.nodes('module F<module M,module Family<type T>>{}', 'template_parameter')
         self.assertEqual(parameter_kind(nodes[0]), 'module')
         self.assertEqual(parameter_kind(nodes[1]), 'module_family')
+
+    def test_owning_conformance_and_body_clauses(self):
+        node = self.nodes('module M{record R conforms T {} {conforms U item:Integer}}', 'record_decl')[0]
+        self.assertEqual([static_names(target) for target in conformance_types(node)], [('T',),('U',)])
+        resource = self.nodes('module M{resource Rows of R target_name Naming {identity(id) supplied}}', 'resource_decl')[0]
+        self.assertEqual(declaration_clause(resource,'target_name_clause')['node'], 'target_name_clause')
+        self.assertEqual(declaration_clause(resource,'identity_clause')['node'], 'identity_clause')
+
+    def test_long_flat_boolean_chain_does_not_consume_nesting_budget(self):
+        source = 'module M{predicate P()='+(' or '.join('x=='+str(i) for i in range(300)))+';}'
+        node = self.nodes(source,'boolean_sequence')[0]
+        operands,operators = boolean_chain(node)
+        self.assertEqual(len(operands),300)
+        self.assertEqual(operators,('or',)*299)
+        pending=[(node,1)];maximum=0
+        while pending:
+            current,depth=pending.pop()
+            maximum=max(maximum,depth)
+            pending.extend((child,depth+1) for child in children(current))
+        self.assertLess(maximum,10)
 
 if __name__ == '__main__':
     unittest.main()

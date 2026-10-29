@@ -16,48 +16,103 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from garns import make_parser, parse_text, ValidationError
-from lark import Tree, Token
+from garns import make_parser, parse_text, tree_document, ValidationError
+from garns.cst import children, tokens, scalar, declared_syntax, declaration_body, reference_spine, static_names
 
 
 def child(node, kind):
-    return next((part for part in node.children
-                 if isinstance(part, Tree) and part.data == kind), None)
+    return next(iter(children(node, kind)), None)
+
+
+def walk(node, kind=None):
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if kind is None or current.get("node") == kind:
+            yield current
+        pending.extend(reversed(children(current)))
+
+
+def token_items(node):
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if "token" in current:
+            yield current
+        else:
+            pending.extend(reversed(current.get("children", ())))
+
+
+def features(node):
+    return {item["text"] for item in token_items(node) if item["token"].startswith("KW_")}
 
 
 def name(node):
     named = child(node, "name")
-    return str(named.children[0]) if named is not None else ""
+    return tokens(named)[0] if named is not None else ""
 
 
 def literal(node):
-    if not isinstance(node, Tree):
+    if node is None:
         return False, None
-    if node.data in {"true", "false", "null"}:
-        return True, {"true": True, "false": False, "null": None}[str(node.data)]
-    if node.data == "string":
-        return True, json.loads(str(node.children[0]))
-    if node.data == "number":
-        return True, ast.literal_eval(str(node.children[0]))
+    node = scalar(node)
+    kind = node.get("node")
+    if kind in {"true", "false", "null"}:
+        return True, {"true": True, "false": False, "null": None}[kind]
+    if kind == "string":
+        return True, json.loads(tokens(node)[0])
+    if kind == "number":
+        return True, ast.literal_eval(tokens(node)[0])
     return False, None
 
 
 def type_paths(node):
+    """Inspect an owning type expression, retaining native application roles."""
+    if node is None:
+        return []
+    node = scalar(node)
+    reference = reference_spine(node)
     paths = []
-    for reference in node.find_data("type_ref"):
-        segments = [str(segment.children[0]) for segment in reference.children
-                    if isinstance(segment, Tree) and segment.data == "type_segment"]
-        if segments:
-            paths.append(".".join(segments))
+    if reference is not None:
+        if reference.name is not None:
+            parts = [reference.name, *(step.name for step in reference.steps if step.kind == "member")]
+            paths.append(".".join(parts))
+        else:
+            paths.extend(type_paths(reference.root))
+        for step in reference.steps:
+            for argument in step.arguments:
+                paths.extend(type_paths(argument))
+    else:
+        for part in children(node):
+            paths.extend(type_paths(part))
+    return list(dict.fromkeys(paths))
+
+
+def declaration_type_paths(node):
+    paths = []
+    typed_roles = {"alias_decl", "intent_decl", "value_decl", "format_decl", "field_decl",
+                   "relationship_decl", "use_field", "member_decl", "parameter",
+                   "template_parameter", "signature_member", "host_requirement"}
+    for part in walk(node):
+        if part["node"] in typed_roles:
+            paths.extend(type_paths(declared_syntax(part)))
+        elif part["node"] == "type_ref":
+            paths.extend(type_paths(part))
+        elif part["node"] == "primitive_property" and tokens(part)[:1] == ["base"]:
+            for reference in children(part, "path"):
+                paths.extend(type_paths(reference))
     return list(dict.fromkeys(paths))
 
 
 def module_subtrees(node):
     """Inspect one module body without attributing a nested module's members to it."""
-    for part in node.children:
-        if isinstance(part, Tree) and part.data != "module_decl":
-            yield part
-            yield from module_subtrees(part)
+    pending = list(reversed(children(node)))
+    while pending:
+        part = pending.pop()
+        if part["node"] == "module_decl":
+            continue
+        yield part
+        pending.extend(reversed(children(part)))
 
 
 def declarations(directory):
@@ -65,14 +120,16 @@ def declarations(directory):
     parser = make_parser()
     found = {}
     for path in sorted(directory.rglob("*.garns")):
-        tree = parse_text(path.read_text(encoding="utf-8"), parser)
-        for module in tree.find_data("module_decl"):
+        source = path.read_text(encoding="utf-8")
+        tree = tree_document(parse_text(source, parser), source, str(path))["root"]
+        for module in walk(tree, "module_decl"):
             module_name = name(module)
-            body = child(module, "module_body")
-            if body is None:
+            body = declaration_body(module)
+            if body is module:
                 continue
             for definition in module_subtrees(body):
-                if definition.data not in {
+                kind = definition["node"]
+                if kind not in {
                     "record_decl", "resource_decl", "enum_decl", "value_decl",
                     "alias_decl", "primitive_decl", "source_decl", "view_decl", "intent_decl",
                     "format_decl", "predicate_decl", "query_decl", "signature_decl",
@@ -82,104 +139,77 @@ def declarations(directory):
                 declaration = name(definition)
                 fields, defaults, field_types, field_kinds, field_nodes = {}, {}, {}, {}, {}
                 key_fields, unique_keys = [], []
-                record_body = child(definition, "record_body")
-                if record_body is not None:
-                    for field in record_body.children:
-                        if isinstance(field, Tree) and field.data in {
-                            "field_decl", "relationship_decl", "use_field", "derived_decl",
-                        }:
-                            field_name = name(field)
-                            if not field_name and field.data == "derived_decl":
-                                path_node = child(field, "path")
-                                if path_node is not None:
-                                    parts = list(path_node.scan_values(
-                                        lambda value: isinstance(value, Token)
-                                        and value.type == "NAME"))
-                                    field_name = str(parts[-1]) if parts else ""
-                            fields[field_name] = set(str(token) for token in field.scan_values(
-                                lambda value: isinstance(value, Token)
-                                and value.type.startswith("KW_")))
-                            field_kinds[field_name] = str(field.data)
-                            type_node = next((item for item in field.children
-                                              if isinstance(item, Tree) and item.data not in {
-                                                  "name", "field_modifier", "field_block",
-                                                  "assignment_policy"}), None)
-                            field_types[field_name] = type_paths(type_node) if type_node is not None else []
-                            field_nodes[field_name] = type_node
-                            for modifier in field.find_data("field_modifier"):
-                                if modifier.children and str(modifier.children[0]) == "default":
-                                    defaults[field_name] = literal(modifier.children[-1])
-                if definition.data == "enum_decl":
-                    for variant in definition.find_data("enum_name"):
-                        fields["-".join(str(token) for token in variant.scan_values(
-                            lambda value: isinstance(value, Token) and value.type == "NAME"))] = set()
-                features = set(str(token) for token in definition.scan_values(
-                    lambda value: isinstance(value, Token) and value.type.startswith("KW_")))
-                for key in list(definition.find_data("identity_clause")) + list(
-                        definition.find_data("collection_key")):
+                record_body = declaration_body(definition)
+                if record_body["node"] == "record_body":
+                    for field in children(record_body):
+                        if field["node"] not in {"field_decl", "relationship_decl", "use_field", "derived_decl"}:
+                            continue
+                        field_name = name(field)
+                        if not field_name and field["node"] == "derived_decl":
+                            path_node = child(field, "path")
+                            names = static_names(path_node) if path_node is not None else None
+                            field_name = names[-1] if names else ""
+                        fields[field_name] = features(field)
+                        field_kinds[field_name] = field["node"]
+                        type_node = declared_syntax(field)
+                        if type_node is None and field["node"] == "use_field":
+                            type_node = next((part for part in children(field) if part["node"] != "name"), None)
+                        field_types[field_name] = type_paths(type_node)
+                        field_nodes[field_name] = type_node
+                        for modifier in walk(field, "field_modifier"):
+                            if tokens(modifier)[:1] == ["default"]:
+                                defaults[field_name] = literal(children(modifier)[-1])
+                if kind == "enum_decl":
+                    for variant in walk(definition, "enum_name"):
+                        fields["-".join(item["text"] for item in token_items(variant)
+                                        if item["token"] == "NAME")] = set()
+                for key in [*walk(definition, "identity_clause"), *walk(definition, "collection_key")]:
                     paths = child(key, "path_list")
                     if paths is not None:
-                        key_fields.extend(str(token) for token in paths.scan_values(
-                            lambda value: isinstance(value, Token) and value.type == "NAME"))
-                for unique in definition.find_data("unique_clause"):
+                        for reference in children(paths):
+                            key_fields.extend(static_names(reference) or ())
+                for unique in walk(definition, "unique_clause"):
                     paths = child(unique, "path_list")
-                    unique_tokens = [str(token) for token in unique.scan_values(
-                        lambda value: isinstance(value, Token))]
+                    unique_tokens = tokens(unique)
                     unique_keys.append({
-                        "fields": [".".join(str(token) for token in path.scan_values(
-                            lambda value: isinstance(value, Token) and value.type == "NAME"))
-                                   for path in paths.children if isinstance(path, Tree)]
+                        "fields": [".".join(static_names(reference) or ()) for reference in children(paths)]
                                   if paths is not None else [],
                         "conditional": "when" in unique_tokens,
                         "absence_equal": "absence" in unique_tokens,
                     })
                 found[(path.resolve(), module_name, declaration)] = {
                     "fields": fields, "defaults": defaults, "key_fields": key_fields,
-                    "field_kinds": field_kinds,
-                    "field_type_nodes": field_nodes,
-                    "declared_type_node": next((item for item in definition.children
-                        if isinstance(item, Tree) and item.data in {
-                            "type_ref", "optional_generic", "prefix_optional", "type_union"}), None),
-                    "unique_keys": unique_keys,
-                    "field_types": field_types, "type_paths": type_paths(definition),
+                    "field_kinds": field_kinds, "field_type_nodes": field_nodes,
+                    "declared_type_node": declared_syntax(definition),
+                    "unique_keys": unique_keys, "field_types": field_types,
+                    "type_paths": declaration_type_paths(definition),
                     "length_bounds": [int(value) for value in re.findall(
-                        r"length\s*\(\s*(?:\$|value)\s*\)\s*<=\s*([0-9]+)",
-                        " ".join(str(token) for token in definition.scan_values(
-                            lambda value: isinstance(value, Token))))],
+                        r"length\s*\(\s*(?:\$|value)\s*\)\s*<=\s*([0-9]+)", " ".join(tokens(definition)))],
                     "integer_bounds": [(operator, int(value.replace(" ", "")))
                         for operator, value in re.findall(
-                            r"(?:\$|value)\s*(>=|<=)\s*(-?\s*[0-9]+)",
-                            " ".join(str(token) for token in definition.scan_values(
-                                lambda value: isinstance(value, Token))))],
-                    "features": features, "kind": str(definition.data)}
-                if definition.data == "query_decl":
+                            r"(?:\$|value)\s*(>=|<=)\s*(-?\s*[0-9]+)", " ".join(tokens(definition)))],
+                    "features": features(definition), "kind": kind}
+                if kind == "query_decl":
                     found[(path.resolve(), module_name, declaration)]["parameters"] = {
-                        name(parameter) for parameter in definition.find_data("parameter")}
-                if definition.data == "signature_decl":
+                        name(parameter) for parameter in walk(definition, "parameter")}
+                if kind == "signature_decl":
                     found[(path.resolve(), module_name, declaration)]["methods"] = {
-                        name(member) for member in definition.find_data("signature_member")
-                        if {"method", "function"}.intersection(str(token) for token in member.scan_values(
-                            lambda value: isinstance(value, Token)))}
+                        name(member) for member in walk(definition, "signature_member")
+                        if {"method", "function"}.intersection(tokens(member))}
         for kind in ["module_decl", "world_decl", "deployment_decl"]:
-            for definition in tree.find_data(kind):
-                features = set(str(token) for token in definition.scan_values(
-                    lambda value: isinstance(value, Token) and value.type.startswith("KW_")))
+            for definition in walk(tree, kind):
                 authorities = []
-                for placement in definition.find_data("placement"):
-                    paths = [item for item in placement.children
-                             if isinstance(item, Tree) and item.data == "path"]
-                    store = ".".join(str(token) for token in paths[0].scan_values(
-                        lambda value: isinstance(value, Token) and value.type == "NAME")) if paths else ""
-                    for placed in placement.find_data("placement_path"):
+                for placement in walk(definition, "placement"):
+                    paths = children(placement, "path")
+                    store = ".".join(static_names(paths[0]) or ()) if paths else ""
+                    for placed in walk(placement, "placement_path"):
                         authority_path = child(placed, "path")
                         if authority_path is not None:
-                            authorities.append((store, ".".join(str(token) for token in
-                                authority_path.scan_values(lambda value: isinstance(value, Token)
-                                                           and value.type == "NAME"))))
+                            authorities.append((store, ".".join(static_names(authority_path) or ())))
                 found[(path.resolve(), "", name(definition))] = {
                     "fields": {}, "defaults": {}, "key_fields": [], "unique_keys": [],
                     "field_types": {}, "type_paths": [], "length_bounds": [],
-                    "features": features, "kind": kind, "authorities": authorities}
+                    "features": features(definition), "kind": kind, "authorities": authorities}
     return found
 
 
@@ -284,22 +314,23 @@ def bound_field_lengths(destination, field, authored):
 
 
 def type_parts(node):
-    if not isinstance(node, Tree):
+    if node is None:
         return "", []
-    nested = [item for item in node.children if isinstance(item, Tree)]
-    if node.data in {"optional_generic", "prefix_optional"}:
+    node = scalar(node)
+    kind = node["node"]
+    nested = children(node)
+    if kind in {"optional_generic", "prefix_optional"}:
         return "optional", nested
-    if node.data == "null_type":
+    if kind in {"null_type", "null"}:
         return "null", []
-    if node.data == "type_union":
+    if kind in {"type_union", "type_expr", "argument_type_expr"}:
         return "union", nested
-    if node.data == "type_ref":
-        segments = [item for item in nested if item.data == "type_segment"]
-        path = ".".join(str(segment.children[0]) for segment in segments)
-        arguments = child(segments[-1], "type_arguments") if segments else None
-        return path, [item for item in arguments.children if isinstance(item, Tree)] \
-            if arguments is not None else []
-    return str(node.data), nested
+    view = reference_spine(node)
+    if view is not None and view.name is not None:
+        path = ".".join((view.name, *(step.name for step in view.steps if step.kind == "member")))
+        application = next((step for step in reversed(view.steps) if step.kind == "application"), None)
+        return path, list(application.arguments) if application is not None else []
+    return kind, nested
 
 
 def type_definition(path, authored):

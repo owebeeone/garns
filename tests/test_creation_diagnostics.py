@@ -26,10 +26,7 @@ class CreationDiagnosticTests(unittest.TestCase):
 
     def test_human_and_machine_reports_explain_every_rejected_candidate(self):
         result = self.result(
-            "module Provider {} module Choose<component C,type R>;\n"
-            "specialize<component X> module Choose<X,X.First> {}\n"
-            "specialize<component X> module Choose<X,X.Second> {}\n"
-            "create Provider as provider create Choose<provider,Text> as chosen"
+            'module Provider {} module Choose<component C,type R>;\nspecialize<component X> module Choose::<X,X.First> {}\nspecialize<component X> module Choose::<X,X.Second> {}\ncreate Provider as provider create Choose::<provider,Text> as chosen'
         )
         human = result.format_diagnostics()
         machine = [
@@ -62,11 +59,7 @@ class CreationDiagnosticTests(unittest.TestCase):
 
     def test_same_source_creation_under_two_parents_does_not_mix_candidates(self):
         result = self.result(
-            "module Provider {} module Choose<component C,type R>; "
-            "specialize<component X> module Choose<X,X.Item> {} "
-            "module Parent<component P> {create Choose<P,Text> as child} "
-            "create Provider as provider create Parent<provider> as first "
-            "create Parent<provider> as second"
+            'module Provider {} module Choose<component C,type R>; specialize<component X> module Choose::<X,X.Item> {} module Parent<component P> {create Choose::<P,Text> as child} create Provider as provider create Parent::<provider> as first create Parent::<provider> as second'
         )
         errors = [r for r in diagnostic_records(result) if r["severity"] == "error"]
         self.assertEqual(len(errors), 2)
@@ -78,9 +71,7 @@ class CreationDiagnosticTests(unittest.TestCase):
 
     def test_successful_fallback_does_not_report_rejected_candidate_as_error(self):
         result = self.result(
-            "module Provider {} module Choose<component C,type R> {} "
-            "specialize<component X> module Choose<X,X.Item> {} "
-            "create Provider as provider create Choose<provider,Text> as chosen"
+            'module Provider {} module Choose<component C,type R> {} specialize<component X> module Choose::<X,X.Item> {} create Provider as provider create Choose::<provider,Text> as chosen'
         )
         records = list(diagnostic_records(result))
         self.assertTrue(result.candidate_rejections)

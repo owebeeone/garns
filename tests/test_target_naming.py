@@ -26,13 +26,7 @@ class TargetNamingTests(unittest.TestCase):
         return path, {path: tree_document(parse_text(source, self.parser), source, str(path))}
 
     def test_creator_binding_and_no_metadata_allocation_both_routes(self):
-        source = LIB + '''
-        module Data {}
-        module Outer<value Label:Text> {
-            public create Data as child target_scope Tag<Label+"_child">
-        }
-        export create Outer<"crm"> as selected target_scope Schema<"outer">
-        '''
+        source = LIB + '\n        module Data {}\n        module Outer<value Label:Text> {\n            public create Data as child target_scope Tag::<Label+"_child">\n        }\n        export create Outer::<"crm"> as selected target_scope Schema::<"outer">\n        '
         _, docs = self.documents(source)
         r = Resolver(docs)
         self.assertEqual(r.run()['diagnostics'], [])
@@ -47,21 +41,7 @@ class TargetNamingTests(unittest.TestCase):
             context.target_scopes['bad'] = None
 
     def test_resource_view_preserves_owner_order_and_bindings(self):
-        source = LIB + '''
-        module Data<value TableName:Text> {
-            public record Row {Id:Integer}
-            public resource Accounts of Row target_name Name<TableName> {identity(Id) supplied}
-        }
-        module Outer<value Label:Text> {
-            public create Data<Label> as data target_scope Tag<Label,postfix>
-        }
-        world App {
-            public create Outer<"personal"> as personal target_scope Schema<"crm">
-            public create Outer<"company"> as company target_scope Tag<"business">
-        }
-        create App as app
-        build mainBuild {world app}
-        '''
+        source = LIB + '\n        module Data<value TableName:Text> {\n            public record Row {Id:Integer}\n            public resource Accounts of Row target_name Name::<TableName> {identity(Id) supplied}\n        }\n        module Outer<value Label:Text> {\n            public create Data::<Label> as data target_scope Tag::<Label,postfix>\n        }\n        world App {\n            public create Outer::<"personal"> as personal target_scope Schema::<"crm">\n            public create Outer::<"company"> as company target_scope Tag::<"business">\n        }\n        create App as app\n        build mainBuild {world app}\n        '
         entry, docs = self.documents(source)
         graph = from_documents(docs, entry)
         resources = sorted(graph.world('App').resources(), key=lambda r:r.path)
@@ -81,7 +61,7 @@ class TargetNamingTests(unittest.TestCase):
                 scopes[0].origin['file'] = 'changed'
 
     def test_invalid_attachments_are_resolution_errors(self):
-        for expression in ('Integer', 'Missing', 'Tag<1>', 'Tag', 'prefix<1>'):
+        for expression in ('Integer', 'Missing', 'Tag::<1>', 'Tag', 'prefix::<1>'):
             with self.subTest(expression=expression):
                 _, docs = self.documents(LIB+'module Data {} export create Data as x target_scope '+expression)
                 self.assertTrue(Resolver(docs).run()['diagnostics'])
@@ -89,15 +69,7 @@ class TargetNamingTests(unittest.TestCase):
                 self.assertTrue([d for d in context.diagnostics if d.severity is Severity.ERROR])
 
     def test_defaults_custom_modules_aliases_and_specializations(self):
-        source = LIB + '''
-        module Custom<value N:Text> {}
-        specialize module Custom<"crm"> {}
-        alias Selected = Custom<"c"+"rm">
-        module Data {}
-        export create Data as a target_scope Tag<"crm">
-        export create Data as b target_scope Tag<"crm",prefix>
-        export create Data as c target_scope Selected
-        '''
+        source = LIB + '\n        module Custom<value N:Text> {}\n        specialize module Custom::<"crm"> {}\n        alias Selected = Custom::<"c"+"rm">\n        module Data {}\n        export create Data as a target_scope Tag::<"crm">\n        export create Data as b target_scope Tag::<"crm",prefix>\n        export create Data as c target_scope Selected\n        '
         _, docs = self.documents(source)
         r = Resolver(docs)
         self.assertEqual(r.run()['diagnostics'], [])
@@ -109,14 +81,7 @@ class TargetNamingTests(unittest.TestCase):
         self.assertEqual(values[0].key, values[1].key)
 
     def test_imported_modules_and_forwarded_scope_parameter(self):
-        entry, docs = self.documents('''
-        import "naming.garns" as naming
-        module Data {public record Row {Id:Integer}
-            public resource Rows of Row target_name naming.Name<"Legacy"> {identity(Id) supplied}}
-        module Outer<module Scope> {public create Data as data target_scope Scope}
-        world App {public create Outer<naming.Tag<"crm">> as selected}
-        create App as app build mainBuild {world app}
-        ''')
+        entry, docs = self.documents('\n        import "naming.garns" as naming\n        module Data {public record Row {Id:Integer}\n            public resource Rows of Row target_name naming.Name::<"Legacy"> {identity(Id) supplied}}\n        module Outer<module Scope> {public create Data as data target_scope Scope}\n        world App {public create Outer::<naming.Tag::<"crm">> as selected}\n        create App as app build mainBuild {world app}\n        ')
         library = entry.with_name('naming.garns')
         source = LIB.replace('module ', 'export module ').replace('public export module', 'public module')
         docs[library] = tree_document(parse_text(source, self.parser), source, str(library))
@@ -127,11 +92,7 @@ class TargetNamingTests(unittest.TestCase):
         self.assertEqual(scope.module.arguments[1].name, 'prefix')
 
     def test_candidate_resource_name_binding_retains_resource_semantics_limit(self):
-        _, docs = self.documents(LIB+'''
-        module Data<value Label:Text> {public record Row {Id:Integer}
-            public resource Rows of Row target_name Name<Label> {identity(Id) supplied}}
-        export create Data<"Legacy"> as selected
-        ''')
+        _, docs = self.documents(LIB+'\n        module Data<value Label:Text> {public record Row {Id:Integer}\n            public resource Rows of Row target_name Name::<Label> {identity(Id) supplied}}\n        export create Data::<"Legacy"> as selected\n        ')
         context = create_components(collect_modules(docs))
         names = list(context.target_names.values())
         self.assertEqual(len(names), 1)
@@ -141,7 +102,7 @@ class TargetNamingTests(unittest.TestCase):
     def test_component_and_nonmodule_parameter_rejected(self):
         for source in (
             LIB+'module Data {} create prefix as policy export create Data as x target_scope policy',
-            LIB+'module Data<type T> {create prefix as x target_scope T} export create Data<Integer> as selected',
+            LIB+'module Data<type T> {create prefix as x target_scope T} export create Data::<Integer> as selected',
             LIB+'module Data {record Row {Id:Integer} resource Rows of Row target_name Integer {identity(Id) supplied}} export create Data as selected',
         ):
             with self.subTest(source=source):
@@ -151,16 +112,7 @@ class TargetNamingTests(unittest.TestCase):
                 self.assertTrue([d for d in context.diagnostics if d.severity is Severity.ERROR])
 
     def test_shared_provider_keeps_its_own_scope_across_worlds(self):
-        source = LIB+'''
-        module Data {public record Row {Id:Integer}
-            public resource Rows of Row {identity(Id) supplied}}
-        create Data as sharedData target_scope Tag<"shared">
-        world First {public shared inherit sharedData}
-        world Second {public shared inherit sharedData}
-        create First as first target_scope Tag<"first">
-        create Second as second target_scope Tag<"second">
-        build mainBuild {world first} deployment mainDeployment {world second}
-        '''
+        source = LIB+'\n        module Data {public record Row {Id:Integer}\n            public resource Rows of Row {identity(Id) supplied}}\n        create Data as sharedData target_scope Tag::<"shared">\n        world First {public shared inherit sharedData}\n        world Second {public shared inherit sharedData}\n        create First as first target_scope Tag::<"first">\n        create Second as second target_scope Tag::<"second">\n        build mainBuild {world first} deployment mainDeployment {world second}\n        '
         entry, docs = self.documents(source)
         graph = from_documents(docs, entry)
         left, = graph.world('First').resources()
@@ -173,11 +125,7 @@ class TargetNamingTests(unittest.TestCase):
             self.assertIsNone(resource.target_name)
 
     def test_forwarded_module_parameter_both_routes(self):
-        _, docs = self.documents(LIB+'''
-        module Data {}
-        module Outer<module Scope> {public create Data as child target_scope Scope}
-        export create Outer<Tag<"crm">> as selected
-        ''')
+        _, docs = self.documents(LIB+'\n        module Data {}\n        module Outer<module Scope> {public create Data as child target_scope Scope}\n        export create Outer::<Tag::<"crm">> as selected\n        ')
         r = Resolver(docs)
         self.assertEqual(r.run()['diagnostics'], [])
         self.assertIn(StringValue('crm'), [a.args[0].symbol.constant for a,_ in r.target_scopes.values() if a.args])

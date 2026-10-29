@@ -4,11 +4,12 @@ export module OpenEdxDjangoConfigModelsConfigModels {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ConfigurationModel {
         change_date: Instant assigned lifecycle_ConfigurationModel.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse configurationmodel_set
         enabled: Boolean default false
     }

@@ -3,107 +3,108 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_10 {
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant> as
             BlockStructureModel_createdField
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentBlockStructureOwner.Instant> as
             BlockStructureModel_modifiedField
-    create F.DjangoFieldContract<Text, Text> as BlockStructureModel_data_usage_keyField
+    create F.DjangoFieldContract::<Text, Text> as BlockStructureModel_data_usage_keyField
 
-    create F.DjangoFieldContract<Text, Text> as BlockStructureModel_dataField
+    create F.DjangoFieldContract::<Text, Text> as BlockStructureModel_dataField
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant> as
             CourseOverview_createdField
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.Instant> as
             CourseOverview_modifiedField
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> as CourseOverviewTab_course_overviewField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> as CourseOverviewImageSet_course_overviewField
 
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant> as
             LearningContext_createdField
     create
-        F.DjangoFieldContract<EdxPlatform10Schema.
+        F.DjangoFieldContract::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant, EdxPlatform10Schema.
         OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.Instant> as
             LearningContext_modifiedField
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>> as CourseContext_learning_contextField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningContextRows>> as LearningSequence_learning_contextField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseContextRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseContextRows>> as CourseSection_course_contextField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         UserPartitionGroupRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         UserPartitionGroupRows>> as SectionPartitionGroup_user_partition_groupField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionRows>> as SectionPartitionGroup_course_sectionField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningSequenceRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         LearningSequenceRows>> as CourseSectionSequence_sequenceField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>> as SectionSequencePartitionGroup_course_section_sequenceField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         CourseSectionSequenceRows>> as CourseSequenceExam_course_section_sequenceField
     create
-        F.DjangoFieldContract<identity<EdxPlatform10Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         PublishReportRows>,
-        identity<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        identity::<EdxPlatform10Schema.OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         PublishReportRows>> as ContentError_publish_reportField
-    create F.DjangoFieldContract<optional<Text>, optional<Text>> as ContentError_usage_keyField
+    create F.DjangoFieldContract::<optional::<Text>, optional::<
+        Text>> as ContentError_usage_keyField
 
 }

@@ -16,7 +16,7 @@ from .instantiation_context import (
     UseKind,
 )
 from .model import children, first, tokens, walk
-from ..cst import application_target
+from ..cst import application_target, declaration_clause
 from .module_kinds import MemberKind, ModuleKind, ProvenanceKind
 from .module_structures import (
     BindingEnvironment,
@@ -158,7 +158,7 @@ class ComponentCreationPass:
             self.active_requests.remove(key)
 
     def target_attachment(self, declaration, kind, environment, origin, frame):
-        clause = first(declaration.syntax, kind)
+        clause = declaration_clause(declaration.syntax, kind)
         if clause is None:
             return None
         value = self.binder.resolve(first(clause, 'type_ref'), declaration.declaration_scope,
@@ -362,7 +362,7 @@ class ComponentCreationPass:
                 member.name,
                 (member.origin, item.component.origin),
             )
-            if first(member.syntax or {}, 'target_name_clause') is not None:
+            if declaration_clause(member.syntax or {}, 'target_name_clause') is not None:
                 try:
                     self.context.target_names[item.identity] = self.target_attachment(
                         member, 'target_name_clause', frame.environment, origin, frame)
@@ -416,10 +416,20 @@ class ComponentCreationPass:
                     self.report(failure)
             # Expression-local names need a proper expression scope. Never count
             # token-name coincidence as a resolved reference or an attachment.
-            declared_nodes = tuple(walk(member.declared_type_syntax)) if member.declared_type_syntax else ()
-            if member.syntax is not None and any(
-                n not in declared_nodes and n["node"] in {"expr_call", "path", "callable_path"}
-                for n in walk(member.syntax)
+            def expression_nodes(node):
+                # Nested declaration bodies and compile-time headers have their
+                # own owners. Their neutral paths are not runtime receiver uses.
+                if (node == member.declared_type_syntax or node['node'] in {
+                        'template_requires_clause', 'template_requires_all_clause',
+                        'template_parameters', 'parameters', 'module_body',
+                        'record_body', 'resource_body', 'signature_body'}):
+                    return
+                yield node
+                for child in children(node):
+                    yield from expression_nodes(child)
+            if member.declaration_kind is not MemberKind.CONCEPT and member.syntax is not None and any(
+                n["node"] in {"expr_call", "path", "callable_path"}
+                for n in expression_nodes(member.syntax)
             ):
                 self.context.diagnostics.append(
                     InstantiationDiagnostic(

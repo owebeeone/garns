@@ -49,9 +49,7 @@ class ModuleCollectorTests(unittest.TestCase):
 
     def test_module_kinds_and_exported_creation_are_preserved(self):
         result, file = self.collect(
-            'world Root<type T> {public type Id=T} '
-            'export create Root<Text> as selected '
-            'build Code {world selected} deployment Hosting {world selected}')
+            'world Root<type T> {public type Id=T} export create Root::<Text> as selected build Code {world selected} deployment Hosting {world selected}')
         self.assertTrue(result.passed, result.diagnostics)
         self.assertIsInstance(file.scope.lookup('Root').primary, World)
         self.assertIsInstance(file.scope.lookup('Code'), Build)
@@ -79,9 +77,7 @@ class ModuleCollectorTests(unittest.TestCase):
 
     def test_specializations_are_collected_without_unsafe_syntactic_cache_keys(self):
         result, file = self.collect(
-            'specialize module Box<Text> {public type Result=Text} '
-            'module Box<type T> {public type Result=T} '
-            'specialize<type U> module Box<list<U>> {public type Result=U}')
+            'specialize module Box::<Text> {public type Result=Text} module Box<type T> {public type Result=T} specialize<type U> module Box::<list::<U>> {public type Result=U}')
         self.assertTrue(result.passed, result.diagnostics)
         family = file.scope.lookup('Box')
         self.assertIsInstance(family, TemplateFamily)

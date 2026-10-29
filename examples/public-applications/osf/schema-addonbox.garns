@@ -12,15 +12,17 @@ export module OsfAddonBox<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse addons_box_node_settings
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<
+            Core.AbstractNodeRows>> { inverse addons_box_node_settings
             deletion cascade }
-        identity external_account: optional<identity<Core.ExternalAccountRows>> { inverse
+        identity external_account: optional::<identity::<Core.ExternalAccountRows>> { inverse
             addons_box_node_settings deletion cascade }
-        folder_id: optional<Text>
-        folder_name: optional<Text>
-        folder_path: optional<Text>
-        identity user_settings: optional<identity<BoxUserSettingsRows>> { inverse nodesettings_set
+        folder_id: optional::<Text>
+        folder_name: optional::<Text>
+        folder_path: optional::<Text>
+        identity user_settings: optional::<identity::<
+            BoxUserSettingsRows>> { inverse nodesettings_set
             deletion cascade }
         id: T.Signed32
     }
@@ -35,8 +37,8 @@ export module OsfAddonBox<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse addons_box_user_settings
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.OSFUserRows>> { inverse addons_box_user_settings
             deletion cascade }
         oauth_grants: T.DateTimeAwareDocument default {}
         id: T.Signed32

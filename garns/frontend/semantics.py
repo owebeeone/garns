@@ -5,9 +5,10 @@ from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, Ref, Scope, Symbol,
                     first, spelling, tokens)
 from .templates import canonical, compatible, resolve_type
 from .conditions import GUARDS
+from ..cst import scalar, boolean_chain, reference_spine, binding_parts, declared_syntax, declaration_body, conformance_types
 
 TYPE_NODES = {'type_ref', 'type_union', 'type_atom', 'prefix_optional', 'optional_generic',
-              'structural_type', 'null_type', 'external_resource_type'}
+              'argument_optional', 'structural_type', 'null_type', 'external_resource_type'}
 
 
 def local(scope, name, node, alias=None, declared_type=None):
@@ -40,16 +41,17 @@ def enum_expected(r, expected, scope, node):
 
 def field_bindings(r, node, target, scope, env):
     for binding in children(node, 'binding'):
-        path = first(binding, 'path')
-        parts = tokens(path)[::2]
+        path, rhs = binding_parts(binding)
+        from ..cst import static_names
+        parts = static_names(path)
         member = target
         if not member:
             # Object-value field labels introduce names; only their RHSs are references.
-            expression(r, children(binding)[-1], scope, env)
+            expression(r, rhs, scope, env)
             continue
         for part in parts:
             member = r.member(member, part, scope, path)
-        expression(r, children(binding)[-1], scope, env, expected=member)
+        expression(r, rhs, scope, env, expected=member)
     return target
 
 
@@ -67,8 +69,18 @@ def expression(r, node, scope, env, expected=None):
 
 
 def _expression(r, node, scope, env, expected=None):
+    unwrapped = scalar(node)
+    if unwrapped is not node:
+        return expression(r, unwrapped, scope, env, expected)
     kind = node.get('node')
     parts = children(node)
+    chain = boolean_chain(node)
+    if chain is not None:
+        # Runtime type analysis visits every operand; constant short-circuit
+        # execution remains owned by the shared evaluator.
+        for operand in chain[0]:
+            expression(r, operand, scope, env)
+        return r.builtins.names['Boolean']
     if kind in {'supports_expr', 'evaluate_expr'}:
         from .concepts import evaluate
         evaluate(r, node, scope, env)
@@ -93,8 +105,56 @@ def _expression(r, node, scope, env, expected=None):
         return Ref(Symbol('null', 'null', node, scope.owner.file, scope))
     if kind in TYPE_NODES:
         return resolve_type(r, node, scope, env, 'type')
-    if kind in {'path', 'callable_path'}:
+    if kind == 'callable_path':
         return r.resolve_path(tokens(node)[::2], scope, env, node)
+    if kind in {'path', 'postfix', 'name'}:
+        view = reference_spine(node)
+        def observe_step(current, syntax):
+            # Reference spines are flat syntax, but each receiver is still a
+            # semantic use. Preserve context and dependency evidence formerly
+            # recorded while recursively visiting receiver expressions.
+            observer = getattr(r, 'graph_observer', None)
+            if observer:
+                observer('expression', syntax, current, scope, env)
+            if getattr(r, 'references', None):
+                r.references.expression(current, scope, syntax)
+            if r.dependency_captures and current:
+                from .collections import observe
+                observe(r, current, scope, syntax)
+        if view.name is None:
+            ref = expression(r, view.root, scope, env, expected)
+        else:
+            intrinsic = view.name == 'identity' and view.steps and view.steps[0].kind == 'application'
+            enum = enum_expected(r, expected, scope, node)
+            if enum and enum.symbol.members and view.name in enum.symbol.members.names:
+                ref = r.member(enum, view.name, scope, view.root)
+            else:
+                ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
+            observe_step(ref, view.root)
+        from .templates import apply
+        for step in view.steps:
+            if step.kind == 'member':
+                ref = r.member(ref, step.name, scope, step.syntax)
+            elif step.kind == 'application':
+                ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
+                            list(step.arguments), application_node=node)
+            elif step.kind == 'call':
+                call_arguments(r, ref, list(step.arguments), scope, env)
+                if getattr(r, 'references', None):
+                    r.references.called(ref, scope, step.syntax)
+                ref = call_result(r, ref, scope, env, step.syntax)
+            elif step.kind == 'index':
+                expression(r, step.expression, scope, env)
+                element = element_type(r, ref, scope, step.syntax)
+                if element is None:
+                    r.error('E_INDEX_TYPE', 'index target has no resolved element type',
+                            step.syntax, scope, [ref])
+                ref = element
+            elif step.kind == 'without':
+                for field in step.fields:
+                    r.member(ref, field, scope, step.syntax)
+            observe_step(ref, step.syntax)
+        return ref
     if kind in {'postfix', 'expr_call'}:
         ref = expression(r, parts[0], scope, env)
         if kind == 'expr_call':
@@ -345,13 +405,14 @@ def _expression(r, node, scope, env, expected=None):
     if kind == 'object_effect':
         literal = first(node, 'object_literal')
         bindings = children(literal, 'binding')
-        row = next((b for b in bindings if tokens(first(b, 'path')) == ['row']), None)
+        row = next((b for b in bindings if tokens(binding_parts(b)[0]) == ['row']), None)
         target = expression(r, children(row)[-1], scope, env) if row else None
         from .collections import writable
         writable(r, target, scope, node)
         for binding in bindings:
-            label = tokens(first(binding, 'path'))
-            rhs = children(binding)[-1]
+            target_path, rhs = binding_parts(binding)
+            label = tokens(target_path)
+            rhs = scalar(rhs)
             if label == ['roles'] and tokens(rhs) == ['all_registered']:
                 continue
             if label in (['role'], ['roles']) and target:
@@ -511,7 +572,7 @@ def call_arguments(r, ref, arguments, scope, env):
             substituted=binding.substituted | ref.substituted) for key, binding in ref.env.items()})
         slots = []
         if checked_probe:
-            slots.extend(('formal', next(n for n in children(formal) if n['node'] in TYPE_NODES), formal)
+            slots.extend(('formal', declared_syntax(formal), formal)
                          for formal in formals)
             if ref.symbol.declared_type is not None:
                 slots.append(('return', ref.symbol.declared_type, None))
@@ -551,7 +612,7 @@ def call_arguments(r, ref, arguments, scope, env):
     for argument, formal in bindings:
         expected = None
         if formal is not None:
-            typed = next(n for n in children(formal) if n['node'] in TYPE_NODES)
+            typed = declared_syntax(formal)
             expected = expected_types[id(formal)] if checked_probe else r.declaration_type(ref, typed)
         actual = expression(r, argument, scope, env, expected)
         if checked_probe and expected is not None and actual is not None and not compatible(
@@ -634,26 +695,22 @@ def host_only_type(r, ref, scope, node, seen=None):
                 typed = r.value_type(Ref(member.symbol, ref.env), scope, node)
                 if typed and host_only_type(r, typed, scope, node, seen):
                     return True
-        body = first(ref.symbol.node, 'record_body')
-        conformances = children(ref.symbol.node, 'conformance')
-        if body:
-            conformances += children(body, 'conformance')
-        for conformance in conformances:
-            parent = r.declaration_type(ref, first(conformance, 'type_ref'))
+        for typed_conformance in conformance_types(ref.symbol.node):
+            parent = r.declaration_type(ref, typed_conformance)
             if host_only_type(r, parent, scope, node, seen):
                 return True
     return False
 
 
 def declare_parameter(r, node, scope, env):
-    type_node = next(n for n in children(node) if n['node'] in TYPE_NODES)
+    type_node = declared_syntax(node)
     resolved = resolve_type(r, type_node, scope, env, 'type')
     if scope.owner.kind in {'operation', 'query', 'question', 'recipe'} and host_only_type(
             r, resolved, scope, node):
         r.error('E_HOST_EVIDENCE_INPUT', 'host-only evidence/context cannot be ordinary input',
                 node, scope, [resolved])
     for child in children(node):
-        if child['node'] not in TYPE_NODES | {'name'}:
+        if child is not type_node and child['node'] not in {'name'}:
             expression(r, child, scope, env, expected=resolve_type(
                 r, type_node, scope, env, 'type'))
     return local(scope, spelling(node), node, declared_type=type_node)
@@ -803,7 +860,7 @@ def check_symbol(r, ref):
             for base in r.bases(ref, scope, symbol.node):
                 r.attempt(check_symbol, r, base)
         for typed in children(symbol.node):
-            if typed['node'] in TYPE_NODES and symbol.kind not in {'shared'}:
+            if (typed is symbol.declared_type or typed['node'] in TYPE_NODES) and symbol.kind not in {'shared'}:
                 resolved = r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
                 if resolved and symbol.kind in {'field', 'type', 'intent', 'value_type'}:
                     resolved = r.attempt(r.dereference, resolved, scope, typed)
@@ -830,20 +887,15 @@ def check_symbol(r, ref):
                 r.deferred(selected, '<shared instance>', symbol.node, scope)
                 return
         if symbol.kind in {'target', 'record', 'trait', 'value_type', 'context'}:
-            body = first(symbol.node, 'record_body') or symbol.node
+            body = declaration_body(symbol.node)
             for rule in children(body):
                 if rule['node'] in {'rule_decl', 'change_handler'}:
                     row_scope = Scope(scope, symbol)
                     local(row_scope, 'row', rule, ref)
                     r.attempt(expression, r, rule, row_scope, ref.env)
         if symbol.kind in {'target', 'record'}:
-            conformance_nodes = children(symbol.node, 'conformance')
-            body = first(symbol.node, 'record_body')
-            if body:
-                conformance_nodes += children(body, 'conformance')
-            for conformance in conformance_nodes:
-                expected = resolve_type(r, first(conformance, 'type_ref'), symbol.scope,
-                                        ref.env, 'type')
+            for conformance in conformance_types(symbol.node):
+                expected = resolve_type(r, conformance, symbol.scope, ref.env, 'type')
                 if expected.symbol.kind == 'signature' and not compatible(
                         r, ref, expected, scope, conformance):
                     r.attempt(r.error, 'E_CONFORMANCE', 'unsatisfied declared conformance',
@@ -853,7 +905,7 @@ def check_symbol(r, ref):
             attachment = resolve_attachment(r, ref, 'target_name_clause')
             if attachment is not None:
                 r.target_names[ref.identity()] = attachment
-            for clause in children(symbol.node):
+            for clause in children(declaration_body(symbol.node)):
                 if clause['node'] in {'identity_clause', 'unique_clause'}:
                     for typed in children(clause, 'type_ref'):
                         r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
@@ -886,18 +938,23 @@ def check_symbol(r, ref):
         elif symbol.kind in CALLABLE_KINDS | {'derived', 'recipe', 'profile'}:
             inner = callable_scope(r, ref)
             for child in children(symbol.node):
+                if child is symbol.declared_type:
+                    continue
                 if child['node'] in {'name', 'parameters', 'template_parameters', 'path'} | TYPE_NODES | GUARDS:
                     continue
                 expected = r.value_type(ref, inner, child) if symbol.declared_type else None
                 r.attempt(expression, r, child, inner, ref.env, expected)
         elif symbol.kind in {'type', 'intent'}:
             inner = Scope(scope, symbol)
+            underlying = None
             if symbol.declared_type:
                 underlying = r.attempt(resolve_type, r, symbol.declared_type, scope, ref.env,
                                        'constraint')
                 if underlying:
                     local(inner, '$', symbol.node, underlying)
             for child in children(symbol.node):
+                if child is symbol.declared_type:
+                    continue
                 if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES | GUARDS:
                     r.attempt(expression, r, child, inner, ref.env, underlying)
         elif symbol.kind in {'module'}:
@@ -965,7 +1022,7 @@ def check_symbol(r, ref):
                     r.attempt(expression, r, first(prop, 'path'), scope, ref.env)
         elif symbol.kind in {'field'}:
             for child in children(symbol.node):
-                if child['node'] not in TYPE_NODES | {'name'}:
+                if child is not symbol.declared_type and child['node'] not in {'name'}:
                     r.attempt(expression, r, child, scope, ref.env, ref)
         elif symbol.kind in {'world', 'build', 'deployment', 'store', 'projection', 'replica'}:
             configuration(r, ref)
@@ -1105,10 +1162,8 @@ def same_contract(r, actual, expected, scope, node):
         if len(children(lp)) != len(children(rp)):
             return False
         for a, b in zip(children(lp), children(rp)):
-            av = r.declaration_type(actual, next(n for n in children(a)
-                                                 if n['node'] in TYPE_NODES))
-            bv = r.declaration_type(expected, next(n for n in children(b)
-                                                   if n['node'] in TYPE_NODES))
+            av = r.declaration_type(actual, declared_syntax(a))
+            bv = r.declaration_type(expected, declared_syntax(b))
             if not compatible(r, av, bv, scope, node) or not compatible(r, bv, av, scope, node):
                 return False
     def throws(ref):

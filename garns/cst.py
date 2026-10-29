@@ -30,37 +30,29 @@ def name(node):
     return values[0] if values else ''
 
 
-_CHAINS = {'boolean_sequence': 'boolean_tail', 'argument_boolean': 'argument_boolean_tail'}
+_CHAINS = {'boolean_sequence', 'argument_boolean'}
 
 
 def boolean_chain(node):
-    """Return raw operands and operator texts, or None for a non-chain node.
+    """Return native flat operands/operators, preserving wide EXISTS ownership.
 
-    This flattens only the grammar's right-recursive tail. It does not choose
-    precedence, evaluate operands, or enter an exists WHERE operand.
+    The grammar inlines recursive tails at construction. This view does not fold
+    precedence, execute operands, or descend an EXISTS WHERE expression.
     """
     if node.get('node') not in _CHAINS:
         return None
+    parts = children(node)
+    if not parts or len(parts) % 2 != 1:
+        raise CSTError('malformed Boolean syntax chain', node)
     operands, operators = [], []
-    current = node
-    while True:
-        parts = children(current)
-        if len(parts) != 2 or parts[1]['node'] != _CHAINS[current['node']]:
-            raise CSTError('malformed Boolean syntax chain', current)
-        operands.append(parts[0])
-        tail = children(parts[1])
-        if not tail:
-            return tuple(operands), tuple(operators)
-        if len(tail) != 2 or tail[0]['node'] != 'boolean_operator' or tail[1]['node'] not in {*_CHAINS, 'exists_expr', 'argument_exists'}:
-            raise CSTError('malformed Boolean syntax tail', parts[1])
-        operator = name(tail[0])
-        if operator not in {'and', 'or', 'implies'}:
-            raise CSTError('unknown Boolean syntax operator', tail[0])
-        operators.append(operator)
-        current = tail[1]
-        if current['node'] not in _CHAINS:
-            operands.append(current)
-            return tuple(operands), tuple(operators)
+    for index, part in enumerate(parts):
+        if index % 2 == 0:
+            operands.append(part)
+            continue
+        if part['node'] != 'boolean_operator' or name(part) not in {'and', 'or', 'implies'}:
+            raise CSTError('malformed Boolean syntax operator', part)
+        operators.append(name(part))
+    return tuple(operands), tuple(operators)
 
 
 def scalar(node):
@@ -272,3 +264,39 @@ def application_target(node):
         return view.name, view.steps[0].arguments
     return None
 
+
+
+def declaration_clause(node, kind):
+    """Find one owning header/body clause, excluding nested declarations."""
+    for part in children(node):
+        if part['node'] == kind:
+            return part
+        if part['node'] in _EXTENTS:
+            found = declaration_clause(part, kind)
+            if found is not None:
+                return found
+    owned = declaration_body(node)
+    if owned is not node:
+        return next(iter(children(owned, kind)), None)
+    return None
+
+
+def conformance_types(node):
+    """Owning header/body conformance references, without nested declarations."""
+    result = []
+    def header(part):
+        raw = part.get('children', ())
+        for index, item in enumerate(raw):
+            if item.get('text') == 'conforms':
+                target = next((child for child in raw[index+1:] if 'node' in child), None)
+                if target is not None:
+                    result.append(target)
+            elif item.get('node') in _EXTENTS:
+                header(item)
+    header(node)
+    for item in body_items(node):
+        if item.get('node') == 'conformance':
+            target = next(iter(children(item, 'type_ref')), None)
+            if target is not None:
+                result.append(target)
+    return tuple(result)

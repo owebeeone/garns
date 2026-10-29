@@ -47,7 +47,10 @@ struct Token {
     text: String,
     span: Span,
 }
+const MAX_CST_DEPTH: usize = 128;
+
 struct Node {
+    depth: usize,
     kind: usize,
     children: Vec<Value>,
     span: Option<Span>,
@@ -62,6 +65,7 @@ struct Stats {
     tokens: usize,
     reductions: usize,
     tree_nodes_constructed: usize,
+    depth_limit: bool,
 }
 impl Value {
     fn container(&self) -> Option<Span> {
@@ -74,6 +78,7 @@ impl Value {
 enum Failure {
     Syntax { message: String, byte: usize },
     Internal(String),
+    Limit,
 }
 impl From<String> for Failure {
     fn from(message: String) -> Self {
@@ -266,8 +271,27 @@ impl Parser {
             }
             return Ok(child);
         }
+        // Private helpers are inlined by their owning rule and do not add a
+        // retained CST level. expand1 has already returned its sole child.
+        let own_depth = usize::from(!self.table.symbols[rule.kind].starts_with('_'));
+        let depth = own_depth
+            + filtered
+                .iter()
+                .map(|value| match value {
+                    Value::Token(_) => 0,
+                    Value::Tree(node) => node.depth,
+                })
+                .max()
+                .unwrap_or(0);
+        if depth > MAX_CST_DEPTH {
+            stats.depth_limit = true;
+            // Continue LR recognition to keep syntax errors ahead of limits.
+            // Each discarded subtree is itself bounded, including its Drop.
+            filtered.clear();
+        }
         stats.tree_nodes_constructed += 1;
         Ok(Value::Tree(Node {
+            depth,
             kind: rule.kind,
             children: filtered,
             span: container,
@@ -324,6 +348,9 @@ impl Parser {
                             start: positions[0],
                             end: positions[source.len()],
                         });
+                    }
+                    if stats.depth_limit {
+                        return Err(Failure::Limit);
                     }
                     return Ok((root, stats));
                 }

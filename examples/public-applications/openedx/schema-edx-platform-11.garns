@@ -13,7 +13,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentSearch {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SearchAccess {
         id: StoredMySQLBigAutoField key
@@ -44,17 +44,17 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ContentLibrary {
         id: StoredMySQLAutoField key
         org:
-            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows> deletion
         restrict inverse contentlibrary_set
         slug: Text
         license: Valid_ContentLibrary_license_Length default ""
-        learning_package: optional<Integer> default null inverse contentlibrary deletion restrict
+        learning_package: optional::<Integer> default null inverse contentlibrary deletion restrict
         allow_public_learning: Boolean default false
         allow_public_read: Boolean default false
     }
@@ -67,14 +67,14 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
 
     public record ContentLibraryPermission {
         id: StoredMySQLAutoField key
-        library: identity<OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.
+        library: identity::<OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.
         ContentLibraryRows> deletion
             cascade inverse permission_grants
-        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             deletion
         cascade inverse contentlibrarypermission_set
         column_group:
-            optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>>
+            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>>
         deletion
             cascade inverse contentlibrarypermission_set
         access_level: Valid_ContentLibraryPermission_access_level_Length
@@ -86,7 +86,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLibraries {
     }
     public intent Valid_ContentLibraryPermission_access_level_Length: Text requires length($) <=
         30
-    signature Choices_ContentLibrary_license { function values() : list<Text> }
+    signature Choices_ContentLibrary_license { function values() : list::<Text> }
 
     requires context choices_ContentLibrary_license: Choices_ContentLibrary_license
 
@@ -107,11 +107,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StagedContent {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse stagedcontent_set
         created: Instant assigned lifecycle_StagedContent.next_created() on create
         purpose: Valid_StagedContent_purpose_Length
@@ -121,7 +122,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
         display_name: Valid_StagedContent_display_name_Length
         suggested_url_name: Valid_StagedContent_suggested_url_name_Length
         version_num: StoredMySQLPositiveIntegerField default 0
-        tags: optional<JsonValue>
+        tags: optional::<JsonValue>
     }
     public resource StagedContentRows of StagedContent {
         identity(id) generated
@@ -134,7 +135,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
 
     public record StagedContentFile {
         id: StoredMySQLAutoField key
-        for_content: identity<OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
+        for_content: identity::<OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>
             deletion cascade inverse files
         filename: Valid_StagedContentFile_filename_Length
@@ -150,9 +151,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentStaging {
     public intent Valid_StagedContentFile_md5_hash_Length: Text requires length($) <= 32
 
     public record UserClipboard {
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> key deletion
+        user: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> key deletion
             cascade inverse userclipboard
-        content: identity<OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.StagedContentRows>
+        content: identity::<OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.StagedContentRows>
         deletion
             cascade inverse userclipboard_set
         _source_usage_key: Valid_UserClipboard__source_usage_key_Length
@@ -182,16 +183,16 @@ export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record TaxonomyOrg {
         id: StoredMySQLAutoField key
         taxonomy:
-            identity<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>
+            identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>
             deletion
         cascade inverse taxonomyorg_set
         org:
-            optional<identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows>>
         default
             null deletion cascade inverse taxonomyorg_set
@@ -206,7 +207,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentTaggingBase {
         function default_TaxonomyOrg_rel_type() : Text
     }
     requires context sourceDefaults_TaxonomyOrg: SourceDefaults_TaxonomyOrg
-    signature Choices_TaxonomyOrg_rel_type { function values() : list<Text> }
+    signature Choices_TaxonomyOrg_rel_type { function values() : list::<Text> }
 
     requires context choices_TaxonomyOrg_rel_type: Choices_TaxonomyOrg_rel_type
 
@@ -224,13 +225,14 @@ export module OpenEdxEdxPlatformOpenedxCoreContentserver {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseAssetCacheTtlConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseAssetCacheTtlConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse courseassetcachettlconfig_set
         enabled: Boolean default false
         cache_ttl: StoredMySQLPositiveIntegerField default 0
@@ -242,7 +244,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentserver {
     public record CdnUserAgentsConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CdnUserAgentsConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse cdnuseragentsconfig_set
         enabled: Boolean default false
         cdn_user_agents: Text default "Amazon CloudFront"
@@ -269,13 +272,14 @@ export module OpenEdxEdxPlatformOpenedxCoreCorsCsrf {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record XDomainProxyConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_XDomainProxyConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse xdomainproxyconfiguration_set
         enabled: Boolean default false
         whitelist: Text
@@ -303,7 +307,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseAppStatus {
         id: StoredMySQLAutoField key
@@ -333,9 +337,10 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseApps {
         course_key: Valid_HistoricalCourseAppStatus_course_key_ConstructorLength
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_61232d3ea4be36>
+        history_change_reason: optional::<ConstructorLength_61232d3ea4be36>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseAppStatusRows of HistoricalCourseAppStatus {
@@ -377,22 +382,23 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseDateSignals {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SelfPacedRelativeDatesConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SelfPacedRelativeDatesConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse selfpacedrelativedatesconfig_set
-        enabled: optional<Boolean> default null
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional::<Boolean> default null
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse selfpacedrelativedatesconfig_set
-        org: optional<Valid_SelfPacedRelativeDatesConfig_org_Length>
-        org_course: optional<Valid_SelfPacedRelativeDatesConfig_org_course_Length>
+        org: optional::<Valid_SelfPacedRelativeDatesConfig_org_Length>
+        org_course: optional::<Valid_SelfPacedRelativeDatesConfig_org_course_Length>
         course:
-            optional<identity<EdxPlatform10Schema.
+            optional::<identity::<EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse selfpacedrelativedatesconfig_set
     }
@@ -428,7 +434,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseUserGroup {
         id: StoredMySQLAutoField key
@@ -446,10 +452,11 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
 
     public record CohortMembership {
         id: StoredMySQLAutoField key
-        course_user_group: identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        course_user_group: identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows>
             deletion cascade inverse cohortmembership_set
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse cohortmembership_set
         course_id: Valid_CohortMembership_course_id_Length
     }
@@ -461,7 +468,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
 
     public record CourseUserGroupPartitionGroup {
         id: StoredMySQLAutoField key
-        course_user_group: identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        course_user_group: identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows>
             deletion cascade inverse courseusergrouppartitiongroup
         partition_id: StoredMySQLIntegerField
@@ -480,7 +487,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         id: StoredMySQLAutoField key
         is_cohorted: Boolean default false
         course_id: Valid_CourseCohortsSettings_course_id_Length
-        _cohorted_discussions: optional<Text>
+        _cohorted_discussions: optional::<Text>
         always_cohort_inline_discussions: Boolean default false
     }
     public resource CourseCohortsSettingsRows of CourseCohortsSettings {
@@ -491,7 +498,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
 
     public record CourseCohort {
         id: StoredMySQLAutoField key
-        course_user_group: identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        course_user_group: identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows>
             deletion cascade inverse cohort
         assignment_type: Valid_CourseCohort_assignment_type_Length default
@@ -509,7 +516,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
 
     public record UnregisteredLearnerCohortAssignments {
         id: StoredMySQLAutoField key
-        course_user_group: identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        course_user_group: identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows>
             deletion cascade inverse unregisteredlearnercohortassignments_set
         email: Valid_UnregisteredLearnerCohortAssignments_email_Length
@@ -527,10 +534,11 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
 
     public record CourseUserGroup_users {
         id: StoredMySQLAutoField key
-        courseusergroup: identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        courseusergroup: identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows>
             deletion cascade
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
     }
     public resource CourseUserGroup_usersRows of CourseUserGroup_users {
         identity(id) generated
@@ -550,7 +558,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseGroups {
         {"random", "manual"}
 
     public query CourseUserGroup_users_Navigation(owner:
-        identity<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.CourseUserGroupRows>) {
+        identity::<OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.CourseUserGroupRows>) {
         from OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.CourseUserGroup_usersRows as edge
         where edge.courseusergroup == owner
         show member = edge.user
@@ -571,7 +579,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseLiveConfiguration {
         id: StoredMySQLAutoField key
@@ -584,7 +592,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
         course_key: Valid_CourseLiveConfiguration_course_key_Length
         enabled: Boolean default true
         lti_configuration:
-            optional<identity<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+            optional::<identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
         LtiConfigurationRows>>
             deletion detach inverse courseliveconfiguration_set
         provider_type: Valid_CourseLiveConfiguration_provider_type_Length
@@ -606,14 +614,15 @@ export module OpenEdxEdxPlatformOpenedxCoreCourseLive {
             djangoDefaultClock.now()
         course_key: Valid_HistoricalCourseLiveConfiguration_course_key_ConstructorLength
         enabled: Boolean default true
-        lti_configuration: optional<StoredMySQLAutoField>
+        lti_configuration: optional::<StoredMySQLAutoField>
         provider_type: ConstructorLength_0694a641138146
         free_tier: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_74e4e6d42fadea>
+        history_change_reason: optional::<ConstructorLength_74e4e6d42fadea>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseLiveConfigurationRows of HistoricalCourseLiveConfiguration {
@@ -657,12 +666,13 @@ export module OpenEdxEdxPlatformOpenedxCoreCrawlers {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CrawlersConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CrawlersConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse crawlersconfig_set
         enabled: Boolean default false
         known_user_agents: Text default "edX-downloader"
@@ -686,12 +696,13 @@ export module OpenEdxEdxPlatformOpenedxCoreCredentials {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CredentialsApiConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CredentialsApiConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse credentialsapiconfig_set
         enabled: Boolean default false
         internal_service_url: Valid_CredentialsApiConfig_internal_service_url_ConstructorLength
@@ -707,7 +718,8 @@ export module OpenEdxEdxPlatformOpenedxCoreCredentials {
     public record NotifyCredentialsConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_NotifyCredentialsConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse notifycredentialsconfig_set
         enabled: Boolean default false
         arguments: Text default ""

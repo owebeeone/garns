@@ -1,10 +1,10 @@
 import "base.garns" as p select {Base}
 
-module Child<type U> inherits Base<list<U>> {
+module Child<type U> inherits Base::<list::<U>> {
     public type Visible = Item
 }
-module Grand<type V> inherits Child<V> {}
+module Grand<type V> inherits Child::<V> {}
 
-create Grand<Text> as words
-create Grand<Integer> as numbers
+create Grand::<Text> as words
+create Grand::<Integer> as numbers
 export words, numbers

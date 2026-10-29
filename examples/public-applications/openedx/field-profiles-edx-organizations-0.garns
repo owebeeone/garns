@@ -3,18 +3,18 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_organizations_0 {
     create
-        F.DjangoFieldContract<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        F.DjangoFieldContract::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
             Instant, EdxOrganizations0Schema.
         OpenEdxEdxOrganizationsOrganizationsOwner.Instant> as Organization_createdField
     create
-        F.DjangoFieldContract<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        F.DjangoFieldContract::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
             Instant, EdxOrganizations0Schema.
         OpenEdxEdxOrganizationsOrganizationsOwner.Instant> as Organization_modifiedField
     create
-        F.DjangoFieldContract<identity<EdxOrganizations0Schema.
+        F.DjangoFieldContract::<identity::<EdxOrganizations0Schema.
             OpenEdxEdxOrganizationsOrganizationsOwner.
         OrganizationRows>,
-            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows>> as OrganizationCourse_organizationField
 
 }

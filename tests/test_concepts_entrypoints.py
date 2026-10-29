@@ -29,12 +29,12 @@ class ConceptsEntrypointsTests(unittest.TestCase):
 
     def test_parse_accepts_named_concept_and_preserves_mode_nodes(self):
         source = ('concept Positive<value N:Integer> = evaluate(N > 0) '
-                  'module Data<value N:Integer> requires evaluate(Positive<N>) {} '
-                  'export create Data<1> as data')
+                  'module Data<value N:Integer> requires evaluate(Positive::<N>) {} '
+                  'export create Data::<1> as data')
         result = self.command(source, 'parse', '--dump-tree', 'main.garns')
         self.assertEqual(result.returncode, 0, result.stderr)
         document = json.loads(result.stdout)
-        self.assertEqual(document['schema'], 'garns.cst.v1')
+        self.assertEqual(document['schema'], 'garns.cst.v2')
         def kinds(node):
             yield node.get('node')
             for child in node.get('children', []):
@@ -45,10 +45,10 @@ class ConceptsEntrypointsTests(unittest.TestCase):
 
     def test_check_named_concept_true_and_false_machine_diagnostics(self):
         prefix = ('concept Positive<value N:Integer> = evaluate(N > 0) '
-                  'module Data<value N:Integer> requires evaluate(Positive<N>) {} ')
+                  'module Data<value N:Integer> requires evaluate(Positive::<N>) {} ')
         for actual, succeeds in [('1', True), ('0', False)]:
             with self.subTest(actual=actual):
-                source = prefix + 'export create Data<' + actual + '> as data'
+                source = prefix + 'export create Data::<' + actual + '> as data'
                 result = self.command(source, 'check', '--json', '--diagnostic-format=jsonl', 'main.garns')
                 self.assertEqual(result.returncode, 0 if succeeds else 1, result.stderr)
                 report = json.loads(result.stdout)
@@ -81,9 +81,9 @@ class ConceptsEntrypointsTests(unittest.TestCase):
 
     def test_analyze_selected_world_named_guard_true_and_false(self):
         prefix = ('concept Positive<value N:Integer> = evaluate(N > 0) '
-                  'module Data<value N:Integer> requires evaluate(Positive<N>) {} ')
+                  'module Data<value N:Integer> requires evaluate(Positive::<N>) {} ')
         for actual, succeeds in [('1', True), ('0', False)]:
-            source = (prefix + 'world App {public create Data<' + actual + '> as data} '
+            source = (prefix + 'world App {public create Data::<' + actual + '> as data} '
                       'create App as app build mainBuild {world app}')
             with self.subTest(actual=actual):
                 result = self.command(source, 'analyze', '--json', '--diagnostic-format=jsonl')
@@ -101,8 +101,8 @@ class ConceptsEntrypointsTests(unittest.TestCase):
     def test_analyze_ignores_unselected_invalid_guarded_generic(self):
         source = ('module Unused<component C> requires supports(C.Future) {public type Item=Missing} '
                   'concept Positive<value N:Integer> = evaluate(N > 0) '
-                  'module Data<value N:Integer> requires evaluate(Positive<N>) {} '
-                  'world App {public create Data<1> as data} '
+                  'module Data<value N:Integer> requires evaluate(Positive::<N>) {} '
+                  'world App {public create Data::<1> as data} '
                   'create App as app build mainBuild {world app}')
         result = self.command(source, 'analyze', '--json', '--diagnostic-format=jsonl')
         self.assertEqual(result.returncode, 0, result.stderr)

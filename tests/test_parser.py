@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from lark.exceptions import GrammarError
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "garns"
@@ -38,10 +39,10 @@ class GrammarTests(unittest.TestCase):
         # These deliberately unresolved/illegal semantic references must parse.
         cases = [
             'import "missing.garns" as P select {export Unknown as Renamed}\nexport Renamed',
-            'export module M inherits Missing<Base> { public override record R { x: Unknown } }',
-            'module M { public operation op(x: optional identity<Missing>) { authority { denied } effects { remove Unknown } } }',
-            'module M { public type U = identity<A> | identity<B> public type X = optional<identity<A> | identity<B>> }',
-            'module M { public record R { x: list<optional<identity<A>>> y: optional set<T> } }',
+            'export module M inherits Missing::<Base> { public override record R { x: Unknown } }',
+            'module M { public operation op(x: optional identity::<Missing>) { authority { denied } effects { remove Unknown } } }',
+            'module M { public type U = identity::<A> | identity::<B> public type X = optional::<identity::<A> | identity::<B>> }',
+            'module M { public record R { x: list::<optional::<identity::<A>>> y: optional set::<T> } }',
             'module M { public predicate P() = a < b and c >= d }',
             'module M { public predicate P() = exists X x where x.a and x.b or x.c }',
             'module M { public predicate P() = (exists X x where x.a) and b }',
@@ -53,9 +54,7 @@ class GrammarTests(unittest.TestCase):
                 self.parse(source)
 
     def test_specialization_and_family_syntax(self):
-        self.parse('module F<type T>; specialize<type V> module F<list<V>> {} '
-                   'specialize module F<Text> {} '
-                   'module C<module Maker<type X,type Y>:Surface<X>.Surface> {}')
+        self.parse('module F<type T>; specialize<type V> module F::<list::<V>> {} specialize module F::<Text> {} module C<module Maker<type X,type Y>:Surface::<X>.Surface> {}')
         for source in ['specialize module F<Text>;', 'specialize<type> module F<Text> {}',
                        'module C<module Maker<>> {}']:
             with self.assertRaises(v.ValidationError):
@@ -108,7 +107,7 @@ class GrammarTests(unittest.TestCase):
             'publicmoduleM {}',
             'module M { public type T = identity<> }',
             'module M { public type T = list<A,> }',
-            'module M { public type T = list<A }',
+            'module M { public type T = list::<A }',
             'module M { public type T = optional }',
             'module M { public type T = optional A | B }',
             'module M { public operation f(a: A b: B) {} }',
@@ -137,14 +136,13 @@ class GrammarTests(unittest.TestCase):
         source = 'module M { public predicate P() = a + b * c == d and e or f implies g ? h : i }'
         tree = self.parse(source)
         conditional = next(tree.find_data('conditional'))
-        implication = conditional.children[0]
-        self.assertEqual(implication.data, 'implication')
-        disjunction = implication.children[0]
-        self.assertEqual(disjunction.data, 'plain_or')
-        conjunction = disjunction.children[0]
-        self.assertEqual(conjunction.data, 'plain_and')
-        comparison = conjunction.children[0]
+        chain = conditional.children[0]
+        self.assertEqual(chain.data, 'boolean_sequence')
+        comparison = chain.children[0]
         self.assertEqual(comparison.data, 'comparison')
+        operators = [str(part.children[0]) for part in chain.children
+                     if getattr(part, 'data', None) == 'boolean_operator']
+        self.assertEqual(operators, ['and','or','implies'])
         addition = comparison.children[0]
         self.assertEqual(addition.data, 'sum')
         self.assertEqual(addition.children[2].data, 'product')
@@ -179,13 +177,12 @@ class GrammarTests(unittest.TestCase):
     def test_quantifier_scope(self):
         tree = self.parse('module M { public predicate P() = exists X x where a and b or c }')
         exists = next(tree.find_data('exists_expr'))
-        self.assertEqual(exists.children[-1].data, 'plain_or')
-        self.assertEqual(len(list(exists.find_data('plain_and'))), 1)
+        self.assertEqual(exists.children[-1].data, 'boolean_sequence')
+        self.assertEqual([str(n.children[0]) for n in exists.find_data('boolean_operator')], ['and','or'])
 
     def test_ambiguity_is_an_error(self):
-        ambiguous = v.make_parser('start: a | b\na: "x"\nb: "x"')
-        with self.assertRaisesRegex(v.ValidationError, 'ambiguous syntax'):
-            v.parse_text('x', ambiguous)
+        with self.assertRaisesRegex(GrammarError, 'Reduce/Reduce collision'):
+            v.make_parser('start: a | b\na: "x"\nb: "x"')
 
     def test_eof_diagnostic(self):
         source = 'module M {\n'
@@ -207,13 +204,13 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         document = json.loads(result.stdout)
-        self.assertEqual(document["schema"], "garns.cst.v1")
+        self.assertEqual(document["schema"], "garns.cst.v2")
         self.assertEqual(document["file"], str(path))
 
     def test_crlf_and_unicode_offsets_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'unicode.garns'
-            source = 'module M {\r\npublic predicate P() = "café" == "café"\r\n}\r\n'
+            source = 'module M {\r\npublic predicate P() = "cafÃ©" == "cafÃ©"\r\n}\r\n'
             data = source.encode('utf-8')
             path.write_bytes(data)
             result = self.run_cli(path, '--dump-tree')
@@ -231,13 +228,14 @@ class CliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             tree = json.loads(result.stdout)
             self.assertEqual(tree['file'], str(path))
-            self.assertEqual(tree['schema'], 'garns.cst.v1')
+            self.assertEqual(tree['schema'], 'garns.cst.v2')
             path.write_text('module Broken {\nunknown stuff\n}')
             result = self.run_cli(path)
             self.assertEqual(result.returncode, 1)
             self.assertIn(f'{path}:2:1:', result.stderr)
             self.assertIn('^', result.stderr)
-            self.assertEqual(self.run_cli(path, '--max-bytes', '1').returncode, 2)
+            path.write_text(' ' * 300_000 + 'module LargerSource {}')
+            self.assertEqual(self.run_cli(path).returncode, 0)
             self.assertEqual(self.run_cli(path, '--timeout', '0.000001').returncode, 2)
             self.assertEqual(self.run_cli(Path(directory) / 'missing').returncode, 2)
             path.unlink()

@@ -1,6 +1,8 @@
 """Concrete record, scalar-key and nominal type contracts for read-only relations."""
 from .model import Ref, children, first, tokens
 from .templates import canonical
+from ..cst import (scalar, reference_spine, call_arguments, boolean_chain, declared_syntax,
+                   declaration_body, declaration_clause, conformance_types, body_items, static_names)
 
 
 RELATIONS = {'source', 'view', 'target'}
@@ -102,12 +104,8 @@ def shape(r, relation, scope, node):
 def fields(r, record):
     result = set(name for name, ref in record.symbol.members.names.items()
                  if ref.symbol.kind == 'field') if record.symbol.members else set()
-    body = first(record.symbol.node, 'record_body') or record.symbol.node
-    conformances = children(record.symbol.node, 'conformance')
-    if body is not record.symbol.node:
-        conformances += children(body, 'conformance')
-    for conformance in conformances:
-        inherited = r.declaration_type(record, first(conformance, 'type_ref'))
+    for conformance in conformance_types(record.symbol.node):
+        inherited = r.declaration_type(record, conformance)
         result.update(fields(r, inherited))
     return result
 
@@ -136,16 +134,13 @@ def data_shape(r, ref, scope, node, seen=None):
         data_shape(r, r.declaration_type(ref, ref.symbol.declared_type), scope, node, seen)
         return
     elif ref.symbol.kind in {'record', 'value_type', 'trait'}:
-        body = first(ref.symbol.node, 'record_body') or ref.symbol.node
+        body = declaration_body(ref.symbol.node)
         if any(child['node'] in {'rule_decl', 'derived_decl', 'change_handler'}
                for child in children(body)):
             r.error('E_COLLECTION_CONTRACT', 'derived fields and record rules/handlers are not lowered',
                     node, scope, [ref])
-        conformances = children(ref.symbol.node, 'conformance')
-        if body is not ref.symbol.node:
-            conformances += children(body, 'conformance')
-        for conformance in conformances:
-            data_shape(r, r.declaration_type(ref, first(conformance, 'type_ref')), scope, node, seen)
+        for conformance in conformance_types(ref.symbol.node):
+            data_shape(r, r.declaration_type(ref, conformance), scope, node, seen)
         for name in fields(r, ref):
             member = r.member(ref, name, scope, node)
             modifiers = children(member.symbol.node, 'field_modifier')
@@ -178,13 +173,15 @@ def data_contracts(r, ref, scope, node, seen=None):
     if ref.symbol.name == 'identity' and ref.symbol.kind == 'builtin_type':
         contract['resource'] = selected(r, ref.args[0])
         target = ref.args[0]
-        identity = first(target.symbol.node, 'identity_clause')
+        identity = declaration_clause(target.symbol.node, 'identity_clause')
         if identity:
             listed = first(identity, 'path_list')
             if listed:
                 components = []
                 for path_node in children(listed, 'path'):
-                    path = tuple(tokens(path_node)[::2])
+                    path = static_names(path_node)
+                    if path is None:
+                        r.error('E_COLLECTION_KEY', 'resource identity needs plain field paths', path_node, scope)
                     typed = field_type(r, target, path, scope, node)
                     components.append(dict(path=list(path), value_type=selected(r, typed)))
                     nested.append(typed)
@@ -224,8 +221,7 @@ def data_contracts(r, ref, scope, node, seen=None):
                             constraint, scope, [validator])
                 parameter = children(parameters, 'parameter')[0]
                 from .semantics import TYPE_NODES
-                parameter_type = r.declaration_type(validator, next(child for child in children(
-                    parameter) if child['node'] in TYPE_NODES))
+                parameter_type = r.declaration_type(validator, declared_syntax(parameter))
                 if type_key(r, canonical(r, carrier)) != type_key(r, canonical(r, parameter_type)):
                     r.error('E_COLLECTION_CONSTRAINT', 'nominal validator input differs from its carrier',
                             constraint, scope, [validator, carrier])
@@ -279,11 +275,13 @@ def stable_scalar(r, ref, scope, node, seen=None):
 
 
 def collection_key(r, ref, scope):
-    key = first(ref.symbol.node, 'collection_key')
+    key = declaration_clause(ref.symbol.node, 'collection_key')
     paths = children(first(key, 'path_list'), 'path') if key else []
     result = []
     for path in paths:
-        parts = tuple(tokens(path)[::2])
+        parts = static_names(path)
+        if parts is None:
+            r.error('E_COLLECTION_KEY', 'collection key needs plain field paths', path, scope)
         if parts in result:
             r.error('E_COLLECTION_KEY', 'duplicate collection key component', path, scope)
         owner = shape(r, ref, scope, path)
@@ -307,14 +305,16 @@ def unique_keys(r, ref, scope, node):
     if ref.symbol.kind in {'source', 'view'}:
         return [collection_key(r, ref, scope)]
     result = []
-    for clause in children(ref.symbol.node):
+    for clause in body_items(ref.symbol.node):
         if clause['node'] not in {'identity_clause', 'unique_clause'}:
             continue
         if 'when' in tokens(clause):
             continue
         listed = first(clause, 'path_list')
         if listed:
-            paths = tuple(tuple(tokens(path)[::2]) for path in children(listed, 'path'))
+            paths = tuple(static_names(path) for path in children(listed, 'path'))
+            if any(path is None for path in paths):
+                r.error('E_COLLECTION_KEY', 'unique keys need plain field paths', clause, scope)
             # Nullable unique columns are not a total unique-right proof in this subset.
             if all(stable_scalar(r, field_type(r, ref, path, scope, node), scope, node)
                    for path in paths):
@@ -346,7 +346,7 @@ def assignable(r, actual, expected, scope, node):
     if expected.symbol.name == 'optional' and len(expected.args) == 1:
         return actual.symbol.kind == 'null' or assignable(r, actual, expected.args[0], scope, node)
     # Literals may inhabit a declared nominal scalar; nominal field values never erase their type.
-    if node['node'] in {'string', 'number', 'true', 'false'} or actual.symbol.kind == 'enum_variant':
+    if scalar(node)['node'] in {'string', 'number', 'true', 'false'} or actual.symbol.kind == 'enum_variant':
         return type_key(r, canonical(r, actual)) == type_key(r, canonical(r, expected))
     return False
 
@@ -360,9 +360,15 @@ def require_type(r, actual, expected, scope, node, code='E_COLLECTION_TYPE'):
 def typed_expression(r, node, scope, env, expected=None):
     """Strict checks for admitted collection expressions, over ordinary name resolution."""
     from .semantics import expression
+    node = scalar(node)
     kind = node['node']
     parts = children(node)
     boolean = r.builtins.names['Boolean']
+    chain = boolean_chain(node)
+    if chain is not None:
+        for operand in chain[0]:
+            require_type(r, typed_expression(r, operand, scope, env), boolean, scope, operand)
+        return boolean
     if kind == 'comparison':
         left = typed_expression(r, parts[0], scope, env)
         for right_node in parts[1:]:
@@ -414,6 +420,7 @@ def typed_node(r, node, scope, env, expected=None, callee_position=False):
     """Resolve the admitted expression to a typed tree; token text is only provenance."""
     import json
     from .semantics import call_result
+    node = scalar(node)
     resolved = typed_expression(r, node, scope, env, expected)
     typed = actual_type(r, resolved, scope, node)
     kind = node['node']
@@ -431,36 +438,24 @@ def typed_node(r, node, scope, env, expected=None, callee_position=False):
             r.error('E_COLLECTION_EXPRESSION', 'noninteger numeric literals are not lowered yet',
                     node, scope)
         return resolved, dict(kind='literal', value=json.loads(literal), **annotation)
-    if kind in {'identifier', 'path', 'callable_path'}:
-        bare_callable(resolved)
-        if kind in {'path', 'callable_path'} and len(tokens(node)) > 1:
-            ref = r.lookup(tokens(node)[0], scope, env, node)
-            tree = dict(kind='reference', symbol=selected(r, ref),
-                        value_type=selected(r, actual_type(r, ref, scope, node)))
-            for name in tokens(node)[2::2]:
-                ref = r.member(ref, name, scope, node)
-                tree = dict(kind='member', receiver=tree, member=selected(r, ref),
-                            value_type=selected(r, actual_type(r, ref, scope, node)))
-            return resolved, {**tree, 'span': node.get('span', {})}
-        tree = dict(kind='variable' if resolved.symbol.kind == 'local' else 'reference',
-                    symbol=selected(r, resolved), **annotation)
-        if resolved.symbol.kind == 'local' and resolved.symbol.alias:
-            tree['binding'] = selected(r, resolved.symbol.alias)
-        return resolved, tree
-    if kind in {'postfix', 'expr_call'}:
-        current, tree = typed_node(r, parts[0], scope, env, callee_position=True)
-        postfixes = parts[1:]
-        if kind == 'expr_call':
-            postfixes = [{'node': 'postfix_part', 'children': [
-                {'token': 'LPAR', 'text': '('}, *parts[1:]]}]
-        for part in postfixes:
-            mark = part['children'][0].get('text')
-            if mark == '.':
-                name = tokens(first(part, 'name'))[0]
-                current = r.member(current, name, scope, part)
+    view = reference_spine(node)
+    if view is not None:
+        if view.name is None:
+            current, tree = typed_node(r, view.root, scope, env, callee_position=True)
+        else:
+            current = r.lookup(view.name, scope, env, view.root)
+            tree = dict(kind='variable' if current.symbol.kind == 'local' else 'reference',
+                        symbol=selected(r, current),
+                        value_type=selected(r, actual_type(r, current, scope, view.root)))
+            if current.symbol.kind == 'local' and current.symbol.alias:
+                tree['binding'] = selected(r, current.symbol.alias)
+        for step in view.steps:
+            part = step.syntax
+            if step.kind == 'member':
+                current = r.member(current, step.name, scope, part)
                 tree = dict(kind='member', receiver=tree, member=selected(r, current),
                             value_type=selected(r, actual_type(r, current, scope, part)))
-            elif mark == '(':
+            elif step.kind == 'call':
                 callee = r.dereference(current, scope, part)
                 if callee.symbol.kind not in {'policy', 'predicate', 'function', 'derived',
                                                'builtin_function'} and not (
@@ -470,7 +465,7 @@ def typed_node(r, node, scope, env, expected=None, callee_position=False):
                             part, scope, [callee])
                 parameters = first(callee.symbol.node, 'parameters')
                 formals = children(parameters, 'parameter') if parameters else []
-                arguments = children(part)
+                arguments = call_arguments(step)
                 builtin_arities = {'present': 1, 'absent': 1, 'length': 1, 'trim': 1, 'matches': 2}
                 if callee.symbol.kind == 'builtin_function' and (
                         callee.symbol.name not in builtin_arities or
@@ -482,15 +477,14 @@ def typed_node(r, node, scope, env, expected=None, callee_position=False):
                             part, scope, [callee])
                 bound = []
                 for index, argument in enumerate(arguments):
-                    if argument['node'] == 'argument' and first(argument, 'name'):
+                    if argument.name is not None:
                         r.error('E_COLLECTION_CALL', 'collection helper calls require positional arguments',
-                                argument, scope)
-                    argument = children(argument)[-1] if argument['node'] == 'argument' else argument
+                                argument.syntax, scope)
+                    argument = argument.value
                     contract = None
                     if index < len(formals):
                         from .semantics import TYPE_NODES
-                        contract = r.declaration_type(callee, next(child for child in children(
-                            formals[index]) if child['node'] in TYPE_NODES))
+                        contract = r.declaration_type(callee, declared_syntax(formals[index]))
                     actual, lowered = typed_node(r, argument, scope, env, contract)
                     if contract:
                         require_type(r, actual, contract, scope, argument)
@@ -507,13 +501,18 @@ def typed_node(r, node, scope, env, expected=None, callee_position=False):
                 tree = dict(kind='call', callee=selected(r, callee), arguments=bound,
                             value_type=selected(r, actual_type(r, current, scope, part)))
             else:
-                r.error('E_COLLECTION_EXPRESSION', 'indexed expressions are not lowered yet',
+                r.error('E_COLLECTION_EXPRESSION', 'reference suffix is not lowered: '+step.kind,
                         part, scope)
-        if not postfixes or postfixes[-1]['children'][0].get('text') != '(':
+        if not view.steps or view.steps[-1].kind != 'call':
             bare_callable(current)
         return resolved, {**tree, 'span': node.get('span', {})}
     if kind == 'grouped':
         return typed_node(r, parts[0], scope, env, expected)
+    chain = boolean_chain(node)
+    if chain is not None:
+        operands = [typed_node(r, operand, scope, env)[1] for operand in chain[0]]
+        return resolved, dict(kind='boolean_sequence', operators=list(chain[1]),
+                              operands=operands, **annotation)
     if kind in {'comparison', 'negation', 'not_expr', 'plain_and', 'plain_or', 'open_and',
                 'open_or', 'implication', 'conditional', 'list_literal', 'set_literal',
                 'condition_block', 'authority_section'}:

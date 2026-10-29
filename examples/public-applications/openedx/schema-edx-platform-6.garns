@@ -15,7 +15,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CertificateAllowlist {
         id: StoredMySQLAutoField key
@@ -25,12 +25,13 @@ export module OpenEdxEdxPlatformLmsCertificates {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_CertificateAllowlist.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         certificateallowlist_set
         course_id: Valid_CertificateAllowlist_course_id_ConstructorLength
         allowlist: Boolean default 0
-        notes: optional<Text> default null
+        notes: optional::<Text> default null
     }
     public resource CertificateAllowlistRows of CertificateAllowlist {
         identity(id) generated
@@ -39,7 +40,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
 
     public record GeneratedCertificate {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         generatedcertificate_set
         course_id: Valid_GeneratedCertificate_course_id_ConstructorLength
@@ -85,9 +87,10 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now() assigned
         lifecycle_CertificateGenerationHistory.next_modified() on create, change
         course_id: Valid_CertificateGenerationHistory_course_id_ConstructorLength
-        generated_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
+        generated_by: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion
         cascade inverse certificategenerationhistory_set
-        instructor_task: identity<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
+        instructor_task: identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
         InstructorTaskRows>
             deletion cascade inverse certificategenerationhistory_set
         is_regeneration: Boolean default false
@@ -104,13 +107,13 @@ export module OpenEdxEdxPlatformLmsCertificates {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_CertificateInvalidation.next_modified() on create, change
-        generated_certificate: identity<OpenEdxEdxPlatformLmsCertificatesOwner.
+        generated_certificate: identity::<OpenEdxEdxPlatformLmsCertificatesOwner.
         GeneratedCertificateRows>
             deletion cascade inverse certificateinvalidation_set
-        invalidated_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>
+        invalidated_by: identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>
             deletion
         cascade inverse certificateinvalidation_set
-        notes: optional<Text> default null
+        notes: optional::<Text> default null
         active: Boolean default true
     }
     public resource CertificateInvalidationRows of CertificateInvalidation {
@@ -139,7 +142,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ExampleCertificate.next_modified() on create, change
-        example_cert_set: identity<OpenEdxEdxPlatformLmsCertificatesOwner.
+        example_cert_set: identity::<OpenEdxEdxPlatformLmsCertificatesOwner.
         ExampleCertificateSetRows>
             deletion cascade inverse examplecertificate_set
         description: Valid_ExampleCertificate_description_Length
@@ -152,8 +155,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         template: Valid_ExampleCertificate_template_Length
         column_status: Valid_ExampleCertificate_column_status_Length default
             sourceDefaults_ExampleCertificate.default_ExampleCertificate_column_status()
-        error_reason: optional<Text> default null
-        download_url: optional<Valid_ExampleCertificate_download_url_Length> default null
+        error_reason: optional::<Text> default null
+        download_url: optional::<Valid_ExampleCertificate_download_url_Length> default null
     }
     public resource ExampleCertificateRows of ExampleCertificate {
         identity(id) generated
@@ -186,7 +189,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
         course_key: Valid_CertificateGenerationCourseSetting_course_key_ConstructorLength
         self_generation_enabled: Boolean default false
         language_specific_templates_enabled: Boolean default false
-        include_hours_of_effort: optional<Boolean> default null
+        include_hours_of_effort: optional::<Boolean> default null
     }
     public resource CertificateGenerationCourseSettingRows of CertificateGenerationCourseSetting {
         identity(id) generated
@@ -196,7 +199,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CertificateGenerationConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse certificategenerationconfiguration_set
         enabled: Boolean default false
     }
@@ -208,7 +212,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CertificateHtmlViewConfiguration.next_change_date()
             on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse certificatehtmlviewconfiguration_set
         enabled: Boolean default false
         configuration: Text
@@ -226,14 +231,14 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now() assigned
             lifecycle_CertificateTemplate.next_modified() on create, change
         column_name: Valid_CertificateTemplate_column_name_Length
-        description: optional<Valid_CertificateTemplate_description_Length>
+        description: optional::<Valid_CertificateTemplate_description_Length>
         template: Text
-        organization_id: optional<StoredMySQLIntegerField>
-        course_key: optional<Valid_CertificateTemplate_course_key_Length>
-        mode: optional<Valid_CertificateTemplate_mode_Length> default
+        organization_id: optional::<StoredMySQLIntegerField>
+        course_key: optional::<Valid_CertificateTemplate_course_key_Length>
+        mode: optional::<Valid_CertificateTemplate_mode_Length> default
             sourceDefaults_CertificateTemplate.default_CertificateTemplate_mode()
         is_active: Boolean default false
-        language: optional<Valid_CertificateTemplate_language_Length>
+        language: optional::<Valid_CertificateTemplate_language_Length>
     }
     public resource CertificateTemplateRows of CertificateTemplate {
         identity(id) generated
@@ -249,7 +254,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
     public intent Valid_CertificateTemplate_language_Length: Text requires length($) <= 2
     signature SourceDefaults_CertificateTemplate {
 
-        function default_CertificateTemplate_mode() : optional<Text>
+        function default_CertificateTemplate_mode() : optional::<Text>
     }
     requires context sourceDefaults_CertificateTemplate: SourceDefaults_CertificateTemplate
 
@@ -261,9 +266,9 @@ export module OpenEdxEdxPlatformLmsCertificates {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_CertificateTemplateAsset.next_modified() on create, change
-        description: optional<Valid_CertificateTemplateAsset_description_Length>
+        description: optional::<Valid_CertificateTemplateAsset_description_Length>
         asset: Valid_CertificateTemplateAsset_asset_Length
-        asset_slug: optional<Valid_CertificateTemplateAsset_asset_slug_Length>
+        asset_slug: optional::<Valid_CertificateTemplateAsset_asset_slug_Length>
     }
     public resource CertificateTemplateAssetRows of CertificateTemplateAsset {
         identity(id) generated
@@ -279,7 +284,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_ModifiedCertificateTemplateCommandConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse modifiedcertificatetemplatecommandconfiguration_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -293,7 +299,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CertificateGenerationCommandConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse certificategenerationcommandconfiguration_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -308,7 +315,8 @@ export module OpenEdxEdxPlatformLmsCertificates {
         change_date: Instant assigned
             lifecycle_PurgeReferencestoPDFCertificatesCommandConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse purgereferencestopdfcertificatescommandconfiguration_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -326,12 +334,13 @@ export module OpenEdxEdxPlatformLmsCertificates {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_CertificateDateOverride.next_modified() on create, change
-        generated_certificate: identity<OpenEdxEdxPlatformLmsCertificatesOwner.
+        generated_certificate: identity::<OpenEdxEdxPlatformLmsCertificatesOwner.
         GeneratedCertificateRows>
             deletion cascade inverse date_override
         date: Instant
         reason: Text
-        overridden_by: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
+        overridden_by: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
             certificatedateoverride_set
     }
     public resource CertificateDateOverrideRows of CertificateDateOverride {
@@ -345,15 +354,16 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional<Integer>
+        user: optional::<Integer>
         course_id: Valid_HistoricalCertificateAllowlist_course_id_ConstructorLength
         allowlist: Boolean default 0
-        notes: optional<Text> default null
+        notes: optional::<Text> default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_5bb7a545b93dc8>
+        history_change_reason: optional::<ConstructorLength_5bb7a545b93dc8>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCertificateAllowlistRows of HistoricalCertificateAllowlist {
@@ -364,7 +374,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
 
     public record HistoricalGeneratedCertificate {
         id: StoredMySQLIntegerField
-        user: optional<Integer>
+        user: optional::<Integer>
         course_id: Valid_HistoricalGeneratedCertificate_course_id_ConstructorLength
         verify_uuid: Valid_HistoricalGeneratedCertificate_verify_uuid_ConstructorLength default ""
         grade: Valid_HistoricalGeneratedCertificate_grade_ConstructorLength default ""
@@ -384,9 +394,10 @@ export module OpenEdxEdxPlatformLmsCertificates {
         error_reason: Valid_HistoricalGeneratedCertificate_error_reason_ConstructorLength default ""
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_c334efe0d27a85>
+        history_change_reason: optional::<ConstructorLength_c334efe0d27a85>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalGeneratedCertificateRows of HistoricalGeneratedCertificate {
@@ -424,15 +435,16 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        generated_certificate: optional<StoredMySQLAutoField>
-        invalidated_by: optional<Integer>
-        notes: optional<Text> default null
+        generated_certificate: optional::<StoredMySQLAutoField>
+        invalidated_by: optional::<Integer>
+        notes: optional::<Text> default null
         active: Boolean default true
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_d7cf2719ffd36b>
+        history_change_reason: optional::<ConstructorLength_d7cf2719ffd36b>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCertificateInvalidationRows of HistoricalCertificateInvalidation {
@@ -447,15 +459,16 @@ export module OpenEdxEdxPlatformLmsCertificates {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        generated_certificate: optional<StoredMySQLAutoField>
+        generated_certificate: optional::<StoredMySQLAutoField>
         date: Instant
         reason: Text
-        overridden_by: optional<Integer>
+        overridden_by: optional::<Integer>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_441a7a5b07afb5>
+        history_change_reason: optional::<ConstructorLength_441a7a5b07afb5>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCertificateDateOverrideRows of HistoricalCertificateDateOverride {
@@ -587,7 +600,7 @@ export module OpenEdxEdxPlatformLmsCertificates {
         {"verified", "honor", "audit", "professional", "no-id-professional", "masters",
         "executive-education", "paid-executive-education", "paid-bootcamp"}
 
-    signature Choices_ExampleCertificate_column_status { function values() : list<Text> }
+    signature Choices_ExampleCertificate_column_status { function values() : list::<Text> }
 
     requires context choices_ExampleCertificate_column_status:
         Choices_ExampleCertificate_column_status
@@ -666,12 +679,13 @@ export module OpenEdxEdxPlatformLmsCommerce {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CommerceConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CommerceConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse commerceconfiguration_set
         enabled: Boolean default false
         checkout_on_ecommerce_service: Boolean default false
@@ -717,16 +731,17 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseGoal {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse coursegoal_set
         course_key: Valid_CourseGoal_course_key_Length
         days_per_week: StoredMySQLPositiveIntegerField default 0
         subscribed_to_reminders: Boolean default false
-        unsubscribe_token: optional<Text> default
+        unsubscribe_token: optional::<Text> default
             sourceDefaults_CourseGoal.default_CourseGoal_unsubscribe_token()
         goal_key: Valid_CourseGoal_goal_key_Length default sourceDefaults_CourseGoal.
         default_CourseGoal_goal_key()
@@ -741,7 +756,7 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     public intent Valid_CourseGoal_goal_key_Choice: Text requires $ in {"certify", "complete",
         "explore", "unsure"}
     signature SourceDefaults_CourseGoal {
-        function default_CourseGoal_unsubscribe_token() : optional<Text>
+        function default_CourseGoal_unsubscribe_token() : optional::<Text>
         function default_CourseGoal_goal_key() : Text
     }
     requires context sourceDefaults_CourseGoal: SourceDefaults_CourseGoal
@@ -754,7 +769,7 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
         modified: Instant default
             djangoDefaultClock.now()
             assigned lifecycle_CourseGoalReminderStatus.next_modified() on create, change
-        goal: identity<OpenEdxEdxPlatformLmsCourseGoalsOwner.CourseGoalRows> deletion cascade
+        goal: identity::<OpenEdxEdxPlatformLmsCourseGoalsOwner.CourseGoalRows> deletion cascade
             inverse reminder_status
         email_reminder_sent: Boolean default false
     }
@@ -765,7 +780,8 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
 
     public record UserActivity {
         id: StoredMySQLBigAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse useractivity_set
         course_key: Valid_UserActivity_course_key_Length
         date: Calendar.OpenEdxDocuments.CalendarDate
@@ -778,20 +794,21 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
 
     public record HistoricalCourseGoal {
         id: StoredMySQLIntegerField
-        user: optional<Integer>
+        user: optional::<Integer>
         course_key: Valid_HistoricalCourseGoal_course_key_ConstructorLength
         days_per_week: StoredMySQLPositiveIntegerField default 0
         subscribed_to_reminders: Boolean default false
-        unsubscribe_token: optional<Text> default
+        unsubscribe_token: optional::<Text> default
             sourceDefaults_HistoricalCourseGoal.default_HistoricalCourseGoal_unsubscribe_token()
         goal_key: Valid_HistoricalCourseGoal_goal_key_ConstructorLength default
             sourceDefaults_HistoricalCourseGoal.default_HistoricalCourseGoal_goal_key()
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional<Valid_HistoricalCourseGoal_history_change_reason_ConstructorLength>
+        optional::<Valid_HistoricalCourseGoal_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalCourseGoalRows of HistoricalCourseGoal {
@@ -804,7 +821,7 @@ export module OpenEdxEdxPlatformLmsCourseGoals {
     public intent Valid_HistoricalCourseGoal_history_type_Choice: Text requires $ in {"+", "~",
         "-"}
     signature SourceDefaults_HistoricalCourseGoal {
-        function default_HistoricalCourseGoal_unsubscribe_token() : optional<Text>
+        function default_HistoricalCourseGoal_unsubscribe_token() : optional::<Text>
         function default_HistoricalCourseGoal_goal_key() : Text
     }
     requires context sourceDefaults_HistoricalCourseGoal: SourceDefaults_HistoricalCourseGoal

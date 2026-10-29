@@ -7,6 +7,7 @@ outer component is not mistaken for an already-created inner component.
 from dataclasses import replace
 
 from .model import Ref, children, first, tokens
+from ..cst import scalar, reference_spine, static_names
 
 
 def selected(r, ref):
@@ -125,7 +126,8 @@ def alias(r, ref, scope, node, *, allow_family=True):
             from .semantics import TYPE_NODES
             target_node = [n for n in children(ref.symbol.node)
                            if n['node'] not in {'name','template_parameters'}][-1]
-            if previous_observer is not None and target_node['node'] == 'type_ref':
+            target_node = scalar(target_node)
+            if previous_observer is not None and reference_spine(target_node) is not None:
                 def observe(event, syntax, selected, inner_scope, inner_env):
                     previous_observer(event, syntax, selected, inner_scope, inner_env)
                     if event == 'concept_application' and syntax is target_node and node is not syntax:
@@ -133,7 +135,7 @@ def alias(r, ref, scope, node, *, allow_family=True):
                 r.condition_observer = observe
             if target_node['node'] in TYPE_NODES:
                 target = r.resolve_type(target_node, ref.symbol.members, ref.env, 'constraint')
-            elif target_node['node'] in {'identifier','path','callable_path'}:
+            elif reference_spine(target_node) is not None:
                 from .semantics import expression
                 target = expression(r, target_node, ref.symbol.members, ref.env)
             else:
@@ -141,7 +143,7 @@ def alias(r, ref, scope, node, *, allow_family=True):
                 target = resolve_constant(r, target_node, ref.symbol.members, ref.env)
         else:
             path = first(ref.symbol.node, 'path')
-            target = r.resolve_path(tokens(path)[::2], ref.symbol.scope, ref.env, path)
+            target = r.resolve_path(static_names(path), ref.symbol.scope, ref.env, path)
         result = r.dereference(target, scope, node)
         return replace(result, substituted=(result.substituted | ref.substituted).union(
             *(value.substituted for value in (*ref.env.values(), *ref.args))))

@@ -4,55 +4,55 @@ import "documents.garns" as Documents
 module FieldProfiles_edx_enterprise_3 {
 
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner.Instant, EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner.Instant> as
             DegreedEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner.Instant, EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsDegreedOwner.Instant> as
             DegreedEnterpriseCustomerConfiguration_modifiedField
 
     create
-        F.DjangoFieldContract<optional<identity<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>>,
-        optional<identity<EdxEnterprise3Schema.
+        optional::<identity::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>>> as DegreedLearnerDataTransmissionAudit_api_recordField
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner.Instant, EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner.Instant> as
             Degreed2EnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner.Instant, EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsDegreed2Owner.Instant> as
             Degreed2EnterpriseCustomerConfiguration_modifiedField
 
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.Instant,
             EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.Instant> as
             SoftDeletionModel_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.Instant,
             EdxEnterprise3Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.Instant> as
             SoftDeletionModel_modifiedField
 
-    create F.DjangoFieldContract<object<Text,
+    create F.DjangoFieldContract::<object::<Text,
         EdxEnterprise3Schema.OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         JsonValue>, Text> as ContentMetadataItemTransmission_channel_metadataField
     create
-        F.DjangoFieldContract<identity<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<identity::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ContentMetadataItemTransmissionRows>,
-            identity<EdxEnterprise3Schema.
+            identity::<EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ContentMetadataItemTransmissionRows>> as OrphanedContentTransmissions_transmissionField
 }

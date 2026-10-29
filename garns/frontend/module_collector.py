@@ -221,6 +221,10 @@ class Collector:
         self.contents(body or node, file, module.member_scope, module)
 
     def contents(self, node, file, scope, owner):
+        if declaration_body(node) is not node:
+            parameters = first(node, 'parameters')
+            if parameters is not None:
+                self.walk(parameters, file, scope, owner)
         for child in body_items(node):
             if child['node'] not in {'name', 'template_parameters', 'base_spec'}:
                 self.walk(child, file, scope, owner)

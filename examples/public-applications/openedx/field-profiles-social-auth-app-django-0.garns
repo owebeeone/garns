@@ -2,11 +2,11 @@ import "schema-social-auth-app-django-0.garns" as SocialAuthAppDjango0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_social_auth_app_django_0 {
-    create F.DjangoFieldContract<object<Text,
+    create F.DjangoFieldContract::<object::<Text,
         SocialAuthAppDjango0Schema.OpenEdxSocialAuthAppDjangoSocialDjangoOwner.
         JsonValue>, Text> as AbstractUserSocialAuth_extra_dataField
 
     create
-        F.DjangoFieldContract<SocialAuthAppDjango0Schema.
+        F.DjangoFieldContract::<SocialAuthAppDjango0Schema.
             OpenEdxSocialAuthAppDjangoSocialDjangoOwner.JsonValue, Text> as Partial_dataField
 }

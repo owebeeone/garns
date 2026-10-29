@@ -3,7 +3,7 @@ export module OpenEdxEdxPlatformXmoduleVerticalBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record VerticalFields {
         discussion_enabled: Boolean default
@@ -15,18 +15,18 @@ export module OpenEdxEdxPlatformXmoduleVerticalBlock {
     requires context sourceDefaults_VerticalFields: SourceDefaults_VerticalFields
 
     public record VerticalBlock {
-        position: optional<Integer> default null
-        due: optional<Instant> default null
-        relative_weeks_due: optional<Integer> default null
+        position: optional::<Integer> default null
+        due: optional::<Instant> default null
+        relative_weeks_due: optional::<Integer> default null
         hide_after_due: Boolean default false
         is_entrance_exam: Boolean default false
         discussion_enabled: Boolean default
             sourceDefaults_VerticalBlock.default_VerticalBlock_discussion_enabled()
-        display_name: optional<Text> default null
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        display_name: optional::<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
     signature SourceDefaults_VerticalBlock {
         function default_VerticalBlock_discussion_enabled() : Boolean
@@ -38,46 +38,46 @@ export module OpenEdxEdxPlatformXmoduleVideoBlockVideoBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltInVideoBlock {
-        display_name: optional<Text> default null
+        display_name: optional::<Text> default null
         saved_video_position: Duration default
             sourceDefaults__BuiltInVideoBlock.default__BuiltInVideoBlock_saved_video_position()
-        youtube_id_1_0: optional<Text> default "3_yD_cEKoCk"
-        youtube_id_0_75: optional<Text> default ""
-        youtube_id_1_25: optional<Text> default ""
-        youtube_id_1_5: optional<Text> default ""
+        youtube_id_1_0: optional::<Text> default "3_yD_cEKoCk"
+        youtube_id_0_75: optional::<Text> default ""
+        youtube_id_1_25: optional::<Text> default ""
+        youtube_id_1_5: optional::<Text> default ""
         start_time: Duration default
             sourceDefaults__BuiltInVideoBlock.default__BuiltInVideoBlock_start_time()
         end_time: Duration default
             sourceDefaults__BuiltInVideoBlock.default__BuiltInVideoBlock_end_time()
         download_video: Boolean default false
-        html5_sources: optional<list<JsonValue>> default []
-        track: optional<Text> default ""
+        html5_sources: optional::<list::<JsonValue>> default []
+        track: optional::<Text> default ""
         download_track: Boolean default false
-        sub: optional<Text> default ""
+        sub: optional::<Text> default ""
         show_captions: Boolean default true
-        transcripts: optional<object<Text, JsonValue>> default {}
-        transcript_language: optional<Text> default "en"
-        transcript_download_format: optional<Text> default "srt"
-        speed: optional<Float64> default null
-        global_speed: optional<Float64> default 1.0
+        transcripts: optional::<object::<Text, JsonValue>> default {}
+        transcript_language: optional::<Text> default "en"
+        transcript_download_format: optional::<Text> default "srt"
+        speed: optional::<Float64> default null
+        global_speed: optional::<Float64> default 1.0
         auto_advance: Boolean default true
         youtube_is_available: Boolean default true
-        handout: optional<Text> default null
+        handout: optional::<Text> default null
         only_on_web: Boolean default false
-        edx_video_id: optional<Text> default ""
-        bumper_last_view_date: optional<Instant> default null
+        edx_video_id: optional::<Text> default ""
+        bumper_last_view_date: optional::<Instant> default null
         bumper_do_not_show_again: Boolean default false
         public_access: Boolean default false
-        thumbnail: optional<Text> default ""
-        data: optional<Text> default ""
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        license: optional<Text> default null
+        thumbnail: optional::<Text> default ""
+        data: optional::<Text> default ""
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        license: optional::<Text> default null
     }
     signature SourceDefaults__BuiltInVideoBlock {
         function default__BuiltInVideoBlock_saved_video_position() : Duration
@@ -91,38 +91,38 @@ export module OpenEdxEdxPlatformXmoduleVideoBlockVideoXfields {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record VideoFields {
-        display_name: optional<Text> default "Video"
+        display_name: optional::<Text> default "Video"
         saved_video_position: Duration default
             sourceDefaults_VideoFields.default_VideoFields_saved_video_position()
-        youtube_id_1_0: optional<Text> default "3_yD_cEKoCk"
-        youtube_id_0_75: optional<Text> default ""
-        youtube_id_1_25: optional<Text> default ""
-        youtube_id_1_5: optional<Text> default ""
+        youtube_id_1_0: optional::<Text> default "3_yD_cEKoCk"
+        youtube_id_0_75: optional::<Text> default ""
+        youtube_id_1_25: optional::<Text> default ""
+        youtube_id_1_5: optional::<Text> default ""
         start_time: Duration default sourceDefaults_VideoFields.default_VideoFields_start_time()
         end_time: Duration default sourceDefaults_VideoFields.default_VideoFields_end_time()
         download_video: Boolean default false
-        html5_sources: optional<list<JsonValue>> default []
-        track: optional<Text> default ""
+        html5_sources: optional::<list::<JsonValue>> default []
+        track: optional::<Text> default ""
         download_track: Boolean default false
-        sub: optional<Text> default ""
+        sub: optional::<Text> default ""
         show_captions: Boolean default true
-        transcripts: optional<object<Text, JsonValue>> default {}
-        transcript_language: optional<Text> default "en"
-        transcript_download_format: optional<Text> default "srt"
-        speed: optional<Float64> default null
-        global_speed: optional<Float64> default 1.0
+        transcripts: optional::<object::<Text, JsonValue>> default {}
+        transcript_language: optional::<Text> default "en"
+        transcript_download_format: optional::<Text> default "srt"
+        speed: optional::<Float64> default null
+        global_speed: optional::<Float64> default 1.0
         auto_advance: Boolean default true
         youtube_is_available: Boolean default true
-        handout: optional<Text> default null
+        handout: optional::<Text> default null
         only_on_web: Boolean default false
-        edx_video_id: optional<Text> default ""
-        bumper_last_view_date: optional<Instant> default null
+        edx_video_id: optional::<Text> default ""
+        bumper_last_view_date: optional::<Instant> default null
         bumper_do_not_show_again: Boolean default false
         public_access: Boolean default false
-        thumbnail: optional<Text> default ""
+        thumbnail: optional::<Text> default ""
     }
     signature SourceDefaults_VideoFields {
         function default_VideoFields_saved_video_position() : Duration
@@ -136,23 +136,23 @@ export module OpenEdxEdxPlatformXmoduleWordCloudBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltInWordCloudBlock {
-        data: optional<Text> default ""
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        display_name: optional<Text> default "Word cloud"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        instructions: optional<Text> default null
-        num_inputs: optional<Integer> default 5
-        num_top_words: optional<Integer> default 250
+        data: optional::<Text> default ""
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        display_name: optional::<Text> default "Word cloud"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        instructions: optional::<Text> default null
+        num_inputs: optional::<Integer> default 5
+        num_top_words: optional::<Integer> default 250
         display_student_percents: Boolean default true
         submitted: Boolean default false
-        student_words: optional<list<JsonValue>> default []
-        all_words: optional<object<Text, JsonValue>> default {}
-        top_words: optional<object<Text, JsonValue>> default {}
+        student_words: optional::<list::<JsonValue>> default []
+        all_words: optional::<object::<Text, JsonValue>> default {}
+        top_words: optional::<object::<Text, JsonValue>> default {}
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -160,21 +160,21 @@ export module OpenEdxEdxPlatformXmoduleWrapperBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record WrapperBlock {
-        position: optional<Integer> default null
-        due: optional<Instant> default null
-        relative_weeks_due: optional<Integer> default null
+        position: optional::<Integer> default null
+        due: optional::<Instant> default null
+        relative_weeks_due: optional::<Integer> default null
         hide_after_due: Boolean default false
         is_entrance_exam: Boolean default false
         discussion_enabled: Boolean default
             sourceDefaults_WrapperBlock.default_WrapperBlock_discussion_enabled()
-        display_name: optional<Text> default null
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        display_name: optional::<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
     signature SourceDefaults_WrapperBlock {
         function default_WrapperBlock_discussion_enabled() : Boolean
@@ -186,17 +186,17 @@ export module OpenEdxEdxPlatformXmoduleXModule {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record XModuleFields {
-        display_name: optional<Text> default null
+        display_name: optional::<Text> default null
     }
 
     public record XModuleMixin {
-        display_name: optional<Text> default null
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        display_name: optional::<Text> default null
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -204,10 +204,10 @@ export module OpenEdxEdxPlatformXmoduleXmlBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record XmlMixin {
-        xml_attributes: optional<object<Text, JsonValue>> default {}
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
     }
 }
 

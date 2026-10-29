@@ -4,242 +4,245 @@ export module OpenEdxEdxPlatformXmoduleCourseBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseFields {
-        lti_passports: optional<list<JsonValue>> default []
-        textbooks: list<D.OpenEdxDocuments.TextbookPair> default []
-        wiki_slug: optional<Text> default null
-        enrollment_start: optional<Instant> default
+        lti_passports: optional::<list::<JsonValue>> default []
+        textbooks: list::<D.OpenEdxDocuments.TextbookPair> default []
+        wiki_slug: optional::<Text> default null
+        enrollment_start: optional::<Instant> default
             sourceDefaults_CourseFields.default_CourseFields_enrollment_start()
-        enrollment_end: optional<Instant> default null
-        column_start: optional<Instant> default
+        enrollment_end: optional::<Instant> default null
+        column_start: optional::<Instant> default
             sourceDefaults_CourseFields.default_CourseFields_column_start()
-        column_end: optional<Instant> default null
-        certificate_available_date: optional<Instant> default null
-        cosmetic_display_price: optional<Integer> default 0
-        advertised_start: optional<Text> default null
-        pre_requisite_courses: optional<list<JsonValue>> default []
-        grading_policy: optional<object<Text, JsonValue>> default
+        column_end: optional::<Instant> default null
+        certificate_available_date: optional::<Instant> default null
+        cosmetic_display_price: optional::<Integer> default 0
+        advertised_start: optional::<Text> default null
+        pre_requisite_courses: optional::<list::<JsonValue>> default []
+        grading_policy: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseFields.default_CourseFields_grading_policy()
         show_calculator: Boolean default false
-        display_name: optional<Text> default "Empty"
-        course_edit_method: optional<Text> default "Studio"
-        end_of_course_survey_url: optional<Text> default null
-        discussion_blackouts: optional<list<JsonValue>> default []
-        discussion_topics: optional<object<Text, JsonValue>> default {}
-        discussions_settings: optional<object<Text, JsonValue>> default
+        display_name: optional::<Text> default "Empty"
+        course_edit_method: optional::<Text> default "Studio"
+        end_of_course_survey_url: optional::<Text> default null
+        discussion_blackouts: optional::<list::<JsonValue>> default []
+        discussion_topics: optional::<object::<Text, JsonValue>> default {}
+        discussions_settings: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseFields.default_CourseFields_discussions_settings()
-        announcement: optional<Instant> default null
-        cohort_config: optional<object<Text, JsonValue>> default {}
+        announcement: optional::<Instant> default null
+        cohort_config: optional::<object::<Text, JsonValue>> default {}
         mobile_available: Boolean default
             sourceDefaults_CourseFields.default_CourseFields_mobile_available()
-        video_upload_pipeline: optional<object<Text, JsonValue>> default {}
+        video_upload_pipeline: optional::<object::<Text, JsonValue>> default {}
         no_grade: Boolean default false
         disable_progress_graph: Boolean default false
-        pdf_textbooks: optional<list<JsonValue>> default []
-        html_textbooks: optional<list<JsonValue>> default []
-        remote_gradebook: optional<object<Text, JsonValue>> default {}
+        pdf_textbooks: optional::<list::<JsonValue>> default []
+        html_textbooks: optional::<list::<JsonValue>> default []
+        remote_gradebook: optional::<object::<Text, JsonValue>> default {}
         enable_ccx: Boolean default false
-        ccx_connector: optional<Text> default ""
+        ccx_connector: optional::<Text> default ""
         allow_anonymous: Boolean default true
         allow_anonymous_to_peers: Boolean default false
-        advanced_modules: optional<list<JsonValue>> default []
+        advanced_modules: optional::<list::<JsonValue>> default []
         show_timezone: Boolean default true
-        due_date_display_format: optional<Text> default null
-        enrollment_domain: optional<Text> default null
+        due_date_display_format: optional::<Text> default null
+        enrollment_domain: optional::<Text> default null
         certificates_show_before_end: Boolean default false
-        certificates_display_behavior: optional<Text> default
+        certificates_display_behavior: optional::<Text> default
             sourceDefaults_CourseFields.default_CourseFields_certificates_display_behavior()
-        course_image: optional<Text> default "images_course_image.jpg"
-        banner_image: optional<Text> default "images_course_image.jpg"
-        video_thumbnail_image: optional<Text> default "images_course_image.jpg"
-        cert_name_short: optional<Text> default ""
-        cert_name_long: optional<Text> default ""
+        course_image: optional::<Text> default "images_course_image.jpg"
+        banner_image: optional::<Text> default "images_course_image.jpg"
+        video_thumbnail_image: optional::<Text> default "images_course_image.jpg"
+        cert_name_short: optional::<Text> default ""
+        cert_name_long: optional::<Text> default ""
         cert_html_view_enabled: Boolean default true
-        cert_html_view_overrides: optional<object<Text, JsonValue>> default {}
-        certificates: optional<object<Text, JsonValue>> default {}
-        css_class: optional<Text> default ""
-        discussion_link: optional<Text> default null
-        hide_progress_tab: optional<Boolean> default null
-        display_organization: optional<Text> default null
-        display_coursenumber: optional<Text> default ""
-        max_student_enrollments_allowed: optional<Integer> default null
+        cert_html_view_overrides: optional::<object::<Text, JsonValue>> default {}
+        certificates: optional::<object::<Text, JsonValue>> default {}
+        css_class: optional::<Text> default ""
+        discussion_link: optional::<Text> default null
+        hide_progress_tab: optional::<Boolean> default null
+        display_organization: optional::<Text> default null
+        display_coursenumber: optional::<Text> default ""
+        max_student_enrollments_allowed: optional::<Integer> default null
         allow_public_wiki_access: Boolean default false
         invitation_only: Boolean default false
-        course_survey_name: optional<Text> default null
+        course_survey_name: optional::<Text> default null
         course_survey_required: Boolean default false
-        catalog_visibility: optional<Text> default
+        catalog_visibility: optional::<Text> default
             sourceDefaults_CourseFields.default_CourseFields_catalog_visibility()
         entrance_exam_enabled: Boolean default false
-        entrance_exam_minimum_score_pct: optional<Float64> default 65
-        entrance_exam_id: optional<Text> default null
-        social_sharing_url: optional<Text> default null
-        language: optional<Text> default null
-        teams_configuration: object<Text, JsonValue> default {}
+        entrance_exam_minimum_score_pct: optional::<Float64> default 65
+        entrance_exam_id: optional::<Text> default null
+        social_sharing_url: optional::<Text> default null
+        language: optional::<Text> default null
+        teams_configuration: object::<Text, JsonValue> default {}
         enable_proctored_exams: Boolean default false
-        proctoring_provider: optional<Text> default
+        proctoring_provider: optional::<Text> default
         providerDefault_CourseFields_proctoring_provider.value()
-        proctoring_escalation_email: optional<Text> default null
+        proctoring_escalation_email: optional::<Text> default null
         allow_proctoring_opt_out: Boolean default false
         create_zendesk_tickets: Boolean default true
         enable_timed_exams: Boolean default
             sourceDefaults_CourseFields.default_CourseFields_enable_timed_exams()
-        minimum_grade_credit: optional<Float64> default 0.8
+        minimum_grade_credit: optional::<Float64> default 0.8
         self_paced: Boolean default false
         enable_subsection_gating: Boolean default false
-        learning_info: optional<list<JsonValue>> default []
-        course_visibility: optional<Text> default "private"
-        video_sharing_options: optional<Text> default "per-video"
+        learning_info: optional::<list::<JsonValue>> default []
+        course_visibility: optional::<Text> default "private"
+        video_sharing_options: optional::<Text> default "per-video"
         force_on_flexible_peer_openassessments: Boolean default false
-        instructor_info: optional<object<Text, JsonValue>> default
+        instructor_info: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseFields.default_CourseFields_instructor_info()
         allow_unsupported_xblocks: Boolean default false
         highlights_enabled_for_messaging: Boolean default false
-        course_wide_js: optional<list<JsonValue>> default []
-        course_wide_css: optional<list<JsonValue>> default []
-        other_course_settings: optional<object<Text, JsonValue>> default {}
+        course_wide_js: optional::<list::<JsonValue>> default []
+        course_wide_css: optional::<list::<JsonValue>> default []
+        other_course_settings: optional::<object::<Text, JsonValue>> default {}
     }
     signature SourceDefaults_CourseFields {
         function default_CourseFields_enrollment_start() : Instant
         function default_CourseFields_column_start() : Instant
-        function default_CourseFields_grading_policy() : object<Text, JsonValue>
-        function default_CourseFields_discussions_settings() : object<Text, JsonValue>
+        function default_CourseFields_grading_policy() : object::<Text, JsonValue>
+        function default_CourseFields_discussions_settings() : object::<Text, JsonValue>
         function default_CourseFields_mobile_available() : Boolean
         function default_CourseFields_certificates_display_behavior() : Text
         function default_CourseFields_catalog_visibility() : Text
         function default_CourseFields_enable_timed_exams() : Boolean
-        function default_CourseFields_instructor_info() : object<Text, JsonValue>
+        function default_CourseFields_instructor_info() : object::<Text, JsonValue>
     }
     requires context sourceDefaults_CourseFields: SourceDefaults_CourseFields
 
     public record CourseBlock {
-        lti_passports: optional<list<JsonValue>> default []
-        textbooks: list<D.OpenEdxDocuments.TextbookPair> default []
-        wiki_slug: optional<Text> default null
-        enrollment_start: optional<Instant> default
+        lti_passports: optional::<list::<JsonValue>> default []
+        textbooks: list::<D.OpenEdxDocuments.TextbookPair> default []
+        wiki_slug: optional::<Text> default null
+        enrollment_start: optional::<Instant> default
             sourceDefaults_CourseBlock.default_CourseBlock_enrollment_start()
-        enrollment_end: optional<Instant> default null
-        column_start: optional<Instant> default sourceDefaults_CourseBlock.
+        enrollment_end: optional::<Instant> default null
+        column_start: optional::<Instant> default sourceDefaults_CourseBlock.
         default_CourseBlock_column_start()
-        column_end: optional<Instant> default null
-        certificate_available_date: optional<Instant> default null
-        cosmetic_display_price: optional<Integer> default 0
-        advertised_start: optional<Text> default null
-        pre_requisite_courses: optional<list<JsonValue>> default []
-        grading_policy: optional<object<Text, JsonValue>> default
+        column_end: optional::<Instant> default null
+        certificate_available_date: optional::<Instant> default null
+        cosmetic_display_price: optional::<Integer> default 0
+        advertised_start: optional::<Text> default null
+        pre_requisite_courses: optional::<list::<JsonValue>> default []
+        grading_policy: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseBlock.default_CourseBlock_grading_policy()
         show_calculator: Boolean default false
-        display_name: optional<Text> default null
-        course_edit_method: optional<Text> default "Studio"
-        end_of_course_survey_url: optional<Text> default null
-        discussion_blackouts: optional<list<JsonValue>> default []
-        discussion_topics: optional<object<Text, JsonValue>> default {}
-        discussions_settings: optional<object<Text, JsonValue>> default
+        display_name: optional::<Text> default null
+        course_edit_method: optional::<Text> default "Studio"
+        end_of_course_survey_url: optional::<Text> default null
+        discussion_blackouts: optional::<list::<JsonValue>> default []
+        discussion_topics: optional::<object::<Text, JsonValue>> default {}
+        discussions_settings: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseBlock.default_CourseBlock_discussions_settings()
-        announcement: optional<Instant> default null
-        cohort_config: optional<object<Text, JsonValue>> default {}
+        announcement: optional::<Instant> default null
+        cohort_config: optional::<object::<Text, JsonValue>> default {}
         mobile_available: Boolean default
             sourceDefaults_CourseBlock.default_CourseBlock_mobile_available()
-        video_upload_pipeline: optional<object<Text, JsonValue>> default {}
+        video_upload_pipeline: optional::<object::<Text, JsonValue>> default {}
         no_grade: Boolean default false
         disable_progress_graph: Boolean default false
-        pdf_textbooks: optional<list<JsonValue>> default []
-        html_textbooks: optional<list<JsonValue>> default []
-        remote_gradebook: optional<object<Text, JsonValue>> default {}
+        pdf_textbooks: optional::<list::<JsonValue>> default []
+        html_textbooks: optional::<list::<JsonValue>> default []
+        remote_gradebook: optional::<object::<Text, JsonValue>> default {}
         enable_ccx: Boolean default false
-        ccx_connector: optional<Text> default ""
+        ccx_connector: optional::<Text> default ""
         allow_anonymous: Boolean default true
         allow_anonymous_to_peers: Boolean default false
-        advanced_modules: optional<list<JsonValue>> default []
+        advanced_modules: optional::<list::<JsonValue>> default []
         show_timezone: Boolean default true
-        due_date_display_format: optional<Text> default null
-        enrollment_domain: optional<Text> default null
+        due_date_display_format: optional::<Text> default null
+        enrollment_domain: optional::<Text> default null
         certificates_show_before_end: Boolean default false
-        certificates_display_behavior: optional<Text> default
+        certificates_display_behavior: optional::<Text> default
             sourceDefaults_CourseBlock.default_CourseBlock_certificates_display_behavior()
-        course_image: optional<Text> default "images_course_image.jpg"
-        banner_image: optional<Text> default "images_course_image.jpg"
-        video_thumbnail_image: optional<Text> default "images_course_image.jpg"
-        cert_name_short: optional<Text> default ""
-        cert_name_long: optional<Text> default ""
+        course_image: optional::<Text> default "images_course_image.jpg"
+        banner_image: optional::<Text> default "images_course_image.jpg"
+        video_thumbnail_image: optional::<Text> default "images_course_image.jpg"
+        cert_name_short: optional::<Text> default ""
+        cert_name_long: optional::<Text> default ""
         cert_html_view_enabled: Boolean default true
-        cert_html_view_overrides: optional<object<Text, JsonValue>> default {}
-        certificates: optional<object<Text, JsonValue>> default {}
-        css_class: optional<Text> default ""
-        discussion_link: optional<Text> default null
-        hide_progress_tab: optional<Boolean> default null
-        display_organization: optional<Text> default null
-        display_coursenumber: optional<Text> default ""
-        max_student_enrollments_allowed: optional<Integer> default null
+        cert_html_view_overrides: optional::<object::<Text, JsonValue>> default {}
+        certificates: optional::<object::<Text, JsonValue>> default {}
+        css_class: optional::<Text> default ""
+        discussion_link: optional::<Text> default null
+        hide_progress_tab: optional::<Boolean> default null
+        display_organization: optional::<Text> default null
+        display_coursenumber: optional::<Text> default ""
+        max_student_enrollments_allowed: optional::<Integer> default null
         allow_public_wiki_access: Boolean default false
         invitation_only: Boolean default false
-        course_survey_name: optional<Text> default null
+        course_survey_name: optional::<Text> default null
         course_survey_required: Boolean default false
-        catalog_visibility: optional<Text> default
+        catalog_visibility: optional::<Text> default
             sourceDefaults_CourseBlock.default_CourseBlock_catalog_visibility()
         entrance_exam_enabled: Boolean default false
-        entrance_exam_minimum_score_pct: optional<Float64> default 65
-        entrance_exam_id: optional<Text> default null
-        social_sharing_url: optional<Text> default null
-        language: optional<Text> default null
-        teams_configuration: object<Text, JsonValue> default {}
+        entrance_exam_minimum_score_pct: optional::<Float64> default 65
+        entrance_exam_id: optional::<Text> default null
+        social_sharing_url: optional::<Text> default null
+        language: optional::<Text> default null
+        teams_configuration: object::<Text, JsonValue> default {}
         enable_proctored_exams: Boolean default false
-        proctoring_provider: optional<Text> default providerDefault_CourseBlock_proctoring_provider.
+        proctoring_provider: optional::<
+            Text> default providerDefault_CourseBlock_proctoring_provider.
         value()
-        proctoring_escalation_email: optional<Text> default null
+        proctoring_escalation_email: optional::<Text> default null
         allow_proctoring_opt_out: Boolean default false
         create_zendesk_tickets: Boolean default true
         enable_timed_exams: Boolean default
             sourceDefaults_CourseBlock.default_CourseBlock_enable_timed_exams()
-        minimum_grade_credit: optional<Float64> default 0.8
+        minimum_grade_credit: optional::<Float64> default 0.8
         self_paced: Boolean default false
         enable_subsection_gating: Boolean default false
-        learning_info: optional<list<JsonValue>> default []
-        course_visibility: optional<Text> default "private"
-        video_sharing_options: optional<Text> default "per-video"
+        learning_info: optional::<list::<JsonValue>> default []
+        course_visibility: optional::<Text> default "private"
+        video_sharing_options: optional::<Text> default "per-video"
         force_on_flexible_peer_openassessments: Boolean default false
-        instructor_info: optional<object<Text, JsonValue>> default
+        instructor_info: optional::<object::<Text, JsonValue>> default
             sourceDefaults_CourseBlock.default_CourseBlock_instructor_info()
         allow_unsupported_xblocks: Boolean default false
         highlights_enabled_for_messaging: Boolean default false
-        course_wide_js: optional<list<JsonValue>> default []
-        course_wide_css: optional<list<JsonValue>> default []
-        other_course_settings: optional<object<Text, JsonValue>> default {}
-        position: optional<Integer> default null
-        due: optional<Instant> default null
-        relative_weeks_due: optional<Integer> default null
+        course_wide_js: optional::<list::<JsonValue>> default []
+        course_wide_css: optional::<list::<JsonValue>> default []
+        other_course_settings: optional::<object::<Text, JsonValue>> default {}
+        position: optional::<Integer> default null
+        due: optional::<Instant> default null
+        relative_weeks_due: optional::<Integer> default null
         hide_after_due: Boolean default false
         is_entrance_exam: Boolean default false
         is_time_limited: Boolean default false
-        default_time_limit_minutes: optional<Integer> default null
+        default_time_limit_minutes: optional::<Integer> default null
         is_proctored_enabled: Boolean default false
-        exam_review_rules: optional<Text> default ""
+        exam_review_rules: optional::<Text> default ""
         is_practice_exam: Boolean default false
         is_onboarding_exam: Boolean default false
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        license: optional<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        license: optional::<Text> default null
     }
     signature SourceDefaults_CourseBlock {
         function default_CourseBlock_enrollment_start() : Instant
         function default_CourseBlock_column_start() : Instant
-        function default_CourseBlock_grading_policy() : object<Text, JsonValue>
-        function default_CourseBlock_discussions_settings() : object<Text, JsonValue>
+        function default_CourseBlock_grading_policy() : object::<Text, JsonValue>
+        function default_CourseBlock_discussions_settings() : object::<Text, JsonValue>
         function default_CourseBlock_mobile_available() : Boolean
         function default_CourseBlock_certificates_display_behavior() : Text
         function default_CourseBlock_catalog_visibility() : Text
         function default_CourseBlock_enable_timed_exams() : Boolean
-        function default_CourseBlock_instructor_info() : object<Text, JsonValue>
+        function default_CourseBlock_instructor_info() : object::<Text, JsonValue>
     }
     requires context sourceDefaults_CourseBlock: SourceDefaults_CourseBlock
-    signature ProviderDefault_CourseFields_proctoring_provider { function value() : optional<Text> }
+    signature ProviderDefault_CourseFields_proctoring_provider { function value() : optional::<
+        Text> }
     requires context providerDefault_CourseFields_proctoring_provider:
         ProviderDefault_CourseFields_proctoring_provider
 
-    signature ProviderDefault_CourseBlock_proctoring_provider { function value() : optional<Text> }
+    signature ProviderDefault_CourseBlock_proctoring_provider { function value() : optional::<
+        Text> }
     requires context providerDefault_CourseBlock_proctoring_provider:
         ProviderDefault_CourseBlock_proctoring_provider
 
@@ -249,19 +252,19 @@ export module OpenEdxEdxPlatformXmoduleDiscussionBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltInDiscussionXBlock {
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        discussion_id: optional<Text> default
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        discussion_id: optional::<Text> default
             sourceDefaults__BuiltInDiscussionXBlock.default__BuiltInDiscussionXBlock_discussion_id()
-        display_name: optional<Text> default "Discussion"
-        discussion_category: optional<Text> default "Week 1"
-        discussion_target: optional<Text> default "Topic-Level Student-Visible Label"
-        sort_key: optional<Text> default null
+        display_name: optional::<Text> default "Discussion"
+        discussion_category: optional::<Text> default "Week 1"
+        discussion_target: optional::<Text> default "Topic-Level Student-Visible Label"
+        sort_key: optional::<Text> default null
     }
     signature SourceDefaults__BuiltInDiscussionXBlock {
         function default__BuiltInDiscussionXBlock_discussion_id() : Text
@@ -274,14 +277,14 @@ export module OpenEdxEdxPlatformXmoduleEditingBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record EditingFields {
-        data: optional<Text> default ""
+        data: optional::<Text> default ""
     }
 
     public record EditingMixin {
-        data: optional<Text> default ""
+        data: optional::<Text> default ""
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -289,21 +292,21 @@ export module OpenEdxEdxPlatformXmoduleErrorBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ErrorFields {
-        contents: optional<Text> default null
-        error_msg: optional<Text> default null
-        display_name: optional<Text> default null
+        contents: optional::<Text> default null
+        error_msg: optional::<Text> default null
+        display_name: optional::<Text> default null
     }
 
     public record ErrorBlock {
-        contents: optional<Text> default null
-        error_msg: optional<Text> default null
-        display_name: optional<Text> default null
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        contents: optional::<Text> default null
+        error_msg: optional::<Text> default null
+        display_name: optional::<Text> default null
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -311,15 +314,15 @@ export module OpenEdxEdxPlatformXmoduleHiddenBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record HiddenBlock {
-        data: optional<Text> default ""
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        display_name: optional<Text> default null
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
+        data: optional::<Text> default ""
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        display_name: optional::<Text> default null
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -327,48 +330,48 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record _BuiltinHtmlBlockMixin {
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        data: optional<Text> default ""
-        display_name: optional<Text> default "Text"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        upstream_data: optional<Text> default null
-        source_code: optional<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        data: optional::<Text> default ""
+        display_name: optional::<Text> default "Text"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        upstream_data: optional::<Text> default null
+        source_code: optional::<Text> default null
         use_latex_compiler: Boolean default false
-        editor: optional<Text> default "visual"
+        editor: optional::<Text> default "visual"
     }
 
     public record _BuiltInHtmlBlock {
-        xml_attributes: optional<object<Text, JsonValue>> default {}
-        data: optional<Text> default ""
-        display_name: optional<Text> default "Text"
-        column_name: optional<Text> default null
-        tags: optional<list<JsonValue>> default []
-        parent: optional<Text> default null
-        upstream_data: optional<Text> default null
-        source_code: optional<Text> default null
+        xml_attributes: optional::<object::<Text, JsonValue>> default {}
+        data: optional::<Text> default ""
+        display_name: optional::<Text> default "Text"
+        column_name: optional::<Text> default null
+        tags: optional::<list::<JsonValue>> default []
+        parent: optional::<Text> default null
+        upstream_data: optional::<Text> default null
+        source_code: optional::<Text> default null
         use_latex_compiler: Boolean default false
-        editor: optional<Text> default "visual"
+        editor: optional::<Text> default "visual"
     }
 
     public record AboutFields {
-        display_name: optional<Text> default "overview"
-        data: optional<Text> default ""
+        display_name: optional::<Text> default "overview"
+        data: optional::<Text> default ""
     }
 
     public record AboutBlock {
-        display_name: optional<Text> default "overview"
-        data: optional<Text> default ""
+        display_name: optional::<Text> default "overview"
+        data: optional::<Text> default ""
     }
 
     public record StaticTabFields {
-        display_name: optional<Text> default "Empty"
+        display_name: optional::<Text> default "Empty"
         course_staff_only: Boolean default false
-        data: optional<Text> default sourceDefaults_StaticTabFields.default_StaticTabFields_data()
+        data: optional::<Text> default sourceDefaults_StaticTabFields.default_StaticTabFields_data()
     }
     signature SourceDefaults_StaticTabFields {
         function default_StaticTabFields_data() : Text
@@ -376,9 +379,9 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
     requires context sourceDefaults_StaticTabFields: SourceDefaults_StaticTabFields
 
     public record StaticTabBlock {
-        display_name: optional<Text> default "Empty"
+        display_name: optional::<Text> default "Empty"
         course_staff_only: Boolean default false
-        data: optional<Text> default sourceDefaults_StaticTabBlock.default_StaticTabBlock_data()
+        data: optional::<Text> default sourceDefaults_StaticTabBlock.default_StaticTabBlock_data()
     }
     signature SourceDefaults_StaticTabBlock {
         function default_StaticTabBlock_data() : Text
@@ -386,13 +389,13 @@ export module OpenEdxEdxPlatformXmoduleHtmlBlock {
     requires context sourceDefaults_StaticTabBlock: SourceDefaults_StaticTabBlock
 
     public record CourseInfoFields {
-        items: optional<list<JsonValue>> default []
-        data: optional<Text> default "<ol></ol>"
+        items: optional::<list::<JsonValue>> default []
+        data: optional::<Text> default "<ol></ol>"
     }
 
     public record CourseInfoBlock {
-        items: optional<list<JsonValue>> default []
-        data: optional<Text> default "<ol></ol>"
+        items: optional::<list::<JsonValue>> default []
+        data: optional::<Text> default "<ol></ol>"
     }
 }
 

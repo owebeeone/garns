@@ -3,44 +3,52 @@ import "schema-edx-platform-8.garns" as EdxPlatform8Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_6 {
-    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
+    create F.DjangoFieldContract::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
         EdxPlatform6Schema.
         OpenEdxEdxPlatformLmsCertificatesOwner.Instant> as CertificateAllowlist_createdField
-    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
+    create F.DjangoFieldContract::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.Instant,
         EdxPlatform6Schema.
         OpenEdxEdxPlatformLmsCertificatesOwner.Instant> as CertificateAllowlist_modifiedField
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
+        F.DjangoFieldContract::<identity::<
+            EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
         InstructorTaskRows>,
-            identity<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows>
+            identity::<
+                EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows>
                 > as CertificateGenerationHistory_instructor_taskField
-    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+    create F.DjangoFieldContract::<identity::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
         GeneratedCertificateRows>,
-            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+            identity::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
                 GeneratedCertificateRows>> as CertificateInvalidation_generated_certificateField
-    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+    create F.DjangoFieldContract::<identity::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
         ExampleCertificateSetRows>,
-            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+            identity::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
                 ExampleCertificateSetRows>> as ExampleCertificate_example_cert_setField
-    create F.DjangoFieldContract<optional<Text>, optional<Text>> as
+    create F.DjangoFieldContract::<optional::<Text>, optional::<Text>> as
         CertificateTemplate_course_keyField
 
-    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+    create F.DjangoFieldContract::<identity::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
         GeneratedCertificateRows>,
-            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
+            identity::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCertificatesOwner.
                 GeneratedCertificateRows>> as CertificateDateOverride_generated_certificateField
 
 
-    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
+    create F.DjangoFieldContract::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
         EdxPlatform6Schema.
         OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant> as CourseGoalReminderStatus_createdField
-    create F.DjangoFieldContract<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
+    create F.DjangoFieldContract::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant,
         EdxPlatform6Schema.
         OpenEdxEdxPlatformLmsCourseGoalsOwner.Instant> as CourseGoalReminderStatus_modifiedField
-    create F.DjangoFieldContract<identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.
+    create F.DjangoFieldContract::<identity::<
+        EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.
         CourseGoalRows>,
-            identity<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.CourseGoalRows>> as
+            identity::<EdxPlatform6Schema.OpenEdxEdxPlatformLmsCourseGoalsOwner.CourseGoalRows>> as
             CourseGoalReminderStatus_goalField
 
 

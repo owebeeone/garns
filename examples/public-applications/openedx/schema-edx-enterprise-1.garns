@@ -22,7 +22,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record EnterpriseCustomerType {
         id: StoredMySQLAutoField key
@@ -49,11 +49,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         uuid: Text key default uuid4Factory.next()
         column_name: Valid_EnterpriseCustomer_column_name_Length
         slug: Valid_EnterpriseCustomer_slug_Length default "default"
-        auth_org_id: optional<Valid_EnterpriseCustomer_auth_org_id_Length>
+        auth_org_id: optional::<Valid_EnterpriseCustomer_auth_org_id_Length>
         active: Boolean default true
-        country: optional<Text>
+        country: optional::<Text>
         hide_course_original_price: Boolean default false
-        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
             sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_site() inverse
         enterprise_customers deletion cascade
         enable_data_sharing_consent: Boolean default true
@@ -63,7 +63,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         enable_audit_data_reporting: Boolean default false
         replace_sensitive_sso_username: Boolean default false
         enable_autocohorting: Boolean default false
-        customer_type: identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerTypeRows>
+        customer_type: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerTypeRows>
         default
             sourceDefaults_EnterpriseCustomer.default_EnterpriseCustomer_customer_type() deletion
             cascade inverse enterprisecustomer_set
@@ -93,11 +93,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         enable_slug_login: Boolean default false
         enable_executive_education_2U_fulfillment: Boolean default false
         enable_demo_data_for_analytics_and_lpr: Boolean default false
-        contact_email: optional<Valid_EnterpriseCustomer_contact_email_ConstructorLength>
-        default_contract_discount: optional<ExactNumber>
-        default_language: optional<Valid_EnterpriseCustomer_default_language_Length> default null
-        sender_alias: optional<Valid_EnterpriseCustomer_sender_alias_Length>
-        reply_to: optional<Valid_EnterpriseCustomer_reply_to_ConstructorLength>
+        contact_email: optional::<Valid_EnterpriseCustomer_contact_email_ConstructorLength>
+        default_contract_discount: optional::<ExactNumber>
+        default_language: optional::<Valid_EnterpriseCustomer_default_language_Length> default null
+        sender_alias: optional::<Valid_EnterpriseCustomer_sender_alias_Length>
+        reply_to: optional::<Valid_EnterpriseCustomer_reply_to_ConstructorLength>
         enable_generation_of_api_credentials: Boolean default false
         learner_portal_sidebar_content: Text
     }
@@ -119,10 +119,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
     signature SourceDefaults_EnterpriseCustomer {
 
         function default_EnterpriseCustomer_site() :
-            identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
 
         function default_EnterpriseCustomer_customer_type() :
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerTypeRows>
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerTypeRows>
     }
     requires context sourceDefaults_EnterpriseCustomer: SourceDefaults_EnterpriseCustomer
 
@@ -134,17 +134,17 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_EnterpriseCustomerUser.next_modified() on create, change
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprise_customer_users deletion cascade
         user_id: StoredMySQLPositiveIntegerField
-        user_fk: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user_fk: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             inverse enterprise_customer_users
         deletion cascade
         active: Boolean default true
         linked: Boolean default true
         is_relinkable: Boolean default true
         invite_key:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerInviteKeyRows>>
             deletion detach inverse linked_enterprise_customer_users
         should_inactivate_other_customers: Boolean default true
@@ -162,7 +162,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_PendingEnterpriseCustomerUser.next_modified() on create, change
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse pendingenterprisecustomeruser_set
         user_email: Valid_PendingEnterpriseCustomerUser_user_email_ConstructorLength
@@ -199,19 +199,19 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_PendingEnrollment.next_modified() on create, change
-        user: identity<OpenEdxEdxEnterpriseEnterpriseOwner.PendingEnterpriseCustomerUserRows>
+        user: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.PendingEnterpriseCustomerUserRows>
             inverse
         pendingenrollment_set deletion cascade
         course_id: Valid_PendingEnrollment_course_id_Length
         course_mode: Valid_PendingEnrollment_course_mode_Length
-        cohort_name: optional<Valid_PendingEnrollment_cohort_name_Length>
+        cohort_name: optional::<Valid_PendingEnrollment_cohort_name_Length>
         discount_percentage: ExactNumber default 0.0
-        sales_force_id: optional<Valid_PendingEnrollment_sales_force_id_Length>
+        sales_force_id: optional::<Valid_PendingEnrollment_sales_force_id_Length>
         column_source:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseEnrollmentSourceRows>>
             deletion detach inverse pendingenrollment_set
-        license_uuid: optional<Text>
+        license_uuid: optional::<Text>
     }
     public resource PendingEnrollmentRows of PendingEnrollment {
         identity(id) generated
@@ -230,14 +230,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerBrandingConfiguration.next_modified() on create, change
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse branding_configuration deletion cascade
-        logo: optional<Valid_EnterpriseCustomerBrandingConfiguration_logo_Length>
-        primary_color: optional<Valid_EnterpriseCustomerBrandingConfiguration_primary_color_Length>
+        logo: optional::<Valid_EnterpriseCustomerBrandingConfiguration_logo_Length>
+        primary_color: optional::<
+            Valid_EnterpriseCustomerBrandingConfiguration_primary_color_Length>
         secondary_color:
-        optional<Valid_EnterpriseCustomerBrandingConfiguration_secondary_color_Length>
+        optional::<Valid_EnterpriseCustomerBrandingConfiguration_secondary_color_Length>
         tertiary_color:
-        optional<Valid_EnterpriseCustomerBrandingConfiguration_tertiary_color_Length>
+        optional::<Valid_EnterpriseCustomerBrandingConfiguration_tertiary_color_Length>
     }
     public resource EnterpriseCustomerBrandingConfigurationRows of
         EnterpriseCustomerBrandingConfiguration {
@@ -261,7 +262,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerIdentityProvider.next_modified() on create, change
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse enterprise_customer_identity_providers
         provider_id: Text
@@ -284,7 +285,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
             uuid4Factory.next()
         course_uuid: Valid_EnterpriseCourseEntitlement_course_uuid_Length
         enterprise_customer_user:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
                 enterprise_entitlements
         deletion cascade
     }
@@ -305,17 +306,17 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
             assigned lifecycle_EnterpriseCourseEnrollment.next_modified() on create, change
         enterprise_customer_user:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
                 enterprise_enrollments
         deletion cascade
         course_id: Valid_EnterpriseCourseEnrollment_course_id_Length
         saved_for_later: Boolean default false
         column_source:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseEnrollmentSourceRows>>
             deletion detach inverse enterprisecourseenrollment_set
-        unenrolled: optional<Boolean> default null
-        unenrolled_at: optional<Instant> default null
+        unenrolled: optional::<Boolean> default null
+        unenrolled_at: optional::<Instant> default null
     }
     public resource EnterpriseCourseEnrollmentRows of EnterpriseCourseEnrollment {
         identity(id) generated
@@ -336,11 +337,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         fulfillment_type: Valid_EnterpriseFulfillmentSource_fulfillment_type_Length default
         "license"
         enterprise_course_entitlement:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEntitlementRows>> inverse
         enterprisefulfillmentsource_entitlement_fulfillment deletion cascade
         enterprise_course_enrollment:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEnrollmentRows>> inverse enterprisefulfillmentsource_enrollment_fulfillment
         deletion cascade
         is_revoked: Boolean default false
@@ -361,11 +362,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         fulfillment_type: Valid_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type_Length
         default "license"
         enterprise_course_entitlement:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEntitlementRows>> inverse
         learnercreditenterprisecourseenrollment_entitlement_fulfillment deletion cascade
         enterprise_course_enrollment:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEnrollmentRows>> inverse
         learnercreditenterprisecourseenrollment_enrollment_fulfillment deletion cascade
         is_revoked: Boolean default false
@@ -394,11 +395,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         fulfillment_type: Valid_LicensedEnterpriseCourseEnrollment_fulfillment_type_Length default
         "license"
         enterprise_course_entitlement:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEntitlementRows>> inverse
         licensedenterprisecourseenrollment_entitlement_fulfillment deletion cascade
         enterprise_course_enrollment:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEnrollmentRows>> inverse
         licensedenterprisecourseenrollment_enrollment_fulfillment deletion cascade
         is_revoked: Boolean default false
@@ -423,9 +424,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text key default
             uuid4Factory.next()
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse default_enrollment_intentions deletion cascade
-        content_type: optional<Valid_DefaultEnterpriseEnrollmentIntention_content_type_Length>
+        content_type: optional::<Valid_DefaultEnterpriseEnrollmentIntention_content_type_Length>
         content_key: Valid_DefaultEnterpriseEnrollmentIntention_content_key_Length
     }
     public resource DefaultEnterpriseEnrollmentIntentionRows of DefaultEnterpriseEnrollmentIntention
@@ -447,10 +448,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now() assigned
         lifecycle_DefaultEnterpriseEnrollmentRealization.next_modified() on create, change
         intended_enrollment:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         DefaultEnterpriseEnrollmentIntentionRows>
             deletion cascade inverse defaultenterpriseenrollmentrealization_set
-        realized_enrollment: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        realized_enrollment: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCourseEnrollmentRows>
             deletion cascade inverse defaultenterpriseenrollmentrealization
     }
@@ -468,8 +469,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_EnterpriseCatalogQuery.next_modified() on create, change
-        title: optional<Valid_EnterpriseCatalogQuery_title_Length>
-        content_filter: optional<object<Text, JsonValue>> default {}
+        title: optional::<Valid_EnterpriseCatalogQuery_title_Length>
+        content_filter: optional::<object::<Text, JsonValue>> default {}
         uuid: Text default
             uuid4Factory.next()
         include_exec_ed_2u_courses: Boolean default false
@@ -485,7 +486,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_BulkCatalogQueryUpdateCommandConfiguration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse bulkcatalogqueryupdatecommandconfiguration_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -505,14 +507,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
         uuid: Text key default
             uuid4Factory.next()
         title: Valid_EnterpriseCustomerCatalog_title_Length default "All Content"
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprise_customer_catalogs deletion cascade
         enterprise_catalog_query:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCatalogQueryRows>>
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCatalogQueryRows>>
                 inverse
         enterprise_customer_catalogs deletion detach
-        content_filter: optional<object<Text, JsonValue>> default {}
-        enabled_course_modes: list<Text> default
+        content_filter: optional::<object::<Text, JsonValue>> default {}
+        enabled_course_modes: list::<Text> default
             sourceDefaults_EnterpriseCustomerCatalog.
         default_EnterpriseCustomerCatalog_enabled_course_modes()
         publish_audit_enrollment_urls: Boolean default false
@@ -540,7 +542,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         html_template: Text
         subject_line: Valid_EnrollmentNotificationEmailTemplate_subject_line_Length
         enterprise_customer:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerRows>> inverse
+            optional::<identity::<
+                OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerRows>> inverse
         enterprise_enrollment_template deletion cascade
         template_type: Valid_EnrollmentNotificationEmailTemplate_template_type_Length default
         "SELF_ENROLL"
@@ -564,7 +567,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         lifecycle_EnterpriseCustomerReportingConfiguration.next_modified() on create, change
         uuid: Text default
             uuid4Factory.next()
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse reporting_configurations deletion cascade
         active: Boolean
         include_date: Boolean default true
@@ -573,27 +576,29 @@ export module OpenEdxEdxEnterpriseEnterprise {
             sourceDefaults_EnterpriseCustomerReportingConfiguration.
         default_EnterpriseCustomerReportingConfiguration_delivery_method()
         enable_compression: Boolean default true
-        pgp_encryption_key: optional<Text>
+        pgp_encryption_key: optional::<Text>
         data_type: Valid_EnterpriseCustomerReportingConfiguration_data_type_Length default
             sourceDefaults_EnterpriseCustomerReportingConfiguration.
         default_EnterpriseCustomerReportingConfiguration_data_type()
         report_type: Valid_EnterpriseCustomerReportingConfiguration_report_type_Length default
             sourceDefaults_EnterpriseCustomerReportingConfiguration.
         default_EnterpriseCustomerReportingConfiguration_report_type()
-        email: list<Text> default []
+        email: list::<Text> default []
         frequency: Valid_EnterpriseCustomerReportingConfiguration_frequency_Length default
             sourceDefaults_EnterpriseCustomerReportingConfiguration.
         default_EnterpriseCustomerReportingConfiguration_frequency()
-        day_of_month: optional<StoredMySQLSmallIntegerField>
-        day_of_week: optional<StoredMySQLSmallIntegerField>
+        day_of_month: optional::<StoredMySQLSmallIntegerField>
+        day_of_week: optional::<StoredMySQLSmallIntegerField>
         hour_of_day: StoredMySQLSmallIntegerField
-        decrypted_password: optional<Text>
-        sftp_hostname: optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_hostname_Length>
-        sftp_port: optional<StoredMySQLPositiveIntegerField> default 22
-        sftp_username: optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_username_Length>
-        decrypted_sftp_password: optional<Text>
+        decrypted_password: optional::<Text>
+        sftp_hostname: optional::<
+            Valid_EnterpriseCustomerReportingConfiguration_sftp_hostname_Length>
+        sftp_port: optional::<StoredMySQLPositiveIntegerField> default 22
+        sftp_username: optional::<
+            Valid_EnterpriseCustomerReportingConfiguration_sftp_username_Length>
+        decrypted_sftp_password: optional::<Text>
         sftp_file_path:
-        optional<Valid_EnterpriseCustomerReportingConfiguration_sftp_file_path_Length>
+        optional::<Valid_EnterpriseCustomerReportingConfiguration_sftp_file_path_Length>
     }
     public resource EnterpriseCustomerReportingConfigurationRows of
         EnterpriseCustomerReportingConfiguration {
@@ -637,7 +642,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
             assigned lifecycle_SystemWideEnterpriseRole.next_modified() on create, change
         column_name: Valid_SystemWideEnterpriseRole_column_name_Length
-        description: optional<Text>
+        description: optional::<Text>
     }
     public resource SystemWideEnterpriseRoleRows of SystemWideEnterpriseRole {
         identity(id) generated
@@ -654,14 +659,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_SystemWideEnterpriseUserRoleAssignment.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         systemwideenterpriseuserroleassignment_set
         applies_to_all_contexts: Boolean default false
-        role: identity<OpenEdxEdxEnterpriseEnterpriseOwner.SystemWideEnterpriseRoleRows>
+        role: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.SystemWideEnterpriseRoleRows>
         deletion cascade inverse system_wide_role_assignments
         enterprise_customer:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerRows>>
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerRows>>
         deletion
             cascade inverse system_wide_role_assignments
     }
@@ -680,7 +686,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now() assigned
             lifecycle_EnterpriseFeatureRole.next_modified() on create, change
         column_name: Valid_EnterpriseFeatureRole_column_name_Length
-        description: optional<Text>
+        description: optional::<Text>
     }
     public resource EnterpriseFeatureRoleRows of EnterpriseFeatureRole {
         identity(id) generated
@@ -696,11 +702,12 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_EnterpriseFeatureUserRoleAssignment.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         enterprisefeatureuserroleassignment_set
         applies_to_all_contexts: Boolean default false
-        role: identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseFeatureRoleRows> deletion
+        role: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseFeatureRoleRows> deletion
         cascade inverse enterprisefeatureuserroleassignment_set
     }
     public resource EnterpriseFeatureUserRoleAssignmentRows of EnterpriseFeatureUserRoleAssignment {
@@ -715,11 +722,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_PendingEnterpriseCustomerAdminUser.next_modified() on create, change
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse pendingenterprisecustomeradminuser_set
         user_email: Valid_PendingEnterpriseCustomerAdminUser_user_email_ConstructorLength
-        reminder_sent_at: optional<Instant> default null
+        reminder_sent_at: optional::<Instant> default null
     }
     public resource PendingEnterpriseCustomerAdminUserRows of PendingEnterpriseCustomerAdminUser {
         identity(id) generated
@@ -780,10 +787,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now() assigned
             lifecycle_AdminNotificationRead.next_modified() on create, change
         enterprise_customer_user:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> deletion
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> deletion
         cascade inverse adminnotificationread_set
         is_read: Boolean default false
-        admin_notification: identity<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
+        admin_notification: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
         deletion
             cascade inverse adminnotificationread_set
     }
@@ -802,7 +809,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text key default
             uuid4Factory.next()
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse invite_keys
         usage_limit: StoredMySQLPositiveIntegerField default 10000
@@ -827,13 +834,13 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_ChatGPTResponse.next_modified() on create, change
         uuid: Text key default uuid4Factory.next()
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse chat_gpt_prompts
         prompt: Text
         prompt_hash: Valid_ChatGPTResponse_prompt_hash_Length
         response: Text
-        prompt_type: optional<Valid_ChatGPTResponse_prompt_type_Length>
+        prompt_type: optional::<Valid_ChatGPTResponse_prompt_type_Length>
     }
     public resource ChatGPTResponseRows of ChatGPTResponse {
         identity(uuid) supplied
@@ -849,46 +856,47 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerSsoConfiguration.next_modified() on create, change
         is_removed: Boolean default false
-        display_name: optional<Valid_EnterpriseCustomerSsoConfiguration_display_name_Length>
+        display_name: optional::<Valid_EnterpriseCustomerSsoConfiguration_display_name_Length>
         uuid: Text key default
             uuid4Factory.next()
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse sso_orchestration_records
         active: Boolean default false
         identity_provider: Valid_EnterpriseCustomerSsoConfiguration_identity_provider_Length
-        metadata_url: optional<Valid_EnterpriseCustomerSsoConfiguration_metadata_url_Length>
-        metadata_xml: optional<Text>
-        entity_id: optional<Valid_EnterpriseCustomerSsoConfiguration_entity_id_Length>
+        metadata_url: optional::<Valid_EnterpriseCustomerSsoConfiguration_metadata_url_Length>
+        metadata_xml: optional::<Text>
+        entity_id: optional::<Valid_EnterpriseCustomerSsoConfiguration_entity_id_Length>
         update_from_metadata: Boolean default true
         user_id_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_user_id_attribute_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_user_id_attribute_Length>
         full_name_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_full_name_attribute_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_full_name_attribute_Length>
         first_name_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_first_name_attribute_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_first_name_attribute_Length>
         last_name_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_last_name_attribute_Length>
-        email_attribute: optional<Valid_EnterpriseCustomerSsoConfiguration_email_attribute_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_last_name_attribute_Length>
+        email_attribute: optional::<Valid_EnterpriseCustomerSsoConfiguration_email_attribute_Length>
         username_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_username_attribute_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_username_attribute_Length>
         country_attribute:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_country_attribute_Length>
-        submitted_at: optional<Instant>
-        configured_at: optional<Instant>
-        validated_at: optional<Instant>
-        errored_at: optional<Instant>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_country_attribute_Length>
+        submitted_at: optional::<Instant>
+        configured_at: optional::<Instant>
+        validated_at: optional::<Instant>
+        errored_at: optional::<Instant>
         marked_authorized: Boolean default false
-        odata_api_timeout_interval: optional<StoredMySQLPositiveIntegerField> default 29
+        odata_api_timeout_interval: optional::<StoredMySQLPositiveIntegerField> default 29
         odata_api_root_url:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_odata_api_root_url_Length>
-        odata_company_id: optional<Valid_EnterpriseCustomerSsoConfiguration_odata_company_id_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_odata_api_root_url_Length>
+        odata_company_id: optional::<
+            Valid_EnterpriseCustomerSsoConfiguration_odata_company_id_Length>
         sapsf_oauth_root_url:
-        optional<Valid_EnterpriseCustomerSsoConfiguration_sapsf_oauth_root_url_Length>
-        odata_api_request_timeout: optional<StoredMySQLPositiveIntegerField> default 29
-        sapsf_private_key: optional<Text>
-        odata_client_id: optional<Valid_EnterpriseCustomerSsoConfiguration_odata_client_id_Length>
-        oauth_user_id: optional<Valid_EnterpriseCustomerSsoConfiguration_oauth_user_id_Length>
+        optional::<Valid_EnterpriseCustomerSsoConfiguration_sapsf_oauth_root_url_Length>
+        odata_api_request_timeout: optional::<StoredMySQLPositiveIntegerField> default 29
+        sapsf_private_key: optional::<Text>
+        odata_client_id: optional::<Valid_EnterpriseCustomerSsoConfiguration_odata_client_id_Length>
+        oauth_user_id: optional::<Valid_EnterpriseCustomerSsoConfiguration_oauth_user_id_Length>
     }
     public resource EnterpriseCustomerSsoConfigurationRows of EnterpriseCustomerSsoConfiguration {
         identity(uuid) supplied
@@ -934,7 +942,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text key default uuid4Factory.next()
         column_name: Valid_EnterpriseGroup_column_name_Length
-        enterprise_customer: identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse groups deletion cascade
         group_type: Valid_EnterpriseGroup_group_type_Length default "flex"
     }
@@ -955,21 +963,21 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text key default
             uuid4Factory.next()
-        column_group: identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseGroupRows> inverse
+        column_group: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseGroupRows> inverse
             members deletion
         cascade
         enterprise_customer_user:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows>>
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows>>
                 inverse memberships
         deletion detach
         pending_enterprise_customer_user:
-            optional<identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         PendingEnterpriseCustomerUserRows>> inverse memberships deletion detach
-        activated_at: optional<Instant> default null
-        column_status: optional<Valid_EnterpriseGroupMembership_column_status_Length> default
+        activated_at: optional::<Instant> default null
+        column_status: optional::<Valid_EnterpriseGroupMembership_column_status_Length> default
         "pending"
-        removed_at: optional<Instant> default null
-        errored_at: optional<Instant> default null
+        removed_at: optional::<Instant> default null
+        errored_at: optional::<Instant> default null
     }
     public resource EnterpriseGroupMembershipRows of EnterpriseGroupMembership {
         identity(uuid) supplied
@@ -1003,10 +1011,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
         uuid: Text key default
             uuid4Factory.next()
         enterprise_customer_user:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerUserRows> inverse
                 admin_record deletion
         cascade
-        last_login: optional<Instant>
+        last_login: optional::<Instant>
         onboarding_tour_dismissed: Boolean default false
         onboarding_tour_completed: Boolean default false
     }
@@ -1025,7 +1033,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         last_name: Valid_EnterpriseCustomerSupportUsersView_last_name_Length
         is_staff: Boolean default false
         is_active: Boolean default false
-        date_joined: optional<Instant>
+        date_joined: optional::<Instant>
         is_admin: Boolean default false
     }
     public resource EnterpriseCustomerSupportUsersViewRows of EnterpriseCustomerSupportUsersView {
@@ -1041,11 +1049,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public record EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs {
         id: StoredMySQLAutoField key
         enterprisecustomerreportingconfiguration:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerReportingConfigurationRows>
             deletion cascade
         enterprisecustomercatalog:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerCatalogRows>
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerCatalogRows>
         deletion cascade
     }
     public resource EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogsRows of
@@ -1056,11 +1064,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public record AdminNotification_admin_notification_filter {
         id: StoredMySQLAutoField key
-        adminnotification: identity<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
+        adminnotification: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>
         deletion
             cascade
         adminnotificationfilter:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationFilterRows> deletion
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationFilterRows> deletion
         cascade
     }
     public resource AdminNotification_admin_notification_filterRows of
@@ -1072,9 +1080,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public record EnterpriseCustomerAdmin_completed_tour_flows {
         id: StoredMySQLAutoField key
         enterprisecustomeradmin:
-            identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerAdminRows> deletion
+            identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerAdminRows> deletion
         cascade
-        onboardingflow: identity<OpenEdxEdxEnterpriseEnterpriseOwner.OnboardingFlowRows>
+        onboardingflow: identity::<OpenEdxEdxEnterpriseEnterpriseOwner.OnboardingFlowRows>
         deletion cascade
     }
     public resource EnterpriseCustomerAdmin_completed_tour_flowsRows of
@@ -1092,11 +1100,11 @@ export module OpenEdxEdxEnterpriseEnterprise {
             uuid4Factory.next()
         column_name: Valid_HistoricalEnterpriseCustomer_column_name_ConstructorLength
         slug: Valid_HistoricalEnterpriseCustomer_slug_ConstructorLength default "default"
-        auth_org_id: optional<Valid_HistoricalEnterpriseCustomer_auth_org_id_ConstructorLength>
+        auth_org_id: optional::<Valid_HistoricalEnterpriseCustomer_auth_org_id_ConstructorLength>
         active: Boolean default true
-        country: optional<Text>
+        country: optional::<Text>
         hide_course_original_price: Boolean default false
-        site: optional<StoredMySQLAutoField> default
+        site: optional::<StoredMySQLAutoField> default
             sourceDefaults_HistoricalEnterpriseCustomer.default_HistoricalEnterpriseCustomer_site()
         enable_data_sharing_consent: Boolean default true
         enforce_data_sharing_consent: ConstructorLength_86426f5b8f0b0c default "at_enrollment"
@@ -1104,7 +1112,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         enable_audit_data_reporting: Boolean default false
         replace_sensitive_sso_username: Boolean default false
         enable_autocohorting: Boolean default false
-        customer_type: optional<StoredMySQLAutoField> default
+        customer_type: optional::<StoredMySQLAutoField> default
             sourceDefaults_HistoricalEnterpriseCustomer.
         default_HistoricalEnterpriseCustomer_customer_type()
         disable_expiry_messaging_for_learner_credit: Boolean default false
@@ -1133,19 +1141,22 @@ export module OpenEdxEdxEnterpriseEnterprise {
         enable_slug_login: Boolean default false
         enable_executive_education_2U_fulfillment: Boolean default false
         enable_demo_data_for_analytics_and_lpr: Boolean default false
-        contact_email: optional<Valid_HistoricalEnterpriseCustomer_contact_email_ConstructorLength>
-        default_contract_discount: optional<ExactNumber>
+        contact_email: optional::<
+            Valid_HistoricalEnterpriseCustomer_contact_email_ConstructorLength>
+        default_contract_discount: optional::<ExactNumber>
         default_language:
-        optional<Valid_HistoricalEnterpriseCustomer_default_language_ConstructorLength> default null
-        sender_alias: optional<Valid_HistoricalEnterpriseCustomer_sender_alias_ConstructorLength>
-        reply_to: optional<Valid_HistoricalEnterpriseCustomer_reply_to_ConstructorLength>
+        optional::<
+            Valid_HistoricalEnterpriseCustomer_default_language_ConstructorLength> default null
+        sender_alias: optional::<Valid_HistoricalEnterpriseCustomer_sender_alias_ConstructorLength>
+        reply_to: optional::<Valid_HistoricalEnterpriseCustomer_reply_to_ConstructorLength>
         enable_generation_of_api_credentials: Boolean default false
         learner_portal_sidebar_content: Text
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_7cbd8283c7d3e3>
+        history_change_reason: optional::<ConstructorLength_7cbd8283c7d3e3>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCustomerRows of HistoricalEnterpriseCustomer {
@@ -1169,9 +1180,9 @@ export module OpenEdxEdxEnterpriseEnterprise {
         {"+", "~", "-"}
     signature SourceDefaults_HistoricalEnterpriseCustomer {
 
-        function default_HistoricalEnterpriseCustomer_site() : optional<Integer>
+        function default_HistoricalEnterpriseCustomer_site() : optional::<Integer>
 
-        function default_HistoricalEnterpriseCustomer_customer_type() : optional<Integer>
+        function default_HistoricalEnterpriseCustomer_customer_type() : optional::<Integer>
     }
     requires context sourceDefaults_HistoricalEnterpriseCustomer:
         SourceDefaults_HistoricalEnterpriseCustomer
@@ -1182,19 +1193,20 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         user_id: StoredMySQLPositiveIntegerField
-        user_fk: optional<Integer>
+        user_fk: optional::<Integer>
         active: Boolean default true
         linked: Boolean default true
         is_relinkable: Boolean default true
-        invite_key: optional<Text>
+        invite_key: optional::<Text>
         should_inactivate_other_customers: Boolean default true
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_4839c7991bf336>
+        history_change_reason: optional::<ConstructorLength_4839c7991bf336>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCustomerUserRows of HistoricalEnterpriseCustomerUser {
@@ -1209,13 +1221,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         user_email: ConstructorLength_9184d45c0ec7cb
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_8a493845e76382>
+        history_change_reason: optional::<ConstructorLength_8a493845e76382>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalPendingEnterpriseCustomerUserRows of
@@ -1231,19 +1244,21 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional<StoredMySQLAutoField>
+        user: optional::<StoredMySQLAutoField>
         course_id: Valid_HistoricalPendingEnrollment_course_id_ConstructorLength
         course_mode: Valid_HistoricalPendingEnrollment_course_mode_ConstructorLength
-        cohort_name: optional<Valid_HistoricalPendingEnrollment_cohort_name_ConstructorLength>
+        cohort_name: optional::<Valid_HistoricalPendingEnrollment_cohort_name_ConstructorLength>
         discount_percentage: ExactNumber default 0.0
-        sales_force_id: optional<Valid_HistoricalPendingEnrollment_sales_force_id_ConstructorLength>
-        column_source: optional<StoredMySQLAutoField>
-        license_uuid: optional<Text>
+        sales_force_id: optional::<
+            Valid_HistoricalPendingEnrollment_sales_force_id_ConstructorLength>
+        column_source: optional::<StoredMySQLAutoField>
+        license_uuid: optional::<Text>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_83126cb60a5ab7>
+        history_change_reason: optional::<ConstructorLength_83126cb60a5ab7>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalPendingEnrollmentRows of HistoricalPendingEnrollment {
@@ -1269,12 +1284,13 @@ export module OpenEdxEdxEnterpriseEnterprise {
         uuid: Text default
             uuid4Factory.next()
         course_uuid: ConstructorLength_f0e8381db2d5cb
-        enterprise_customer_user: optional<StoredMySQLAutoField>
+        enterprise_customer_user: optional::<StoredMySQLAutoField>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_7d0309536ddbac>
+        history_change_reason: optional::<ConstructorLength_7d0309536ddbac>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCourseEntitlementRows of
@@ -1292,17 +1308,18 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        enterprise_customer_user: optional<StoredMySQLAutoField>
+        enterprise_customer_user: optional::<StoredMySQLAutoField>
         course_id: Valid_HistoricalEnterpriseCourseEnrollment_course_id_ConstructorLength
         saved_for_later: Boolean default false
-        column_source: optional<StoredMySQLAutoField>
-        unenrolled: optional<Boolean> default null
-        unenrolled_at: optional<Instant> default null
+        column_source: optional::<StoredMySQLAutoField>
+        unenrolled: optional::<Boolean> default null
+        unenrolled_at: optional::<Instant> default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_32599a385e0835>
+        history_change_reason: optional::<ConstructorLength_32599a385e0835>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCourseEnrollmentRows of HistoricalEnterpriseCourseEnrollment
@@ -1334,14 +1351,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text default
             uuid4Factory.next()
-        enterprise_customer: optional<Text>
-        content_type: optional<ConstructorLength_97c1782046563b>
+        enterprise_customer: optional::<Text>
+        content_type: optional::<ConstructorLength_97c1782046563b>
         content_key: ConstructorLength_a5dc46078d6593
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_f818a21db5273f>
+        history_change_reason: optional::<ConstructorLength_f818a21db5273f>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalDefaultEnterpriseEnrollmentIntentionRows of
@@ -1361,13 +1379,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        intended_enrollment: optional<Text>
-        realized_enrollment: optional<StoredMySQLAutoField>
+        intended_enrollment: optional::<Text>
+        realized_enrollment: optional::<StoredMySQLAutoField>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_d5815d6a09f839>
+        history_change_reason: optional::<ConstructorLength_d5815d6a09f839>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalDefaultEnterpriseEnrollmentRealizationRows of
@@ -1386,18 +1405,19 @@ export module OpenEdxEdxEnterpriseEnterprise {
             uuid4Factory.next()
         title: Valid_HistoricalEnterpriseCustomerCatalog_title_ConstructorLength default
         "All Content"
-        enterprise_customer: optional<Text>
-        enterprise_catalog_query: optional<StoredMySQLAutoField>
-        content_filter: optional<object<Text, JsonValue>> default {}
-        enabled_course_modes: list<Text> default
+        enterprise_customer: optional::<Text>
+        enterprise_catalog_query: optional::<StoredMySQLAutoField>
+        content_filter: optional::<object::<Text, JsonValue>> default {}
+        enabled_course_modes: list::<Text> default
             sourceDefaults_HistoricalEnterpriseCustomerCatalog.
         default_HistoricalEnterpriseCustomerCatalog_enabled_course_modes()
         publish_audit_enrollment_urls: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_1d727b4c89fb72>
+        history_change_reason: optional::<ConstructorLength_1d727b4c89fb72>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCustomerCatalogRows of HistoricalEnterpriseCustomerCatalog {
@@ -1423,13 +1443,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
         plaintext_template: Text
         html_template: Text
         subject_line: ConstructorLength_c84beeaa4e88e6
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         template_type: ConstructorLength_437d4150c27091 default "SELF_ENROLL"
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_7dd736bdbe11ac>
+        history_change_reason: optional::<ConstructorLength_7dd736bdbe11ac>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnrollmentNotificationEmailTemplateRows of
@@ -1449,15 +1470,16 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional<Integer>
+        user: optional::<Integer>
         applies_to_all_contexts: Boolean default false
-        role: optional<StoredMySQLAutoField>
-        enterprise_customer: optional<Text>
+        role: optional::<StoredMySQLAutoField>
+        enterprise_customer: optional::<Text>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_f1b8106b722f30>
+        history_change_reason: optional::<ConstructorLength_f1b8106b722f30>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalSystemWideEnterpriseUserRoleAssignmentRows of
@@ -1473,14 +1495,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         user_email: ConstructorLength_e7477c254c6f9b
-        reminder_sent_at: optional<Instant> default null
+        reminder_sent_at: optional::<Instant> default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_c9c4e28853086b>
+        history_change_reason: optional::<ConstructorLength_c9c4e28853086b>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalPendingEnterpriseCustomerAdminUserRows of
@@ -1498,7 +1521,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text default
             uuid4Factory.next()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         usage_limit: StoredMySQLPositiveIntegerField default 10000
         expiration_date: Instant default
             sourceDefaults_HistoricalEnterpriseCustomerInviteKey.
@@ -1506,9 +1529,10 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_active: Boolean default true
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_5c1235847ed15a>
+        history_change_reason: optional::<ConstructorLength_5c1235847ed15a>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCustomerInviteKeyRows of
@@ -1530,41 +1554,42 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified: Instant default
             djangoDefaultClock.now()
         is_removed: Boolean default false
-        display_name: optional<ConstructorLength_40ec8d3058a94f>
+        display_name: optional::<ConstructorLength_40ec8d3058a94f>
         uuid: Text default
             uuid4Factory.next()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         active: Boolean default false
         identity_provider: ConstructorLength_d7408f9cbcbede
-        metadata_url: optional<ConstructorLength_9f7a49158153c6>
-        metadata_xml: optional<Text>
-        entity_id: optional<ConstructorLength_7f19023296a6ed>
+        metadata_url: optional::<ConstructorLength_9f7a49158153c6>
+        metadata_xml: optional::<Text>
+        entity_id: optional::<ConstructorLength_7f19023296a6ed>
         update_from_metadata: Boolean default true
-        user_id_attribute: optional<ConstructorLength_b8138d92cc363a>
-        full_name_attribute: optional<ConstructorLength_a8fac29b20f3f4>
-        first_name_attribute: optional<ConstructorLength_657a4d4029c459>
-        last_name_attribute: optional<ConstructorLength_81ad18485adf42>
-        email_attribute: optional<ConstructorLength_b7e71307b99201>
-        username_attribute: optional<ConstructorLength_90fd6ab6e66f0b>
-        country_attribute: optional<ConstructorLength_bc7dea512ff771>
-        submitted_at: optional<Instant>
-        configured_at: optional<Instant>
-        validated_at: optional<Instant>
-        errored_at: optional<Instant>
+        user_id_attribute: optional::<ConstructorLength_b8138d92cc363a>
+        full_name_attribute: optional::<ConstructorLength_a8fac29b20f3f4>
+        first_name_attribute: optional::<ConstructorLength_657a4d4029c459>
+        last_name_attribute: optional::<ConstructorLength_81ad18485adf42>
+        email_attribute: optional::<ConstructorLength_b7e71307b99201>
+        username_attribute: optional::<ConstructorLength_90fd6ab6e66f0b>
+        country_attribute: optional::<ConstructorLength_bc7dea512ff771>
+        submitted_at: optional::<Instant>
+        configured_at: optional::<Instant>
+        validated_at: optional::<Instant>
+        errored_at: optional::<Instant>
         marked_authorized: Boolean default false
-        odata_api_timeout_interval: optional<StoredMySQLPositiveIntegerField> default 29
-        odata_api_root_url: optional<ConstructorLength_3a1f85cc98a31c>
-        odata_company_id: optional<ConstructorLength_59d342923403ef>
-        sapsf_oauth_root_url: optional<ConstructorLength_d3e6ab9ec7413a>
-        odata_api_request_timeout: optional<StoredMySQLPositiveIntegerField> default 29
-        sapsf_private_key: optional<Text>
-        odata_client_id: optional<ConstructorLength_196f3de71fdb55>
-        oauth_user_id: optional<ConstructorLength_fd2ebf77fb2f66>
+        odata_api_timeout_interval: optional::<StoredMySQLPositiveIntegerField> default 29
+        odata_api_root_url: optional::<ConstructorLength_3a1f85cc98a31c>
+        odata_company_id: optional::<ConstructorLength_59d342923403ef>
+        sapsf_oauth_root_url: optional::<ConstructorLength_d3e6ab9ec7413a>
+        odata_api_request_timeout: optional::<StoredMySQLPositiveIntegerField> default 29
+        sapsf_private_key: optional::<Text>
+        odata_client_id: optional::<ConstructorLength_196f3de71fdb55>
+        oauth_user_id: optional::<ConstructorLength_fd2ebf77fb2f66>
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_58eeeca4aecf0a>
+        history_change_reason: optional::<ConstructorLength_58eeeca4aecf0a>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseCustomerSsoConfigurationRows of
@@ -1615,13 +1640,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
         uuid: Text default
             uuid4Factory.next()
         column_name: Valid_HistoricalEnterpriseGroup_column_name_ConstructorLength
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         group_type: Valid_HistoricalEnterpriseGroup_group_type_ConstructorLength default "flex"
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_797a18fdc65675>
+        history_change_reason: optional::<ConstructorLength_797a18fdc65675>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseGroupRows of HistoricalEnterpriseGroup {
@@ -1642,18 +1668,19 @@ export module OpenEdxEdxEnterpriseEnterprise {
         is_removed: Boolean default false
         uuid: Text default
             uuid4Factory.next()
-        column_group: optional<Text>
-        enterprise_customer_user: optional<StoredMySQLAutoField>
-        pending_enterprise_customer_user: optional<StoredMySQLAutoField>
-        activated_at: optional<Instant> default null
-        column_status: optional<ConstructorLength_7dd418bf1013c5> default "pending"
-        removed_at: optional<Instant> default null
-        errored_at: optional<Instant> default null
+        column_group: optional::<Text>
+        enterprise_customer_user: optional::<StoredMySQLAutoField>
+        pending_enterprise_customer_user: optional::<StoredMySQLAutoField>
+        activated_at: optional::<Instant> default null
+        column_status: optional::<ConstructorLength_7dd418bf1013c5> default "pending"
+        removed_at: optional::<Instant> default null
+        errored_at: optional::<Instant> default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_b955486f307584>
+        history_change_reason: optional::<ConstructorLength_b955486f307584>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalEnterpriseGroupMembershipRows of HistoricalEnterpriseGroupMembership {
@@ -2012,15 +2039,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified()
         uuid: Text default historyDefaults_HistoricalLearnerCreditEnterpriseCourseEnrollment.uuid()
         fulfillment_type: ConstructorLength_eb721a3cbbd51d default "license"
-        enterprise_course_entitlement: optional<StoredMySQLAutoField>
-        enterprise_course_enrollment: optional<StoredMySQLAutoField>
+        enterprise_course_entitlement: optional::<StoredMySQLAutoField>
+        enterprise_course_enrollment: optional::<StoredMySQLAutoField>
         is_revoked: Boolean default false
         transaction_id: Text
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_e905c5e925833b>
+        history_change_reason: optional::<ConstructorLength_e905c5e925833b>
         history_type: Text
-        history_user: optional<Integer> deletion detach
+        history_user: optional::<Integer> deletion detach
     }
     public resource HistoricalLearnerCreditEnterpriseCourseEnrollmentRows of
         HistoricalLearnerCreditEnterpriseCourseEnrollment { identity(history_id) generated }
@@ -2041,15 +2068,15 @@ export module OpenEdxEdxEnterpriseEnterprise {
         modified()
         uuid: Text default historyDefaults_HistoricalLicensedEnterpriseCourseEnrollment.uuid()
         fulfillment_type: ConstructorLength_4475adcf33b652 default "license"
-        enterprise_course_entitlement: optional<StoredMySQLAutoField>
-        enterprise_course_enrollment: optional<StoredMySQLAutoField>
+        enterprise_course_entitlement: optional::<StoredMySQLAutoField>
+        enterprise_course_enrollment: optional::<StoredMySQLAutoField>
         is_revoked: Boolean default false
         license_uuid: Text
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_5bc7d36d729f23>
+        history_change_reason: optional::<ConstructorLength_5bc7d36d729f23>
         history_type: Text
-        history_user: optional<Integer> deletion detach
+        history_user: optional::<Integer> deletion detach
     }
     public resource HistoricalLicensedEnterpriseCourseEnrollmentRows of
         HistoricalLicensedEnterpriseCourseEnrollment { identity(history_id) generated }
@@ -2119,7 +2146,8 @@ export module OpenEdxEdxEnterpriseEnterprise {
         Text requires validation_EnterpriseCustomerBrandingConfiguration_validators_tertiary_color.
         accepts($)
 
-    signature Choices_EnterpriseFulfillmentSource_fulfillment_type { function values() : list<Text>
+    signature Choices_EnterpriseFulfillmentSource_fulfillment_type { function values() : list::<
+        Text>
         }
 
     requires context choices_EnterpriseFulfillmentSource_fulfillment_type:
@@ -2129,7 +2157,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         requires $ in choices_EnterpriseFulfillmentSource_fulfillment_type.values()
 
     signature Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type { function values()
-        : list<Text> }
+        : list::<Text> }
 
     requires context choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type:
         Choices_LearnerCreditEnterpriseCourseEnrollment_fulfillment_type
@@ -2139,7 +2167,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         values()
 
     signature Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type { function values() :
-        list<Text> }
+        list::<Text> }
 
     requires context choices_LicensedEnterpriseCourseEnrollment_fulfillment_type:
         Choices_LicensedEnterpriseCourseEnrollment_fulfillment_type
@@ -2151,23 +2179,24 @@ export module OpenEdxEdxEnterpriseEnterprise {
         requires $ in {"course", "course_run"}
 
     signature Validation_EnterpriseCatalogQuery_validators_content_filter { function accepts(value:
-        object<Text, JsonValue>) : Boolean }
+        object::<Text, JsonValue>) : Boolean }
 
     requires context validation_EnterpriseCatalogQuery_validators_content_filter:
         Validation_EnterpriseCatalogQuery_validators_content_filter
 
-    public intent SourceValidated_EnterpriseCatalogQuery_validators_content_filter: object<Text,
+    public intent SourceValidated_EnterpriseCatalogQuery_validators_content_filter: object::<Text,
         JsonValue> requires validation_EnterpriseCatalogQuery_validators_content_filter.
         accepts($)
 
     signature Validation_EnterpriseCustomerCatalog_validators_content_filter { function
         accepts(value:
-        object<Text, JsonValue>) : Boolean }
+        object::<Text, JsonValue>) : Boolean }
 
     requires context validation_EnterpriseCustomerCatalog_validators_content_filter:
         Validation_EnterpriseCustomerCatalog_validators_content_filter
 
-    public intent SourceValidated_EnterpriseCustomerCatalog_validators_content_filter: object<Text,
+    public intent SourceValidated_EnterpriseCustomerCatalog_validators_content_filter: object::<
+        Text,
         JsonValue> requires validation_EnterpriseCustomerCatalog_validators_content_filter.
         accepts($)
 
@@ -2225,14 +2254,14 @@ export module OpenEdxEdxEnterpriseEnterprise {
     public intent SourceValidated_ChatGPTResponse_prompt_type_choices: Text requires $ in
         {"learner_progress", "learner_engagement"}
 
-    signature Choices_EnterpriseGroup_group_type { function values() : list<Text> }
+    signature Choices_EnterpriseGroup_group_type { function values() : list::<Text> }
 
     requires context choices_EnterpriseGroup_group_type: Choices_EnterpriseGroup_group_type
 
     public intent SourceValidated_EnterpriseGroup_group_type_choices: Text requires $ in
         choices_EnterpriseGroup_group_type.values()
 
-    signature Choices_EnterpriseGroupMembership_column_status { function values() : list<Text> }
+    signature Choices_EnterpriseGroupMembership_column_status { function values() : list::<Text> }
 
     requires context choices_EnterpriseGroupMembership_column_status:
         Choices_EnterpriseGroupMembership_column_status
@@ -2241,7 +2270,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
         $ in choices_EnterpriseGroupMembership_column_status.values()
 
     public query DefaultEnterpriseEnrollmentIntention_realized_enrollments_Navigation(owner:
-        identity<OpenEdxEdxEnterpriseEnterpriseOwner.DefaultEnterpriseEnrollmentIntentionRows>)
+        identity::<OpenEdxEdxEnterpriseEnterpriseOwner.DefaultEnterpriseEnrollmentIntentionRows>)
         {
         from OpenEdxEdxEnterpriseEnterpriseOwner.DefaultEnterpriseEnrollmentRealizationRows as
         edge
@@ -2251,7 +2280,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
 
     public query
         EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogs_Navigation(owner:
-        identity<OpenEdxEdxEnterpriseEnterpriseOwner.
+        identity::<OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerReportingConfigurationRows>) {
         from OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerReportingConfiguration_enterprise_customer_catalogsRows as edge
@@ -2260,7 +2289,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     }
 
     public query AdminNotification_admin_notification_filter_Navigation(owner:
-        identity<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>) {
+        identity::<OpenEdxEdxEnterpriseEnterpriseOwner.AdminNotificationRows>) {
         from OpenEdxEdxEnterpriseEnterpriseOwner.
         AdminNotification_admin_notification_filterRows as edge
         where edge.adminnotification == owner
@@ -2268,7 +2297,7 @@ export module OpenEdxEdxEnterpriseEnterprise {
     }
 
     public query EnterpriseCustomerAdmin_completed_tour_flows_Navigation(owner:
-        identity<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerAdminRows>) {
+        identity::<OpenEdxEdxEnterpriseEnterpriseOwner.EnterpriseCustomerAdminRows>) {
         from OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerAdmin_completed_tour_flowsRows as edge
         where edge.enterprisecustomeradmin == owner

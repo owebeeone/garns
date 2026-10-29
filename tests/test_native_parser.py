@@ -19,17 +19,22 @@ class NativeBoundaryTests(unittest.TestCase):
     def test_stale_api_and_grammar_are_unavailable(self):
         def stale(sha):
             raise ValueError("fingerprint")
-        for module in (SimpleNamespace(API_VERSION=0), SimpleNamespace(API_VERSION=1, NativeParser=stale)):
+        for module in (SimpleNamespace(API_VERSION=0), SimpleNamespace(API_VERSION=2, NativeParser=stale, MAX_CST_DEPTH=128, NativeSyntaxError=ValueError, NativeLimitError=native.NativeLimitError)):
             with self.subTest(module=module), patch.object(native.importlib, "import_module", return_value=module):
                 with self.assertRaises(native.NativeUnavailable):
                     native.load_native("grammar")
+    def test_incomplete_abi_is_unavailable(self):
+        with patch.object(native.importlib, "import_module", return_value=SimpleNamespace(API_VERSION=2)):
+            with self.assertRaises(native.NativeUnavailable):
+                native.load_native("grammar")
+
     def test_syntax_failure_is_never_unavailability(self):
         class SyntaxError(ValueError):
             pass
         class Parser:
             def parse_document(self, source, filename):
                 raise SyntaxError("invalid syntax", 3, 2, 1)
-        with patch.object(native, "load_native", return_value=(SimpleNamespace(NativeSyntaxError=SyntaxError), Parser())):
+        with patch.object(native, "load_native", return_value=(SimpleNamespace(NativeSyntaxError=SyntaxError, NativeLimitError=native.NativeLimitError), Parser())):
             with self.assertRaises(native.NativeSyntaxError) as caught:
                 native.parse_document("bad", "synthetic")
         self.assertEqual((caught.exception.offset, caught.exception.line, caught.exception.column), (3, 2, 1))
@@ -37,9 +42,24 @@ class NativeBoundaryTests(unittest.TestCase):
         class Parser:
             def parse_document(self, source, filename):
                 raise RuntimeError("regex budget")
-        with patch.object(native, "load_native", return_value=(SimpleNamespace(NativeSyntaxError=ValueError), Parser())):
+        with patch.object(native, "load_native", return_value=(SimpleNamespace(NativeSyntaxError=ValueError, NativeLimitError=native.NativeLimitError), Parser())):
             with self.assertRaisesRegex(RuntimeError, "regex budget"):
                 native.parse_document("bad", "synthetic")
+
+    def test_document_dispatch_falls_back_only_for_unavailability(self):
+        from garns import parser
+        source = 'module Example {}'
+        expected = parser.tree_document(parser.parse_text(source), source, 'synthetic')
+        with patch.object(native, 'parse_document', side_effect=native.NativeUnavailable('missing')):
+            self.assertEqual(parser.parse_document(source, 'synthetic', engine='auto'), expected)
+            with self.assertRaises(native.NativeUnavailable):
+                parser.parse_document(source, 'synthetic', engine='native')
+        for error in (native.NativeSyntaxError('invalid', 0, 1, 1), native.NativeLimitError('depth'), RuntimeError('internal')):
+            with self.subTest(error=type(error).__name__), patch.object(native, 'parse_document', side_effect=error), \
+                    patch.object(parser, 'parse_text') as fallback:
+                with self.assertRaises(parser.ParserLimitError if isinstance(error, native.NativeLimitError) else parser.ValidationError if isinstance(error, native.NativeSyntaxError) else RuntimeError):
+                    parser.parse_document(source, 'synthetic', engine='auto')
+                fallback.assert_not_called()
 
 @unittest.skipUnless(importlib.util.find_spec("_garns_native"), "optional native wheel not installed")
 class InstalledNativeTests(unittest.TestCase):

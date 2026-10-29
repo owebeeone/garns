@@ -1,4 +1,5 @@
 """Validate naming against concrete selections and construct review-only proposals."""
+from ..cst import declaration_clause
 import hashlib
 import json
 
@@ -107,7 +108,7 @@ def inventory(r, deployment):
                     shape = first(member.symbol.node, 'type_ref')
                     row = canonical(r, r.declaration_type(member, shape)) if shape else member
                     names = fields(r, row) | fields(r, member)
-                    identity = first(member.symbol.node, 'identity_clause')
+                    identity = declaration_clause(member.symbol.node, 'identity_clause')
                     if identity and first(identity, 'type_ref'):
                         names.add('key')
                     for field_name in sorted(names):

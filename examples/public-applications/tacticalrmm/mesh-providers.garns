@@ -3,7 +3,7 @@
 export module MeshMariaDB {
     public primitive SqlTime {}
     public value Json = null | Boolean | ExactNumber | Text
-        | list<Json> | object<Text, Json>
+        | list::<Json> | object::<Text, Json>
     public intent StoredText32: Text requires length($) <= 32
     public intent StoredText64: Text requires length($) <= 64
     public intent StoredText255: Text requires length($) <= 255
@@ -32,7 +32,7 @@ export module MeshMariaDB {
         identity(id) generated
     }
     public record Row_eventids {
-        identity fkid: identity<Rows_events> { deletion cascade }
+        identity fkid: identity::<Rows_events> { deletion cascade }
         target: optional StoredText255
     }
     public resource Rows_eventids of Row_eventids {
@@ -95,7 +95,7 @@ deployment MeshMariaDBDeployment {
 export module MeshSQLite {
     public primitive SqlTime {}
     public value Json = null | Boolean | ExactNumber | Text
-        | list<Json> | object<Text, Json>
+        | list::<Json> | object::<Text, Json>
     public record Row_main {
         id: Text
         type: optional Text
@@ -120,7 +120,7 @@ export module MeshSQLite {
         identity(id) generated
     }
     public record Row_eventids {
-        identity fkid: identity<Rows_events> { deletion cascade }
+        identity fkid: identity::<Rows_events> { deletion cascade }
         target: optional Text
     }
     public resource Rows_eventids of Row_eventids {
@@ -183,7 +183,7 @@ deployment MeshSQLiteDeployment {
 export module MeshPostgreSQL {
     public primitive SqlTime {}
     public value Json = null | Boolean | ExactNumber | Text
-        | list<Json> | object<Text, Json>
+        | list::<Json> | object::<Text, Json>
     public intent StoredText32: Text requires length($) <= 32
     public intent StoredText64: Text requires length($) <= 64
     public intent StoredText255: Text requires length($) <= 255
@@ -212,7 +212,7 @@ export module MeshPostgreSQL {
         identity(id) generated
     }
     public record Row_eventids {
-        identity fkid: identity<Rows_events> { deletion cascade }
+        identity fkid: identity::<Rows_events> { deletion cascade }
         target: optional StoredText255
     }
     public resource Rows_eventids of Row_eventids {

@@ -4,7 +4,7 @@ The value evaluator remains the only recursive expression interpreter. This
 module supplies explicit-mode dispatch and clause scheduling to both models.
 """
 from .model import children
-from ..cst import boolean_chain, reference_spine, CSTError
+from ..cst import boolean_chain, reference_spine, scalar, CSTError
 from ..values import BooleanValue, EvaluationError, EvaluationErrorCode, ValueKind
 from ..values.evaluator import evaluate as evaluate_value
 
@@ -94,5 +94,5 @@ def evaluate_condition(node, *, lookup, supports, application, dependence=None, 
         if kind in {'type_ref', 'applied_reference', 'postfix'}:
             return application(part)
         return NotImplemented
-    return evaluate_value(node, lookup, expected_type=ValueKind.BOOLEAN,
+    return evaluate_value(scalar(node), lookup, expected_type=ValueKind.BOOLEAN,
                           dependence=dependence, can_defer=can_defer, extension=extension)

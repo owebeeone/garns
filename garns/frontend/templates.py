@@ -1,5 +1,6 @@
 """Positional template application, dependent substitution and bounded structural constraints."""
 from dataclasses import replace
+from ..cst import scalar, reference_spine, call_arguments
 
 from .model import (CALLABLE_KINDS, TYPE_KINDS, ArgumentSite, Ref, Scope, Symbol, children, first,
                     spelling, tokens)
@@ -18,11 +19,17 @@ def resolve_type(r, node, scope, env, purpose):
 
 
 def _resolve_type(r, node, scope, env, purpose):
-    from .composition import world_access
     if node is None:
         r.error('E_TYPE', 'missing type/argument syntax', {}, scope)
+    node = scalar(node)
     kind = node['node']
-    if kind in {'prefix_optional', 'optional_generic', 'type_union', 'type_atom'}:
+    if kind == 'grouped' and len(children(node)) == 1:
+        return resolve_type(r, children(node)[0], scope, env, purpose)
+    if kind in {'type_expr', 'argument_type_expr'}:
+        arguments = tuple(resolve_type(r, part, scope, env, purpose) for part in children(node))
+        symbol = Symbol('type_union', 'type_expression', node, r.scope_file(scope), scope)
+        return Ref(symbol, env, args=arguments)
+    if kind in {'prefix_optional', 'argument_optional', 'optional_generic', 'type_union', 'type_atom'}:
         arguments = [resolve_type(r, n, scope, env, purpose) for n in children(node)
                      if n['node'] not in {'name_list'}]
         symbol = Symbol('optional' if 'optional' in kind else kind, 'type_expression',
@@ -33,13 +40,13 @@ def _resolve_type(r, node, scope, env, purpose):
                 for name in children(excluded, 'name'):
                     r.member(arguments[0], tokens(name)[0], scope, name)
         return Ref(symbol, env, args=tuple(arguments))
-    if kind == 'null_type':
+    if kind in {'null_type', 'null'}:
         return Ref(Symbol('null', 'null', node, scope.owner.file if scope.owner else
                           next(p for p, s in r.files.items() if s is scope), scope))
     if kind == 'external_resource_type':
         return Ref(Symbol('external resource', 'resource_kind', node, scope.owner.file, scope,
                           flags={'extern'}))
-    if kind == 'structural_type':
+    if kind == 'structural_type' or kind == 'object_literal' and not children(node):
         symbol = Symbol('<structural>', 'record', node, scope.owner.file if scope.owner else
                         next(p for p, s in r.files.items() if s is scope), scope)
         symbol.members = Scope(scope, symbol)
@@ -49,42 +56,18 @@ def _resolve_type(r, node, scope, env, purpose):
             if field.symbol.declared_type:
                 r.attempt(resolve_type, r, field.symbol.declared_type, symbol.members, env, 'type')
         return Ref(symbol, env)
-    if kind != 'type_ref':
-        if purpose == 'argument' and kind not in {'structural_type', 'null_type', 'external_resource_type'}:
+    view = reference_spine(node)
+    if view is None:
+        if purpose in {'type', 'constraint', 'instantiate', 'inherit'}:
+            r.error('E_TYPE_FORM', 'expression is not a supported type or constraint form', node, scope)
+        if purpose == 'argument' and kind not in {'structural_type', 'null', 'external_resource_type'}:
             from .constant_values import resolve_constant
             return resolve_constant(r, node, scope, env)
         value = expression_type(r, node, scope, env)
         if value:
             return value
         r.error('E_ARGUMENT', 'argument has no resolvable declaration or value', node, scope)
-    segments = children(node, 'type_segment')
-    ref = None
-    for index, segment in enumerate(segments):
-        name = next(n['text'] for n in segment['children'] if n.get('token') == 'TYPE_NAME')
-        # identity<T> is intrinsic; expression/provider bindings called identity remain lexical.
-        if index == 0:
-            ref = r.builtins.names['identity'] if name == 'identity' and first(
-                segment, 'type_arguments') else r.lookup(name, scope, env, segment)
-        else:
-            ref = r.member(ref, name, scope, segment)
-        world_access(r, r.dereference(ref, scope, segment), scope, segment)
-        args = first(segment, 'type_arguments')
-        if args:
-            actuals = children(args)
-            ref = apply(r, ref, actuals, segment, scope, env, children(args), application_node=node)
-        elif (ref.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
-              not all(f.uid in ref.env for f in ref.symbol.formals)):
-            # A .Surface is an abstract contract, not an allocation with omitted arguments.
-            later_surface = index + 1 < len(segments) and tokens(segments[index + 1])[0] == 'Surface'
-            if not later_surface:
-                ref = apply(r, ref, [], segment, scope, env)
-    parenthesized = [n for n in children(node) if n['node'] != 'type_segment']
-    if parenthesized:
-        if ref.symbol.kind != 'constraint_constructor':
-            r.error('E_CONSTRAINT_FORM', 'type-call syntax has no defined constraint meaning for '+
-                    ref.symbol.name, node, scope, [ref])
-        ref = Ref(ref.symbol, ref.env, ref.instance,
-                  tuple(resolve_type(r, n, scope, env, 'constraint') for n in parenthesized))
+    ref = resolve_reference(r, node, scope, env, purpose)
     if ref.symbol.kind == 'constraint_constructor' and ref.symbol.name == 'IdentityRoleTarget':
         if len(ref.args) != 1:
             r.error('E_ARITY', 'IdentityRoleTarget expects one role', node, scope)
@@ -109,6 +92,58 @@ def _resolve_type(r, node, scope, env, purpose):
     return ref
 
 
+def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
+    """Resolve the authored spine; optional prefix traversal is used for headers."""
+    from .composition import world_access
+    view = reference_spine(node)
+    if view is None:
+        return expression_type(r, node, scope, env)
+    steps = view.steps if steps is None else tuple(steps)
+    if view.name is None:
+        ref = resolve_type(r, view.root, scope, env, purpose)
+    else:
+        intrinsic = view.name == 'identity' and steps and steps[0].kind == 'application'
+        ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
+    world_access(r, r.dereference(ref, scope, view.root), scope, view.root)
+    def omitted(current, following, syntax):
+        if (current.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
+                not all(formal.uid in current.env for formal in current.symbol.formals) and
+                not (following and (following.kind == 'application' or
+                     following.kind == 'member' and following.name == 'Surface'))):
+            return apply(r, current, [], syntax, scope, env)
+        return current
+    ref = omitted(ref, steps[0] if steps else None, view.root)
+    for index, step in enumerate(steps):
+        following = steps[index+1] if index+1 < len(steps) else None
+        if step.kind == 'member':
+            ref = r.member(ref, step.name, scope, step.syntax)
+            world_access(r, r.dereference(ref, scope, step.syntax), scope, step.syntax)
+            ref = omitted(ref, following, step.syntax)
+        elif step.kind == 'application':
+            ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
+                        step.arguments, application_node=node)
+        elif step.kind == 'call' and ref.symbol.kind == 'constraint_constructor':
+            arguments = call_arguments(step)
+            if any(argument.name is not None for argument in arguments):
+                r.error('E_CONSTRAINT_FORM', 'constraint arguments must be positional', step.syntax, scope)
+            ref = Ref(ref.symbol, ref.env, ref.instance,
+                      tuple(resolve_type(r, argument.value, scope, env, 'constraint')
+                            for argument in arguments))
+        elif step.kind == 'without':
+            for field in step.fields:
+                r.member(ref, field, scope, step.syntax)
+            ref = Ref(Symbol('type_atom', 'type_expression', step.syntax, r.scope_file(scope), scope),
+                      env, args=(ref,))
+        else:
+            if purpose in {'type', 'constraint', 'instantiate', 'inherit'}:
+                r.error('E_CONSTRAINT_FORM', 'runtime calls and indices are not type or constraint forms',
+                        step.syntax, scope, [ref])
+            # Runtime calls and indices retain the semantic expression owner's
+            # signature/visibility checks, with their original authored syntax.
+            return expression_type(r, node, scope, env)
+    return ref
+
+
 def parameter_kind(ref):
     return next(iter(ref.symbol.flags)) if ref.symbol.kind == 'parameter' else ref.symbol.kind
 
@@ -128,7 +163,13 @@ def matches_kind(formal, actual):
 def formal_argument(r, formal, syntax, scope, environment, bindings):
     """Formal-aware formation used by explicit/default and deduced bindings."""
     if 'value' not in formal.flags:
-        return resolve_type(r, syntax, scope, environment, 'argument')
+        actual = resolve_type(r, syntax, scope, environment, 'argument')
+        if ('module' in formal.flags and actual.symbol.kind == 'module' and actual.symbol.formals
+                and any(item.uid not in actual.env for item in actual.symbol.formals)
+                and all(item.uid in actual.env or item.default is not None
+                        for item in actual.symbol.formals)):
+            actual = apply(r, actual, [], syntax, scope, environment)
+        return actual
     from .constant_values import resolve_constant, value_type_identity
     from ..values import EvaluationError
     from .specialization import dependent
@@ -167,7 +208,7 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=(), *, ap
     bindings = []
     normalized_actuals = []
     def bind_one(formal, supplied_value, supplied, index):
-        if isinstance(supplied_value, dict) and (supplied or 'value' in formal.flags):
+        if isinstance(supplied_value, dict):
             value_scope = scope if supplied else formal.constraint_scope
             value_env = outer_env if supplied else env
             actual = formal_argument(r, formal, supplied_value, value_scope, value_env, env)

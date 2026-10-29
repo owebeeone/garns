@@ -7,7 +7,7 @@ export module OpenEdxDjangoModelUtilsModelUtils {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record TimeStampedModel {
         created: Instant default djangoDefaultClock.now()
@@ -18,8 +18,8 @@ export module OpenEdxDjangoModelUtilsModelUtils {
     }
 
     public record TimeFramedModel {
-        column_start: optional<Instant>
-        column_end: optional<Instant>
+        column_start: optional::<Instant>
+        column_end: optional::<Instant>
     }
 
     public record StatusModel {

@@ -12,13 +12,13 @@ import "choice_domains.garns" as C
 module KoboCoreBundle {
     public create V.KoboValues as S
     public create E.KoboEnumerations as Enums
-    public create P.KoboPublicDocuments<S> as PublicShapes
-    public create T.KoboStructuredValues<S> as Structured
+    public create P.KoboPublicDocuments::<S> as PublicShapes
+    public create T.KoboStructuredValues::<S> as Structured
     public create RP.KoboReports as Reports
-    public create R.KoboRelational<S> as Store
-    public create D.KoboDocuments<S> as Docs
-    public create J.KoboSchemaDocuments<S> as Shapes
-    public create C.KoboChoiceValidation<S> as Validation
+    public create R.KoboRelational::<S> as Store
+    public create D.KoboDocuments::<S> as Docs
+    public create J.KoboSchemaDocuments::<S> as Shapes
+    public create C.KoboChoiceValidation::<S> as Validation
 }
 
 // Selected source resources drive these original persistence-facing projections.
@@ -27,15 +27,15 @@ module KoboPersistenceQueries<component Core: KoboCoreBundle> {
     // their authorization, scheduling, storage and error behavior remain external.
     requires task exportInBackground(exportTaskUid: Text)
     requires task importInBackground(importTaskUid: Text)
-    query submissionsForForm(form: identity<Core.Store.KpiXFormRows>) {
+    query submissionsForForm(form: identity::<Core.Store.KpiXFormRows>) {
         select {
             from Core.Store.KpiInstanceRows as submission
             where submission.f_xform == form
             show id=submission.f_id, payload=submission.f_json, status=submission.f_status
         }
     }
-    query explicitGrants(asset: identity<Core.Store.KpiAssetRows>,
-        user: identity<Core.Store.KpiUserRows>) {
+    query explicitGrants(asset: identity::<Core.Store.KpiAssetRows>,
+        user: identity::<Core.Store.KpiUserRows>) {
         select {
             from Core.Store.KpiObjectPermissionRows as grant
             where grant.f_asset == asset and grant.f_user == user
@@ -49,21 +49,21 @@ module KoboPersistenceQueries<component Core: KoboCoreBundle> {
             show id=report.f_id, user=report.f_user_id, organization=report.f_organization_id
         }
     }
-    query formsForOwner(owner: identity<Core.Store.KpiUserRows>) {
+    query formsForOwner(owner: identity::<Core.Store.KpiUserRows>) {
         select {
             from Core.Store.KpiXFormRows as form
             where form.f_user == owner
             show id=form.f_id, title=form.f_title, uid=form.f_mongo_uuid
         }
     }
-    query submissionMedia(submission: identity<Core.Store.KpiInstanceRows>) {
+    query submissionMedia(submission: identity::<Core.Store.KpiInstanceRows>) {
         select {
             from Core.Store.KpiAttachmentRows as media
             where media.f_instance == submission
             show id=media.f_id, file=media.f_media_file, deleted=media.f_deleted_at
         }
     }
-    query assetVersions(asset: identity<Core.Store.KpiAssetRows>) {
+    query assetVersions(asset: identity::<Core.Store.KpiAssetRows>) {
         select {
             from Core.Store.KpiAssetVersionRows as version
             where version.f_asset == asset
@@ -74,12 +74,12 @@ module KoboPersistenceQueries<component Core: KoboCoreBundle> {
 
 world KoboCoreWorld {
     public create KoboCoreBundle as Core
-    public create KoboPersistenceQueries<Core> as Reads
+    public create KoboPersistenceQueries::<Core> as Reads
 }
 world KoboBillingWorld {
     public create KoboCoreBundle as Core
-    public create B.KoboBilling<Core.Store> as Billing
-    public create KoboPersistenceQueries<Core> as Reads
+    public create B.KoboBilling::<Core.Store> as Billing
+    public create KoboPersistenceQueries::<Core> as Reads
 }
 export create KoboCoreWorld as KoboCoreExample
 export create KoboBillingWorld as KoboBillingExample

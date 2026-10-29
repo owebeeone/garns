@@ -15,7 +15,7 @@ export module OMSDocuments {
         category: Text
         service: Text
         offer: Text
-        attributes: object<Text, JsonValue>
+        attributes: object::<Text, JsonValue>
     }
     public record ProjectItemIssueFields {
         summary: Text
@@ -51,29 +51,29 @@ export module OMSDocuments {
         projectName: Text
     }
     // Consumed webhook members, with arbitrary upstream members explicitly preserved.
-    public record WebhookAuthor { name: optional Text; extra: object<Text, JsonValue> }
+    public record WebhookAuthor { name: optional Text; extra: object::<Text, JsonValue> }
     public record WebhookComment {
         id: optional JsonValue
         body: optional Text
         author: optional WebhookAuthor
-        extra: object<Text, JsonValue>
+        extra: object::<Text, JsonValue>
     }
     public record Change {
         field: optional Text
         to: optional Text
-        extra: object<Text, JsonValue>
+        extra: object::<Text, JsonValue>
     }
-    public record Changelog { items: list<Change>; extra: object<Text, JsonValue> }
+    public record Changelog { items: list::<Change>; extra: object::<Text, JsonValue> }
     public record JiraWebhook {
         webhookEvent: optional Text
         comment: optional WebhookComment
         changelog: optional Changelog
-        extra: object<Text, JsonValue>
+        extra: object::<Text, JsonValue>
     }
     public record MappingResponse { mp_id: optional Integer; jira_id: optional Integer }
     public record UpdateMessage { content: Text }
     public record UpdateProjectItem {
         status: W.OMSWire.MPProjectItem_Status
-        user_secrets: object<Text, JsonValue>
+        user_secrets: object::<Text, JsonValue>
     }
 }

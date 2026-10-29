@@ -134,8 +134,8 @@ class RenamerSyntaxTests(unittest.TestCase):
                 self.parse(source)
 
     def test_generic_deployments_without_renamer_keep_their_old_syntax(self):
-        self.parse('deployment Generic<type Id> {create App<Id> as app world app}')
-        self.parse('create Generic<Text> as mainDeployment')
+        self.parse('deployment Generic<type Id> {create App::<Id> as app world app}')
+        self.parse('create Generic::<Text> as mainDeployment')
 
     def test_standalone_renamer_requires_deployment_context(self):
         path = Path('/virtual/names.garns').resolve()
@@ -221,8 +221,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         self.assertTrue(r.run()['complete'])
 
     def test_selected_bound_world_keeps_its_arguments_and_instance_identity(self):
-        r = self.linked({'data.garns': 'world App<type Id> {public record Row {id:Id}} '
-                                      'export create App<Text> as app',
+        r = self.linked({'data.garns': 'world App<type Id> {public record Row {id:Id}} export create App::<Text> as app',
                          'main.garns': 'deployment mainDeployment {'
                                        'import "data.garns" as P select {app} world app}'})
         report = analyze(r.documents, Path('/virtual/main.garns').resolve())

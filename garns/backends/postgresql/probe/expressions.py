@@ -1,6 +1,7 @@
 """Disposable SQL expression visitor. Unsupported semantics fail explicitly."""
 from decimal import Decimal
 from ....resolved_graph import ExpressionVisitor
+from ....cst import boolean_chain, reference_spine, CSTError
 from .ddl import ProbeUnsupported, quote
 
 
@@ -47,7 +48,8 @@ class SQLExpressionVisitor(ExpressionVisitor):
         if callee.implementation_kind == 'builtin':
             if callee.name == 'length' and len(values) == 1:
                 # Restrict this rule to text, not collections or bytes.
-                if args[0][1].result_type.name != 'Text':
+                argument_type = args[0][1].result_type
+                if argument_type is None or argument_type.name != 'Text':
                     raise ProbeUnsupported('length lowering currently requires Text')
                 return 'char_length(' + values[0] + ')'
             raise ProbeUnsupported('unsupported builtin ' + callee.name)
@@ -62,9 +64,47 @@ class SQLExpressionVisitor(ExpressionVisitor):
                     dict(zip((p.identity for p in params), values)), self.active + (callee.identity,))
         return '(' + callee.body.accept(visitor) + ')'
 
+    def boolean_expression(self, expression):
+        """Lower flat authored operand/operator views, grouping AND before OR."""
+        try:
+            operands, operators = boolean_chain(expression.syntax)
+        except CSTError as error:
+            raise ProbeUnsupported(str(error)) from error
+        if any(operator not in {'and', 'or'} for operator in operators):
+            raise ProbeUnsupported('unsupported Boolean operator')
+        parts = expression.children
+        if len(parts) != 2*len(operators)+1 or any(
+                operator.syntax_kind != 'boolean_operator' for operator in parts[1::2]):
+            raise ProbeUnsupported('malformed Boolean expression views')
+        views = parts[::2]
+        if len(views) != len(operands):
+            raise ProbeUnsupported('Boolean syntax and expression views differ')
+        values = [operand.accept(self) for operand in views]
+        conjunctions = []
+        current = values[0]
+        for operator, value in zip(operators, values[1:]):
+            if operator == 'and':
+                current = '(' + current + ' AND ' + value + ')'
+            else:
+                conjunctions.append(current)
+                current = value
+        conjunctions.append(current)
+        result = conjunctions[0]
+        for value in conjunctions[1:]:
+            result = '(' + result + ' OR ' + value + ')'
+        return result
+
     def visit_expression(self, expression):
         kind, parts = expression.syntax_kind, expression.children
-        if kind == 'postfix':
+        if kind in {'boolean_sequence', 'argument_boolean'}:
+            return self.boolean_expression(expression)
+        if kind in {'path', 'postfix'}:
+            try:
+                view = reference_spine(expression.syntax)
+            except CSTError as error:
+                raise ProbeUnsupported(str(error)) from error
+            if view is None or len(view.steps) != 1 or view.steps[0].kind != 'call':
+                raise ProbeUnsupported('member/index/chained postfix lowering is not supported')
             if len(parts) == 2 and hasattr(parts[1], 'callee'):
                 return parts[1].accept(self)
             raise ProbeUnsupported('member/index/chained postfix lowering is not supported')

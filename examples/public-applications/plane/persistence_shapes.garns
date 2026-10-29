@@ -326,7 +326,7 @@ module PersistenceShapes {
     }
     public record ProjectMember_preferences_DefaultShape_navigation {
         default_tab: Text default "work_items"
-        hide_in_more_menu: list<Json> default []
+        hide_in_more_menu: list::<Json> default []
     }
     public record ProjectMember_preferences_DefaultShape {
         pages: ProjectMember_preferences_DefaultShape_pages default {block_display = true}
@@ -380,7 +380,7 @@ module PersistenceShapes {
     }
     public record ProjectUserProperty_preferences_DefaultShape_navigation {
         default_tab: Text default "work_items"
-        hide_in_more_menu: list<Json> default []
+        hide_in_more_menu: list::<Json> default []
     }
     public record ProjectUserProperty_preferences_DefaultShape {
         pages: ProjectUserProperty_preferences_DefaultShape_pages default {block_display = true}

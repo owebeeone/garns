@@ -14,13 +14,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record DegreedGlobalConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DegreedGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse degreedglobalconfiguration_set
         enabled: Boolean default false
         completion_status_api_path:
@@ -46,9 +47,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_DegreedEnterpriseCustomerConfiguration.next_modified() on create, change
-        deleted_at: optional<Instant>
+        deleted_at: optional::<Instant>
         display_name: Valid_DegreedEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse degreedenterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_DegreedEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -59,13 +60,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         VarcharBound_c00872013c3af8 default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional<Instant>
-        last_content_sync_attempted_at: optional<Instant>
-        last_learner_sync_attempted_at: optional<Instant>
-        last_sync_errored_at: optional<Instant>
-        last_content_sync_errored_at: optional<Instant>
-        last_learner_sync_errored_at: optional<Instant>
-        last_modified_at: optional<Instant> assigned
+        last_sync_attempted_at: optional::<Instant>
+        last_content_sync_attempted_at: optional::<Instant>
+        last_learner_sync_attempted_at: optional::<Instant>
+        last_sync_errored_at: optional::<Instant>
+        last_content_sync_errored_at: optional::<Instant>
+        last_learner_sync_errored_at: optional::<Instant>
+        last_modified_at: optional::<Instant> assigned
             lifecycle_DegreedEnterpriseCustomerConfiguration.next_last_modified_at() on create,
             change
         column_key: Valid_DegreedEnterpriseCustomerConfiguration_column_key_Length default ""
@@ -113,33 +114,34 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_DegreedLearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional<Text>
-        user_email: optional<Valid_DegreedLearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional::<Text>
+        user_email: optional::<Valid_DegreedLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional::<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
         course_id: Valid_DegreedLearnerDataTransmissionAudit_course_id_Length
-        content_title: optional<Valid_DegreedLearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional::<Valid_DegreedLearnerDataTransmissionAudit_content_title_Length>
         default null
         course_completed: Boolean default true
         progress_status: Valid_DegreedLearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional<Instant>
+        completed_timestamp: optional::<Instant>
         instructor_name: Valid_DegreedLearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional<Float64>
-        total_hours: optional<Float64>
-        subsection_id: optional<Valid_DegreedLearnerDataTransmissionAudit_subsection_id_Length>
-        subsection_name: optional<Valid_DegreedLearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional<Valid_DegreedLearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional<Text>
+        grade: optional::<Float64>
+        total_hours: optional::<Float64>
+        subsection_id: optional::<Valid_DegreedLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional::<
+            Valid_DegreedLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional::<Valid_DegreedLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional::<Text>
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional<VarcharBound_3c7ff451a36db6> default
+        optional::<VarcharBound_3c7ff451a36db6> default
         null
         api_record:
-            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse degreedlearnerdatatransmissionaudit
         degreed_user_email: Valid_DegreedLearnerDataTransmissionAudit_degreed_user_email_Length
         degreed_completed_timestamp:
-        optional<VarcharBound_23a710879bc960>
+        optional::<VarcharBound_23a710879bc960>
     }
     public resource DegreedLearnerDataTransmissionAuditRows of DegreedLearnerDataTransmissionAudit {
         identity(id) generated
@@ -176,7 +178,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed {
     signature Lifecycle_DegreedEnterpriseCustomerConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional<Instant>
+        function next_last_modified_at() : optional::<Instant>
     }
     requires context lifecycle_DegreedEnterpriseCustomerConfiguration:
         Lifecycle_DegreedEnterpriseCustomerConfiguration
@@ -207,7 +209,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Degreed2EnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
@@ -217,9 +219,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_Degreed2EnterpriseCustomerConfiguration.next_modified() on create, change
-        deleted_at: optional<Instant>
+        deleted_at: optional::<Instant>
         display_name: Valid_Degreed2EnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse degreed2enterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_Degreed2EnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -230,17 +232,17 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         VarcharBound_057aadc79e025f default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional<Instant>
-        last_content_sync_attempted_at: optional<Instant>
-        last_learner_sync_attempted_at: optional<Instant>
-        last_sync_errored_at: optional<Instant>
-        last_content_sync_errored_at: optional<Instant>
-        last_learner_sync_errored_at: optional<Instant>
-        last_modified_at: optional<Instant> assigned
+        last_sync_attempted_at: optional::<Instant>
+        last_content_sync_attempted_at: optional::<Instant>
+        last_learner_sync_attempted_at: optional::<Instant>
+        last_sync_errored_at: optional::<Instant>
+        last_content_sync_errored_at: optional::<Instant>
+        last_learner_sync_errored_at: optional::<Instant>
+        last_modified_at: optional::<Instant> assigned
             lifecycle_Degreed2EnterpriseCustomerConfiguration.next_last_modified_at() on create,
             change
-        decrypted_client_id: optional<Text> default ""
-        decrypted_client_secret: optional<Text> default ""
+        decrypted_client_id: optional::<Text> default ""
+        decrypted_client_secret: optional::<Text> default ""
         degreed_base_url: Valid_Degreed2EnterpriseCustomerConfiguration_degreed_base_url_Length
         default ""
         degreed_token_fetch_base_url:
@@ -273,33 +275,34 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_Degreed2LearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional<Text>
-        user_email: optional<Valid_Degreed2LearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional::<Text>
+        user_email: optional::<Valid_Degreed2LearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional::<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
         course_id: Valid_Degreed2LearnerDataTransmissionAudit_course_id_Length
-        content_title: optional<Valid_Degreed2LearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional::<Valid_Degreed2LearnerDataTransmissionAudit_content_title_Length>
         default null
         course_completed: Boolean default true
         progress_status: Valid_Degreed2LearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional<Instant>
+        completed_timestamp: optional::<Instant>
         instructor_name: Valid_Degreed2LearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional<Float64>
-        total_hours: optional<Float64>
-        subsection_id: optional<Valid_Degreed2LearnerDataTransmissionAudit_subsection_id_Length>
-        subsection_name: optional<Valid_Degreed2LearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional<Valid_Degreed2LearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional<Text>
+        grade: optional::<Float64>
+        total_hours: optional::<Float64>
+        subsection_id: optional::<Valid_Degreed2LearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional::<
+            Valid_Degreed2LearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional::<Valid_Degreed2LearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional::<Text>
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional<VarcharBound_012017cbcb3b7b> default
+        optional::<VarcharBound_012017cbcb3b7b> default
         null
         api_record:
-            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse degreed2learnerdatatransmissionaudit
         degreed_user_email: Valid_Degreed2LearnerDataTransmissionAudit_degreed_user_email_Length
         degreed_completed_timestamp:
-        optional<VarcharBound_4ecee1dc3a0125>
+        optional::<VarcharBound_4ecee1dc3a0125>
     }
     public resource Degreed2LearnerDataTransmissionAuditRows of Degreed2LearnerDataTransmissionAudit
         {
@@ -333,7 +336,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsDegreed2 {
     signature Lifecycle_Degreed2EnterpriseCustomerConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional<Instant>
+        function next_last_modified_at() : optional::<Instant>
     }
     requires context lifecycle_Degreed2EnterpriseCustomerConfiguration:
         Lifecycle_Degreed2EnterpriseCustomerConfiguration
@@ -366,7 +369,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record SoftDeletionModel {
         created: Instant default
@@ -375,7 +378,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_SoftDeletionModel.next_modified() on create, change
-        deleted_at: optional<Instant>
+        deleted_at: optional::<Instant>
     }
 
     public record EnterpriseCustomerPluginConfiguration {
@@ -385,9 +388,9 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_EnterpriseCustomerPluginConfiguration.next_modified() on create, change
-        deleted_at: optional<Instant>
+        deleted_at: optional::<Instant>
         display_name: Valid_EnterpriseCustomerPluginConfiguration_display_name_Length default ""
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprisecustomerpluginconfiguration_set deletion cascade
         idp_id: Valid_EnterpriseCustomerPluginConfiguration_idp_id_Length default ""
         active: Boolean
@@ -398,13 +401,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         VarcharBound_9a7f3e8d5cc756 default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional<Instant>
-        last_content_sync_attempted_at: optional<Instant>
-        last_learner_sync_attempted_at: optional<Instant>
-        last_sync_errored_at: optional<Instant>
-        last_content_sync_errored_at: optional<Instant>
-        last_learner_sync_errored_at: optional<Instant>
-        last_modified_at: optional<Instant> assigned
+        last_sync_attempted_at: optional::<Instant>
+        last_content_sync_attempted_at: optional::<Instant>
+        last_learner_sync_attempted_at: optional::<Instant>
+        last_sync_errored_at: optional::<Instant>
+        last_content_sync_errored_at: optional::<Instant>
+        last_learner_sync_errored_at: optional::<Instant>
+        last_modified_at: optional::<Instant> assigned
             lifecycle_EnterpriseCustomerPluginConfiguration.next_last_modified_at() on create,
             change
     }
@@ -423,10 +426,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_modified() on create, change
-        deleted_at: optional<Instant>
+        deleted_at: optional::<Instant>
         display_name: Valid_GenericEnterpriseCustomerPluginConfiguration_display_name_Length default
         ""
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse genericenterprisecustomerpluginconfiguration_set deletion
         cascade
         idp_id: Valid_GenericEnterpriseCustomerPluginConfiguration_idp_id_Length default ""
@@ -438,13 +441,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         VarcharBound_5713227d534781 default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional<Instant>
-        last_content_sync_attempted_at: optional<Instant>
-        last_learner_sync_attempted_at: optional<Instant>
-        last_sync_errored_at: optional<Instant>
-        last_content_sync_errored_at: optional<Instant>
-        last_learner_sync_errored_at: optional<Instant>
-        last_modified_at: optional<Instant> assigned
+        last_sync_attempted_at: optional::<Instant>
+        last_content_sync_attempted_at: optional::<Instant>
+        last_learner_sync_attempted_at: optional::<Instant>
+        last_sync_errored_at: optional::<Instant>
+        last_content_sync_errored_at: optional::<Instant>
+        last_learner_sync_errored_at: optional::<Instant>
+        last_modified_at: optional::<Instant> assigned
             lifecycle_GenericEnterpriseCustomerPluginConfiguration.next_last_modified_at() on
             create, change
     }
@@ -467,8 +470,8 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ApiResponseRecord.next_modified() on create, change
-        status_code: optional<StoredMySQLPositiveIntegerField>
-        body: optional<Text>
+        status_code: optional::<StoredMySQLPositiveIntegerField>
+        body: optional::<Text>
     }
     public resource ApiResponseRecordRows of ApiResponseRecord {
         identity(id) generated
@@ -481,28 +484,28 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_LearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional<Text>
-        user_email: optional<Valid_LearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional::<Text>
+        user_email: optional::<Valid_LearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional::<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
         course_id: Valid_LearnerDataTransmissionAudit_course_id_Length
-        content_title: optional<Valid_LearnerDataTransmissionAudit_content_title_Length> default
+        content_title: optional::<Valid_LearnerDataTransmissionAudit_content_title_Length> default
         null
         course_completed: Boolean default true
         progress_status: Valid_LearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional<Instant>
+        completed_timestamp: optional::<Instant>
         instructor_name: Valid_LearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional<Float64>
-        total_hours: optional<Float64>
-        subsection_id: optional<Valid_LearnerDataTransmissionAudit_subsection_id_Length>
-        subsection_name: optional<Valid_LearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional<Valid_LearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional<Text>
+        grade: optional::<Float64>
+        total_hours: optional::<Float64>
+        subsection_id: optional::<Valid_LearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional::<Valid_LearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional::<Valid_LearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional::<Text>
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional<Valid_LearnerDataTransmissionAudit_friendly_status_message_Length> default null
+        optional::<Valid_LearnerDataTransmissionAudit_friendly_status_message_Length> default null
         api_record:
-            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse learnerdatatransmissionaudit
     }
     public intent Valid_LearnerDataTransmissionAudit_user_email_Length: Text requires length($)
@@ -532,29 +535,30 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_GenericLearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional<Text>
-        user_email: optional<Valid_GenericLearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional::<Text>
+        user_email: optional::<Valid_GenericLearnerDataTransmissionAudit_user_email_Length>
+        plugin_configuration_id: optional::<StoredMySQLIntegerField>
+        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
         course_id: Valid_GenericLearnerDataTransmissionAudit_course_id_Length
-        content_title: optional<Valid_GenericLearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional::<Valid_GenericLearnerDataTransmissionAudit_content_title_Length>
         default null
         course_completed: Boolean default true
         progress_status: Valid_GenericLearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional<Instant>
+        completed_timestamp: optional::<Instant>
         instructor_name: Valid_GenericLearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional<Float64>
-        total_hours: optional<Float64>
-        subsection_id: optional<Valid_GenericLearnerDataTransmissionAudit_subsection_id_Length>
-        subsection_name: optional<Valid_GenericLearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional<Valid_GenericLearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional<Text>
+        grade: optional::<Float64>
+        total_hours: optional::<Float64>
+        subsection_id: optional::<Valid_GenericLearnerDataTransmissionAudit_subsection_id_Length>
+        subsection_name: optional::<
+            Valid_GenericLearnerDataTransmissionAudit_subsection_name_Length>
+        column_status: optional::<Valid_GenericLearnerDataTransmissionAudit_column_status_Length>
+        error_message: optional::<Text>
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional<VarcharBound_02d1f44b883db0> default
+        optional::<VarcharBound_02d1f44b883db0> default
         null
         api_record:
-            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse genericlearnerdatatransmissionaudit
     }
     public resource GenericLearnerDataTransmissionAuditRows of GenericLearnerDataTransmissionAudit {
@@ -588,28 +592,30 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_ContentMetadataItemTransmission.next_modified() on create, change
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse contentmetadataitemtransmission_set
         integrated_channel_code:
         Valid_ContentMetadataItemTransmission_integrated_channel_code_Length
-        plugin_configuration_id: optional<StoredMySQLPositiveIntegerField>
+        plugin_configuration_id: optional::<StoredMySQLPositiveIntegerField>
         content_id: Valid_ContentMetadataItemTransmission_content_id_Length
-        content_title: optional<Valid_ContentMetadataItemTransmission_content_title_Length> default
+        content_title: optional::<
+            Valid_ContentMetadataItemTransmission_content_title_Length> default
         null
-        channel_metadata: object<Text, JsonValue>
-        content_last_changed: optional<Instant>
-        enterprise_customer_catalog_uuid: optional<Text>
-        remote_deleted_at: optional<Instant>
-        remote_created_at: optional<Instant>
-        remote_errored_at: optional<Instant>
-        remote_updated_at: optional<Instant>
-        api_response_status_code: optional<StoredMySQLPositiveIntegerField>
+        channel_metadata: object::<Text, JsonValue>
+        content_last_changed: optional::<Instant>
+        enterprise_customer_catalog_uuid: optional::<Text>
+        remote_deleted_at: optional::<Instant>
+        remote_created_at: optional::<Instant>
+        remote_errored_at: optional::<Instant>
+        remote_updated_at: optional::<Instant>
+        api_response_status_code: optional::<StoredMySQLPositiveIntegerField>
         friendly_status_message:
-        optional<Valid_ContentMetadataItemTransmission_friendly_status_message_Length> default null
-        marked_for: optional<Valid_ContentMetadataItemTransmission_marked_for_Length>
+        optional::<
+            Valid_ContentMetadataItemTransmission_friendly_status_message_Length> default null
+        marked_for: optional::<Valid_ContentMetadataItemTransmission_marked_for_Length>
         api_record:
-            optional<identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            optional::<identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>> deletion cascade inverse contentmetadataitemtransmission
     }
     public resource ContentMetadataItemTransmissionRows of ContentMetadataItemTransmission {
@@ -640,7 +646,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         plugin_configuration_id: StoredMySQLPositiveIntegerField
         content_id: Valid_OrphanedContentTransmissions_content_id_Length
         transmission:
-            identity<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
+            identity::<OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ContentMetadataItemTransmissionRows> deletion cascade inverse orphaned_record
         resolved: Boolean default false
     }
@@ -660,15 +666,15 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_IntegratedChannelAPIRequestLogs.next_modified() on create, change
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows>
             deletion cascade inverse integratedchannelapirequestlogs_set
         enterprise_customer_configuration_id: StoredMySQLIntegerField
         endpoint: Valid_IntegratedChannelAPIRequestLogs_endpoint_Length
         payload: Text
         time_taken: Float64
-        status_code: optional<StoredMySQLPositiveIntegerField>
-        response_body: optional<Text>
+        status_code: optional::<StoredMySQLPositiveIntegerField>
+        response_body: optional::<Text>
         channel_name: Text
     }
     public resource IntegratedChannelAPIRequestLogsRows of IntegratedChannelAPIRequestLogs {
@@ -686,7 +692,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
     signature Lifecycle_EnterpriseCustomerPluginConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional<Instant>
+        function next_last_modified_at() : optional::<Instant>
     }
     requires context lifecycle_EnterpriseCustomerPluginConfiguration:
         Lifecycle_EnterpriseCustomerPluginConfiguration
@@ -694,7 +700,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannel {
     signature Lifecycle_GenericEnterpriseCustomerPluginConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional<Instant>
+        function next_last_modified_at() : optional::<Instant>
     }
     requires context lifecycle_GenericEnterpriseCustomerPluginConfiguration:
         Lifecycle_GenericEnterpriseCustomerPluginConfiguration

@@ -3,7 +3,7 @@ export module OpenEdxSorlThumbnailSorlThumbnail {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record KVStore {
         column_key: Valid_KVStore_column_key_Length key

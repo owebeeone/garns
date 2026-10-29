@@ -2,7 +2,7 @@
 import "postgres.garns" as SQL select { OutreachPostgres }
 export module OutreachPersistenceContracts<component Db: OutreachPostgres> {
     // backend/app/crud/companies.py:18. Input domain has already been normalized by the host.
-    query CompanyByDomain(tenant: identity<Db.User>, normalizedDomain: Text) {
+    query CompanyByDomain(tenant: identity::<Db.User>, normalizedDomain: Text) {
         from Db.Company as company
         where company.user_id == tenant and company.domain == normalizedDomain
         show company
@@ -17,16 +17,17 @@ export module OutreachPersistenceContracts<component Db: OutreachPostgres> {
     }
     // Locking, skip-locked selection, leases and transaction outcomes are host contracts.
     // backend/app/db/repositories/sql_crawling_repo.py:35,57,75,141.
-    requires task acquireRunLease(run: identity<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
-    requires task heartbeatRun(run: identity<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
-    requires task enqueueFrontier(run: identity<Db.CrawlRun>, canonicalUrl: Text, depth: Integer)
-    requires task claimNext(run: identity<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
+    requires task acquireRunLease(run: identity::<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
+    requires task heartbeatRun(run: identity::<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
+    requires task enqueueFrontier(run: identity::<Db.CrawlRun>, canonicalUrl: Text, depth: Integer)
+    requires task claimNext(run: identity::<Db.CrawlRun>, owner: Text, ttlSeconds: Integer)
     // backend/app/services/integrations.py:22,48,65. Encryption and provider access stay external.
-    requires task saveIntegration(tenant: identity<Db.User>, provider: Text, encryptedConfig: Text)
-    requires task deleteIntegration(tenant: identity<Db.User>, provider: Text)
+    requires task saveIntegration(tenant: identity::<Db.User>, provider: Text,
+        encryptedConfig: Text)
+    requires task deleteIntegration(tenant: identity::<Db.User>, provider: Text)
     // The full Celery/provider signatures and call roles are in inventory.json contracts.
     // models.py:230; read-only join on shared organization identity, with no company ownership FK.
-    query OrganizationWebsites(company: identity<Db.Company>) {
+    query OrganizationWebsites(company: identity::<Db.Company>) {
         from Db.Website as website
         where website.organization_id == company.organization_id
         show website

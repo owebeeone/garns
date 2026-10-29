@@ -13,7 +13,7 @@ module DjangoPersistence {
     requires context objectPaths: Types.PersistenceTypes.ObjectPaths
     public record AbstractBaseUserRow {
         password: TextAtMost128
-        last_login: optional<Types.PersistenceTypes.Timestamp>
+        last_login: optional::<Types.PersistenceTypes.Timestamp>
     }
 
     public intent Native_Permission_id : Integer requires
@@ -21,7 +21,7 @@ module DjangoPersistence {
     public record PermissionRow {
         id: Native_Permission_id key
         name: TextAtMost255
-        content_type: identity<ContentTypeTable> inverse permission_set deletion cascade
+        content_type: identity::<ContentTypeTable> inverse permission_set deletion cascade
         codename: TextAtMost100
     }
     public resource PermissionTable of PermissionRow {
@@ -42,8 +42,8 @@ module DjangoPersistence {
 
     public record PermissionsMixinRow {
         is_superuser: Boolean default false
-        groups: list<identity<GroupTable>>
-        user_permissions: list<identity<PermissionTable>>
+        groups: list::<identity::<GroupTable>>
+        user_permissions: list::<identity::<PermissionTable>>
     }
 
     public intent Native_ContentType_id : Integer requires
@@ -77,8 +77,8 @@ module DjangoPersistence {
         $ >= -2147483648 and $ <= 2147483647
     public record Group_permissionsRow {
         id: Native_Group_permissions_id key
-        group: identity<GroupTable> deletion cascade
-        permission: identity<PermissionTable> deletion cascade
+        group: identity::<GroupTable> deletion cascade
+        permission: identity::<PermissionTable> deletion cascade
     }
     public resource Group_permissionsTable of Group_permissionsRow {
         identity (id) generated
@@ -97,7 +97,7 @@ module DjangoPersistence {
     }
     public resource MigrationRecordTable of MigrationRecordRow { identity (id) generated }
 
-    public query Group_permissions_Navigation(owner: identity<GroupTable>) {
+    public query Group_permissions_Navigation(owner: identity::<GroupTable>) {
         from Group_permissionsTable as edge
         where edge.group == owner and edge.permission != null
         show member = edge.permission

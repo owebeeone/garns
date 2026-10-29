@@ -17,12 +17,13 @@ export module OpenEdxEdxPlatformCmsContentstore {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record VideoUploadConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_VideoUploadConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse videouploadconfig_set
         enabled: Boolean default false
         profile_whitelist: Text
@@ -35,7 +36,8 @@ export module OpenEdxEdxPlatformCmsContentstore {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BackfillCourseTabsConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse backfillcoursetabsconfig_set
         enabled: Boolean default false
         start_index: StoredMySQLIntegerField default 0
@@ -49,7 +51,8 @@ export module OpenEdxEdxPlatformCmsContentstore {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_CleanStaleCertificateAvailabilityDatesConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse cleanstalecertificateavailabilitydatesconfig_set
         enabled: Boolean default false
         arguments: Text
@@ -64,12 +67,12 @@ export module OpenEdxEdxPlatformCmsContentstore {
         upstream_context_key: Valid_EntityLinkBase_upstream_context_key_Length
         downstream_usage_key: Valid_EntityLinkBase_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_EntityLinkBase_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
+        top_level_parent: optional::<identity::<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse entitylinkbase_set
         version_synced: StoredMySQLIntegerField
-        version_declined: optional<StoredMySQLIntegerField>
-        downstream_customized: list<Text> default []
+        version_declined: optional::<StoredMySQLIntegerField>
+        downstream_customized: list::<Text> default []
         created: Instant
         updated: Instant
     }
@@ -82,15 +85,15 @@ export module OpenEdxEdxPlatformCmsContentstore {
         upstream_context_key: Valid_ComponentLink_upstream_context_key_Length
         downstream_usage_key: Valid_ComponentLink_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_ComponentLink_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
+        top_level_parent: optional::<identity::<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse componentlink_set
         version_synced: StoredMySQLIntegerField
-        version_declined: optional<StoredMySQLIntegerField>
-        downstream_customized: list<Text> default []
+        version_declined: optional::<StoredMySQLIntegerField>
+        downstream_customized: list::<Text> default []
         created: Instant
         updated: Instant
-        upstream_block: optional<Integer> deletion detach inverse links
+        upstream_block: optional::<Integer> deletion detach inverse links
         upstream_usage_key: Valid_ComponentLink_upstream_usage_key_ConstructorLength
     }
     public resource ComponentLinkRows of ComponentLink {
@@ -107,15 +110,15 @@ export module OpenEdxEdxPlatformCmsContentstore {
         upstream_context_key: Valid_ContainerLink_upstream_context_key_Length
         downstream_usage_key: Valid_ContainerLink_downstream_usage_key_ConstructorLength
         downstream_context_key: Valid_ContainerLink_downstream_context_key_ConstructorLength
-        top_level_parent: optional<identity<OpenEdxEdxPlatformCmsContentstoreOwner.
+        top_level_parent: optional::<identity::<OpenEdxEdxPlatformCmsContentstoreOwner.
         ContainerLinkRows>>
             deletion detach inverse containerlink_set
         version_synced: StoredMySQLIntegerField
-        version_declined: optional<StoredMySQLIntegerField>
-        downstream_customized: list<Text> default []
+        version_declined: optional::<StoredMySQLIntegerField>
+        downstream_customized: list::<Text> default []
         created: Instant
         updated: Instant
-        upstream_container: optional<Integer> deletion detach inverse links
+        upstream_container: optional::<Integer> deletion detach inverse links
         upstream_container_key: Valid_ContainerLink_upstream_container_key_ConstructorLength
     }
     public resource ContainerLinkRows of ContainerLink {
@@ -204,7 +207,7 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseOutlineRegenerate {
         created: Instant default
@@ -217,54 +220,54 @@ export module OpenEdxEdxPlatformCmsContentstoreOutlinesRegenerate {
         id: Valid_CourseOutlineRegenerate_id_Length key
         _location: Valid_CourseOutlineRegenerate__location_Length
         org: Text default "outdated_entry"
-        display_name: optional<Text>
+        display_name: optional::<Text>
         display_number_with_default: Text
         display_org_with_default: Text
-        column_start: optional<Instant>
-        column_end: optional<Instant>
-        start_date: optional<Instant>
-        end_date: optional<Instant>
-        advertised_start: optional<Text>
-        announcement: optional<Instant>
+        column_start: optional::<Instant>
+        column_end: optional::<Instant>
+        start_date: optional::<Instant>
+        end_date: optional::<Instant>
+        advertised_start: optional::<Text>
+        announcement: optional::<Instant>
         banner_image_url: Text
         course_image_url: Text
-        social_sharing_url: optional<Text>
-        end_of_course_survey_url: optional<Text>
-        certificates_display_behavior: optional<Text>
+        social_sharing_url: optional::<Text>
+        end_of_course_survey_url: optional::<Text>
+        certificates_display_behavior: optional::<Text>
         certificates_show_before_end: Boolean default false
         cert_html_view_enabled: Boolean default false
         has_any_active_web_certificate: Boolean default false
         cert_name_short: Text
         cert_name_long: Text
-        certificate_available_date: optional<Instant> default null
-        lowest_passing_grade: optional<ExactNumber>
-        days_early_for_beta: optional<Float64>
+        certificate_available_date: optional::<Instant> default null
+        lowest_passing_grade: optional::<ExactNumber>
+        days_early_for_beta: optional::<Float64>
         mobile_available: Boolean default false
         visible_to_staff_only: Boolean default false
         _pre_requisite_courses_json: Text
-        enrollment_start: optional<Instant>
-        enrollment_end: optional<Instant>
-        enrollment_domain: optional<Text>
+        enrollment_start: optional::<Instant>
+        enrollment_end: optional::<Instant>
+        enrollment_domain: optional::<Text>
         invitation_only: Boolean default false
-        max_student_enrollments_allowed: optional<StoredMySQLIntegerField>
-        catalog_visibility: optional<Text>
-        short_description: optional<Text>
-        course_video_url: optional<Text>
-        effort: optional<Text>
+        max_student_enrollments_allowed: optional::<StoredMySQLIntegerField>
+        catalog_visibility: optional::<Text>
+        short_description: optional::<Text>
+        course_video_url: optional::<Text>
+        effort: optional::<Text>
         self_paced: Boolean default false
-        marketing_url: optional<Text>
+        marketing_url: optional::<Text>
         eligible_for_financial_aid: Boolean default true
-        has_highlights: optional<Boolean> default null
+        has_highlights: optional::<Boolean> default null
         enable_proctored_exams: Boolean default false
-        proctoring_provider: optional<Text>
-        proctoring_escalation_email: optional<Text>
+        proctoring_provider: optional::<Text>
+        proctoring_escalation_email: optional::<Text>
         allow_proctoring_opt_out: Boolean default false
         entrance_exam_enabled: Boolean default false
         entrance_exam_id: Valid_CourseOutlineRegenerate_entrance_exam_id_Length
         entrance_exam_minimum_score_pct: Float64 default 0.65
         force_on_flexible_peer_openassessments: Boolean default false
-        external_id: optional<Valid_CourseOutlineRegenerate_external_id_Length>
-        language: optional<Text>
+        external_id: optional::<Valid_CourseOutlineRegenerate_external_id_Length>
+        language: optional::<Text>
     }
     public intent Valid_CourseOutlineRegenerate_id_Length: Text requires length($) <= 255
     public intent Valid_CourseOutlineRegenerate__location_Length: Text requires length($) <= 255
@@ -298,11 +301,12 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseCreator {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse coursecreator
         state_changed: Instant assigned lifecycle_CourseCreator.next_state_changed() on create
         column_state: Valid_CourseCreator_column_state_Length default sourceDefaults_CourseCreator.
@@ -323,11 +327,11 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
 
     public record CourseCreator_organizations {
         id: StoredMySQLAutoField key
-        coursecreator: identity<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>
+        coursecreator: identity::<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>
         deletion
             cascade
         organization:
-            identity<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
                 OrganizationRows>
         deletion
             cascade
@@ -345,7 +349,7 @@ export module OpenEdxEdxPlatformCmsCourseCreators {
         {"unrequested", "pending", "granted", "denied"}
 
     public query CourseCreator_organizations_Navigation(owner:
-        identity<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>) {
+        identity::<OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreatorRows>) {
         from OpenEdxEdxPlatformCmsCourseCreatorsOwner.CourseCreator_organizationsRows as edge
         where edge.coursecreator == owner
         show member = edge.organization
@@ -364,13 +368,13 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ModulestoreSource {
         id: StoredMySQLAutoField key
         column_key: Valid_ModulestoreSource_column_key_ConstructorLength
         forwarded:
-            optional<identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            optional::<identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreMigrationRows>>
             deletion detach inverse modulestoresource
     }
@@ -382,10 +386,10 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
 
     public record ModulestoreMigration {
         id: StoredMySQLAutoField key
-        column_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        column_source: identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreSourceRows>
             deletion cascade inverse migrations
-        source_version: optional<Valid_ModulestoreMigration_source_version_Length>
+        source_version: optional::<Valid_ModulestoreMigration_source_version_Length>
         composition_level: Valid_ModulestoreMigration_composition_level_Length default
             sourceDefaults_ModulestoreMigration.default_ModulestoreMigration_composition_level()
         repeat_handling_strategy: Valid_ModulestoreMigration_repeat_handling_strategy_Length default
@@ -393,14 +397,16 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         default_ModulestoreMigration_repeat_handling_strategy()
         preserve_url_slugs: Boolean default false
         target: Integer deletion cascade inverse modulestoremigration_set
-        target_collection: optional<Integer> deletion detach inverse modulestoremigration_set
+        target_collection: optional::<Integer> deletion detach inverse modulestoremigration_set
         task_status:
-            identity<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
+            identity::<
+                DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
             inverse migrations deletion
         restrict
-        change_log: optional<Integer> deletion detach inverse modulestoremigration_set
+        change_log: optional::<Integer> deletion detach inverse modulestoremigration_set
         staged_content:
-            optional<identity<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
+            optional::<identity::<
+                EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
         StagedContentRows>>
             deletion detach inverse modulestoremigration
         is_failed: Boolean default false
@@ -429,12 +435,12 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ModulestoreBlockSource.next_modified() on create, change
-        overall_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        overall_source: identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreSourceRows>
             deletion cascade inverse blocks
         column_key: Valid_ModulestoreBlockSource_column_key_ConstructorLength
         forwarded:
-            optional<identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+            optional::<identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockMigrationRows>> deletion detach inverse modulestoreblocksource
     }
     public resource ModulestoreBlockSourceRows of ModulestoreBlockSource {
@@ -452,15 +458,15 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
             djangoDefaultClock.now()
             assigned lifecycle_ModulestoreBlockMigration.next_modified() on create, change
         overall_migration:
-            identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.ModulestoreMigrationRows>
+            identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.ModulestoreMigrationRows>
         deletion
             cascade inverse block_migrations
-        column_source: identity<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
+        column_source: identity::<OpenEdxEdxPlatformCmsModulestoreMigratorOwner.
         ModulestoreBlockSourceRows>
             deletion cascade inverse modulestoreblockmigration_set
-        target: optional<Integer> deletion cascade inverse modulestoreblockmigration_set
-        change_log_record: optional<Integer> deletion detach inverse modulestoreblockmigration
-        unsupported_reason: optional<Text>
+        target: optional::<Integer> deletion cascade inverse modulestoreblockmigration_set
+        change_log_record: optional::<Integer> deletion detach inverse modulestoreblockmigration
+        unsupported_reason: optional::<Text>
     }
     public resource ModulestoreBlockMigrationRows of ModulestoreBlockMigration {
         identity(id) generated
@@ -481,7 +487,7 @@ export module OpenEdxEdxPlatformCmsModulestoreMigrator {
     }
     requires context lifecycle_ModulestoreBlockMigration: Lifecycle_ModulestoreBlockMigration
 
-    signature Choices_ModulestoreMigration_composition_level { function values() : list<Text> }
+    signature Choices_ModulestoreMigration_composition_level { function values() : list::<Text> }
 
     requires context choices_ModulestoreMigration_composition_level:
         Choices_ModulestoreMigration_composition_level
@@ -507,12 +513,13 @@ export module OpenEdxEdxPlatformCmsXblockConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StudioConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_StudioConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse studioconfig_set
         enabled: Boolean default false
         disabled_blocks: Text default "about course_info static_tab"
@@ -531,10 +538,10 @@ export module OpenEdxEdxPlatformCmsLibXblockAuthoringMixin {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record AuthoringMixin {
-        copied_from_block: optional<Text> default null
+        copied_from_block: optional::<Text> default null
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -545,7 +552,7 @@ export module OpenEdxEdxPlatformCmsLibXblockTagging {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record TagCategories {
         id: StoredMySQLAutoField key
@@ -561,7 +568,7 @@ export module OpenEdxEdxPlatformCmsLibXblockTagging {
 
     public record TagAvailableValues {
         id: StoredMySQLAutoField key
-        category: identity<OpenEdxEdxPlatformCmsLibXblockTaggingOwner.TagCategoriesRows>
+        category: identity::<OpenEdxEdxPlatformCmsLibXblockTaggingOwner.TagCategoriesRows>
         deletion cascade inverse tagavailablevalues_set
         column_value: Valid_TagAvailableValues_column_value_Length
     }
@@ -575,10 +582,10 @@ export module OpenEdxEdxPlatformCmsLibXblockTaggingTagging {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StructuredTagsAside {
-        saved_tags: optional<object<Text, JsonValue>> default {}
+        saved_tags: optional::<object::<Text, JsonValue>> default {}
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -586,15 +593,15 @@ export module OpenEdxEdxPlatformCmsLibXblockUpstreamSync {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record UpstreamSyncMixin {
-        upstream: optional<Text> default null
-        upstream_version: optional<Integer> default null
-        upstream_version_declined: optional<Integer> default null
-        upstream_display_name: optional<Text> default null
-        top_level_downstream_parent_key: optional<Text> default null
-        downstream_customized: optional<list<JsonValue>> default []
+        upstream: optional::<Text> default null
+        upstream_version: optional::<Integer> default null
+        upstream_version_declined: optional::<Integer> default null
+        upstream_display_name: optional::<Text> default null
+        top_level_downstream_parent_key: optional::<Text> default null
+        downstream_customized: optional::<list::<JsonValue>> default []
     }
 }
 // Original persistence schema; source declarations and policy gaps are in inventory/mapping.
@@ -605,15 +612,17 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CourseActionState {
         created_time: Instant assigned lifecycle_CourseActionState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseActionState.next_updated_time() on create,
             change
-        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        updated_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseActionState_course_key_Length
         action: Valid_CourseActionState_action_Length
@@ -627,9 +636,11 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         created_time: Instant assigned lifecycle_CourseActionUIState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseActionUIState.next_updated_time() on create,
             change
-        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        updated_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseActionUIState_course_key_Length
         action: Valid_CourseActionUIState_action_Length
@@ -646,9 +657,11 @@ export module OpenEdxEdxPlatformCommonCourseActionState {
         created_time: Instant assigned lifecycle_CourseRerunState.next_created_time() on create
         updated_time: Instant assigned lifecycle_CourseRerunState.next_updated_time() on create,
             change
-        created_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
-        updated_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        updated_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
         course_key: Valid_CourseRerunState_course_key_Length
         action: Valid_CourseRerunState_action_Length

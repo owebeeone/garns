@@ -5,31 +5,31 @@ import "documents.garns" as Documents
 module FieldProfiles_edx_enterprise_2 {
 
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant> as
             BlackboardEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsBlackboardOwner.Instant> as
             BlackboardEnterpriseCustomerConfiguration_modifiedField
 
 
     create
-        F.DjangoFieldContract<optional<identity<EdxEnterprise3Schema.
+        F.DjangoFieldContract::<optional::<identity::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>>,
-        optional<identity<EdxEnterprise3Schema.
+        optional::<identity::<EdxEnterprise3Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
         ApiResponseRecordRows>>> as BlackboardLearnerAssessmentDataTransmissionAudit_api_recordField
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant> as
             CanvasEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsCanvasOwner.Instant> as
             CanvasEnterpriseCustomerConfiguration_modifiedField
@@ -37,16 +37,16 @@ module FieldProfiles_edx_enterprise_2 {
 
 
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.JsonValue, Text> as
             CornerstoneGlobalConfiguration_subject_mappingField
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant> as
             CornerstoneEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxEnterprise2Schema.
+        F.DjangoFieldContract::<EdxEnterprise2Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant, EdxEnterprise2Schema.
         OpenEdxEdxEnterpriseIntegratedChannelsCornerstoneOwner.Instant> as
             CornerstoneEnterpriseCustomerConfiguration_modifiedField

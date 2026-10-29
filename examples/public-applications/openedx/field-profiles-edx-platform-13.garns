@@ -5,98 +5,104 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_13 {
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
+        F.DjangoFieldContract::<
+            EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.Instant> as ExternalIdType_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
+        F.DjangoFieldContract::<
+            EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.Instant> as ExternalIdType_modifiedField
     create
-        F.DjangoFieldContract<identity<EdxPlatform13Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform13Schema.
             OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
         ExternalIdTypeRows>,
-            identity<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
+            identity::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreExternalUserIdsOwner.
                 ExternalIdTypeRows>> as ExternalId_external_id_typeField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.Instant> as Notification_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.Instant> as Notification_modifiedField
-    create F.DjangoFieldContract<object<Text,
+    create F.DjangoFieldContract::<object::<Text,
         EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreNotificationsOwner.
         JsonValue>, Text> as Notification_content_contextField
 
 
-    create F.DjangoFieldContract<Integer, Integer> as ApplicationAccess_applicationField
-    create F.DjangoFieldContract<optional<list<Text>>, optional<Text>> as
+    create F.DjangoFieldContract::<Integer, Integer> as ApplicationAccess_applicationField
+    create F.DjangoFieldContract::<optional::<list::<Text>>, optional::<Text>> as
         ApplicationAccess_filtersField
 
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreProgramsOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreProgramsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreProgramsOwner.Instant> as
             AbstractProgramLTIConfiguration_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreProgramsOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreProgramsOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreProgramsOwner.Instant> as
             AbstractProgramLTIConfiguration_modifiedField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.Instant> as Schedule_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.
+        F.DjangoFieldContract::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.Instant> as Schedule_modifiedField
     create
-        F.DjangoFieldContract<identity<EdxPlatform2Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>,
-        identity<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        identity::<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
         CourseEnrollmentRows>> as Schedule_enrollmentField
 
 
     create
-        F.DjangoFieldContract<identity<EdxPlatform13Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform13Schema.
             OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.
         ScheduleRows>,
-            identity<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.ScheduleRows>>
+            identity::<
+                EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSchedulesOwner.ScheduleRows>>
             as ScheduleExperience_scheduleField
     create
-        F.DjangoFieldContract<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>,
-        identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>> as
+        F.DjangoFieldContract::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>,
+        identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>> as
             SiteConfiguration_siteField
-    create F.DjangoFieldContract<object<Text,
+    create F.DjangoFieldContract::<object::<Text,
         EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner.
         JsonValue>, Text> as SiteConfiguration_site_valuesField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.
+        F.DjangoFieldContract::<EdxPlatform13Schema.
             OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner.Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner.Instant> as
             SiteConfigurationHistory_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.
+        F.DjangoFieldContract::<EdxPlatform13Schema.
             OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner.Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSiteConfigurationOwner.Instant> as
             SiteConfigurationHistory_modifiedField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
+        F.DjangoFieldContract::<
+            EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.Instant> as SystemWideRole_createdField
     create
-        F.DjangoFieldContract<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
+        F.DjangoFieldContract::<
+            EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
             Instant, EdxPlatform13Schema.
         OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.Instant> as SystemWideRole_modifiedField
     create
-        F.DjangoFieldContract<identity<EdxPlatform13Schema.
+        F.DjangoFieldContract::<identity::<EdxPlatform13Schema.
             OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
         SystemWideRoleRows>,
-            identity<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
+            identity::<EdxPlatform13Schema.OpenEdxEdxPlatformOpenedxCoreSystemWideRolesOwner.
                 SystemWideRoleRows>> as SystemWideRoleAssignment_roleField
 
 

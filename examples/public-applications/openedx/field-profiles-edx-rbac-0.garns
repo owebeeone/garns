@@ -2,8 +2,8 @@ import "schema-edx-rbac-0.garns" as EdxRbac0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_rbac_0 {
-    create F.DjangoFieldContract<EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.
+    create F.DjangoFieldContract::<EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.
         Instant, EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.Instant> as UserRole_createdField
-    create F.DjangoFieldContract<EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.
+    create F.DjangoFieldContract::<EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.
         Instant, EdxRbac0Schema.OpenEdxEdxRbacEdxRbacOwner.Instant> as UserRole_modifiedField
 }

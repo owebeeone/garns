@@ -4,17 +4,17 @@ module Data<type Id> {
     public resource Companies of Company { identity(id) supplied }
 }
 world Application<type Id> {
-    public create Data<Id> as data
+    public create Data::<Id> as data
 }
 build ApplicationBuild<type Id> {
-    create Application<Id> as application
+    create Application::<Id> as application
     world application
     language python
 }
-create ApplicationBuild<Text> as mainBuild
+create ApplicationBuild::<Text> as mainBuild
 // Bind the reusable world first; the renamer belongs to this concrete host.
 deployment mainDeployment {
-    create Application<Text> as application
+    create Application::<Text> as application
     world application
     store main = backend("postgresql", "18")
     import "names.accepted.garns" as Mapping select {Names}

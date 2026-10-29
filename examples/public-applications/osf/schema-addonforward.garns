@@ -20,12 +20,12 @@ export module OsfAddonForward<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
             addons_forward_node_settings deletion cascade }
-        url: optional<T.BoundedText255>
+        url: optional::<T.BoundedText255>
         // Input validation when invoked: validate_no_html.
-        label: optional<Text>
+        label: optional::<Text>
         id: T.Signed32
     }
     public resource ForwardNodeSettingsRows of ForwardNodeSettings {

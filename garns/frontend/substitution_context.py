@@ -99,15 +99,23 @@ def depends_on(node, names):
         return False
     if 'token' in node:
         return False
-    from .model import children, tokens, first
-    if node.get('node') == 'type_ref':
-        segments = children(node, 'type_segment')
-        return (bool(segments) and tokens(segments[0])[0] in names or
-                any(depends_on(first(segment, 'type_arguments'), names) for segment in segments))
-    if node.get('node') in {'identifier', 'path', 'callable_path'}:
-        parts = tokens(node)
-        return bool(parts) and parts[0] in names
+    from ..cst import scalar, reference_spine
+    node = scalar(node)
+    view = reference_spine(node)
+    if view is not None:
+        if view.name is not None and view.name in names:
+            return True
+        if view.name is None and depends_on(view.root, names):
+            return True
+        for step in view.steps:
+            if step.kind in {'application', 'call'} and any(
+                    depends_on(argument, names) for argument in step.arguments):
+                return True
+            if step.kind == 'index' and depends_on(step.expression, names):
+                return True
+        return False
     return any(depends_on(child, names) for child in node.get('children', ()))
+
 
 
 class ExpansionGuard:

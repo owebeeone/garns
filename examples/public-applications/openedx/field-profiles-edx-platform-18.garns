@@ -3,93 +3,93 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_18 {
     create
-        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVerticalBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
         JsonValue> as xblock_dueField
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleVerticalBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
         JsonValue> as xblock_xml_attributesField
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVerticalBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
         JsonValue> as xblock_tagsField
     create
-        F.XBlockFieldContract<EdxPlatform18Schema.
+        F.XBlockFieldContract::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.Duration, Documents.
         OpenEdxDocuments.
         JsonValue> as xblock_saved_video_positionField
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.
         JsonValue>>,
         Documents.
         OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.
         JsonValue>>, Documents.
         OpenEdxDocuments.JsonValue> as xblock_transcriptsField
     create
-        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
         JsonValue> as xblock_bumper_last_view_dateField
     create
-        F.XBlockFieldContract<EdxPlatform18Schema.
+        F.XBlockFieldContract::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.Duration, Documents.
         OpenEdxDocuments.JsonValue> as xblock_saved_video_positionField2
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.
         JsonValue>>,
         Documents.
         OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField2
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.
         JsonValue>>, Documents.
         OpenEdxDocuments.JsonValue> as xblock_transcriptsField2
     create
-        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleVideoBlockVideoXfieldsOwner.Instant>,
         Documents.
         OpenEdxDocuments.JsonValue> as xblock_bumper_last_view_dateField2
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleWordCloudBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
         JsonValue> as xblock_xml_attributesField2
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleWordCloudBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
         JsonValue> as xblock_tagsField2
     create
-        F.XBlockFieldContract<optional<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleWrapperBlockOwner.Instant>,
         Documents.
         OpenEdxDocuments.
         JsonValue> as xblock_dueField2
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleWrapperBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
         JsonValue> as xblock_xml_attributesField3
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleWrapperBlockOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.
         JsonValue> as xblock_tagsField3
     create
-        F.XBlockFieldContract<optional<list<EdxPlatform18Schema.
+        F.XBlockFieldContract::<optional::<list::<EdxPlatform18Schema.
             OpenEdxEdxPlatformXmoduleXModuleOwner.
         JsonValue>>,
         Documents.OpenEdxDocuments.JsonValue> as xblock_tagsField4
-    create F.XBlockFieldContract<optional<object<Text, EdxPlatform18Schema.
+    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform18Schema.
         OpenEdxEdxPlatformXmoduleXmlBlockOwner.
         JsonValue>>, Documents.OpenEdxDocuments.
         JsonValue> as xblock_xml_attributesField4

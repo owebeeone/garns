@@ -1,5 +1,6 @@
 """Reference binding for declared protocols; no workflow/queue execution or guard proof."""
 from .model import Ref, Scope, Symbol, children, first, spelling, tokens
+from ..cst import declared_syntax
 
 
 def protocol_value(r, scope, name, node, kind='protocol_value', typed=None):
@@ -52,7 +53,7 @@ def workflow(r, ref):
             name = spelling(member)
             if name in scope.names:
                 r.error('E_DUPLICATE_LOCAL', 'duplicate workflow step '+name, member, scope)
-            typed = next(n for n in children(member) if n['node'] in TYPE_NODES)
+            typed = declared_syntax(member)
             r.resolve_type(typed, scope, ref.env)
             handle = protocol_value(r, scope, name, member, 'record')
             field = Symbol('result', 'field', member, symbol.file, handle.symbol.members,

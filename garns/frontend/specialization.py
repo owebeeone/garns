@@ -1,6 +1,6 @@
 """Closed owner-package specializations with first-order pattern inclusion selection."""
-from copy import deepcopy
 from dataclasses import replace
+from ..cst import scalar, reference_spine
 
 from .model import Ref, Scope, Symbol, children, first, spelling, tokens
 
@@ -130,14 +130,14 @@ def register_specializations(r):
 
 
 def register_one(r, node, scope, path):
-    from .templates import resolve_type
+    from .templates import resolve_reference
     header = first(node, 'type_ref')
-    segments = children(header, 'type_segment')
-    arguments = first(segments[-1], 'type_arguments')
-    bare = deepcopy(header)
-    last = children(bare, 'type_segment')[-1]
-    last['children'] = [n for n in last['children'] if n.get('node') != 'type_arguments']
-    family = resolve_type(r, bare, scope, {}, 'constraint')
+    view = reference_spine(header)
+    if view is None or not view.steps or view.steps[-1].kind != 'application':
+        r.error('E_SPECIALIZATION_FAMILY', 'specialization header requires an applied family',
+                header or node, scope)
+    application = view.steps[-1]
+    family = resolve_reference(r, header, scope, {}, 'constraint', steps=view.steps[:-1])
     kinds = {'KW_MODULE': ('module','module_decl'), 'KW_WORLD':('world','world_decl'),
              'KW_TYPE':('type','alias_decl'), 'KW_INTENT':('intent','intent_decl'),
              'KW_RECORD':('record','record_decl'), 'KW_TRAIT':('trait','trait_decl'),
@@ -156,18 +156,18 @@ def register_one(r, node, scope, path):
     if family.symbol.file != path:
         r.error('E_SPECIALIZATION_OWNER', 'this implementation requires candidates in the '
                 'family owning package; imported aliases preserve ownership', node, scope, [family])
-    pattern_nodes = children(arguments) if arguments else []
+    pattern_nodes = list(application.arguments)
     if len(pattern_nodes) != len(family.symbol.formals):
         r.error('E_SPECIALIZATION_ARITY', 'specialization pattern must name every family parameter',
                 header, scope, [family])
-    named = dict(node='name', span=segments[-1]['span'], children=[dict(
-        token='NAME', text=family.symbol.name, span=segments[-1]['span'])])
+    named = dict(node='name', span=application.syntax['span'], children=[dict(
+        token='NAME', text=family.symbol.name, span=application.syntax['span'])])
     fake = dict(node=syntax_kind, span=node['span'], children=[named])
     free = first(node, 'template_parameters')
     if free:
         fake['children'].append(free)
     fake['children'] += [c for c in node['children'] if c is not header and c is not free
-                        and (c.get('node') or c.get('token') in {'KW_READ','KW_MUTATE'})]
+                        and (c.get('node') or c.get('token') in {'KW_READ','KW_MUTATE'} or c.get('text') in {'=', ':'})]
     private = Scope(scope)
     r._collect(fake, private, path)
     candidate = private.names.pop(family.symbol.name).symbol
@@ -209,12 +209,13 @@ def pattern_arguments(r, family, syntax, scope, bindings, expected_bindings=None
     from .template_core import bind_formals
     context = dict(bindings if expected_bindings is None else expected_bindings)
     def resolve(formal, node, supplied, index):
-        if 'value' in formal.flags and node['node'] not in {'identifier', 'type_ref', 'path', 'callable_path'}:
+        reference = reference_spine(node)
+        if 'value' in formal.flags and reference is None:
             ref = formal_argument(r, formal, node, scope, bindings, context)
         else:
             ref = resolve_type(r, node, scope, bindings, 'argument')
         ref = r.dereference(ref, scope, node)
-        if ('value' in formal.flags and node['node'] in {'identifier', 'type_ref', 'path', 'callable_path'}
+        if ('value' in formal.flags and reference is not None
                 and ref.symbol.kind not in {'parameter', 'dependent'}):
             # A fixed reference is not a deduction variable. Apply ordinary
             # expected-type/constant admission, including through aliases.

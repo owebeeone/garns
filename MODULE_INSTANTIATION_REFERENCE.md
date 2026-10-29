@@ -4,7 +4,7 @@ This reference describes the revised language and bounded frontend behavior.
 Use [the quick reference](GRAMMAR_QUICK_REFERENCE.md) for spelling and
 [the revision](FRONTEND_REVISION.md) for tests and limitations.
 
-A module is a reusable declaration. `create A<arguments> as a` selects a component
+A module is a reusable declaration. `create A::<arguments> as a` selects a component
 with bound arguments and an owner identity. It does not construct record values.
 Inside another module, that declaration is latent: every fresh parent has its own
 owned child. Two parents each declaring two children therefore select four children,

@@ -7,6 +7,7 @@ import json
 
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, ArgumentSite, Diagnostic, Ref, Scope,
                     StopResolution, Symbol, children, first, spelling, tokens)
+from ..cst import declaration_body, declared_syntax, parameter_kind, after_token, declaration_clause, conformance_types
 
 
 class Resolver:
@@ -195,8 +196,8 @@ class Resolver:
                 error=lambda message, syntax: self.error('E_TEMPLATE_REQUIREMENT', message, syntax, scope))
             symbol.declaration_only = kind in {'module_decl', 'world_decl'} and first(node, 'module_body') is None
             # Register ordinary children only, never descendant definitions from another scope.
-            body = first(node, 'module_body') or first(node, 'record_body')
-            if body:
+            body = declaration_body(node)
+            if body is not node:
                 for child in children(body):
                     self._collect(child, symbol.members, path)
             elif kind in {'resource_decl', 'signature_decl', 'enum_decl',
@@ -209,12 +210,13 @@ class Resolver:
                     variant_name = ''.join(tokens(variant))
                     self._insert(symbol.members, Symbol(variant_name, 'enum_variant', variant,
                                                         path, symbol.members))
-            typed = [n for n in children(node) if n.get('node') in {
-                'type_ref', 'type_union', 'type_atom', 'prefix_optional', 'optional_generic',
-                'structural_type', 'null_type', 'external_resource_type'}]
-            symbol.declared_type = typed[0] if typed else None
-            if kind in {'field_decl', 'use_field', 'relationship_decl', 'member_decl'}:
-                symbol.declared_type = typed[0] if typed else None
+            symbol.declared_type = (None if kind == 'policy_decl' else after_token(node, ':'))
+            if symbol.kind in {'source', 'view', 'target'}:
+                symbol.declared_type = symbol.declared_type or after_token(node, 'of')
+            if kind == 'use_field':
+                symbol.declared_type = children(node)[0]
+            if symbol.kind in {'type', 'intent', 'value_type', 'format'}:
+                symbol.declared_type = symbol.declared_type or after_token(node, '=')
             if kind == 'signature_member' and first(node, 'field_decl'):
                 # Wrapped signature fields have their actual name/type in the field node.
                 self._collect(first(node, 'field_decl'), scope, path)
@@ -227,8 +229,9 @@ class Resolver:
 
     def make_formal(self, node, scope, prefix, path):
         nested = first(node, 'template_parameters')
-        family = nested is not None and first(node, 'parameter_kind') is None
-        kind = 'family' if family else tokens(first(node, 'parameter_kind'))[0]
+        category = parameter_kind(node)
+        family = category == 'module_family'
+        kind = 'family' if family else category
         parts = children(node)
         marks = [c.get('text') for c in node['children']]
         constraint = None
@@ -423,7 +426,8 @@ class Resolver:
     def dereference(self, ref, scope, node):
         symbol = ref.symbol
         if symbol.kind == 'parameter' and symbol.uid in ref.env:
-            return self.dereference(ref.env[symbol.uid], scope, node)
+            result = self.dereference(ref.env[symbol.uid], scope, node)
+            return replace(result, substituted=result.substituted | ref.substituted)
         if symbol.kind == 'instance':
             from .composition import create, world_access
             result = create(self, ref, scope, node)
@@ -516,7 +520,7 @@ class Resolver:
                 return inverse
         if symbol.kind == 'target' and name == 'identity':
             from .semantics import member_path
-            clause = first(symbol.node, 'identity_clause')
+            clause = declaration_clause(symbol.node, 'identity_clause')
             paths = first(clause, 'path_list') if clause else None
             if paths:
                 fields = [member_path(self, ref, path, scope) for path in children(paths)]
@@ -709,12 +713,8 @@ class Resolver:
                                           public_only=public_only, inherited_only=True))
                 if candidate:
                     found.append(candidate)
-        body = first(symbol.node, 'record_body') or symbol.node
-        conformances = children(symbol.node, 'conformance')
-        if body is not symbol.node:
-            conformances += children(body, 'conformance')
-        for conformance in conformances:
-            inherited = self.resolve_type(first(conformance, 'type_ref'), symbol.scope, ref.env,
+        for typed_conformance in conformance_types(symbol.node):
+            inherited = self.resolve_type(typed_conformance, symbol.scope, ref.env,
                                           purpose='type')
             if inherited.symbol.kind != 'trait':
                 continue
@@ -723,7 +723,7 @@ class Resolver:
             if candidate:
                 found.append(candidate)
         if symbol.kind == 'target' and name == 'key':
-            clause = first(symbol.node, 'identity_clause')
+            clause = declaration_clause(symbol.node, 'identity_clause')
             key_type = first(clause, 'type_ref') if clause else None
             if key_type:
                 field = Symbol('key', 'field', clause, symbol.file, symbol.members,

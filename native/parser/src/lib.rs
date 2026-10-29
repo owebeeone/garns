@@ -4,6 +4,7 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule, PyString};
 pyo3::create_exception!(_garns_native, NativeSyntaxError, PyValueError);
+pyo3::create_exception!(_garns_native, NativeLimitError, PyValueError);
 use sha2::{Digest, Sha256};
 
 const KEY_NAMES: [&str; 15] = [
@@ -126,6 +127,12 @@ impl NativeParser {
             py.detach(|| engine.parse(source))
                 .map_err(|failure| match failure {
                     Failure::Internal(message) => PyRuntimeError::new_err(message),
+                    Failure::Limit => NativeLimitError::new_err((
+                        "syntax tree exceeds 128-node depth limit",
+                        0,
+                        1,
+                        1,
+                    )),
                     Failure::Syntax { message, byte } => {
                         let position = Parser::positions(source)[byte];
                         NativeSyntaxError::new_err((
@@ -166,6 +173,11 @@ fn _garns_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
         "NativeSyntaxError",
         module.py().get_type::<NativeSyntaxError>(),
     )?;
-    module.add("API_VERSION", 1)?;
+    module.add(
+        "NativeLimitError",
+        module.py().get_type::<NativeLimitError>(),
+    )?;
+    module.add("MAX_CST_DEPTH", MAX_CST_DEPTH)?;
+    module.add("API_VERSION", 2)?;
     Ok(())
 }

@@ -73,7 +73,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_billing_reason == ""
     }
     public record ChoiceDomain10 {
-        f_collection_method: optional<Text>
+        f_collection_method: optional::<Text>
         rule: f_collection_method == null or
             f_collection_method == "charge_automatically" or
             f_collection_method == "send_invoice"
@@ -106,7 +106,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_billing_reason == ""
     }
     public record ChoiceDomain14 {
-        f_collection_method: optional<Text>
+        f_collection_method: optional::<Text>
         rule: f_collection_method == null or
             f_collection_method == "charge_automatically" or
             f_collection_method == "send_invoice"
@@ -139,7 +139,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_billing_reason == ""
     }
     public record ChoiceDomain18 {
-        f_collection_method: optional<Text>
+        f_collection_method: optional::<Text>
         rule: f_collection_method == null or
             f_collection_method == "charge_automatically" or
             f_collection_method == "send_invoice"
@@ -192,7 +192,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_interval == "year"
     }
     public record ChoiceDomain26 {
-        f_tiers_mode: optional<Text>
+        f_tiers_mode: optional::<Text>
         rule: f_tiers_mode == null or
             f_tiers_mode == "graduated" or
             f_tiers_mode == "volume" or
@@ -310,7 +310,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_mode == ""
     }
     public record ChoiceDomain40 {
-        f_payment_status: optional<Text>
+        f_payment_status: optional::<Text>
         rule: f_payment_status == null or
             f_payment_status == "paid" or
             f_payment_status == "unpaid" or
@@ -318,7 +318,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_payment_status == ""
     }
     public record ChoiceDomain41 {
-        f_status: optional<Text>
+        f_status: optional::<Text>
         rule: f_status == null or
             f_status == "open" or
             f_status == "complete" or
@@ -613,7 +613,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_confirmation_method == "manual"
     }
     public record ChoiceDomain60 {
-        f_setup_future_usage: optional<Text>
+        f_setup_future_usage: optional::<Text>
         rule: f_setup_future_usage == null or
             f_setup_future_usage == "on_session" or
             f_setup_future_usage == "off_session" or
@@ -705,7 +705,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_billing_scheme == ""
     }
     public record ChoiceDomain72 {
-        f_tiers_mode: optional<Text>
+        f_tiers_mode: optional::<Text>
         rule: f_tiers_mode == null or
             f_tiers_mode == "graduated" or
             f_tiers_mode == "volume" or
@@ -1138,7 +1138,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_log_type == "attachment-management"
     }
     public record ChoiceDomain103 {
-        f_message_type: optional<Text>
+        f_message_type: optional::<Text>
         rule: f_message_type == null or
             f_message_type == "transfer" or
             f_message_type == "managed_sso_reminder" or
@@ -1169,7 +1169,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_status == "completed"
     }
     public record ChoiceDomain108 {
-        f_status: optional<Text>
+        f_status: optional::<Text>
         rule: f_status == null or
             f_status == "enqueued" or
             f_status == "failed" or
@@ -1178,7 +1178,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_status == ""
     }
     public record ChoiceDomain109 {
-        f_delete_status: optional<Text>
+        f_delete_status: optional::<Text>
         rule: f_delete_status == null or
             f_delete_status == "deleted" or
             f_delete_status == "soft-deleted" or
@@ -1647,7 +1647,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_asset_type == "collection"
     }
     public record ChoiceDomain139 {
-        f__deployment_status: optional<Text>
+        f__deployment_status: optional::<Text>
         rule: f__deployment_status == null or
             f__deployment_status == "archived" or
             f__deployment_status == "deployed" or
@@ -1808,7 +1808,7 @@ export module KoboChoiceValidation<module S: V.KoboValues.Surface> {
             f_section_name == "section_two"
     }
     public record ChoiceDomain163 {
-        f_query: optional<Text>
+        f_query: optional::<Text>
         rule: f_query == null or
             f_query == "users_above_80_percent_storage" or
             f_query == "users_above_90_percent_storage" or

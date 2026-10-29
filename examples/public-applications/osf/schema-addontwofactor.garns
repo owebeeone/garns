@@ -12,10 +12,10 @@ export module OsfAddonTwofactor<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.OSFUserRows>> { inverse
             addons_twofactor_user_settings deletion cascade }
-        totp_secret: optional<Text>
+        totp_secret: optional::<Text>
         totp_drift: T.Signed32 default 1
         is_confirmed: Boolean default false
         id: T.Signed32

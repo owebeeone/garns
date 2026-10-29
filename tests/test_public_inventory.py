@@ -291,7 +291,7 @@ class PublicInventoryTests(unittest.TestCase):
                     "module Example {public record Entry {id:Integer label:Text} "
                     "public resource Entries of Entry {identity(id) supplied}} "
                     "create Example as Canonical create Example as Stray "
-                    f"module Links {{public type OwnerId=identity<{owner}.Entries> "
+                    f"module Links {{public type OwnerId=identity::<{owner}.Entries> "
                     "public record Link {id:Integer owner:OwnerId} "
                     "public resource Links of Link {identity(id) supplied}} "
                     "module Bundle {public shared inherit Canonical as Owners "
@@ -312,15 +312,15 @@ class PublicInventoryTests(unittest.TestCase):
                 "type": "ArrayField", "array_element_domain": {
                     "logical_type": "Text", "storage_nullable": True, "max_length": 100}})
             self.write(root, inventory, mapping)
-            cases = [("list<Bounded>", "E_ARRAY_ELEMENT_NULL"),
-                     ("list<optional<Wrong>>", "E_ARRAY_ELEMENT_BOUND"),
+            cases = [("list::<Bounded>", "E_ARRAY_ELEMENT_NULL"),
+                     ("list::<optional::<Wrong>>", "E_ARRAY_ELEMENT_BOUND"),
                      ("Items", None)]
             for carrier, rejected in cases:
                 (root / "schema.garns").write_text(
                     "module Example {intent Bounded:Text requires length($)<=100 "
                     "intent Wrong:Text requires length($)<=255 "
-                    "type Items=list<optional<Bounded>> requires length($)<=3 "
-                    f"record Entry {{id:Integer label:optional<{carrier}>}} "
+                    "type Items=list::<optional::<Bounded>> requires length($)<=3 "
+                    f"record Entry {{id:Integer label:optional::<{carrier}>}} "
                     "resource Entries of Entry {identity(id) supplied}}")
                 result = audit(root)
                 if rejected:
@@ -342,7 +342,7 @@ class PublicInventoryTests(unittest.TestCase):
                     "module Example {intent Signed:Integer "
                     "requires $>=-32768 and $<=32767 "
                     "intent Positive:Integer requires $>=0 and $<=32767 "
-                    f"record Entry {{id:Integer label:list<optional<{carrier}>>}} "
+                    f"record Entry {{id:Integer label:list::<optional::<{carrier}>>}} "
                     "resource Entries of Entry {identity(id) supplied}}")
                 result = audit(root)
                 self.assertEqual(result["passed"], passed, result["diagnostics"])

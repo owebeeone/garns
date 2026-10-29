@@ -9,14 +9,15 @@ export module OpenEdxEdxPlatformLmsUserTours {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record UserTour {
         id: StoredMySQLAutoField key
         course_home_tour_status: Valid_UserTour_course_home_tour_status_Length default
             sourceDefaults_UserTour.default_UserTour_course_home_tour_status()
         show_courseware_tour: Boolean default true
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse tour
     }
     public resource UserTourRows of UserTour {
@@ -33,7 +34,8 @@ export module OpenEdxEdxPlatformLmsUserTours {
         id: StoredMySQLAutoField key
         tour_name: Valid_UserDiscussionsTours_tour_name_Length
         show_tour: Boolean default true
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         userdiscussionstours_set
     }
@@ -41,7 +43,7 @@ export module OpenEdxEdxPlatformLmsUserTours {
         identity(id) generated
     }
     public intent Valid_UserDiscussionsTours_tour_name_Length: Text requires length($) <= 255
-    signature Choices_UserTour_course_home_tour_status { function values() : list<Text> }
+    signature Choices_UserTour_course_home_tour_status { function values() : list::<Text> }
 
     requires context choices_UserTour_course_home_tour_status:
         Choices_UserTour_course_home_tour_status
@@ -62,25 +64,26 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record IDVerificationAttempt {
         column_status: Valid_IDVerificationAttempt_column_status_ConstructorLength
         status_changed: Instant default monitor_IDVerificationAttempt.get_default() assigned
         monitor_IDVerificationAttempt.pre_save(status_changed, column_status) on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         idverificationattempt_set
         column_name: Valid_IDVerificationAttempt_column_name_Length
         created_at: Instant assigned lifecycle_IDVerificationAttempt.next_created_at() on create
         updated_at: Instant assigned lifecycle_IDVerificationAttempt.next_updated_at() on create,
             change
-        expiration_date: optional<Instant> default
+        expiration_date: optional::<Instant> default
             sourceDefaults_IDVerificationAttempt.default_IDVerificationAttempt_expiration_date()
     }
     public intent Valid_IDVerificationAttempt_column_name_Length: Text requires length($) <= 255
     signature SourceDefaults_IDVerificationAttempt {
-        function default_IDVerificationAttempt_expiration_date() : optional<Instant>
+        function default_IDVerificationAttempt_expiration_date() : optional::<Instant>
     }
     requires context sourceDefaults_IDVerificationAttempt: SourceDefaults_IDVerificationAttempt
 
@@ -89,13 +92,14 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         column_status: Valid_ManualVerification_column_status_ConstructorLength
         status_changed: Instant default monitor_ManualVerification.get_default() assigned
         monitor_ManualVerification.pre_save(status_changed, column_status) on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse manualverification_set
         column_name: Valid_ManualVerification_column_name_Length
         created_at: Instant assigned lifecycle_ManualVerification.next_created_at() on create
         updated_at: Instant assigned lifecycle_ManualVerification.next_updated_at() on create,
             change
-        expiration_date: optional<Instant> default
+        expiration_date: optional::<Instant> default
             sourceDefaults_ManualVerification.default_ManualVerification_expiration_date()
         reason: Valid_ManualVerification_reason_Length
     }
@@ -105,7 +109,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public intent Valid_ManualVerification_column_name_Length: Text requires length($) <= 255
     public intent Valid_ManualVerification_reason_Length: Text requires length($) <= 255
     signature SourceDefaults_ManualVerification {
-        function default_ManualVerification_expiration_date() : optional<Instant>
+        function default_ManualVerification_expiration_date() : optional::<Instant>
     }
     requires context sourceDefaults_ManualVerification: SourceDefaults_ManualVerification
 
@@ -114,12 +118,13 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         column_status: Valid_SSOVerification_column_status_ConstructorLength
         status_changed: Instant default monitor_SSOVerification.get_default() assigned
         monitor_SSOVerification.pre_save(status_changed, column_status) on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse ssoverification_set
         column_name: Valid_SSOVerification_column_name_Length
         created_at: Instant assigned lifecycle_SSOVerification.next_created_at() on create
         updated_at: Instant assigned lifecycle_SSOVerification.next_updated_at() on create, change
-        expiration_date: optional<Instant> default
+        expiration_date: optional::<Instant> default
             sourceDefaults_SSOVerification.default_SSOVerification_expiration_date()
         identity_provider_type: Valid_SSOVerification_identity_provider_type_Length default
             sourceDefaults_SSOVerification.default_SSOVerification_identity_provider_type()
@@ -135,7 +140,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public intent Valid_SSOVerification_identity_provider_slug_Length: Text requires length($)
         <= 30
     signature SourceDefaults_SSOVerification {
-        function default_SSOVerification_expiration_date() : optional<Instant>
+        function default_SSOVerification_expiration_date() : optional::<Instant>
         function default_SSOVerification_identity_provider_type() : Text
     }
     requires context sourceDefaults_SSOVerification: SourceDefaults_SSOVerification
@@ -144,21 +149,22 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         column_status: Valid_PhotoVerification_column_status_ConstructorLength
         status_changed: Instant default monitor_PhotoVerification.get_default() assigned
         monitor_PhotoVerification.pre_save(status_changed, column_status) on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse photoverification_set
         column_name: Valid_PhotoVerification_column_name_Length
         created_at: Instant assigned lifecycle_PhotoVerification.next_created_at() on create
         updated_at: Instant assigned lifecycle_PhotoVerification.next_updated_at() on create, change
-        expiration_date: optional<Instant> default
+        expiration_date: optional::<Instant> default
             sourceDefaults_PhotoVerification.default_PhotoVerification_expiration_date()
         face_image_url: Valid_PhotoVerification_face_image_url_Length
         photo_id_image_url: Valid_PhotoVerification_photo_id_image_url_Length
         receipt_id: Valid_PhotoVerification_receipt_id_Length default
             sourceDefaults_PhotoVerification.default_PhotoVerification_receipt_id()
         display: Boolean default true
-        submitted_at: optional<Instant>
+        submitted_at: optional::<Instant>
         reviewing_user:
-            optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         default null
             deletion cascade inverse photo_verifications_reviewed
         reviewing_service: Valid_PhotoVerification_reviewing_service_Length
@@ -174,7 +180,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         255
     public intent Valid_PhotoVerification_error_code_Length: Text requires length($) <= 50
     signature SourceDefaults_PhotoVerification {
-        function default_PhotoVerification_expiration_date() : optional<Instant>
+        function default_PhotoVerification_expiration_date() : optional::<Instant>
         function default_PhotoVerification_receipt_id() : Text
     }
     requires context sourceDefaults_PhotoVerification: SourceDefaults_PhotoVerification
@@ -185,7 +191,8 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         status_changed: Instant default monitor_SoftwareSecurePhotoVerification.get_default()
         assigned monitor_SoftwareSecurePhotoVerification.pre_save(status_changed, column_status) on
         create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         softwaresecurephotoverification_set
         column_name: Valid_SoftwareSecurePhotoVerification_column_name_Length
@@ -193,7 +200,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
             create
         updated_at: Instant assigned lifecycle_SoftwareSecurePhotoVerification.next_updated_at() on
             create, change
-        expiration_date: optional<Instant> default
+        expiration_date: optional::<Instant> default
             sourceDefaults_SoftwareSecurePhotoVerification.
         default_SoftwareSecurePhotoVerification_expiration_date()
         face_image_url: Valid_SoftwareSecurePhotoVerification_face_image_url_Length
@@ -202,9 +209,9 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
             sourceDefaults_SoftwareSecurePhotoVerification.
         default_SoftwareSecurePhotoVerification_receipt_id()
         display: Boolean default true
-        submitted_at: optional<Instant>
+        submitted_at: optional::<Instant>
         reviewing_user:
-            optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         default null
             deletion cascade inverse photo_verifications_reviewed
         reviewing_service: Valid_SoftwareSecurePhotoVerification_reviewing_service_Length
@@ -212,10 +219,10 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         error_code: Valid_SoftwareSecurePhotoVerification_error_code_Length
         photo_id_key: Text
         copy_id_photo_from:
-            optional<identity<OpenEdxEdxPlatformLmsVerifyStudentOwner.
+            optional::<identity::<OpenEdxEdxPlatformLmsVerifyStudentOwner.
         SoftwareSecurePhotoVerificationRows>> deletion cascade inverse
         softwaresecurephotoverification_set
-        expiry_email_date: optional<Instant>
+        expiry_email_date: optional::<Instant>
     }
     public resource SoftwareSecurePhotoVerificationRows of SoftwareSecurePhotoVerification {
         identity(id) generated
@@ -235,7 +242,7 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
     public intent Valid_SoftwareSecurePhotoVerification_photo_id_key_Length: Text requires
         length($) <= 1024
     signature SourceDefaults_SoftwareSecurePhotoVerification {
-        function default_SoftwareSecurePhotoVerification_expiration_date() : optional<Instant>
+        function default_SoftwareSecurePhotoVerification_expiration_date() : optional::<Instant>
         function default_SoftwareSecurePhotoVerification_receipt_id() : Text
     }
     requires context sourceDefaults_SoftwareSecurePhotoVerification:
@@ -262,7 +269,8 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SSPVerificationRetryConfig.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse sspverificationretryconfig_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -276,12 +284,13 @@ export module OpenEdxEdxPlatformLmsVerifyStudent {
         column_status: Valid_VerificationAttempt_column_status_ConstructorLength
         status_changed: Instant default monitor_VerificationAttempt.get_default() assigned
         monitor_VerificationAttempt.pre_save(status_changed, column_status) on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         verificationattempt_set
         column_name: Valid_VerificationAttempt_column_name_Length
-        expiration_datetime: optional<Instant>
-        hide_status_from_user: optional<Boolean> default false
+        expiration_datetime: optional::<Instant>
+        hide_status_from_user: optional::<Boolean> default false
         created_at: Instant assigned lifecycle_VerificationAttempt.next_created_at() on create
         updated_at: Instant assigned lifecycle_VerificationAttempt.next_updated_at() on create,
             change
@@ -416,7 +425,7 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record IntegritySignature {
         id: StoredMySQLAutoField key
@@ -426,7 +435,8 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_IntegritySignature.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse integritysignature_set
         course_key: Valid_IntegritySignature_course_key_Length
     }
@@ -443,7 +453,7 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_LTIPIITool.next_modified() on create, change
         course_key: Valid_LTIPIITool_course_key_Length
-        lti_tools: object<Text, JsonValue>
+        lti_tools: object::<Text, JsonValue>
         lti_tools_hash: StoredMySQLIntegerField
     }
     public resource LTIPIIToolRows of LTIPIITool {
@@ -458,10 +468,11 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
             assigned lifecycle_LTIPIISignature.next_created() on create
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_LTIPIISignature.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse ltipiisignature_set
         course_key: Valid_LTIPIISignature_course_key_Length
-        lti_tools: object<Text, JsonValue>
+        lti_tools: object::<Text, JsonValue>
         lti_tools_hash: StoredMySQLIntegerField
     }
     public resource LTIPIISignatureRows of LTIPIISignature {
@@ -477,7 +488,8 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ProctoringPIISignature.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         proctoringpiisignature_set
         course_key: Valid_ProctoringPIISignature_course_key_Length
@@ -495,8 +507,8 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         column_type: Valid_UserAgreement_column_type_Length
         column_name: Valid_UserAgreement_column_name_Length
         summary: Text
-        text: optional<Text>
-        url: optional<Valid_UserAgreement_url_ConstructorLength>
+        text: optional::<Text>
+        url: optional::<Valid_UserAgreement_url_ConstructorLength>
         created: Instant assigned lifecycle_UserAgreement.next_created() on create
         updated: Instant
         rule { ((text != null) or (url != null)) }
@@ -511,10 +523,11 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
 
     public record UserAgreementRecord {
         id: StoredMySQLAutoField key
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         useragreementrecord_set
-        agreement: identity<OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.UserAgreementRows>
+        agreement: identity::<OpenEdxEdxPlatformOpenedxCoreAgreementsOwner.UserAgreementRows>
         deletion
             cascade inverse records
         timestamp: Instant assigned lifecycle_UserAgreementRecord.next_timestamp() on create
@@ -528,16 +541,17 @@ export module OpenEdxEdxPlatformOpenedxCoreAgreements {
         column_type: Valid_HistoricalUserAgreement_column_type_ConstructorLength
         column_name: Valid_HistoricalUserAgreement_column_name_ConstructorLength
         summary: Text
-        text: optional<Text>
-        url: optional<Valid_HistoricalUserAgreement_url_ConstructorLength>
+        text: optional::<Text>
+        url: optional::<Valid_HistoricalUserAgreement_url_ConstructorLength>
         created: Instant
         updated: Instant
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional<Valid_HistoricalUserAgreement_history_change_reason_ConstructorLength>
+        optional::<Valid_HistoricalUserAgreement_history_change_reason_ConstructorLength>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalUserAgreementRows of HistoricalUserAgreement {
@@ -621,7 +635,7 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record ApiAccessRequest {
         id: StoredMySQLAutoField key
@@ -630,7 +644,8 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_ApiAccessRequest.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse api_access_request
         column_status: Valid_ApiAccessRequest_column_status_Length default
             sourceDefaults_ApiAccessRequest.default_ApiAccessRequest_column_status()
@@ -638,7 +653,8 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
         reason: Text
         company_name: Valid_ApiAccessRequest_company_name_Length default ""
         company_address: Valid_ApiAccessRequest_company_address_Length default ""
-        site: identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+        site: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
             inverse apiaccessrequest_set
         contacted: Boolean default false
     }
@@ -658,7 +674,8 @@ export module OpenEdxEdxPlatformOpenedxCoreApiAdmin {
     public record ApiAccessConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ApiAccessConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse apiaccessconfig_set
         enabled: Boolean default false
     }
@@ -706,7 +723,7 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Bookmark {
         id: StoredMySQLAutoField key
@@ -714,12 +731,13 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
             lifecycle_Bookmark.next_created() on create
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_Bookmark.next_modified() on create, change
-        user: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse bookmark_set
         course_key: Valid_Bookmark_course_key_Length
         usage_key: Valid_Bookmark_usage_key_Length
-        _path: list<D.OpenEdxDocuments.BookmarkPathPair>
-        xblock_cache: identity<OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.XBlockCacheRows>
+        _path: list::<D.OpenEdxDocuments.BookmarkPathPair>
+        xblock_cache: identity::<OpenEdxEdxPlatformOpenedxCoreBookmarksOwner.XBlockCacheRows>
         deletion
             cascade inverse bookmark_set
     }
@@ -739,7 +757,7 @@ export module OpenEdxEdxPlatformOpenedxCoreBookmarks {
         course_key: Valid_XBlockCache_course_key_Length
         usage_key: Valid_XBlockCache_usage_key_Length
         display_name: Valid_XBlockCache_display_name_Length default ""
-        _paths: list<list<D.OpenEdxDocuments.BookmarkPathPair>> default []
+        _paths: list::<list::<D.OpenEdxDocuments.BookmarkPathPair>> default []
     }
     public resource XBlockCacheRows of XBlockCache {
         identity(id) generated
@@ -772,12 +790,13 @@ export module OpenEdxEdxPlatformOpenedxCoreCatalog {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CatalogIntegration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CatalogIntegration.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse catalogintegration_set
         enabled: Boolean default false
         internal_api_url: Valid_CatalogIntegration_internal_api_url_ConstructorLength
@@ -809,7 +828,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCcxcon {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CCXCon {
         id: StoredMySQLAutoField key
@@ -833,21 +852,22 @@ export module OpenEdxEdxPlatformOpenedxCoreConfigModelUtils {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record StackedConfigurationModel {
         change_date: Instant assigned lifecycle_StackedConfigurationModel.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse stackedconfigurationmodel_set
-        enabled: optional<Boolean> default null
-        site: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional::<Boolean> default null
+        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
             deletion
         cascade inverse stackedconfigurationmodel_set
-        org: optional<Valid_StackedConfigurationModel_org_Length>
-        org_course: optional<Valid_StackedConfigurationModel_org_course_Length>
+        org: optional::<Valid_StackedConfigurationModel_org_Length>
+        org_course: optional::<Valid_StackedConfigurationModel_org_course_Length>
         course:
-            optional<identity<EdxPlatform10Schema.
+            optional::<identity::<EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
         CourseOverviewRows>> inverse stackedconfigurationmodel_set
     }
@@ -870,19 +890,20 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record BlockStructureConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BlockStructureConfiguration.next_change_date() on
             create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse blockstructureconfiguration_set
         enabled: Boolean default false
-        num_versions_to_keep: optional<StoredMySQLIntegerField> default
+        num_versions_to_keep: optional::<StoredMySQLIntegerField> default
             sourceDefaults_BlockStructureConfiguration.
         default_BlockStructureConfiguration_num_versions_to_keep()
-        cache_timeout_in_seconds: optional<StoredMySQLIntegerField> default
+        cache_timeout_in_seconds: optional::<StoredMySQLIntegerField> default
             sourceDefaults_BlockStructureConfiguration.
         default_BlockStructureConfiguration_cache_timeout_in_seconds()
     }
@@ -890,8 +911,9 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructureConfig {
         identity(id) generated
     }
     signature SourceDefaults_BlockStructureConfiguration {
-        function default_BlockStructureConfiguration_num_versions_to_keep() : optional<Integer>
-        function default_BlockStructureConfiguration_cache_timeout_in_seconds() : optional<Integer>
+        function default_BlockStructureConfiguration_num_versions_to_keep() : optional::<Integer>
+        function default_BlockStructureConfiguration_cache_timeout_in_seconds() : optional::<
+            Integer>
     }
     requires context sourceDefaults_BlockStructureConfiguration:
         SourceDefaults_BlockStructureConfiguration

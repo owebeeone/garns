@@ -1,10 +1,11 @@
 """Bind target metadata as ordinary modules, without interpreting naming policy."""
 from .model import first
 from .composition import selected
+from ..cst import declaration_clause
 
 
 def resolve_attachment(r, ref, clause_kind):
-    clause = first(ref.symbol.node, clause_kind)
+    clause = declaration_clause(ref.symbol.node, clause_kind)
     if clause is None:
         return None
     scope = ref.symbol.scope

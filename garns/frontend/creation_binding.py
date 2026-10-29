@@ -155,13 +155,8 @@ class CreationBinder:
             self.fail('missing argument syntax', origin, DiagnosticCode.UNSUPPORTED)
         node = scalar(node)
         if node.get('node') in {'optional_generic', 'prefix_optional'}:
-            operand = children(node)[0]
-            argument = self.resolve(operand, scope, environment, origin, frame)
-            if not self.is_type_argument(argument):
-                self.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
-                    'optional requires a type argument', origin, dependent=argument.substituted)
-            return TemplateArgument((ArgumentTag.TYPE, 'optional', (argument.key,)),
-                                    TypeValue('optional', (argument,)), substituted=argument.substituted)
+            self.fail('optional candidate type syntax is not yet supported', origin,
+                      DiagnosticCode.UNSUPPORTED)
         view = reference_spine(node)
         if view is None:
             return self.resolve_constant(node, scope, environment, origin, frame)

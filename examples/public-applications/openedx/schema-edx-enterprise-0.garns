@@ -14,17 +14,17 @@ export module OpenEdxEdxEnterpriseConsent {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Consent {
         created: Instant default djangoDefaultClock.now() assigned
             lifecycle_Consent.next_created() on create
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_Consent.next_modified() on create, change
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprise_customer_consent deletion cascade
         username: Valid_Consent_username_Length
-        granted: optional<Boolean>
+        granted: optional::<Boolean>
     }
     public intent Valid_Consent_username_Length: Text requires length($) <= 255
 
@@ -36,10 +36,10 @@ export module OpenEdxEdxEnterpriseConsent {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_DataSharingConsent.next_modified() on create, change
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse enterprise_customer_consent deletion cascade
         username: Valid_DataSharingConsent_username_Length
-        granted: optional<Boolean>
+        granted: optional::<Boolean>
         course_id: Valid_DataSharingConsent_course_id_Length
     }
     public resource DataSharingConsentRows of DataSharingConsent {
@@ -58,14 +58,14 @@ export module OpenEdxEdxEnterpriseConsent {
             djangoDefaultClock.now() assigned
         lifecycle_DataSharingConsentTextOverrides.next_modified() on create, change
         page_title: Valid_DataSharingConsentTextOverrides_page_title_Length
-        left_sidebar_text: optional<Text>
-        top_paragraph: optional<Text>
-        agreement_text: optional<Text>
+        left_sidebar_text: optional::<Text>
+        top_paragraph: optional::<Text>
+        agreement_text: optional::<Text>
         continue_text: Valid_DataSharingConsentTextOverrides_continue_text_Length
         abort_text: Valid_DataSharingConsentTextOverrides_abort_text_Length
         policy_dropdown_header:
-        optional<Valid_DataSharingConsentTextOverrides_policy_dropdown_header_Length>
-        policy_paragraph: optional<Text>
+        optional::<Valid_DataSharingConsentTextOverrides_policy_dropdown_header_Length>
+        policy_paragraph: optional::<Text>
         confirmation_modal_header:
         Valid_DataSharingConsentTextOverrides_confirmation_modal_header_Length
         confirmation_modal_text: Text
@@ -75,7 +75,7 @@ export module OpenEdxEdxEnterpriseConsent {
         Valid_DataSharingConsentTextOverrides_modal_abort_decline_text_Length
         declined_notification_title: Text
         declined_notification_message: Text
-        enterprise_customer: identity<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
         EnterpriseCustomerRows> inverse data_sharing_consent_page deletion cascade
         published: Boolean default false
     }
@@ -104,15 +104,16 @@ export module OpenEdxEdxEnterpriseConsent {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        enterprise_customer: optional<Text>
+        enterprise_customer: optional::<Text>
         username: Valid_HistoricalDataSharingConsent_username_ConstructorLength
-        granted: optional<Boolean>
+        granted: optional::<Boolean>
         course_id: Valid_HistoricalDataSharingConsent_course_id_ConstructorLength
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional<ConstructorLength_08eea17e10b773>
+        history_change_reason: optional::<ConstructorLength_08eea17e10b773>
         history_type: Text
-        history_user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion detach
     }
     public resource HistoricalDataSharingConsentRows of HistoricalDataSharingConsent {
@@ -170,13 +171,14 @@ export module OpenEdxEdxEnterpriseEnterpriseConfig {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record UpdateRoleAssignmentsWithCustomersConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned
             lifecycle_UpdateRoleAssignmentsWithCustomersConfig.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse updateroleassignmentswithcustomersconfig_set
         enabled: Boolean default false
         role: Valid_UpdateRoleAssignmentsWithCustomersConfig_role_Length

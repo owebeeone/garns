@@ -30,7 +30,6 @@ else:
     )
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_MAX_BYTES = 262_144
 DEFAULT_TIMEOUT = 30.0
 
 
@@ -40,7 +39,12 @@ class ValidationError(ValueError):
         self.line, self.column, self.offset = line, column, offset
 
 
+class ParserLimitError(ValidationError):
+    """Syntax recognized, but the retained CST exceeds its document budget."""
+
+
 CST_SCHEMA = "garns.cst.v2"
+MAX_CST_DEPTH = 128
 
 
 def make_parser(grammar: str | None = None) -> Lark:
@@ -86,7 +90,7 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
         return (parser or make_parser()).parse(source)
     except UnexpectedInput as exc:
         offset = getattr(exc, "pos_in_stream", -1)
-        if offset is None or offset < 0:
+        if offset is None or offset < 0 or getattr(getattr(exc, 'token', None), 'type', None) == '$END':
             offset = len(source)
         line = source.count("\n", 0, offset) + 1
         column = offset - source.rfind("\n", 0, offset)
@@ -106,9 +110,9 @@ def parse_document(source: str, filename: str = "<input>", *, engine: str | None
         raise ValueError("parser engine must be auto, python, or native")
     if selected != "python":
         if __package__:
-            from .native_parser import NativeUnavailable, NativeSyntaxError, parse_document as native_document
+            from .native_parser import NativeUnavailable, NativeSyntaxError, NativeLimitError, parse_document as native_document
         else:
-            from native_parser import NativeUnavailable, NativeSyntaxError, parse_document as native_document
+            from native_parser import NativeUnavailable, NativeSyntaxError, NativeLimitError, parse_document as native_document
         try:
             document = native_document(source, filename)
             if document.get("schema") != CST_SCHEMA:
@@ -117,13 +121,26 @@ def parse_document(source: str, filename: str = "<input>", *, engine: str | None
         except NativeUnavailable:
             if selected == "native":
                 raise
+        except NativeLimitError as exc:
+            raise ParserLimitError(str(exc), 1, 1, 0) from exc
         except NativeSyntaxError as exc:
-            raise ValidationError(str(exc), exc.line, exc.column, exc.offset) from exc
+            found = ('end of input' if exc.offset == len(source) else
+                     repr(source[exc.offset:exc.offset + 20]))
+            raise ValidationError(f'invalid syntax at {found}',
+                                  exc.line, exc.column, exc.offset) from exc
     return tree_document(parse_text(source), source, filename)
 
 
 def tree_document(tree: Tree, source: str, filename: str) -> dict:
     """Versioned concrete syntax tree: all grammar tokens and /// metadata remain."""
+
+    pending = [(tree, 1)]
+    while pending:
+        current, depth = pending.pop()
+        if depth > MAX_CST_DEPTH:
+            raise ParserLimitError(
+                f'syntax tree exceeds {MAX_CST_DEPTH}-node depth limit', 1, 1, 0)
+        pending.extend((child, depth + 1) for child in current.children if isinstance(child, Tree))
 
     def encode(item):
         if isinstance(item, Token):
@@ -192,7 +209,7 @@ def worker(dump_tree: bool) -> int:
             "line": exc.line,
             "column": exc.column,
             "offset": exc.offset,
-            "code": "E_AMBIGUOUS" if str(exc).startswith("ambiguous") else "E_SYNTAX",
+            "code": "E_PARSE_LIMIT" if isinstance(exc, ParserLimitError) else "E_SYNTAX",
         }
     except Exception as exc:
         result = {
@@ -220,7 +237,6 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="emit one JSON CST per valid file on stdout; status goes to stderr",
     )
-    args_parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     args_parser.add_argument(
         "--timeout",
         type=float,
@@ -229,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = args_parser.parse_args(argv)
     diagnostic_format = DiagnosticFormat(args.diagnostic_format)
-    if args.max_bytes <= 0 or not 0 < args.timeout <= 3600:
+    if not 0 < args.timeout <= 3600:
         args_parser.error(
             "limits must be positive; timeout must be at most 3600 seconds"
         )
@@ -248,10 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             files.add(path)
     for path in sorted(files):
         try:
-            with path.open("rb") as stream:
-                data = stream.read(args.max_bytes + 1)
-            if len(data) > args.max_bytes:
-                raise ValueError(f"exceeds {args.max_bytes}-byte input limit")
+            data = path.read_bytes()
             source = data.decode("utf-8")
             command = [sys.executable, str(Path(__file__).resolve()), "--_worker"]
             if args.dump_tree:

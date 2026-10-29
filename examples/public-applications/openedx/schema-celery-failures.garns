@@ -5,7 +5,7 @@ export module OpenEdxCeleryFailedTasks {
 
     public primitive Instant { epoch unix unit microsecond zone utc }
     public type JsonValue = null | Boolean | ExactNumber | Text
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
     public intent TaskText: Text requires length($) <= 255
     public record FailedTask {
         id: StoredMySQLAutoField key
@@ -17,7 +17,7 @@ export module OpenEdxCeleryFailedTasks {
         args: JsonValue
         kwargs: JsonValue
         exc: TaskText
-        datetime_resolved: optional<Instant> default null
+        datetime_resolved: optional::<Instant> default null
     }
     public resource FailedTaskRows of FailedTask { identity(id) generated }
     public signature Lifecycle {
@@ -25,14 +25,14 @@ export module OpenEdxCeleryFailedTasks {
         function modified() : Instant
     }
     requires context lifecycle: Lifecycle
-    create F.DjangoFieldContract<Text, Text> as textFields
-    create F.DjangoFieldContract<JsonValue, Text> as jsonFields
-    create F.DjangoFieldContract<Instant, Instant> as timeFields
-    create F.DjangoFieldContract<optional<Instant>, optional<Instant>> as optionalTimeFields
-    create F.DjangoFieldContract<Integer, Integer> as integerFields
+    create F.DjangoFieldContract::<Text, Text> as textFields
+    create F.DjangoFieldContract::<JsonValue, Text> as jsonFields
+    create F.DjangoFieldContract::<Instant, Instant> as timeFields
+    create F.DjangoFieldContract::<optional::<Instant>, optional::<Instant>> as optionalTimeFields
+    create F.DjangoFieldContract::<Integer, Integer> as integerFields
     public record TaskFailure { exception: Text; message: Text }
     public signature Jobs {
-        function reapply(row: identity<FailedTaskRows>) : null throws TaskFailure
+        function reapply(row: identity::<FailedTaskRows>) : null throws TaskFailure
         function mark_resolved(task_id: Text) : null throws TaskFailure
     }
     requires context jobs: Jobs

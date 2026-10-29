@@ -9,17 +9,17 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record Email {
-        sender: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        sender: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             default 1
         deletion
             cascade inverse email_set
         slug: Valid_Email_slug_Length
         subject: Valid_Email_subject_Length
-        html_message: optional<Text>
-        text_message: optional<Text>
+        html_message: optional::<Text>
+        text_message: optional::<Text>
         created: Instant assigned lifecycle_Email.next_created() on create
         modified: Instant assigned lifecycle_Email.next_modified() on create, change
     }
@@ -36,9 +36,9 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public intent Valid_Target_target_type_Length: Text requires length($) <= 64
 
     public record CohortTarget {
-        target_ptr: identity<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> key deletion
+        target_ptr: identity::<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> key deletion
         cascade inverse cohorttarget
-        cohort: identity<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        cohort: identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
         CourseUserGroupRows> deletion
             cascade inverse cohorttarget_set
     }
@@ -48,9 +48,10 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     }
 
     public record CourseModeTarget {
-        target_ptr: identity<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> key deletion
+        target_ptr: identity::<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> key deletion
         cascade inverse coursemodetarget
-        track: identity<EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner.CourseModeRows>
+        track: identity::<
+            EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner.CourseModeRows>
             deletion
         cascade inverse coursemodetarget_set
     }
@@ -61,20 +62,20 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
 
     public record CourseEmail {
         id: StoredMySQLAutoField key
-        sender: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        sender: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             default 1
         deletion
             cascade inverse courseemail_set
         slug: Valid_CourseEmail_slug_Length
         subject: Valid_CourseEmail_subject_Length
-        html_message: optional<Text>
-        text_message: optional<Text>
+        html_message: optional::<Text>
+        text_message: optional::<Text>
         created: Instant assigned lifecycle_CourseEmail.next_created() on create
         modified: Instant assigned lifecycle_CourseEmail.next_modified() on create, change
         course_id: Valid_CourseEmail_course_id_ConstructorLength
         to_option: Valid_CourseEmail_to_option_Length
-        template_name: optional<Valid_CourseEmail_template_name_Length>
-        from_addr: optional<Valid_CourseEmail_from_addr_Length>
+        template_name: optional::<Valid_CourseEmail_template_name_Length>
+        from_addr: optional::<Valid_CourseEmail_from_addr_Length>
     }
     public resource CourseEmailRows of CourseEmail {
         identity(id) generated
@@ -88,7 +89,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
 
     public record Optout {
         id: StoredMySQLAutoField key
-        user: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
             deletion
         cascade inverse optout_set
         course_id: Valid_Optout_course_id_ConstructorLength
@@ -100,9 +101,9 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
 
     public record CourseEmailTemplate {
         id: StoredMySQLAutoField key
-        html_template: optional<Text>
-        plain_template: optional<Text>
-        column_name: optional<Valid_CourseEmailTemplate_column_name_Length>
+        html_template: optional::<Text>
+        plain_template: optional::<Text>
+        column_name: optional::<Valid_CourseEmailTemplate_column_name_Length>
     }
     public resource CourseEmailTemplateRows of CourseEmailTemplate {
         identity(id) generated
@@ -132,7 +133,8 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     public record BulkEmailFlag {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BulkEmailFlag.next_change_date() on create
-        changed_by: optional<identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional::<identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
         deletion restrict inverse bulkemailflag_set
         enabled: Boolean default false
         require_course_email_auth: Boolean default true
@@ -143,9 +145,9 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
 
     public record CourseEmail_targets {
         id: StoredMySQLAutoField key
-        courseemail: identity<OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows> deletion
+        courseemail: identity::<OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows> deletion
         cascade
-        target: identity<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> deletion cascade
+        target: identity::<OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows> deletion cascade
     }
     public resource CourseEmail_targetsRows of CourseEmail_targets {
         identity(id) generated
@@ -168,7 +170,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
     }
     requires context lifecycle_BulkEmailFlag: Lifecycle_BulkEmailFlag
 
-    signature Choices_Target_target_type { function values() : list<Text> }
+    signature Choices_Target_target_type { function values() : list::<Text> }
 
     requires context choices_Target_target_type: Choices_Target_target_type
 
@@ -176,7 +178,7 @@ export module OpenEdxEdxPlatformLmsBulkEmail {
         choices_Target_target_type.values()
 
     public query CourseEmail_targets_Navigation(owner:
-        identity<OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows>) {
+        identity::<OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows>) {
         from OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmail_targetsRows as edge
         where edge.courseemail == owner
         show member = edge.target
@@ -201,16 +203,17 @@ export module OpenEdxEdxPlatformLmsCcx {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
 
     public record CustomCourseForEdX {
         id: StoredMySQLAutoField key
         course_id: Valid_CustomCourseForEdX_course_id_ConstructorLength
         display_name: Valid_CustomCourseForEdX_display_name_Length
-        coach: identity<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        coach: identity::<
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
             inverse
         customcourseforedx_set
-        structure_json: optional<Text>
+        structure_json: optional::<Text>
     }
     public resource CustomCourseForEdXRows of CustomCourseForEdX {
         identity(id) generated
@@ -219,7 +222,8 @@ export module OpenEdxEdxPlatformLmsCcx {
 
     public record CcxFieldOverride {
         id: StoredMySQLAutoField key
-        ccx: identity<OpenEdxEdxPlatformLmsCcxOwner.CustomCourseForEdXRows> deletion cascade inverse
+        ccx: identity::<
+            OpenEdxEdxPlatformLmsCcxOwner.CustomCourseForEdXRows> deletion cascade inverse
         ccxfieldoverride_set
         location: Valid_CcxFieldOverride_location_ConstructorLength
         column_field: Valid_CcxFieldOverride_column_field_Length

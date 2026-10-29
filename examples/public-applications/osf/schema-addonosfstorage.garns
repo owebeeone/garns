@@ -12,14 +12,14 @@ export module OsfAddonOsfstorage<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.AbstractNodeRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
             addons_osfstorage_node_settings deletion cascade }
-        identity root_node: optional<identity<Core.BaseFileNodeRows>> { inverse nodesettings_set
+        identity root_node: optional::<identity::<Core.BaseFileNodeRows>> { inverse nodesettings_set
             deletion cascade }
-        identity region: optional<identity<Core.RegionRows>> { inverse nodesettings_set deletion
+        identity region: optional::<identity::<Core.RegionRows>> { inverse nodesettings_set deletion
             cascade }
-        identity user_settings: optional<identity<OsfstorageUserSettingsRows>> { inverse
+        identity user_settings: optional::<identity::<OsfstorageUserSettingsRows>> { inverse
             nodesettings_set deletion cascade }
         id: T.Signed32
     }
@@ -34,10 +34,10 @@ export module OsfAddonOsfstorage<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional<T.Timestamp>
-        identity owner: optional<identity<Core.OSFUserRows>> { inverse
+        deleted: optional::<T.Timestamp>
+        identity owner: optional::<identity::<Core.OSFUserRows>> { inverse
             addons_osfstorage_user_settings deletion cascade }
-        identity default_region: optional<identity<Core.RegionRows>> { inverse usersettings_set
+        identity default_region: optional::<identity::<Core.RegionRows>> { inverse usersettings_set
             deletion cascade }
         id: T.Signed32
     }

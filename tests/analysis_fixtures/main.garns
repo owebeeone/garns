@@ -8,19 +8,19 @@ module Data<type Id> {
 }
 
 world Application<type Id> {
-    public create Data<Id> as data
+    public create Data::<Id> as data
 }
 
 build ApplicationBuild<type Id> {
-    create Application<Id> as application
+    create Application::<Id> as application
     world application
     language python
 }
 
 deployment ApplicationDeployment<type Id> {
-    create Application<Id> as application
+    create Application::<Id> as application
     world application
 }
 
-create ApplicationBuild<Text> as mainBuild
-create ApplicationDeployment<Text> as mainDeployment
+create ApplicationBuild::<Text> as mainBuild
+create ApplicationDeployment::<Text> as mainDeployment

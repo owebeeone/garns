@@ -2,18 +2,18 @@ import "storage-shapes.garns" as StorageSource select { OutreachStorageShapes }
 // Persisted payload and directly supporting builder projections; never extra tables.
 export module OutreachExtractionPayloads {
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list<JsonDocument> | object<Text, JsonDocument>
+        | list::<JsonDocument> | object::<Text, JsonDocument>
     primitive Timestamp { }
     primitive ObjectId { }
 
     // backend/app/services/enrichment/contact_enricher.py:100; json_file_writer.
     record EnrichmentResultToDictDomainPhonesWhatsappPayloadRow {
         domain: Text
-        phones: list<OutreachStorageShapes.EnrichedContactValueRow>
-        whatsapp: list<OutreachStorageShapes.EnrichedContactValueRow>
-        linkedin_profiles: list<OutreachStorageShapes.EnrichedContactValueRow>
-        social_media: object<Text, OutreachStorageShapes.EnrichedContactValueRow>
-        sources_checked: list<Text>
+        phones: list::<OutreachStorageShapes.EnrichedContactValueRow>
+        whatsapp: list::<OutreachStorageShapes.EnrichedContactValueRow>
+        linkedin_profiles: list::<OutreachStorageShapes.EnrichedContactValueRow>
+        social_media: object::<Text, OutreachStorageShapes.EnrichedContactValueRow>
+        sources_checked: list::<Text>
         search_mode: Text
         contact_score: Text
         enriched_at: Text
@@ -24,7 +24,7 @@ export module OutreachExtractionPayloads {
     record
         ContactEnricherUpdateProfileWithEnrichmentLastEnrichedSourcesCheckedContactScorePayloadRow {
         last_enriched: Text
-        sources_checked: list<Text>
+        sources_checked: list::<Text>
         contact_score: Text
         search_mode: Text
         notes: Text
@@ -33,9 +33,9 @@ export module OutreachExtractionPayloads {
     // backend/app/services/extraction/extract.py:261; raw_mongo:insert_one, raw_mongo:update_one,
     // stored_field:smykm_notes.
     record MergeProfilesEmailPhoneAddressPayloadRow {
-        email: list<JsonDocument>
-        phone: list<JsonDocument>
-        address: list<JsonDocument>
+        email: list::<JsonDocument>
+        phone: list::<JsonDocument>
+        address: list::<JsonDocument>
         contact_page: Text
     }
 
@@ -56,7 +56,7 @@ export module OutreachExtractionPayloads {
         domain: Text
         company: Text
         description: Text
-        smykm_notes: list<JsonDocument>
+        smykm_notes: list::<JsonDocument>
         main_contacts: MergeProfilesEmailPhoneAddressPayloadRow
         social_media: MergeProfilesLinkedinInstagramTwitterPayloadRow
     }
@@ -83,11 +83,11 @@ export module OutreachExtractionPayloads {
     // backend/app/services/extraction/pipeline.py:270; raw_mongo:insert_one, raw_mongo:update_one,
     // stored_field:smykm_notes.
     record NormalizeContactsEmailPhoneAddressPayloadRow {
-        email: list<Text>
-        phone: list<Text>
-        address: list<Text>
+        email: list::<Text>
+        phone: list::<Text>
+        address: list::<Text>
         contact_page: Text
-        social_media: object<Text, Text>
+        social_media: object::<Text, Text>
     }
 
     // backend/app/services/extraction/pipeline.py:314; raw_mongo:insert_one, raw_mongo:update_one,
@@ -97,15 +97,15 @@ export module OutreachExtractionPayloads {
         description: JsonDocument
         smykm_notes: JsonDocument
         main_contacts: MergedContactsRow
-        social_media: object<Text, JsonDocument>
+        social_media: object::<Text, JsonDocument>
     }
     format MergeProfileEvidenceCompanyDescriptionSmykmNotesPayloadWire:
         MergeProfileEvidenceCompanyDescriptionSmykmNotesPayloadRow { preserve_unknown }
     // pipeline.py:305-309: fixed merge keys and subsequent contact_page assignment.
     record MergedContactsRow {
-        email: list<Text>
-        phone: list<Text>
-        address: list<Text>
+        email: list::<Text>
+        phone: list::<Text>
+        address: list::<Text>
         contact_page: Text
     }
 }

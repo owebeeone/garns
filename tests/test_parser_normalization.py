@@ -1,9 +1,10 @@
-"""Early duplicate forest normalization preserves syntax and bounded parsing."""
+"""Deterministic parsing preserves source spans and bounded public examples."""
 import json
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+from lark.exceptions import GrammarError
 
 from garns.parser import make_parser, parse_text, tree_document, ValidationError
 
@@ -12,9 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ParserNormalizationTests(unittest.TestCase):
-    def test_exact_public_template_examples_parse_with_bounded_forest(self):
-        # A subprocess deadline protects the runner from the original Cartesian
-        # forest expansion; this exact unchanged public document triggered it.
+    def test_public_template_examples_parse_with_bounded_tree(self):
+        # A subprocess deadline retains the public-document performance contract.
         code = """import json,re
 from pathlib import Path
 from garns.parser import make_parser,parse_text
@@ -30,8 +30,8 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
         self.assertGreater(summary['bytes'], 1000)
         self.assertLess(summary['nodes'], 1000)
 
-    def test_normalized_reference_shapes_preserve_tokens_and_positions(self):
-        source = 'module M<type T> {alias A=Outer<list<T>>; concept C = supports(A<Text>.check(1))}'
+    def test_native_reference_shapes_preserve_tokens_and_positions(self):
+        source = 'module M<type T> {alias A=Outer::<list::<T>>; concept C = supports(A::<Text>.check(1))}'
         document = tree_document(parse_text(source), source, 'synthetic.garns')
         def walk(node):
             if 'token' in node:
@@ -42,13 +42,15 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
         self.assertNotIn('_ambig', json.dumps(document))
         self.assertNotIn('applied_reference', json.dumps(document))
 
-    def test_real_ambiguity_remains_an_error(self):
-        with self.assertRaisesRegex(ValidationError, 'ambiguous syntax'):
-            parse_text('concept C = evaluate(A<B>-C)')
-        parse_text('concept C = evaluate((A<B>) - C)')
+    def test_explicit_boundary_and_strict_grammar_conflicts(self):
+        comparison = parse_text('concept C = evaluate(A<B>-C)')
+        self.assertFalse(list(comparison.find_data('type_arguments')))
+        application = parse_text('concept C = evaluate(A::<B>-C)')
+        self.assertEqual(len(list(application.find_data('type_arguments'))), 1)
+        parse_text('concept C = evaluate((A::<B>) - C)')
         parse_text('concept C = evaluate((A < B) > (-C))')
-        with self.assertRaisesRegex(ValidationError, 'ambiguous syntax'):
-            parse_text('x', make_parser('start: a | b\n a: "x"\n b: "x"'))
+        with self.assertRaisesRegex(GrammarError, 'Reduce/Reduce collision'):
+            make_parser('start: a | b\n a: "x"\n b: "x"')
 
 
 if __name__ == '__main__':

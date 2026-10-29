@@ -2,14 +2,14 @@
 // These fragments do not claim complete runtime persistence reachability.
 export module CapeDocuments {
     public value Json = null | Boolean | ExactNumber | Text
-        | list<Json> | object<Text, Json>
+        | list::<Json> | object::<Text, Json>
     public intent BsonId: Bytes
     public intent BsonBinary: Bytes
     // BSON UTC datetime is represented by signed epoch milliseconds at the codec boundary.
     public intent BsonTimestamp: Integer
     public value DocumentValue = null | Boolean | ExactNumber | Float64 | Text
         | BsonId | BsonBinary | BsonTimestamp
-        | list<DocumentValue> | object<Text, DocumentValue>
+        | list::<DocumentValue> | object::<Text, DocumentValue>
     public intent EpochMillis: Integer
     requires pure function encodeBsonId(id: BsonId): Bytes
     requires pure function decodeBsonId(bytes: Bytes): BsonId
@@ -20,12 +20,12 @@ export module CapeDocuments {
     public record RootField_ttps {
         present: Boolean
         value: DocumentValue
-        projected: optional list<MappedTtp>
+        projected: optional list::<MappedTtp>
     }
     public record RootField_feeds {
         present: Boolean
         value: DocumentValue
-        projected: optional object<Text, Text>
+        projected: optional object::<Text, Text>
     }
     public record RootField_statistics {
         present: Boolean
@@ -35,22 +35,22 @@ export module CapeDocuments {
     public record RootField_detections {
         present: Boolean
         value: DocumentValue
-        projected: optional list<FamilyDetection>
+        projected: optional list::<FamilyDetection>
     }
     public record RootField_qr_urls {
         present: Boolean
         value: DocumentValue
-        projected: optional list<Text>
+        projected: optional list::<Text>
     }
     public record RootField_ransom_exclude_files {
         present: Boolean
         value: DocumentValue
-        projected: optional list<Text>
+        projected: optional list::<Text>
     }
     public record RootField_shots {
         present: Boolean
         value: DocumentValue
-        projected: optional list<DocumentValue>
+        projected: optional list::<DocumentValue>
     }
     public record RootField_mlist_cnt {
         present: Boolean
@@ -92,13 +92,14 @@ export module CapeDocuments {
         value: DocumentValue
         projected: optional Integer
     }
-    requires pure function projectAnalysisRoot(raw: object<Text, DocumentValue>): AnalysisReportRoot
+    requires pure function projectAnalysisRoot(raw: object::<Text,
+        DocumentValue>): AnalysisReportRoot
     requires pure function readDocumentField(
-        raw: object<Text, DocumentValue>, key: Text): DocumentField
+        raw: object::<Text, DocumentValue>, key: Text): DocumentField
 
     public record CapePayloadsConfigsShape {
-        payloads: list<DocumentValue>
-        configs: list<DocumentValue>
+        payloads: list::<DocumentValue>
+        configs: list::<DocumentValue>
     }
 
     public record CapeCategoryFileShape {
@@ -179,7 +180,7 @@ export module CapeDocuments {
     }
 
     public record BehaviorEmptyProcessList {
-        processes: list<DocumentValue>
+        processes: list::<DocumentValue>
     }
 
     public record BehaviorNameShape {
@@ -207,7 +208,7 @@ export module CapeDocuments {
         pid: DocumentValue
         parent_id: DocumentValue
         module_path: DocumentValue
-        children: list<DocumentValue>
+        children: list::<DocumentValue>
         threads: DocumentValue
         environ: DocumentValue
     }
@@ -229,9 +230,9 @@ export module CapeDocuments {
     }
 
     public record BehaviorReadFilesWriteFilesDeleteFilesShape {
-        read_files: list<DocumentValue>
-        write_files: list<DocumentValue>
-        delete_files: list<DocumentValue>
+        read_files: list::<DocumentValue>
+        write_files: list::<DocumentValue>
+        delete_files: list::<DocumentValue>
     }
 
     public record BehaviorProcessTsEpochApiShape {
@@ -287,7 +288,7 @@ export module CapeDocuments {
 
     public record DebugLogErrorsShape {
         log: optional Text
-        errors: list<DocumentValue>
+        errors: list::<DocumentValue>
     }
 
     public record NetworkSrcSportDstDportOffsetShape {
@@ -306,9 +307,9 @@ export module CapeDocuments {
     }
 
     public record NetworkHttpExHttpsExSmtpExShape {
-        http_ex: list<DocumentValue>
-        https_ex: list<DocumentValue>
-        smtp_ex: list<DocumentValue>
+        http_ex: list::<DocumentValue>
+        https_ex: list::<DocumentValue>
+        smtp_ex: list::<DocumentValue>
     }
 
     public record NetworkPcapSha256Shape {
@@ -352,7 +353,7 @@ export module CapeDocuments {
 
     public record NetworkRequestAnswersTypeShape {
         request: DocumentValue
-        answers: list<DocumentValue>
+        answers: list::<DocumentValue>
         type: optional Text
         source: optional Text
         process_id: DocumentValue
@@ -481,7 +482,7 @@ export module CapeDocuments {
         md5: optional Text
         sha1: optional Text
         sha256: optional Text
-        preview: list<DocumentValue>
+        preview: list::<DocumentValue>
         path: DocumentValue
     }
 
@@ -526,7 +527,7 @@ export module CapeDocuments {
     }
 
     public record EtwProcessConnectionsShape {
-        process_connections: list<DocumentValue>
+        process_connections: list::<DocumentValue>
         connections_by_pid: optional EtwProcessConnectionsChange
         connections_by_dst: optional EtwProcessConnectionsChange
     }
@@ -679,7 +680,7 @@ export module CapeDocuments {
     }
 
     public record SimilarityEnabledEnginesResultsBySha256Shape {
-        enabled_engines: list<DocumentValue>
+        enabled_engines: list::<DocumentValue>
         results: optional SimilarityFamilySimilarityEngineShape
         by_sha256: optional SimilarityFamilySimilarityEngineShape
     }
@@ -701,7 +702,7 @@ export module CapeDocuments {
         source: DocumentValue
         status: optional Text
         error: optional Text
-        matches: list<DocumentValue>
+        matches: list::<DocumentValue>
     }
 
     public record SimilarityFamilySimilarityEngineShape {
@@ -720,7 +721,7 @@ export module CapeDocuments {
         pid: DocumentValue
         parent_id: DocumentValue
         module_path: DocumentValue
-        children: list<DocumentValue>
+        children: list::<DocumentValue>
     }
 
     public record StraceTimestampCategoryApiShape {
@@ -728,7 +729,7 @@ export module CapeDocuments {
         category: DocumentValue
         api: DocumentValue
         return: DocumentValue
-        arguments: list<DocumentValue>
+        arguments: list::<DocumentValue>
     }
 
     public record StraceProcessIdProcessNameModulePathShape {
@@ -785,14 +786,14 @@ export module CapeDocuments {
     }
 
     public record SuricataAlertsTlsPerfShape {
-        alerts: list<DocumentValue>
-        tls: list<DocumentValue>
-        perf: list<DocumentValue>
-        files: list<DocumentValue>
-        http: list<DocumentValue>
-        dns: list<DocumentValue>
-        ssh: list<DocumentValue>
-        fileinfo: list<DocumentValue>
+        alerts: list::<DocumentValue>
+        tls: list::<DocumentValue>
+        perf: list::<DocumentValue>
+        files: list::<DocumentValue>
+        http: list::<DocumentValue>
+        dns: list::<DocumentValue>
+        ssh: list::<DocumentValue>
+        fileinfo: list::<DocumentValue>
         eve_log_full_path: DocumentValue
         alert_log_full_path: DocumentValue
         tls_log_full_path: DocumentValue
@@ -850,9 +851,9 @@ export module CapeDocuments {
     }
 
     public record ThreatintelligenceIndicatorFamilyActorShape {
-        indicator: list<DocumentValue>
-        family: list<DocumentValue>
-        actor: list<DocumentValue>
+        indicator: list::<DocumentValue>
+        family: list::<DocumentValue>
+        actor: list::<DocumentValue>
     }
 
     public record ThreatintelligenceByIndicatorCountShape {
@@ -882,8 +883,8 @@ export module CapeDocuments {
     }
 
     public record MongodbProcessesProcesstreeSummaryShape {
-        processes: list<DocumentValue>
-        processtree: list<DocumentValue>
+        processes: list::<DocumentValue>
+        processtree: list::<DocumentValue>
         summary: optional MongodbIdChange
     }
 
@@ -999,7 +1000,7 @@ export module CapeDocuments {
     }
 
     public record AntiransomwareRansomExcludeFilesChange {
-        ransom_exclude_files: list<DocumentValue>
+        ransom_exclude_files: list::<DocumentValue>
     }
 
     public record BehaviorIdChange {
@@ -1007,7 +1008,7 @@ export module CapeDocuments {
     }
 
     public record BehaviorArgumentsRepeatedReturnChange {
-        arguments: list<DocumentValue>
+        arguments: list::<DocumentValue>
         repeated: DocumentValue
         return: DocumentValue
         pretty_return: DocumentValue
@@ -1037,7 +1038,7 @@ export module CapeDocuments {
     }
 
     public record DeduplicationQrUrlsChange {
-        qr_urls: list<DocumentValue>
+        qr_urls: list::<DocumentValue>
     }
 
     public record MemoryMemoryPathMemoryStringsPathChange {
@@ -1048,24 +1049,24 @@ export module CapeDocuments {
     public record NetworkHostsDomainsTcpChange {
         hosts: DocumentValue
         domains: DocumentValue
-        tcp: list<DocumentValue>
-        udp: list<DocumentValue>
+        tcp: list::<DocumentValue>
+        udp: list::<DocumentValue>
         icmp: DocumentValue
-        http: list<DocumentValue>
-        dns: list<DocumentValue>
+        http: list::<DocumentValue>
+        dns: list::<DocumentValue>
         smtp: DocumentValue
         irc: DocumentValue
-        dead_hosts: list<DocumentValue>
+        dead_hosts: list::<DocumentValue>
         sorted: optional NetworkSortedPcapSha256Change
     }
 
     public record NetworkTcpUdpChange {
-        tcp: list<DocumentValue>
-        udp: list<DocumentValue>
+        tcp: list::<DocumentValue>
+        udp: list::<DocumentValue>
     }
 
     public record NetworkWinhttpSessionsHttpHostMapDnsIntentsChange {
-        winhttp_sessions: list<DocumentValue>
+        winhttp_sessions: list::<DocumentValue>
         http_host_map: DocumentValue
         dns_intents: DocumentValue
     }
@@ -1075,7 +1076,7 @@ export module CapeDocuments {
     }
 
     public record EtwProcessConnectionsChange {
-        process_connections: list<DocumentValue>
+        process_connections: list::<DocumentValue>
         connections_by_pid: DocumentValue
         connections_by_dst: DocumentValue
     }
@@ -1103,26 +1104,26 @@ export module CapeDocuments {
 
     public record UsageLogCpuUsageMemUsageChange {
         log: DocumentValue
-        cpu_usage: list<DocumentValue>
-        mem_usage: list<DocumentValue>
+        cpu_usage: list::<DocumentValue>
+        mem_usage: list::<DocumentValue>
         file: DocumentValue
     }
 
     public record ReportDocShotsNetworkMlistCntChange {
-        shots: list<DocumentValue>
+        shots: list::<DocumentValue>
         network: optional ReportDocProcessesProcesstreeChange
         mlist_cnt: optional Integer
         f_mlist_cnt: optional Integer
     }
 
     public record ReportDocProcessesProcesstreeChange {
-        processes: list<DocumentValue>
+        processes: list::<DocumentValue>
         processtree: DocumentValue
     }
 
     public record MongodbProcessesProcesstreeChange {
         processes: DocumentValue
-        processtree: list<DocumentValue>
+        processtree: list::<DocumentValue>
     }
 
     public record MongodbNetworkBehaviorChange {
@@ -1152,7 +1153,7 @@ export module CapeDocuments {
     }
 
     public record PluginsSignaturesMalscoreTtpsChange {
-        signatures: list<DocumentValue>
+        signatures: list::<DocumentValue>
         malscore: DocumentValue
         ttps: DocumentValue
         malstatus: DocumentValue
@@ -1171,7 +1172,7 @@ export module CapeDocuments {
         _id: optional BsonId
         pid: optional Integer
         task_id: optional Integer
-        calls: list<DocumentValue>
+        calls: list::<DocumentValue>
     }
 
     public record BrokerJobItem {
@@ -1182,13 +1183,13 @@ export module CapeDocuments {
 
     public record MappedTtp {
         signature: Text
-        ttps: list<Text>
-        mbcs: list<Text>
+        ttps: list::<Text>
+        mbcs: list::<Text>
     }
 
     public record FamilyDetection {
         family: Text
-        details: list<object<Text, Text>>
+        details: list::<object::<Text, Text>>
     }
 
     public record ProcessingStatistic {
@@ -1197,9 +1198,9 @@ export module CapeDocuments {
     }
 
     public record ReportStatistics {
-        processing: list<ProcessingStatistic>
-        signatures: list<ProcessingStatistic>
-        reporting: list<ProcessingStatistic>
+        processing: list::<ProcessingStatistic>
+        signatures: list::<ProcessingStatistic>
+        reporting: list::<ProcessingStatistic>
     }
 
     public record AnalysisReportRoot {

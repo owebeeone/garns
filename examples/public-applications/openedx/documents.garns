@@ -7,33 +7,33 @@ export module OpenEdxDocuments {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Binary {}
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list<JsonValue> | object<Text, JsonValue>
+        | list::<JsonValue> | object::<Text, JsonValue>
     public record BlockKey {
         block_type: BlockType
         block_id: BlockId
     }
     public record EditInfo {
-        previous_version: optional<ObjectId>
-        update_version: optional<ObjectId>
-        source_version: optional<ObjectId>
-        edited_on: optional<Instant>
-        edited_by: optional<Integer>
-        original_usage: optional<UsageKey>
-        original_usage_version: optional<ObjectId>
+        previous_version: optional::<ObjectId>
+        update_version: optional::<ObjectId>
+        source_version: optional::<ObjectId>
+        edited_on: optional::<Instant>
+        edited_by: optional::<Integer>
+        original_usage: optional::<UsageKey>
+        original_usage_version: optional::<ObjectId>
     }
     public record DefinitionEditInfo {
         edited_by: Integer
         edited_on: Instant
-        previous_version: optional<ObjectId>
+        previous_version: optional::<ObjectId>
         original_version: ObjectId
     }
     public record BlockData {
         block_id: BlockId
-        block_type: optional<BlockType>
-        definition: optional<identity<Definitions>>
-        fields: object<Text, JsonValue>
-        defaults: object<Text, JsonValue>
-        asides: object<Text, JsonValue>
+        block_type: optional::<BlockType>
+        definition: optional::<identity::<Definitions>>
+        fields: object::<Text, JsonValue>
+        defaults: object::<Text, JsonValue>
+        asides: object::<Text, JsonValue>
         edit_info: EditInfo
     }
     public record CourseIndex {
@@ -43,24 +43,24 @@ export module OpenEdxDocuments {
         run: Text
         edited_by: Integer
         edited_on: Instant
-        versions: object<Text, identity<Structures>>
-        search_targets: object<Text, JsonValue>
+        versions: object::<Text, identity::<Structures>>
+        search_targets: object::<Text, JsonValue>
     }
     public resource ActiveVersions of CourseIndex { identity(_id) supplied }
     public record Structure {
         _id: ObjectId key
         root: BlockKey
-        previous_version: optional<identity<Structures>>
+        previous_version: optional::<identity::<Structures>>
         original_version: ObjectId
         edited_by: Integer
         edited_on: Instant
-        blocks: list<BlockData>
+        blocks: list::<BlockData>
     }
     public resource Structures of Structure { identity(_id) supplied }
     public record Definition {
         _id: ObjectId key
         block_type: BlockType
-        fields: object<Text, JsonValue>
+        fields: object::<Text, JsonValue>
         edit_info: DefinitionEditInfo
     }
     public resource Definitions of Definition { identity(_id) supplied }
@@ -70,15 +70,15 @@ export module OpenEdxDocuments {
         course: Text
         category: Text
         name: Text
-        revision: optional<Text>
+        revision: optional::<Text>
     }
     public record LegacyDefinition {
         data: JsonValue
-        children: list<UsageKey>
+        children: list::<UsageKey>
     }
     public record LegacyModule {
         _id: LegacyLocation key
-        metadata: object<Text, JsonValue>
+        metadata: object::<Text, JsonValue>
         definition: LegacyDefinition
     }
     public resource LegacyModules of LegacyModule { identity(_id) supplied }
@@ -88,7 +88,7 @@ export module OpenEdxDocuments {
         course: Text
         category: Text
         name: Text
-        run: optional<Text>
+        run: optional::<Text>
     }
     public type AssetId = Text | AssetLocation
     public record GridFile {
@@ -97,13 +97,13 @@ export module OpenEdxDocuments {
         chunkSize: Integer
         uploadDate: Instant
         filename: Text
-        contentType: optional<Text>
-        md5: optional<Text>
-        custom_md5: optional<Text>
+        contentType: optional::<Text>
+        md5: optional::<Text>
+        custom_md5: optional::<Text>
         displayname: Text
         content_son: AssetLocation
-        thumbnail_location: optional<list<optional<Text>>>
-        import_path: optional<Text>
+        thumbnail_location: optional::<list::<optional::<Text>>>
+        import_path: optional::<Text>
         locked: Boolean default false
     }
     public resource GridFiles of GridFile { identity(_id) supplied }
@@ -130,8 +130,8 @@ export module OpenEdxDocuments {
         raw_earned: Float64
         raw_possible: Float64
     }
-    public intent BookmarkPathPair: list<Text> requires length($) == 2
-    public intent TextbookPair: list<Text> requires length($) == 2
+    public intent BookmarkPathPair: list::<Text> requires length($) == 2
+    public intent TextbookPair: list::<Text> requires length($) == 2
     public record BookmarkPathItem {
         usage_key: UsageKey
         display_name: Text
@@ -142,14 +142,14 @@ export module OpenEdxDocuments {
         id: Text
         name: Text
         description: Text
-        max_team_size: optional<Integer>
+        max_team_size: optional::<Integer>
         type: TeamsetType
         user_partition_id: JsonValue
     }
     public record TeamsConfig {
         enabled: JsonValue
         max_team_size: Integer
-        team_sets: list<TeamsetConfig>
+        team_sets: list::<TeamsetConfig>
     }
     public intent ValidScore: Score requires
         $.raw_possible >= 0 and $.raw_earned >= 0
@@ -157,11 +157,11 @@ export module OpenEdxDocuments {
     public signature DocumentCodecs {
         function legacyOrderedKey(value: LegacyLocation) : Binary
         function assetOrderedKey(value: AssetId) : Binary
-        function cleanTeams(value: object<Text, JsonValue>) : TeamsConfig
+        function cleanTeams(value: object::<Text, JsonValue>) : TeamsConfig
     }
     public record DecimalInput {
         negative: Boolean
-        digits: list<Integer>
+        digits: list::<Integer>
         exponent: Integer
         rule { every digit in digits { digit >= 0; digit <= 9 } }
     }
