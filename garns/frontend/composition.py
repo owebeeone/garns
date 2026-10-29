@@ -7,7 +7,7 @@ outer component is not mistaken for an already-created inner component.
 from dataclasses import replace
 
 from .model import Ref, children, first, tokens
-from ..cst import scalar, reference_spine, static_names
+from ..cst import scalar, reference_spine
 
 
 def selected(r, ref):
@@ -143,7 +143,7 @@ def alias(r, ref, scope, node, *, allow_family=True):
                 target = resolve_constant(r, target_node, ref.symbol.members, ref.env)
         else:
             path = first(ref.symbol.node, 'path')
-            target = r.resolve_path(static_names(path), ref.symbol.scope, ref.env, path)
+            target = r.resolve_path(r.static_path(path, ref.symbol.scope, 'alias target'), ref.symbol.scope, ref.env, path)
         result = r.dereference(target, scope, node)
         return replace(result, substituted=(result.substituted | ref.substituted).union(
             *(value.substituted for value in (*ref.env.values(), *ref.args))))
@@ -162,7 +162,7 @@ def shared_bases(r, ref, scope, node):
         # Resolve in the author's scope. Lookup must not recursively search this base list.
         r.active_refs.append(ref)
         try:
-            target = r.resolve_path(tokens(path)[::2], ref.symbol.members, ref.env, path)
+            target = r.resolve_path(r.static_path(path, ref.symbol.members, 'shared inheritance'), ref.symbol.members, ref.env, path)
             if ('instance', target.symbol.uid, target.identity()) in r.checking:
                 # A child's definition lookup can pass through its parent's inherited
                 # scope. That child cannot contribute members until its target is bound.

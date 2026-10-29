@@ -17,7 +17,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from garns import make_parser, parse_text, tree_document, ValidationError
-from garns.cst import children, tokens, scalar, declared_syntax, declaration_body, reference_spine, static_names
+from garns.cst import (children, tokens, scalar, declared_syntax, declaration_body,
+                       reference_spine, static_names, static_path_uses,
+                       require_static_names, CSTError)
 
 
 def child(node, kind):
@@ -122,6 +124,14 @@ def declarations(directory):
     for path in sorted(directory.rglob("*.garns")):
         source = path.read_text(encoding="utf-8")
         tree = tree_document(parse_text(source, parser), source, str(path))["root"]
+        for syntax, role in static_path_uses(tree):
+            try:
+                require_static_names(syntax)
+            except CSTError as error:
+                span = syntax['span']
+                raise ValidationError(
+                    f"{path}:{span['line']}:{span['column']}: {role} {error}",
+                    span['line'], span['column'], span['start']) from error
         for module in walk(tree, "module_decl"):
             module_name = name(module)
             body = declaration_body(module)

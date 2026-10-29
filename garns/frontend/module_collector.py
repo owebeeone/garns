@@ -14,7 +14,8 @@ from yidl_dataclass import FieldInitializationError
 
 from .model import children, first, spelling, tokens
 from ..cst import (body_items, declared_syntax, parameter_kind as syntax_parameter_kind,
-                   reference_spine, declaration_body, after_token)
+                   reference_spine, declaration_body, after_token,
+                   static_path_uses, require_static_names, CSTError)
 from .module_kinds import (DeclarationModifier, MemberKind, ParameterKind,
                            ProvenanceKind, Visibility)
 from .module_structures import (
@@ -75,6 +76,8 @@ TYPE_NODES = {'type_ref', 'type_union', 'prefix_optional', 'optional_generic',
 
 
 def _declared_type(node, kind):
+    if kind == 'name_alias_decl':
+        return first(node, 'path')
     typed = {'alias_decl', 'intent_decl', 'value_decl', 'format_decl', 'field_decl',
              'relationship_decl', 'derived_decl', 'member_decl', 'parameter',
              'signature_member', 'host_requirement'}
@@ -318,6 +321,13 @@ def collect_modules(documents: Mapping[Path, Mapping[str, object]]) -> Collectio
         path = Path(filename).resolve()
         file = CollectedFile(path, document['root'])
         collector.result.files[path] = file
+        for syntax, role in static_path_uses(document['root']):
+            try:
+                require_static_names(syntax)
+            except CSTError as error:
+                collector.result.diagnostics.append(CollectionDiagnostic(
+                    'E_COLLECT_STATIC_PATH', role+' '+str(error),
+                    _origin(path, syntax, ProvenanceKind.DECLARATION, role, file.scope)))
         collector.walk(document['root'], file, file.scope)
     # All declarations and forward references are present before any graph seals.
     for file in collector.result.files.values():

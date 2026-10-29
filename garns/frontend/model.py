@@ -26,7 +26,8 @@ def spelling(node):
         return tokens(named)[0]
     path = first(node, 'path')
     if path:
-        return '.'.join(tokens(path)[::2])
+        from ..cst import static_names
+        return '.'.join(static_names(path) or ())
     return ''
 
 

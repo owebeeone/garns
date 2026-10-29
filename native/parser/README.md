@@ -9,6 +9,25 @@ maturin build --release --locked --manifest-path native/parser/Cargo.toml --inte
 uv pip install --python <python> ./native/parser/dist/<wheel-file>
 ```
 
+Replace `<python>` with the selected Python interpreter. The installed
+distribution is **garns-native-parser**; `_garns_native` is its import name.
+Use it from that interpreter through `garns.parse_document(source)`; automatic
+engine selection prefers the compatible installed extension. Set
+`GARNS_PARSER_ENGINE=python` to explicitly use Python/Lark instead.
+
+To remove the optional extension from the same interpreter:
+
+```
+uv pip uninstall --python <python> garns-native-parser
+```
+
+Automatic parsing then uses Python/Lark. If `GARNS_PARSER_ENGINE` was explicitly
+set to `native`, clear that setting (or change it to `auto` or `python`) first;
+forced-native mode deliberately reports an unavailable extension rather than
+falling back. GARNS's Python parser and semantic frontend remain installed.
+Start a fresh Python process after changing the optional installation; already
+imported native modules remain loaded in an existing process.
+
 The isolated wheel builds with maturin and Rust (Cargo); GARNS itself retains its
 Python dependency installation. `Cargo.lock` pins native dependencies. The
 extension is `_garns_native`, while `garns.native_parser` owns compatibility and

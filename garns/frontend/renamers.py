@@ -129,7 +129,7 @@ def inventory(r, deployment):
             for edge in children(body, 'shared_inherit'):
                 if first(edge, 'name'):
                     continue  # Named shared aliases were visited as own members.
-                reference = tokens(first(edge, 'path'))[::2]
+                reference = r.static_path(first(edge, 'path'), ref.symbol.members, 'shared storage reference')
                 base = r.dereference(r.resolve_path(reference, ref.symbol.members,
                                                     ref.env, edge), scope, edge)
                 visit(base, [*path, *reference], active)
@@ -143,7 +143,7 @@ def inventory(r, deployment):
         with frames(r, consumer):
             for clause in children(consumer.symbol.node, 'deployment_property'):
                 if tokens(clause)[:1] == ['world']:
-                    path = tokens(first(clause, 'path'))[::2]
+                    path = r.static_path(first(clause, 'path'), consumer.symbol.members, 'world reference')
                     root = r.dereference(r.resolve_path(path, consumer.symbol.members,
                                          consumer.env, clause), scope, clause)
                     visit(root, [root_name, *path], set())

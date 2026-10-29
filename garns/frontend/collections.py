@@ -33,7 +33,8 @@ def same_collection_contract(r, actual, expected, scope, node):
         return False
     def paths(ref):
         key = declaration_clause(ref.symbol.node, 'collection_key')
-        return tuple(tuple(static_names(path)) for path in children(first(key, 'path_list')))
+        return tuple(r.static_path(path, scope, 'collection key', 'E_COLLECTION_KEY')
+                     for path in children(first(key, 'path_list')))
     actual_paths, expected_paths = paths(actual), paths(expected)
     if actual_paths != expected_paths:
         return False

@@ -42,8 +42,7 @@ def enum_expected(r, expected, scope, node):
 def field_bindings(r, node, target, scope, env):
     for binding in children(node, 'binding'):
         path, rhs = binding_parts(binding)
-        from ..cst import static_names
-        parts = static_names(path)
+        parts = r.static_path(path, scope, 'binding label')
         member = target
         if not member:
             # Object-value field labels introduce names; only their RHSs are references.
@@ -106,7 +105,7 @@ def _expression(r, node, scope, env, expected=None):
     if kind in TYPE_NODES:
         return resolve_type(r, node, scope, env, 'type')
     if kind == 'callable_path':
-        return r.resolve_path(tokens(node)[::2], scope, env, node)
+        return r.resolve_path(r.static_path(node, scope), scope, env, node)
     if kind in {'path', 'postfix', 'name'}:
         view = reference_spine(node)
         def observe_step(current, syntax):
@@ -250,7 +249,7 @@ def _expression(r, node, scope, env, expected=None):
                           alias=target)
             view.members = Scope(scope, view)
             for binding in projected:
-                name = '.'.join(tokens(first(binding, 'path'))[::2])
+                name = '.'.join(r.static_path(first(binding, 'path'), scope, 'projection label'))
                 typed = expression(r, children(binding)[-1], inner, env)
                 view.members.names[name] = Ref(Symbol(name, 'field', binding,
                     scope.owner.file, view.members, alias=typed))
@@ -532,7 +531,7 @@ def object_role(r, target, node, scope):
 
 
 def member_path(r, target, node, scope):
-    for part in tokens(node)[::2]:
+    for part in r.static_path(node, scope, 'member path'):
         target = r.member(target, part, scope, node)
     return target
 
@@ -1080,19 +1079,20 @@ def configuration(r, ref):
             paths = children(child, 'path')
             if words[0] == 'transactions':
                 r.external_bindings.append(dict(kind='transaction strategy selector',
-                    name='.'.join(tokens(paths[0])[::2]), file=str(symbol.file),
+                    name='.'.join(r.static_path(paths[0], scope, 'configuration selector')), file=str(symbol.file),
                     line=child['span']['line']))
                 continue
             if words[0] == 'binding':
                 # This clause declares an external binding and names its capability labels.
                 # No claim that those capabilities have implementations follows.
                 binding = dict(kind='external binding declaration', name='.'.join(
-                    tokens(paths[0])[::2]), file=str(symbol.file), line=child['span']['line'],
+                    r.static_path(paths[0], scope, 'external binding')), file=str(symbol.file), line=child['span']['line'],
                     capabilities=tokens(first(child, 'name_list'))[::2])
                 if binding not in r.external_bindings:
                     r.external_bindings.append(binding)
                 continue
             for path in paths:
+                r.static_path(path, scope, 'configuration reference')
                 target = r.attempt(expression, r, path, scope, env)
                 if words[0] == 'world' and target:
                     from .composition import concrete_world

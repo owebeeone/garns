@@ -177,7 +177,7 @@ def catalogue(r, ref):
     from .semantics import expression
     scope = ref.symbol.members
     for backend in children(ref.symbol.node, 'backend_decl'):
-        name = '.'.join(tokens(first(backend, 'path'))[::2])
+        name = '.'.join(r.static_path(first(backend, 'path'), scope, 'backend name'))
         for mapping in children(backend, 'representation_default'):
             logical = r.resolve_type(first(mapping, 'type_ref'), scope, ref.env, 'type')
             call = first(mapping, 'expr_call')

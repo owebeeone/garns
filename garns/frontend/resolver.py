@@ -7,7 +7,9 @@ import json
 
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, ArgumentSite, Diagnostic, Ref, Scope,
                     StopResolution, Symbol, children, first, spelling, tokens)
-from ..cst import declaration_body, declared_syntax, parameter_kind, after_token, declaration_clause, conformance_types
+from ..cst import (declaration_body, declared_syntax, parameter_kind, after_token,
+                   declaration_clause, conformance_types, require_static_names,
+                   static_path_uses, CSTError)
 
 
 class Resolver:
@@ -55,7 +57,16 @@ class Resolver:
         for path, doc in self.documents.items():
             scope = Scope(self.builtins)
             self.files[path] = scope
+            for syntax, role in static_path_uses(doc['root']):
+                self.attempt(self.static_path, syntax, scope, role)
             self._collect(doc['root'], scope, path)
+
+    def static_path(self, node, scope, role='static reference', code='E_STATIC_PATH'):
+        """Reject unsupported shape independently of generic substitution."""
+        try:
+            return require_static_names(node)
+        except CSTError as error:
+            self.error(code, role+' '+str(error), error.syntax, scope, dependent=False)
 
     def _bootstrap(self):
         for name in ['Integer', 'Boolean', 'Float64', 'ExactNumber', 'Text', 'Bytes', 'Unit']:
@@ -417,6 +428,8 @@ class Resolver:
         self.error('E_NAME', 'unresolved identifier '+name, node, scope, dependent=False)
 
     def resolve_path(self, parts, scope, env, node):
+        if not parts:
+            self.error('E_STATIC_PATH', 'missing static name path', node, scope, dependent=False)
         ref = self.lookup(parts[0], scope, env, node)
         for part in parts[1:]:
             ref = self.member(ref, part, scope, node)
@@ -440,9 +453,9 @@ class Resolver:
             path = first(symbol.node, 'path')
             if symbol.kind == 'shared':
                 # Direct sharing names an existing selected component.
-                target = self.resolve_path(tokens(path)[::2], symbol.scope, ref.env, node)
+                target = self.resolve_path(self.static_path(path, symbol.scope, 'shared/context reference'), symbol.scope, ref.env, node)
             else:
-                target = self.resolve_path(tokens(path)[::2], symbol.scope, ref.env, node)
+                target = self.resolve_path(self.static_path(path, symbol.scope, 'shared/context reference'), symbol.scope, ref.env, node)
             return self.dereference(target, scope, node)
         from .composition import world_access
         world_access(self, ref, scope, node)
@@ -592,7 +605,7 @@ class Resolver:
                                    purpose='constraint')
             else:
                 path = first(base, 'path')
-                ref = self.attempt(self.resolve_path, tokens(path)[::2], actual.members, env, path)
+                ref = self.attempt(self.resolve_path, self.static_path(path, actual.members, 'shared base'), actual.members, env, path)
                 ref = self.attempt(self.dereference, ref, actual.members, path) if ref else None
                 if ref and ref.symbol.kind == 'parameter' and ref.symbol.constraint:
                     ref = self.attempt(self.resolve_type, ref.symbol.constraint,
@@ -639,7 +652,7 @@ class Resolver:
             if symbol.kind == 'deployment':
                 inherited = first(symbol.node, 'path')
                 if inherited:
-                    result.append((inherited, self.resolve_path(tokens(inherited)[::2], symbol.scope,
+                    result.append((inherited, self.resolve_path(self.static_path(inherited, symbol.scope, 'deployment base'), symbol.scope,
                                                     ref.env, inherited)))
             if symbol.kind == 'context':
                 context_base = first(symbol.node, 'type_ref')

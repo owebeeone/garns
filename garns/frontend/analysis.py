@@ -80,7 +80,7 @@ def consumer_worlds(r, consumer, seen=None):
             if tokens(clause)[:1] != ['world']:
                 continue
             path = first(clause, 'path')
-            world = r.resolve_path(tokens(path)[::2], scope, consumer.env, path)
+            world = r.resolve_path(r.static_path(path, scope, 'world reference'), scope, consumer.env, path)
             world = r.dereference(world, scope, path)
             concrete_world(r, world, scope, path)
             worlds[world.identity()] = world

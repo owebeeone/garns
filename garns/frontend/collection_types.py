@@ -268,7 +268,7 @@ def stable_scalar(r, ref, scope, node, seen=None):
     if ref.symbol.kind in {'primitive', 'format'}:
         for prop in children(ref.symbol.node):
             if tokens(prop)[:1] in [['base'], ['canonical']]:
-                base = r.resolve_path(tokens(first(prop, 'path'))[::2],
+                base = r.resolve_path(r.static_path(first(prop, 'path'), ref.symbol.members, 'type property'),
                                       ref.symbol.members, ref.env, prop)
                 return stable_scalar(r, base, scope, node, seen)
     return False

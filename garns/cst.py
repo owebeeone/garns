@@ -159,6 +159,18 @@ def reference_steps(node):
 
 def static_names(node):
     """Return a plain dotted name path; applications/calls/indices stay distinct."""
+    if node.get('node') == 'callable_path':
+        # This dedicated grammar role starts with a NAME token, then . name
+        # pairs; it does not use the generalized reference suffix production.
+        parts = node.get('children', ())
+        if not parts or parts[0].get('token') != 'NAME' or len(parts) % 2 != 1:
+            return None
+        result = [parts[0]['text']]
+        for index in range(1, len(parts), 2):
+            if parts[index].get('text') != '.' or parts[index+1].get('node') != 'name':
+                return None
+            result.append(name(parts[index+1]))
+        return tuple(result)
     view = reference_spine(node)
     if view is None or view.name is None or any(step.kind != 'member' for step in view.steps):
         return None
@@ -166,6 +178,45 @@ def static_names(node):
 
 
 reference_names = static_names
+
+
+def require_static_names(node):
+    """Admit a static-only name slot without discarding reference suffixes."""
+    names = static_names(node) if isinstance(node, Mapping) else None
+    if names is None:
+        raise CSTError('requires a plain dotted name path', node or {})
+    return names
+
+
+_STATIC_PATH_OWNERS = {
+    'name_alias_decl', 'shared_inherit', 'context_use', 'module_requirement',
+    'adopt_property', 'depends_clause', 'path_list', 'binding_head',
+    'world_property', 'build_property', 'deployment_property', 'deployment_decl',
+    'specialization_decl', 'primitive_property', 'format_property', 'field_modifier',
+    'rule_decl', 'host_requirement', 'input_section', 'derived_decl',
+    'placement', 'placement_path', 'publication', 'projection_decl', 'replica_decl',
+    'copy_property', 'backend_decl', 'representation_default', 'representation_overlay',
+    'renamer_decl', 'coordination_decl', 'coordination_property', 'queue_transition',
+}
+
+
+def static_path_uses(root):
+    """Yield authored paths in static declaration, label and metadata roles.
+
+    Expression/type reference spines are intentionally not traversed as static
+    uses merely because their node is named path. Wildcards on placement_path
+    are sibling tokens, outside the actual path admitted here.
+    """
+    pending = [root]
+    while pending:
+        node = pending.pop()
+        kind = node.get('node')
+        labelled_projection = kind == 'projection_item' and any(
+            child.get('text') == '=' for child in node.get('children', ()))
+        if kind in _STATIC_PATH_OWNERS or labelled_projection:
+            for path in children(node, 'path'):
+                yield path, kind.replace('_', ' ')
+        pending.extend(reversed(children(node)))
 
 
 def call_arguments(value):
