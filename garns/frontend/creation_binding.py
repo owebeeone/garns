@@ -47,6 +47,30 @@ BUILTINS.update(
 
 
 class CreationBinder:
+    def resolve_constant(self, node, scope, environment, origin, frame=None):
+        from ..values import Value, EvaluationError, EvaluationErrorCode
+        from ..values.evaluator import evaluate
+        def lookup(path):
+            syntax = {'node': 'type_ref', 'children': []}
+            for index, name in enumerate(path):
+                if index:
+                    syntax['children'].append({'token': 'DOT', 'text': '.'})
+                syntax['children'].append({'node': 'type_segment', 'children': [
+                    {'token': 'TYPE_NAME', 'text': name}]})
+            argument = self.resolve(syntax, scope, environment, origin, frame)
+            if isinstance(argument.value, Value):
+                return argument.value
+            if isinstance(argument.value, DependentMember) or argument.key[0] is ArgumentTag.DEPENDENT:
+                raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value argument')
+            raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a constant')
+        try:
+            value = evaluate(node, lookup)
+            return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value)
+        except EvaluationError as error:
+            if error.code is EvaluationErrorCode.UNSUPPORTED:
+                self.fail(error.message, origin, DiagnosticCode.UNSUPPORTED)
+            self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE, error.message, origin)
+
     def __init__(
         self,
         collection,
@@ -72,6 +96,8 @@ class CreationBinder:
         self.fail(message, origin, related=related)
 
     def resolve(self, node, scope, environment, origin, frame=None):
+        if node is not None and node['node'] not in {'identifier', 'type_ref'}:
+            return self.resolve_constant(node, scope, environment, origin, frame)
         if node is not None and node["node"] == "identifier":
             node = {
                 "node": "type_ref",
@@ -319,7 +345,7 @@ class CreationBinder:
             self.fail("too many template arguments", origin)
         bindings = {}
         for index, formal in enumerate(module.parameters):
-            if formal.constraint_syntax is not None:
+            if formal.constraint_syntax is not None and formal.parameter_kind is not ParameterKind.VALUE:
                 self.fail(
                     f"constraint checking is not yet supported for {formal.name}",
                     origin,
@@ -407,6 +433,23 @@ class CreationBinder:
                 isinstance(value, Member)
                 and value.declaration_kind is not MemberKind.RESOURCE
             )
+        elif kind is ParameterKind.VALUE:
+            from ..values import Value, ValueKind, ListValue
+            valid = isinstance(value, Value)
+            if valid and formal.constraint_syntax is not None:
+                expected = self.resolve(formal.constraint_syntax, formal.declaration_scope,
+                                        BindingEnvironment(), origin)
+                def identity(typed):
+                    if not isinstance(typed, TypeValue):
+                        self.fail('constant parameter needs a supported value type', origin,
+                                  DiagnosticCode.UNSUPPORTED)
+                    if typed.constructor in {'Text', 'Integer'}:
+                        return ValueKind.STRING if typed.constructor == 'Text' else ValueKind.INTEGER
+                    if typed.constructor == 'list' and len(typed.arguments) == 1:
+                        return ('list', identity(typed.arguments[0].value))
+                    self.fail('unsupported constant parameter type', origin, DiagnosticCode.UNSUPPORTED)
+                actual = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
+                valid = actual == identity(expected.value)
         else:
             self.fail(
                 f"parameter kind {kind.value} is not yet supported",

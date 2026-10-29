@@ -22,6 +22,32 @@ No new third-party library is required. Backend naming scopes, migrator tools,
 new numeric kinds, live database changes and the retained PostgreSQL probe's
 architecture are outside this implementation.
 
+## Required consolidation
+
+Operator requirement, 29 October 2026: provide one shared implementation for
+specialization deduction, substitution, candidate rejection, partial ordering
+and ambiguity resolution across all templatable declaration kinds. Consolidate
+these common services as part of the same implementation:
+
+- Argument binding: arity, defaults, parameter kinds, captures and forwarding.
+- Constant evaluation and canonical value identity.
+- Substitution-context/error classification and isolation of speculative effects.
+- Alias expansion, recursion detection and source provenance.
+- Applied-definition identity and reuse, preserving distinct created instances.
+
+Node-kind adapters supply declaration structure, interface/body boundaries and
+ordinary validity checks only. They do not duplicate binding, evaluation or
+selection algorithms. Shared definition reuse must not merge selected component
+allocations, erase nominal identity or discard diagnostic provenance. The
+analysis and standalone candidate paths must call the same services where these
+operations overlap. Consolidation is limited to this deliverable, not an
+unrelated frontend rewrite.
+
+Acceptance requires call-site evidence of shared services plus representative
+cross-kind/cross-entry-point tests, including the reviewed failure-boundary cases.
+A collection of similar but separately implemented per-kind algorithms does not
+satisfy this requirement.
+
 ## 1. Inventory and select the integration path
 
 Trace the supported parser/check/analyze commands through the current resolver,
@@ -128,6 +154,40 @@ unexplained compatibility regressions, and the implementation matches the exact
 accepted design. Implementation review is separate from the already completed
 design review; use the review-loop process with its two-reviewer/two-remediation
 cap when implementation is ready. No automatic push or PR is implied.
+
+## Mandatory implementation review gates
+
+The operator requested staged enforcement of the consolidation requirement.
+Use the review-loop skill at these checkpoints; do not wait until completion:
+
+1. **Shared core and first adapters:** after values/evaluation and an initial
+   binding/selection route exist, before copying integration across declaration
+   kinds. Review the actual ownership/call-site matrix and public interfaces.
+   Demonstrate two representative declaration consumers use the same services.
+   Per-node binding/selection forks or parallel evaluators block expansion.
+2. **Specialization and aliases integrated:** review the shared candidate/context
+   mechanism and alias integration. Trace all seven accepted error-boundary
+   cases, direct versus alias parity, isolation of rejected candidates and
+   identity preservation. Inspect call sites as well as tests; equivalent test
+   outputs alone do not prove consolidation.
+3. **Final settled implementation:** verify the full declaration inventory and
+   supported check/analyze/candidate entry points, shared-service ownership,
+   regression gates, compatibility and documentation. No unsupported family may
+   be silently declared complete. This is implementation acceptance, distinct
+   from the accepted design.
+
+Each gate uses at most two independent peer-blind reviewers: Code for ownership,
+call graphs, shared-service enforcement and compatibility; State for binding
+identity, speculative effect isolation, failure propagation and reproducibility.
+Include public API surface review in Code. File exact committed checkpoints,
+reports, dispositions and verdicts. Each object is bounded to two remediation
+rounds after its initial review under the skill's stop conditions. Concrete
+P0/P1/P2 findings block that gate; optional unrelated refactors do not.
+
+Passing a gate allows the next implementation stage; it does not override the
+operator's selected design or authorize backend/migrator expansion. Continue on
+main throughout. Reviews must not create additional algorithms or lanes merely
+to make review easier.
 
 ## Delivery discipline
 

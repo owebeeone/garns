@@ -78,9 +78,12 @@ class Symbol:
     specializations: list = field(default_factory=list)
     patterns: tuple = ()
     declaration_only: bool = False
+    constant: object = None
 
     @property
     def uid(self):
+        if self.constant is not None:
+            return 'constant:' + repr(self.constant.canonical_key)
         return f'{self.file}:{self.node.get("span", {}).get("start", 0)}:{self.kind}:{self.name}'
 
 

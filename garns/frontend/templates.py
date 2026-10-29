@@ -50,6 +50,9 @@ def _resolve_type(r, node, scope, env, purpose):
                 r.attempt(resolve_type, r, field.symbol.declared_type, symbol.members, env, 'type')
         return Ref(symbol, env)
     if kind != 'type_ref':
+        if purpose == 'argument' and kind not in {'structural_type', 'null_type', 'external_resource_type'}:
+            from .constant_values import resolve_constant
+            return resolve_constant(r, node, scope, env)
         value = expression_type(r, node, scope, env)
         if value:
             return value
@@ -161,8 +164,13 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     for index, formal in enumerate(formals):
         if index >= len(actuals) and formal.default is None:
             r.error('E_MISSING_ARGUMENT', 'missing argument '+formal.name, node, scope, [formal])
-        actual = actuals[index] if index < len(actuals) else expression_type(
-            r, formal.default, formal.constraint_scope, env)
+        if index < len(actuals):
+            actual = actuals[index]
+        elif 'value' in formal.flags:
+            from .constant_values import resolve_constant
+            actual = resolve_constant(r, formal.default, formal.constraint_scope, env)
+        else:
+            actual = expression_type(r, formal.default, formal.constraint_scope, env)
         actual = r.dereference(actual, scope, node)
         if 'component' in formal.flags and actual.symbol.kind != 'dependent' and not selected(r, actual):
             r.error('E_ARGUMENT_KIND', formal.name+' requires a selected component',

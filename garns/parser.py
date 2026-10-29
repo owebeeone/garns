@@ -74,6 +74,7 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
         raise ValidationError(
             f"invalid syntax at {found}", line, column, offset
         ) from exc
+    tree = canonical_argument_references(tree)
     ambiguity = next(tree.find_data("_ambig"), None)
     if ambiguity is not None:
 
@@ -104,6 +105,39 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
             column,
             offset,
         )
+    return tree
+
+
+def canonical_argument_references(tree, argument=False):
+    """A bare argument name is one reference, whether parsed as type or value.
+
+    Formal parameter kinds determine its meaning during resolution. Collapse
+    only identical forests after this syntactic normalization; genuine operator
+    or delimiter ambiguities still reach the ordinary parser diagnostic.
+    """
+    if not isinstance(tree, Tree):
+        return tree
+    if tree.data == '_ambig':
+        variants = [canonical_argument_references(c, argument) for c in tree.children]
+        unique = []
+        for variant in variants:
+            if variant not in unique:
+                unique.append(variant)
+        return unique[0] if len(unique) == 1 else Tree('_ambig', unique, meta=tree.meta)
+    tree.children = [canonical_argument_references(c, tree.data == 'type_arguments')
+                     for c in tree.children]
+    if argument and tree.data in {'identifier', 'path', 'callable_path', 'postfix', 'type_ref'}:
+        tokens = list(tree.scan_values(lambda item: isinstance(item, Token)))
+        if tokens and all((str(t) == '.' if i % 2 else str(t).isidentifier())
+                          for i, t in enumerate(tokens)) and len(tokens) % 2:
+            segments = []
+            for token in tokens:
+                if str(token) == '.':
+                    segments.append(token)
+                else:
+                    segments.append(Tree('type_segment', [Token.new_borrow_pos('TYPE_NAME', str(token), token)],
+                                         meta=tree.meta))
+            return Tree('type_ref', segments, meta=tree.meta)
     return tree
 
 

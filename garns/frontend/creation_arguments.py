@@ -11,6 +11,7 @@ class ArgumentTag(Enum):
     DECLARATION = "declaration"
     MODULE = "module"
     PATTERN = "pattern"
+    VALUE = "value"
 
 
 @dataclass(frozen=True)
