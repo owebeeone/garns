@@ -1,8 +1,11 @@
 # Shared templates and aliases — Gate 2 verdict
 
-Status: **STOPPED, NO-GO at `bd6244e70260958b2717e9abb63afe59c02839c3`**,
-29 October 2026. This is not implementation acceptance. Gate 1 remains accepted
-at its recorded tuple; Gate 3 has not started and is not accepted.
+Status: **third local-only remediation authorized; independent review pending**,
+29 October 2026. The preceding stopped tuple was
+`bd6244e70260958b2717e9abb63afe59c02839c3`. This is not implementation acceptance.
+Gate 1 remains accepted at its recorded tuple; Gate 3 has not started and is not
+accepted. See ExpressionValues-Templates-RemPlan-3.md for the exact operator
+authorization and two-defect correction scope.
 
 ## Exact review history
 
@@ -44,19 +47,19 @@ reporting used context methods as unused. The Code reviewer reproduced all four
 reference-test failures and classified them as one local root. Its exact source,
 counterfactual evidence and required correction are in ReviewCode-2-Addendum.md.
 
-## Process disposition
+## Round-2 stopped disposition and subsequent authorization
 
-Two remediation rounds are exhausted under the limit confirmed to the operator
-and recorded in the implementation plan and review prompts. Gate 2 is stopped;
+Two remediation rounds exhausted the limit then confirmed to the operator
+and recorded in the implementation plan and review prompts. Gate 2 was stopped;
 all-family coverage, visitor exposure, final documentation and final acceptance
 remain outstanding. Passing focused tests or the superseded Code-axis GO do not
 override either blocking finding.
 
 The review-loop skill does contain an explicit exception: “A third round confined
 to non-architectural corrections is permitted; any architectural root cause
-found in it triggers the cap.” This exception has not been taken automatically
-under the agreed two-round limit. The operator can choose that local-only round
-or revise the implementation/review plan. No redesign need is inferred solely
+found in it triggers the cap.” This exception was not taken automatically
+under the agreed two-round limit. The operator subsequently chose that local-only
+round, as recorded below. No redesign need is inferred solely
 from local findings: the merged ledger is **one architectural root and twelve local
 roots**, below the separate third-architectural-root stop threshold.
 
@@ -79,6 +82,7 @@ roots**, below the separate third-architectural-root stop threshold.
 - Untracked Concepts-DRAFT.md, IdentifierAliases-DRAFT.md and MigrationHints-DRAFT.md
   are unrelated work and are preserved outside this review/commit.
 
-Next decision: whether to authorize the skill's third local-only remediation
-exception for the two remaining locally classified defects. There is no implicit
-authorization for a fourth round.
+The operator subsequently authorized the skill's third local-only remediation
+exception for both remaining locally classified defects, reviews and full tests
+on main. Independent closure is pending. There is no authorization for a fourth
+round or an architectural change in this exception.

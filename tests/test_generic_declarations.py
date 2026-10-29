@@ -288,6 +288,31 @@ class GenericDeclarationTests(unittest.TestCase):
             'specialize<type T,value W:T=[1,"x"]> alias Choose<list<T>> = T; '
             'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
 
+    def test_independent_list_references_do_not_become_candidate_fallback(self):
+        aliases = 'alias One=1; alias TextValue="x"; '
+        primary = 'alias Choose<type T> = T; '
+        suffix = 'module M {public record Row {item:Choose<list<Integer>>}} export create M as x'
+        for expression in ('[One,"x"]', '[1,TextValue]', '[[],One,"x"]', '[Unknown]', '[[],Unknown]'):
+            specialized = 'specialize<type T,value W:T='+expression+'> alias Choose<list<T>> = T; '
+            for declarations in (primary+specialized, specialized+primary):
+                with self.subTest(expression=expression, declarations=declarations):
+                    report, context = self.rejected_by_both(aliases+declarations+suffix)
+                    if 'Unknown' in expression:
+                        self.assertTrue(any('Unknown' in d['message'] for d in report['diagnostics']))
+                        self.assertTrue(any('Unknown' in d.message for d in context.diagnostics
+                                            if d.severity is Severity.ERROR))
+                    elif expression != '[[],One,"x"]':
+                        self.assertTrue(any('constant has wrong result type' in d['message']
+                                            for d in report['diagnostics']))
+                        self.assertTrue(any('constant has wrong result type' in d.message
+                                            for d in context.diagnostics if d.severity is Severity.ERROR))
+
+    def test_list_reference_validation_preserves_contextual_empty_inference(self):
+        prefix = 'alias Choose<type T> = T; specialize<type T,value W:T=[[],[]]> alias Choose<list<T>> = T; '
+        self.routes(prefix+'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
+        self.routes(prefix+'module M {public record Row {item:Choose<list<list<list<Integer>>>>}} '
+                    'export create M as x')
+
 
 if __name__ == '__main__':
     unittest.main()

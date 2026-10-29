@@ -525,10 +525,11 @@ class Resolver:
             target = self.value_type(ref, scope, node)
             if target:
                 result = self.member(replace(target, substituted=target.substituted | ref.substituted), name, scope, node)
+                result = replace(result, substituted=result.substituted | ref.substituted)
                 if (getattr(self, 'references', None) and symbol.kind == 'host' and
                         result.symbol.kind == 'method'):
                     self.references.receiver(result, ref)
-                return replace(result, substituted=result.substituted | ref.substituted)
+                return result
         if symbol.kind in {'type', 'intent', 'format', 'value_type'} and symbol.declared_type:
             target = self.value_type(ref, scope, node)
             if target.symbol is not symbol:

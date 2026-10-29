@@ -65,7 +65,7 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent):
         if expected is not None:
             if type(expected) is not tuple or len(expected) != 2 or expected[0] != 'list':
                 if expected_dependent:
-                    _validate_independent_subtrees(node)
+                    _validate_independent_subtrees(node, lookup, dependence)
                 raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'list requires list expected type',
                                       dependent=expected_dependent)
             element = expected[1]
@@ -122,28 +122,33 @@ def expression_dependence(node, references):
         for child in node.get('children', ()) if 'node' in child))
 
 
-def _validate_independent_subtrees(node):
+def _validate_independent_subtrees(node, lookup, dependence):
     """Do not hide malformed constants behind a dependent list-shape failure.
 
-    Reuse the same evaluator on reference-free subtrees. Empty-list inference
-    requires contextual typing, so defer that one error while checking siblings.
-    No name lookup or host execution is introduced by this check.
+    Resolve references through the ordinary lookup/evidence callbacks. A name
+    alone is not evidence of dependence. Reuse the same evaluator to check list
+    formation; defer only empty-list inference that requires contextual typing,
+    while continuing to check siblings. No host execution is introduced.
     """
     kind = node.get('node')
-    if kind in {'identifier', 'path', 'callable_path', 'type_ref'}:
-        return True
-    if kind not in {'string', 'number', 'grouped', 'argument', 'list_literal', 'negate', 'sum', 'product'}:
+    reference = kind in {'identifier', 'path', 'callable_path', 'type_ref'}
+    if not reference and kind not in {'string', 'number', 'grouped', 'argument', 'list_literal', 'negate', 'sum', 'product'}:
         raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'unsupported constant expression '+str(kind))
-    parts = [child for child in node.get('children', ()) if 'node' in child]
-    dependent = False
-    for child in parts:
-        dependent = _validate_independent_subtrees(child) or dependent
-    if not dependent:
-        try:
-            evaluate(node, lambda path: None)
-        except EvaluationError as error:
-            if not (error.code is EvaluationErrorCode.INVALID_VALUE and
-                    error.message == 'empty list requires expected element type'):
-                error.dependent = frozenset()
-                raise
-    return dependent
+    evaluated = []
+    if not reference:
+        for child in node.get('children', ()):
+            if 'node' in child:
+                evaluated.append((child, _validate_independent_subtrees(child, lookup, dependence)))
+    try:
+        if kind == 'list_literal':
+            for child, value in evaluated:
+                if value is not None:
+                    return evaluate(node, lookup, expected_type=('list', element_identity(value)),
+                                    dependence=dependence,
+                                    expected_dependent=dependence(child) if dependence else frozenset())
+        return evaluate(node, lookup, dependence=dependence)
+    except EvaluationError as error:
+        if not (kind in {'list_literal', 'grouped', 'argument'} and
+                error.code is EvaluationErrorCode.INVALID_VALUE and
+                error.message == 'empty list requires expected element type'):
+            raise
