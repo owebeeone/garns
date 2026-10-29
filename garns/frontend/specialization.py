@@ -150,9 +150,7 @@ def register_one(r, node, scope, path):
     candidate = private.names.pop(family.symbol.name).symbol
     candidate.family = family.symbol
     free_ids = {f.uid for f in candidate.formals}
-    refs = [r.dereference(resolve_type(r, pattern, candidate.members, {}, 'argument'),
-                          candidate.members, pattern)
-            for pattern in pattern_nodes]
+    refs = pattern_arguments(r, family.symbol, pattern_nodes, candidate.members, {})
     from .templates import matches_kind
     for original, supplied in zip(family.symbol.formals, refs):
         if not matches_kind(original, supplied):
@@ -175,6 +173,30 @@ def register_one(r, node, scope, path):
     candidate.patterns = patterns
     candidate.pattern_nodes = tuple(pattern_nodes)
     family.symbol.specializations.append(candidate)
+
+
+def pattern_arguments(r, family, syntax, scope, bindings, expected_bindings=None):
+    """Use ordinary formal-aware formation for value-expression patterns.
+
+    Earlier patterns provide declaration-time type context. At viability replay,
+    actual family bindings supply context for a previously dependent empty list.
+    Bare references remain deduction variables, not prematurely evaluated values.
+    """
+    from .templates import formal_argument, resolve_type
+    from .template_core import bind_formals
+    context = dict(bindings if expected_bindings is None else expected_bindings)
+    def resolve(formal, node, supplied, index):
+        if 'value' in formal.flags and node['node'] not in {'identifier', 'type_ref', 'path', 'callable_path'}:
+            ref = formal_argument(r, formal, node, scope, bindings, context)
+        else:
+            ref = resolve_type(r, node, scope, bindings, 'argument')
+        ref = r.dereference(ref, scope, node)
+        context[formal.uid] = ref
+        return ref
+    def arity(*unused):
+        r.error('E_SPECIALIZATION_ARITY', 'specialization pattern must name every family parameter',
+                family.node, scope, [family])
+    return bind_formals(family.formals, syntax, lambda formal: None, resolve, arity, arity)
 
 
 def expected_surface(r, formal, actuals, outer_env):
@@ -224,6 +246,7 @@ def select(r, template, actuals, node, scope):
         bindings = {key: value for key, value in template.env.items()
                     if key not in {f.uid for f in family.formals}}
         valid = True
+        ordered = list(candidate.patterns)
         reason = 'substituted candidate requirement does not match'
         from .creation_arguments import SubstitutionFailure
         from .substitution_context import depends_on
@@ -276,11 +299,15 @@ def select(r, template, actuals, node, scope):
                 actual_for=lambda f, i: (f.uid in captured, captured.get(f.uid)))
             if valid and deferred:
                 with r.substitution.interface(dependent=True):
-                    for syntax, actual in zip(candidate.pattern_nodes, actuals):
-                        resolved = resolve_type(r, syntax, candidate.members, bindings, 'argument')
+                    replayed = pattern_arguments(r, family, candidate.pattern_nodes,
+                                                 candidate.members, bindings, template.env)
+                    for index, (resolved, actual) in enumerate(zip(replayed, actuals)):
                         if term(r, resolved) != term(r, actual):
                             valid = False
                             break
+                        if ('value' in family.formals[index].flags and
+                                candidate.patterns[index][0] == 'deferred' and resolved.symbol.constant is not None):
+                            ordered[index] = term(r, resolved)
             if valid and candidate.kind == 'name_alias':
                 target = children(candidate.node)[-1]
                 with r.substitution.interface(dependent=depends_on(
@@ -292,7 +319,10 @@ def select(r, template, actuals, node, scope):
         finally:
             rollback()
         if valid:
-            matches.append((candidate.patterns, Ref(candidate, bindings, template.instance,
+            # Non-deduced value expressions now have canonical values. Preserve
+            # deduction variables and type/member patterns; rank these evaluated
+            # values with the same shared first-order ordering as literal values.
+            matches.append((tuple(ordered), Ref(candidate, bindings, template.instance,
                                                    tuple(actuals), provenance=template.provenance,
                                                    substituted=template.substituted)))
         else:

@@ -53,6 +53,18 @@ class EvaluatorTests(unittest.TestCase):
             evaluate(self.expression('name + "_x"'), pending)
         self.assertEqual(failure.exception.code, EvaluationErrorCode.DEPENDENT)
 
+    def test_pending_expected_type_still_checks_independent_payloads(self):
+        def pending(path):
+            raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound parameter')
+        for text in ('1+"x"', '[pending,1+"x"]', 'trim("x")'):
+            with self.subTest(text=text), self.assertRaises(EvaluationError) as failure:
+                evaluate(self.expression(text), pending, expected_pending=True)
+            self.assertIn(failure.exception.code, (EvaluationErrorCode.OPERAND_TYPE, EvaluationErrorCode.UNSUPPORTED))
+        for text in ('[]', '[[],[]]', '[pending]', '"known"'):
+            with self.subTest(text=text), self.assertRaises(EvaluationError) as failure:
+                evaluate(self.expression(text), pending, expected_pending=True)
+            self.assertEqual(failure.exception.code, EvaluationErrorCode.DEPENDENT)
+
     def test_candidate_validation_finishes_independent_siblings_in_every_context(self):
         context = SubstitutionContext()
         context.push_candidate()

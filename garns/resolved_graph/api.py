@@ -33,6 +33,25 @@ class Declaration(ABC):
         """Tuple of (formal declaration, resolved actual declaration) pairs."""
 
     @property
+    def arguments(self):
+        """Ordered applied arguments as declaration views; empty if unapplied."""
+        return ()
+
+    @property
+    def constant_value(self):
+        """Immutable evaluated GARNS Value, or None for a nonconstant declaration."""
+        return None
+
+    @property
+    def alias_target(self):
+        """Resolved target, or None for a non-alias or unapplied alias template.
+
+        Alias views preserve authored names. Ordinary world.find follows aliases;
+        world.declarations exposes alias declarations without allocating targets.
+        """
+        return None
+
+    @property
     @abstractmethod
     def origin(self):
         """Read-only source location, or None for a synthetic fixture."""

@@ -17,7 +17,7 @@ def combine_dependence(*values):
 
 
 def evaluate(node, lookup, *, expected_type=None, dependence=None, expected_dependent=frozenset(),
-             can_defer=None):
+             can_defer=None, expected_pending=False):
     """Evaluate a positioned syntax node; lookup(path) returns a Value.
 
     A lookup adapter uses DEPENDENT for a still-unbound parameter, RUNTIME for
@@ -26,8 +26,13 @@ def evaluate(node, lookup, *, expected_type=None, dependence=None, expected_depe
     can_defer(causal_tokens) queries that scoped classification. Missing causal
     evidence is an empty token set, never permission to defer. A deferrable
     error triggers complete independent-subtree validation before it escapes.
+    A pending expected type still validates independent syntax before returning
+    DEPENDENT; it never suppresses a malformed closed expression.
     """
     try:
+        if expected_pending:
+            _validate_independent_subtrees(node, lookup, dependence, can_defer)
+            raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound constant type')
         value = _evaluate(node, lookup, expected_type, dependence, expected_dependent, can_defer)
         if expected_type is not None and element_identity(value) != expected_type:
             raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'constant has wrong result type',
@@ -38,7 +43,7 @@ def evaluate(node, lookup, *, expected_type=None, dependence=None, expected_depe
             error.origin = node.get('span')
         if error.dependent is None:
             error.dependent = dependence(node) if dependence else frozenset()
-        if can_defer is not None and (error.code is EvaluationErrorCode.DEPENDENT or
+        if not expected_pending and can_defer is not None and (error.code is EvaluationErrorCode.DEPENDENT or
                 error.code is not EvaluationErrorCode.UNSUPPORTED and can_defer(error.dependent)):
             _validate_independent_subtrees(node, lookup, dependence, can_defer)
         raise

@@ -31,13 +31,13 @@ def value_type_identity(r, ref):
 
 
 def resolve_constant(r, node, scope, env, expected=None, expected_pending=False, expected_dependent=frozenset()):
-    if expected_pending:
-        return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)
     if node.get('node') == 'type_ref':
         from .model import children, first
         if any(first(segment, 'type_arguments') for segment in children(node, 'type_segment')):
             resolved = r.dereference(r.resolve_type(node, scope, env, 'argument'), scope, node)
             if resolved.symbol.constant is not None:
+                if expected_pending:
+                    return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)
                 if expected is not None and value_type_identity(r, r.value_type(resolved, scope, node)) != expected:
                     r.error('E_CONSTANT_OPERAND_TYPE', 'constant has wrong result type', node, scope,
                             dependent=combine_dependence(expected_dependent, resolved.substituted))
@@ -57,7 +57,8 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
     try:
         evaluated = evaluate(node, lambda path: r.substitution.constant_lookup(lookup, path), expected_type=expected,
                              dependence=lambda part: expression_dependence(part, references),
-                             expected_dependent=expected_dependent, can_defer=r.substitution.can_reject)
+                             expected_dependent=expected_dependent, can_defer=r.substitution.can_reject,
+                             expected_pending=expected_pending)
         return constant_ref(r, evaluated, scope, node,
                             substituted=combine_dependence(expected_dependent, *references.values()))
     except EvaluationError as error:

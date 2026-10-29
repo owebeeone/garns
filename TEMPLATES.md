@@ -1,0 +1,155 @@
+# Template values, specializations and aliases
+
+GARNS resolves template arguments before a backend visits the resolved graph.
+Value arguments use immutable GARNS values. Source expressions and validation
+predicates remain authored ASTs; this evaluation does not select database types,
+flatten records or generate physical names.
+
+## Declaration families
+
+The same binding, deduction, substitution and full/partial ordering services
+serve modules, worlds, builds, deployments, types, intents, records, traits,
+values, recipes, profiles and general aliases. Declaration bodies keep their
+existing syntax. Kind-specific validity and ownership rules still apply.
+Functions, predicates and field `use` declarations do not acquire template
+parameter clauses from this change. A field can refer to an applied template.
+
+```garns
+module Storage<type T> {
+    public record Row {item:T}
+}
+specialize module Storage<Text> {
+    public record Row {item:Text length:Integer}
+}
+specialize<type T> module Storage<list<T>> {
+    public record Row {item:T}
+}
+create Storage<list<Integer>> as integers
+```
+
+A full specialization has no free parameter clause. A partial specialization
+declares its deduced parameters after `specialize`. Its argument pattern names
+every family parameter. A unique most-specific viable candidate is selected;
+otherwise ambiguity is an error. A primary body is the fallback. A bodyless
+module/world family needs a viable specialization. Candidates belong to the
+family's owning source package; imported aliases do not transfer ownership.
+
+Use the same header shape for each declaration kind:
+
+```garns
+module Types {
+    public type Item<type T> = T
+    specialize type Item<Text> = Integer
+    specialize<type T> type Item<list<T>> = T
+
+    public intent Bounded<value N:Integer>:Integer requires $ >= N
+    public record Box<type T> {item:T}
+    specialize record Box<Text> {item:Text length:Integer}
+}
+```
+
+Specialization changes the selected definition. It does not erase nominal
+intent/record identity or merge separate created components.
+
+## Value arguments
+
+Ordinary expression syntax is admitted at argument sites. Resolution requires
+supported compile-time values of the declared type; parsing alone does not
+establish that an expression is evaluable.
+
+```garns
+module Named<value Label:Text,value Count:Integer,
+             value Indices:list<Integer>=[]> {}
+create Named<"crm"+"_sales",1+2*3,[1,2]> as sales
+```
+
+Initial value kinds are exact integers, strings and recursively typed homogeneous
+lists. Integer operations are unary negation, addition, subtraction and
+multiplication. String addition concatenates. Division, floating-point constants,
+list arithmetic, string slicing and host calls are not compile-time operations.
+Unsupported syntax is diagnosed at resolution; no Python evaluation is used.
+
+Strings contain Unicode scalar text, normalized to NFC on construction and again
+after concatenation. Unpaired surrogates, U+FEFF and U+FFFE are rejected. External
+text encoding is UTF-8; the library does not expose byte indexing or promise a
+grapheme slicing policy. There is no separately pinned Unicode data version.
+
+Value equality and canonical identity include the kind and normalized payload.
+Lists preserve order and duplicates. Empty lists need their formal's element
+type, including in specialization patterns. List-pattern matching is exact
+value matching; this does not introduce variable-length list pattern deduction.
+A literal and a supported expression producing the same value match the same
+specialization. In-process hashes are not persistent migration identities.
+
+An expression pattern that cannot itself deduce parameters is evaluated after
+those parameters are captured elsewhere. Its verified canonical value then
+participates in the same ordering as a literal value. It does not become an
+additional deduction mechanism. Incomparable viable patterns remain ambiguous.
+
+## General aliases
+
+```garns
+alias Items<type T> = list<T>;
+specialize alias Items<Text> = Text;
+specialize<type T> alias Items<list<T>> = T;
+
+alias NamedStorage = Storage<Integer>;
+create NamedStorage as selected
+alias Existing = selected;
+```
+
+Aliases can name types, module definitions, values, callables and existing
+components. They preserve the target's kind, bindings and identity. Aliasing a
+module does not allocate it; aliasing a component does not create a second one.
+The earlier `alias target as name` spelling remains supported for simple paths.
+Declaration-first aliases use the same full/partial specialization rules as
+other template families. Alias cycles and unbounded expansion are diagnosed.
+
+## Failure boundaries
+
+During immediate candidate substitution, an error caused by that candidate's
+substituted arguments can make it nonviable. Transparent alias expansion retains
+that rule. It does not hide malformed independent expressions: all relevant
+independent siblings are checked before a dependent failure is returned.
+
+Invalid explicit caller arguments, independent malformed definitions,
+unsupported compiler operations, ambiguity, alias cycles and errors inside a
+selected non-alias body remain hard diagnostics. A failed candidate does not
+publish speculative references. Unbound generic values remain pending rather
+than becoming fabricated constants. Rejection evidence is retained when no
+candidate is viable.
+
+## Resolved graph access
+
+`garns.resolved_graph` exposes direct views, without an exported IR or JSON
+boundary. A declaration's `bindings` pairs formal declarations with actual
+declaration views; `arguments` gives ordered applied arguments. A constant actual
+exposes its immutable GARNS value through `constant_value`, otherwise None.
+
+`world.declarations()` includes authored alias declarations. `alias_target`
+returns a resolved target for a bound alias; it is None for non-aliases and open
+alias templates. `world.find(("data", "Name"))` follows aliases as before.
+Names remain structured, case-preserving paths, and identities include selected
+creation/binding context. Backends must not treat these as durable migration IDs.
+
+Validation expressions still expose syntax, visitor dispatch and resolved name
+references. A name referring to a constant exposes its evaluated value without
+replacing that name's AST node. Call visitors do not implicitly inline bodies.
+
+## Entry points and limits
+
+`python -m garns parse` checks syntax only. `check` performs semantic resolution;
+`analyze` and the graph API inspect selected worlds through that same resolver.
+The standalone candidate collector/creation API is a second representation using
+the shared template services, not a second language implementation.
+
+That standalone API still does not load imports or implement general inheritance,
+arbitrary expression bodies, resource constraints or all runtime declaration
+semantics. An accepted binding/selection is not certification that such a body
+can execute. Unsupported constructs fail explicitly. The frontend's ordinary
+`passed` and `complete` distinction for open generic obligations remains intact.
+
+Run the final family/visitor checks with
+`python -m unittest discover -s tests -p test_template_acceptance.py`.
+The complete database-free suite is `python tools/run_tests.py`; actual database
+and corpus groups are separate selections.

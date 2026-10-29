@@ -132,6 +132,11 @@ full source fidelity or runtime execution.
 
 ## Frontend structure and template modules
 
+See [template values, specialization and aliases](TEMPLATES.md) for evaluated
+string/integer/list arguments, the shared full/partial specialization syntax
+across all templatable declaration kinds, general aliases, resolved graph access
+and the remaining standalone-candidate limitations.
+
 Stores now use `store main = backend("postgresql", "18.1")` with two literal
 strings. [The old path/number forms are removed](dev-docs/BackendConstructorSyntax.md).
 The frontend retains the version as unvalidated external configuration; plugin

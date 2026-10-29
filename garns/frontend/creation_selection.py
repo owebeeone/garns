@@ -19,6 +19,7 @@ from .module_structures import (
     TemplateArgument,
     TemplateFamily,
 )
+from ..values import Value
 
 
 class CandidateMismatch(ValueError):
@@ -66,6 +67,7 @@ class SpecializationSelector:
                         origin,
                         frame,
                         probe,
+                        module.parameters,
                     )
                     causes = tuple(self.binder.argument_causes[cause_start:])
                     candidates.append((patterns, declaration, captures, probe, causes))
@@ -131,7 +133,7 @@ class SpecializationSelector:
         return module, {}
 
     def deduce(
-        self, declaration, segment, arguments, environment, origin, frame, probe
+        self, declaration, segment, arguments, environment, origin, frame, probe, formals
     ):
         pattern_bindings = {
             p.symbol_id: ArgumentBinding(
@@ -144,16 +146,25 @@ class SpecializationSelector:
             )
             for p in declaration.body.parameters
         }
-        patterns = tuple(
-            self.binder.resolve(
-                n,
-                declaration.body.parameter_scope,
-                BindingEnvironment(pattern_bindings, environment),
-                declaration.origin,
-                frame,
-            )
-            for n in children(first(segment, "type_arguments") or {})
-        )
+        from .template_core import bind_formals
+        pattern_nodes = children(first(segment, "type_arguments") or {})
+        def form_patterns(value_environment):
+            context = {}
+            def form_pattern(formal, syntax, supplied, index):
+                formed = self.binder.resolve_formal_argument(
+                    formal, syntax, declaration.body.parameter_scope,
+                    value_environment, BindingEnvironment(context, environment),
+                    declaration.origin, frame)
+                if not isinstance(formed.value, (DependentMember, DependentExpression)):
+                    formed = self.binder.check_kind(formal, formed, declaration.origin,
+                                                    BindingEnvironment(context, environment))
+                context[formal.symbol_id] = ArgumentBinding(formal, formed, declaration.origin)
+                return formed
+            def arity(*unused):
+                self.binder.fail('specialization pattern must name every family parameter', declaration.origin)
+            return bind_formals(formals, pattern_nodes, lambda formal: None,
+                                form_pattern, arity, arity)
+        patterns = form_patterns(BindingEnvironment(pattern_bindings, environment))
         captures, deferred = {}, []
         if len(patterns) != len(arguments) or not all(
             self.match(p, a, captures, deferred) for p, a in zip(patterns, arguments)
@@ -190,52 +201,21 @@ class SpecializationSelector:
                 # A kind mismatch in deduction rejects this candidate, not the
                 # original creation whose declared parameter kinds already passed.
                 self.binder.check_kind(formal, captures[formal.symbol_id], origin, substituted)
-            for dependent, actual in deferred:
-                if isinstance(dependent, DependentExpression):
-                    substituted_environment = self.binder.substitute_environment(dependent.environment, captures)
-                    if dependent.syntax.get('node') == 'type_ref':
-                        resolved = self.binder.resolve(dependent.syntax, dependent.scope,
-                            substituted_environment, declaration.origin, frame)
-                    else:
-                        resolved = self.binder.resolve_constant(
-                            dependent.syntax, dependent.scope, substituted_environment,
-                            declaration.origin, frame, dependent.expected_type)
+            if deferred:
+                replayed = form_patterns(substituted)
+                formed = list(patterns)
+                for index, (pattern, resolved, actual) in enumerate(zip(patterns, replayed, arguments)):
+                    if (isinstance(pattern.value, DependentMember) and self.binder.is_type_argument(actual)
+                            and not self.binder.is_type_argument(resolved)):
+                        self.binder.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                            'substituted member is not a supported type argument', declaration.origin,
+                            dependent=resolved.substituted)
                     if resolved.key != actual.key:
                         raise CandidateMismatch(RejectionKind.PATTERN,
-                                                'substituted expression does not match')
-                    continue
-                formal = next(
-                    p
-                    for p in declaration.body.parameters
-                    if p.symbol_id == dependent.formal_id
-                )
-                names = (formal.name,) + dependent.path
-                syntax = {
-                    "node": "type_ref",
-                    "children": tuple(
-                        {
-                            "node": "type_segment",
-                            "children": ({"token": "TYPE_NAME", "text": name},),
-                        }
-                        for name in names
-                    ),
-                }
-                resolved = self.binder.resolve(
-                    syntax,
-                    declaration.body.parameter_scope,
-                    substituted,
-                    declaration.origin,
-                    frame,
-                )
-                if self.binder.is_type_argument(actual) and not self.binder.is_type_argument(resolved):
-                    self.binder.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
-                        'substituted member is not a supported type argument', declaration.origin,
-                        dependent=True)
-                if resolved.key != actual.key:
-                    raise CandidateMismatch(
-                        RejectionKind.PATTERN,
-                        "substituted dependent member does not match",
-                    )
+                                                'substituted pattern does not match')
+                    if isinstance(pattern.value, (DependentExpression, DependentMember)) and isinstance(resolved.value, Value):
+                        formed[index] = resolved
+                patterns = tuple(formed)
         if getattr(declaration.body, 'declaration_kind', None) is MemberKind.ALIAS_TEMPLATE:
             from .substitution_context import depends_on
             target = children(declaration.body.syntax)[-1]

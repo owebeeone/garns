@@ -19,11 +19,14 @@ payloads and explicit operation methods; it has no new dependency. Existing YIDL
 structures remain reference points for binder integration. Numeric and string
 semantics stay in `garns/values/`, with AST evaluation a separate service.
 
-Inventory: module/world/build/deployment, intent, record, trait, value, recipe and
-profile already admit parameter clauses. Plain type aliases need them added;
-general aliases need declaration-first parameters and RHS application support.
-All these template families need the same full/partial selection rules and
-preservation tests. No scope/migrator changes are part of this implementation.
+Current inventory: module/world/build/deployment, type, intent, record, trait,
+value, recipe (read and mutate), profile and general alias all admit parameters
+and full/partial specialization headers. `test_template_acceptance` verifies
+primary/full/partial selected bodies through both representations and instruments
+the shared binding/matching/ordering owners. General aliases have declaration-first
+parameters and retain the old simple path spelling. No scope/migrator changes
+are part of this implementation. The original inventory above motivated Gate 1;
+this section records the Gate 3 implementation candidate, not a review verdict.
 
 ## Required shared-service ownership
 
@@ -51,3 +54,20 @@ remain existing frontend-specific integration, with complete all-kind/context
 consolidation still required in later stages. Core tests instrument the shared
 scheduling/kind/matching/ordering owners across both entry points and exercise
 captured/default values. This checkpoint does not claim all-family completion.
+
+## Gate 3 integration candidate
+
+| Behavior | Shared owner / adapter boundary | Evidence |
+| --- | --- | --- |
+| All-family primary/full/partial selection | `template_core.bind_formals`, `match_pattern`, `most_specific`; existing Ref and candidate adapters | `test_template_acceptance`, all twelve kinds and both recipe modes, selected body assertions on both routes |
+| Contextual value patterns | Existing `templates.formal_argument` and `CreationBinder.resolve_formal_argument`, both using shared scheduling/evaluator/type identity | Exact normalized strings, ordered lists, empty/nested/grouped lists and full/partial ordering in both declaration orders |
+| Substitution permissions and body/alias boundaries | `substitution_context.SubstitutionContext` and `ExpansionGuard` | Accepted Gate 2 counterexamples and generic/SFINAE/reference regression groups |
+| Evaluated values and applied arguments in graph API | `Declaration.constant_value`, `arguments`, existing immutable Value implementations | Real selected-world visitor fixture, including NFC and typed nested bindings |
+| Alias targets without allocation or AST replacement | `Declaration.alias_target`, ordinary resolver alias machinery | Authored alias enumeration, followed lookup, open alias-template default, preserved requires AST/name references |
+| Documentation compatibility | `TEMPLATES.md`, README and frontend structure | Public GARNS snippets parsed and checked together |
+
+The visitor directly views the Ref/Symbol graph and its actual formal symbols;
+it does not copy the graph into an IR. New accessors have defaults for existing
+parser-free ABC smoke implementations. Standalone candidate creation still
+explicitly excludes imports, general inheritance/bodies and structural resource
+semantics; supported template selection does not establish those capabilities.

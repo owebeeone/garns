@@ -37,7 +37,20 @@ The export modifier applies to the file boundary, not to nested module members.
 
 ## Template application
 
-`templates.apply` resolves the selected module, checks required/defaulted argument count, argument kinds and declared constraints, and binds actuals to formal identities in an environment. Dependent constraints are checked in that environment. Family arguments and full/partial specializations are handled through `specialization.py`; selection records retain evidence of the chosen declaration.
+`templates.apply` resolves an applied declaration, checks required/defaulted
+argument count, argument kinds and declared constraints, and binds actuals to
+formal identities. The shared `template_core` owns scheduling, kind admission,
+pattern matching, ordering and tree substitution across both frontend adapters.
+`values.evaluator` owns compile-time value operations; `substitution_context`
+owns candidate permission and body barriers. `specialization.py` and the
+standalone candidate selector adapt representation-specific lookup and reporting
+to those shared algorithms. Formal-aware formation also supplies contextual
+element types to empty-list specialization patterns.
+
+The declaration inventory, uniform full/partial headers, value and alias rules,
+visitor accessors and explicit entry-point limits are described in
+[template values](TEMPLATES.md). Selection evidence identifies the chosen
+definition; a matching binding does not certify arbitrary runtime body semantics.
 
 A generic definition may legitimately mention a member whose concrete module argument is not supplied yet. The frontend records a dependent obligation rather than inventing a member. Instantiation with a concrete argument must resolve the relevant obligation or emit a diagnostic. `passed` and `complete` are separate report fields: no diagnostics does not prove that all generic obligations have been discharged.
 

@@ -36,9 +36,24 @@ class _Declaration(Declaration):
         return prefix + tuple(reversed(owners)) + (self.name,)
     @property
     def bindings(self):
-        symbols = {s.uid: s for s in self._graph._resolver.symbols}
+        symbols = self._graph._binding_symbols
         return tuple((self._graph._view(Ref(symbols[key])), self._graph._view(value))
                      for key, value in self._ref.env.items() if key in symbols)
+    @property
+    def arguments(self):
+        return tuple(self._graph._view(value) for value in self._ref.args)
+    @property
+    def constant_value(self):
+        return self._ref.symbol.constant
+    @property
+    def alias_target(self):
+        if self.kind != 'name_alias' or any(
+                formal.uid not in self._ref.env for formal in self._ref.symbol.formals):
+            return None
+        r = self._graph._resolver
+        with frames(r, self._ref):
+            return self._graph._view(r.dereference(self._ref, self._ref.symbol.scope,
+                                                  self._ref.symbol.node))
     @property
     def origin(self):
         return MappingProxyType(dict(file=str(self._ref.symbol.file),
@@ -106,7 +121,7 @@ class _World(_Declaration, World):
                     continue
                 for member in scope.names.values():
                     kind = member.symbol.kind
-                    if kind in {'instance', 'shared', 'name_alias', 'module', 'world', 'parameter'}:
+                    if kind in {'instance', 'shared', 'module', 'world', 'parameter'}:
                         continue
                     ref = Ref(member.symbol, owner.env, owner.instance,
                               provenance=owner.provenance)
@@ -127,6 +142,16 @@ class _World(_Declaration, World):
 class _Graph(ResolvedGraph):
     def __init__(self, resolver, worlds):
         self._resolver, self._worlds = resolver, worlds
+        # Formals live on their declarations, not in Resolver.symbols. Retain
+        # their actual declaration objects rather than dropping bound values.
+        self._binding_symbols = {}
+        pending = list(resolver.symbols)
+        while pending:
+            symbol = pending.pop()
+            if symbol.uid in self._binding_symbols:
+                continue
+            self._binding_symbols[symbol.uid] = symbol
+            pending.extend(symbol.formals)
     def worlds(self):
         return tuple(_World(self, ref) for ref in self._worlds)
     def _view(self, ref):

@@ -49,7 +49,8 @@ BUILTINS.update(
 
 
 class CreationBinder:
-    def resolve_constant(self, node, scope, environment, origin, frame=None, expected=None, expected_dependent=frozenset()):
+    def resolve_constant(self, node, scope, environment, origin, frame=None, expected=None,
+                         expected_dependent=frozenset(), expected_pending=False):
         from ..values import Value, EvaluationError, EvaluationErrorCode
         from ..values.evaluator import evaluate, expression_dependence
         references = {}
@@ -71,7 +72,8 @@ class CreationBinder:
         try:
             value = evaluate(node, lambda path: self.probes.context.constant_lookup(lookup, path), expected_type=expected,
                 dependence=lambda part: expression_dependence(part, references),
-                expected_dependent=expected_dependent, can_defer=self.probes.context.can_reject)
+                expected_dependent=expected_dependent, can_defer=self.probes.context.can_reject,
+                expected_pending=expected_pending)
             return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value,
                                     substituted=combine_dependence(expected_dependent, *references.values()))
         except EvaluationError as error:
@@ -448,7 +450,8 @@ class CreationBinder:
     def resolve_formal_argument(self, formal, node, scope, environment, bindings, origin, frame=None):
         if formal.parameter_kind is ParameterKind.VALUE and node.get('node') not in {'identifier', 'type_ref'}:
             expected, dependent = self.constant_parameter_type(formal, bindings, origin, with_dependence=True)
-            return self.resolve_constant(node, scope, environment, origin, frame, expected, dependent)
+            return self.resolve_constant(node, scope, environment, origin, frame, expected, dependent,
+                expected_pending=expected is None and formal.constraint_syntax is not None)
         return self.resolve(node, scope, environment, origin, frame)
 
     def constant_parameter_type(self, formal, environment, origin, *, with_dependence=False):
@@ -460,6 +463,8 @@ class CreationBinder:
         from ..values import EvaluationError
         def describe(typed):
             if isinstance(typed, DependentMember):
+                return None
+            if isinstance(typed, TypeValue) and typed.pattern_kind is not None:
                 return None
             if not isinstance(typed, TypeValue):
                 self.fail('constant parameter needs a supported value type', origin, DiagnosticCode.UNSUPPORTED)
