@@ -1,8 +1,9 @@
 """Direct frontend graph views. No copied IR or physical naming policy."""
 from types import MappingProxyType
-from .api import (TargetAttachment, Declaration, Field, Type, Resource, World, ResolvedGraph, Callable,
-                  Expression, NameExpression, CallExpression, LiteralExpression, ValidationInputExpression)
+from .api import (TargetAttachment, Declaration, Concept, Requirement, Field, Type, Resource, World, ResolvedGraph, Callable,
+                  Expression, NameExpression, CallExpression, ConceptApplicationExpression, LiteralExpression, ValidationInputExpression)
 from ..frontend.model import Ref, children, first, tokens, TYPE_KINDS, CALLABLE_KINDS
+from ..frontend.conditions import FAMILY, LOCAL, GUARDS
 from ..frontend.collections import frames
 from ..frontend.analysis import analyze_resolved
 
@@ -57,6 +58,24 @@ class _Declaration(Declaration):
         return tuple((self._graph._view(Ref(symbols[key])), self._graph._view(value))
                      for key, value in self._ref.env.items() if key in symbols)
     @property
+    def template_requirements(self):
+        ref = self._ref
+        primary = ref.symbol.family or ref.symbol
+        if ref.symbol.family is not None:
+            # Candidate formals differ from the primary family formals. The
+            # selected arguments retain the original family argument order.
+            candidate_formals = {formal.uid for formal in ref.symbol.formals}
+            environment = {key: value for key, value in ref.env.items() if key not in candidate_formals}
+            environment.update((formal.uid, actual) for formal, actual in zip(primary.formals, ref.args))
+            family_ref = Ref(primary, environment, ref.instance, ref.args,
+                             provenance=ref.provenance, substituted=ref.substituted)
+        else:
+            family_ref = ref
+        return tuple(_Requirement(self._graph, family_ref, clause, 'family')
+                     for clause in children(primary.node, FAMILY)) + tuple(
+                     _Requirement(self._graph, ref, clause, 'local')
+                     for clause in children(ref.symbol.node, LOCAL))
+    @property
     def target_scopes(self):
         r = self._graph._resolver
         symbols = self._graph._binding_symbols
@@ -89,6 +108,51 @@ class _Declaration(Declaration):
                                      **self._ref.symbol.node.get('span', {})))
 
 
+class _Requirement(Requirement):
+    def __init__(self, graph, owner, clause, role):
+        self._graph, self._owner, self._clause, self._role = graph, owner, clause, role
+    @property
+    def role(self):
+        return self._role
+    @property
+    def expression(self):
+        return _expression_view(self._graph, self._owner, children(self._clause)[0], condition=True)
+    @property
+    def origin(self):
+        return MappingProxyType(dict(file=str(self._owner.symbol.file), **self._clause.get('span', {})))
+
+
+class _Concept(_Declaration, Concept):
+    @property
+    def condition(self):
+        from ..frontend.conditions import condition_body
+        return _expression_view(self._graph, self._ref, condition_body(self._ref.symbol.node), condition=True)
+    @property
+    def constant_value(self):
+        from ..frontend.concepts import application_value, probe_effects
+        from ..frontend.specialization import dependent
+        ref = self._ref
+        required = list(ref.symbol.formals)
+        scope = ref.symbol.scope
+        while scope:
+            if scope.owner:
+                required.extend(scope.owner.formals)
+            scope = scope.parent
+        if any(formal.uid not in ref.env for formal in required) or dependent(ref):
+            return None
+        r = self._graph._resolver
+        rollback = probe_effects(r)
+        previous = r.condition_observer
+        r.condition_observer = None
+        try:
+            with frames(r, ref):
+                result = application_value(r, ref, ref.symbol.members, ref.symbol.node, bind_defaults=False)
+                return result.symbol.constant
+        finally:
+            r.condition_observer = previous
+            rollback()
+
+
 class _Field(_Declaration, Field):
     @property
     def declared_type(self):
@@ -104,7 +168,7 @@ class _Type(_Declaration, Type):
     @property
     def requires(self):
         from ..frontend.semantics import TYPE_NODES
-        excluded = {'name', 'template_parameters', 'existence_block'} | TYPE_NODES
+        excluded = {'name', 'template_parameters', 'existence_block'} | TYPE_NODES | GUARDS
         nodes = [n for n in children(self._ref.symbol.node)
                  if n['node'] not in excluded and n['node'] not in {'type_ref', 'record_body'}]
         return tuple(_expression_view(self._graph, self._ref, n) for n in nodes)
@@ -193,7 +257,7 @@ class _Graph(ResolvedGraph):
         if ref is None:
             return None
         cls = _Resource if ref.symbol.kind == 'target' else (
-            _Field if ref.symbol.kind == 'field' else _Type if ref.symbol.kind in TYPE_KINDS else
+            _Field if ref.symbol.kind == 'field' else _Concept if ref.symbol.kind == 'concept' else _Type if ref.symbol.kind in TYPE_KINDS else
             _Callable if ref.symbol.kind in CALLABLE_KINDS else _Declaration)
         return cls(self, ref)
     def _fields(self, ref):
@@ -238,38 +302,69 @@ class _Callable(_Declaration, Callable):
             return None
         from ..frontend.semantics import TYPE_NODES
         nodes = [n for n in children(self._ref.symbol.node)
-                 if n['node'] not in TYPE_NODES | {'name', 'parameters', 'template_parameters', 'path'}]
+                 if n['node'] not in TYPE_NODES | GUARDS | {'name', 'parameters', 'template_parameters', 'path'}]
         if len(nodes) != 1:
             raise NotImplementedError('callable needs a single body syntax node')
         return _expression_view(self._graph, self._ref, nodes[0])
 
 
-def _expression_view(graph, owner, node):
+def _expression_view(graph, owner, node, *, condition=False):
     from ..frontend.semantics import expression, callable_scope, local
     from ..frontend.model import Scope
     r = graph._resolver
-    facts, callees = {}, {}
+    facts, callees, applications, references = {}, {}, {}, set()
     def observe(event, syntax, ref, scope, env):
-        (callees if event == 'call' else facts)[id(syntax)] = ref
+        if event in {'call', 'condition_call'}:
+            callees[id(syntax)] = ref
+        elif event == 'concept_application':
+            applications[id(syntax)] = ref
+        elif event in {'expression', 'condition_reference', 'condition'}:
+            facts[id(syntax)] = ref
+            if event == 'condition_reference':
+                references.add(id(syntax))
     previous = getattr(r, 'graph_observer', None)
+    previous_condition = r.condition_observer
     r.graph_observer = observe
+    r.condition_observer = observe
     try:
         with frames(r, owner):
-            if owner.symbol.kind in {'type', 'intent'}:
-                scope = Scope(owner.symbol.scope, owner.symbol)
+            if condition:
+                from ..frontend.concepts import evaluate, probe_effects
+                rollback = probe_effects(r)
+                try:
+                    evaluate(r, node, owner.symbol.members or owner.symbol.scope, owner.env)
+                finally:
+                    rollback()
+                scope = None
+            elif owner.symbol.kind in {'type', 'intent'}:
+                scope = Scope(owner.symbol.members or owner.symbol.scope, owner.symbol)
                 base = r.declaration_type(owner, owner.symbol.declared_type)
                 local(scope, '$', owner.symbol.node, base)
             else:
                 scope = callable_scope(r, owner)
-            expression(r, node, scope, owner.env)
+            if not condition:
+                expression(r, node, scope, owner.env)
     finally:
         r.graph_observer = previous
+        r.condition_observer = previous_condition
     def view(syntax):
-        cls = _Call if id(syntax) in callees else (
-            _Name if syntax['node'] in {'identifier', 'path', 'callable_path'} and id(syntax) in facts else
-            _Literal if syntax['node'] in {'number', 'string', 'true', 'false', 'null'} else
-            _Input if syntax['node'] == 'validation_input' else _Expression)
-        return cls(graph, owner, syntax, facts, callees, view)
+        kind = syntax['node']
+        condition_reference = id(syntax) in references and (kind == 'type_ref' or
+            kind == 'postfix' and all(tokens(part)[:1] == ['.'] for part in children(syntax)[1:]))
+        if kind != 'type_segment' and id(syntax) in applications:
+            cls = _ConceptApplication
+        elif id(syntax) in callees:
+            cls = _Call
+        elif kind in {'identifier', 'path', 'callable_path'} and id(syntax) in facts or condition_reference:
+            # A call's resolved result is a type, not a name occurrence.
+            cls = _Name
+        elif kind in {'number', 'string', 'true', 'false', 'null'}:
+            cls = _Literal
+        elif kind == 'validation_input':
+            cls = _Input
+        else:
+            cls = _Expression
+        return cls(graph, owner, syntax, facts, callees, view, applications)
     return view(node)
 
 
@@ -282,9 +377,10 @@ def _readonly(value):
 
 
 class _Expression(Expression):
-    def __init__(self, graph, owner, node, facts, callees, view):
+    def __init__(self, graph, owner, node, facts, callees, view, applications):
         self._graph, self._owner, self._node = graph, owner, node
         self._facts, self._callees, self._view = facts, callees, view
+        self._applications = applications
     @property
     def syntax_kind(self):
         return self._node['node']
@@ -322,6 +418,18 @@ class _Call(_Expression, CallExpression):
                 label = first(n, 'name')
                 result.append((tokens(label)[0] if label else None, self._view(children(n)[-1])))
         return tuple(result)
+
+
+class _ConceptApplication(_Expression, ConceptApplicationExpression):
+    @property
+    def concept(self):
+        return self._graph._view(self._applications[id(self._node)])
+    @property
+    def arguments(self):
+        return self.concept.arguments
+    @property
+    def result_type(self):
+        return self._graph._view(self._graph._resolver.builtins.names['Boolean'])
 
 
 class _Literal(_Expression, LiteralExpression):

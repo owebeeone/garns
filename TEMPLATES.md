@@ -1,4 +1,4 @@
-# Template values, specializations and aliases
+# Template values, concepts, specializations and aliases
 
 GARNS resolves template arguments before a backend visits the resolved graph.
 Value arguments use immutable GARNS values. Source expressions and validation
@@ -9,7 +9,7 @@ flatten records or generate physical names.
 
 The same binding, deduction, substitution and full/partial ordering services
 serve modules, worlds, builds, deployments, types, intents, records, traits,
-values, recipes, profiles and general aliases. Declaration bodies keep their
+values, recipes, profiles, general aliases and concepts. Declaration bodies keep their
 existing syntax. Kind-specific validity and ownership rules still apply.
 Functions, predicates and field `use` declarations do not acquire template
 parameter clauses from this change. A field can refer to an applied template.
@@ -59,13 +59,17 @@ establish that an expression is evaluable.
 
 ```garns
 module Named<value Label:Text,value Count:Integer,
-             value Indices:list<Integer>=[]> {}
+             value Indices:list<Integer>=[],value Enabled:Boolean=true> {}
 create Named<"crm"+"_sales",1+2*3,[1,2]> as sales
 ```
 
-Initial value kinds are exact integers, strings and recursively typed homogeneous
-lists. Integer operations are unary negation, addition, subtraction and
-multiplication. String addition concatenates. Division, floating-point constants,
+Value kinds are exact integers, strings, Booleans and recursively typed homogeneous
+lists. Boolean values have distinct identity from integer 0/1; logical operations
+require Booleans rather than integer or string truthiness. Integer operations are unary negation, addition, subtraction and
+multiplication. String addition concatenates. Comparisons `==`, `!=`, `<`, `<=`,
+`>` and `>=` accept matching integers or strings and produce Booleans. `not`,
+`and` and `or` consume Booleans, with left-to-right short-circuiting. Boolean
+comparisons are not currently admitted. Division, floating-point constants,
 list arithmetic, string slicing and host calls are not compile-time operations.
 Unsupported syntax is diagnosed at resolution; no Python evaluation is used.
 
@@ -86,6 +90,64 @@ those parameters are captured elsewhere. Its verified canonical value then
 participates in the same ordering as a literal value. It does not become an
 additional deduction mechanism. Incomparable viable patterns remain ambiguous.
 
+## Concepts and eligibility
+
+A concept is a named resolution-time condition. Each atomic check selects a mode:
+`supports(operand)` resolves and type-checks without executing the operand;
+`evaluate(expression)` computes a supported constant and requires a Boolean result.
+Combine checks with `and`, `or`, `not` and parentheses. A constant false member
+passes `supports`, but its value fails an evaluated truth check. Well-typed runtime
+members and calls can pass `supports`; they cannot be evaluated as constants.
+
+```garns
+module ConceptFlags {public alias enabled=false;}
+concept HasEnabled<module M> = supports(M.enabled)
+
+module GuardedCount<module M,value N:Integer>
+    requires all evaluate(N >= 0)
+    requires evaluate(HasEnabled<M>) and evaluate(N > 0)
+{}
+specialize module GuardedCount<ConceptFlags,0> {}
+create GuardedCount<ConceptFlags,0> as guardedEmpty
+```
+
+Ordinary `requires` is local to its declaration, including the primary. The zero
+specialization above therefore survives the primary's false local check.
+`requires all` belongs only on the primary and applies to every specialization;
+a negative count fails that family check. Both clauses precede the existing
+definition tail, can occur in either order, and may each occur at most once.
+Existing value predicates remain separate: in
+`intent Limit<value N:Integer> requires evaluate(N > 0) : Integer requires $ <= N`,
+the header guards template admission and the final predicate validates `$`.
+
+Concepts use the same defaults, captures, argument kinds, aliases and
+primary/full/partial specialization services as other declaration families:
+
+```garns
+concept AdmitsType<type T=Integer> = evaluate(true)
+specialize concept AdmitsType<Text> = evaluate(false)
+specialize<type U> concept AdmitsType<list<U>> = evaluate(AdmitsType<U>)
+alias AdmitsAlias<type T> = AdmitsType<T>;
+module ConceptConsumer<type T> requires evaluate(AdmitsAlias<T>) {}
+create ConceptConsumer<list<Integer>> as guardedTypes
+```
+
+A selected false concept result remains false; it does not retry its primary.
+Guards filter candidates before pattern ordering. Identical patterns with different
+local guards are allowed; overlapping eligible patterns of equal specificity
+remain ambiguous. Conditions do not rank candidates by apparent strength or source
+order. Genuine duplicate definitions remain errors.
+
+Validity probes check complete callable signatures, including named arguments and
+required parameter/return types, before a dependent mismatch can reject a candidate.
+They do not execute predicate bodies or host functions. The standalone adapter
+supports predicates/policies and host/signature functions with declared return
+types; arbitrary runtime body inference remains outside its supported scope.
+For example,
+`supports(1 / 0)` can succeed as a well-typed operation while `evaluate(1 / 0)`
+reports unsupported constant division. A bare type entity can be supported but
+cannot supply an integer, string or Boolean value operand.
+
 ## General aliases
 
 ```garns
@@ -98,8 +160,8 @@ create NamedStorage as selected
 alias Existing = selected;
 ```
 
-Aliases can name types, module definitions, values, callables and existing
-components. They preserve the target's kind, bindings and identity. Aliasing a
+Aliases can name types, module definitions, values, concept results, callables
+and existing components. They preserve the target's kind, bindings and identity. Aliasing a
 module does not allocate it; aliasing a component does not create a second one.
 The earlier `alias target as name` spelling remains supported for simple paths.
 Declaration-first aliases use the same full/partial specialization rules as
@@ -117,7 +179,10 @@ unsupported compiler operations, ambiguity, alias cycles and errors inside a
 selected non-alias body remain hard diagnostics. A failed candidate does not
 publish speculative references. Unbound generic values remain pending rather
 than becoming fabricated constants. Rejection evidence is retained when no
-candidate is viable.
+candidate is viable. Concept expansion remains transparent at these boundaries.
+Recursive concepts use the same cycle/depth checks; exhaustion remains a hard
+diagnostic. A pending condition must be checked again after binding, and concrete
+acceptance requires its discharge.
 
 ## Resolved graph access
 
@@ -131,6 +196,18 @@ returns a resolved target for a bound alias; it is None for non-aliases and open
 alias templates. `world.find(("data", "Name"))` follows aliases as before.
 Names remain structured, case-preserving paths, and identities include selected
 creation/binding context. Backends must not treat these as durable migration IDs.
+
+`Concept.condition` exposes the authored condition expression. Its
+`constant_value` is an immutable BooleanValue when its own and captured formals
+are fully bound, otherwise None. `Declaration.template_requirements` returns
+`Requirement` views in family-then-local checking order. Each has a `role`
+(`"family"` or `"local"`), the original `expression` in its binding environment,
+and the clause's read-only `origin`.
+
+A `ConceptApplicationExpression` exposes its selected bound `concept` and ordered
+`arguments`, including defaults. It remains distinct from a runtime
+`CallExpression`; `ExpressionVisitor.visit_concept_application` defaults to
+structural `visit_expression` traversal. Uses do not inline concept bodies.
 
 Validation expressions still expose syntax, visitor dispatch and resolved name
 references. A name referring to a constant exposes its evaluated value without

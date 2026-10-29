@@ -132,10 +132,13 @@ full source fidelity or runtime execution.
 
 ## Frontend structure and template modules
 
-See [template values, specialization and aliases](TEMPLATES.md) for evaluated
-string/integer/list arguments, the shared full/partial specialization syntax
-across all templatable declaration kinds, general aliases, resolved graph access
-and the remaining standalone-candidate limitations.
+See [template values, concepts and specialization](TEMPLATES.md) for evaluated
+Boolean/string/integer/list arguments, explicit `supports(...)` validity probes
+and `evaluate(...)` truth checks, candidate-local `requires` and primary-only
+family-wide `requires all`. Concepts and aliases use the shared full/partial
+specialization services across every supported template family. Guards filter
+eligibility; existing patterns still determine specificity. The same reference
+documents resolved graph access and standalone-candidate limits.
 
 Stores now use `store main = backend("postgresql", "18.1")` with two literal
 strings. [The old path/number forms are removed](dev-docs/BackendConstructorSyntax.md).

@@ -112,7 +112,10 @@ def evaluate(r, node, scope, env):
         return r.substitution.constant_lookup(resolve, path)
 
     def application(syntax):
-        if syntax.get('node') == 'postfix':
+        if syntax.get('node') in {'identifier', 'path', 'callable_path'}:
+            ref = r.resolve_path(tuple(name for name in tokens(syntax) if name != '.'),
+                                 scope, env, syntax)
+        elif syntax.get('node') == 'postfix':
             parts = children(syntax)
             if any(part['node'] != 'postfix_part' or tokens(part)[:1] != ['.']
                    for part in parts[1:]):
@@ -160,7 +163,7 @@ def evaluate(r, node, scope, env):
 
     try:
         result = evaluate_condition(node, lookup=lookup, supports=supports,
-            application=application,
+            application=application, reference=application,
             dependence=lambda part: expression_dependence(part, references),
             can_defer=r.substitution.can_reject)
         from .constant_values import constant_ref

@@ -71,7 +71,7 @@ def _resolve_type(r, node, scope, env, purpose):
         args = first(segment, 'type_arguments')
         if args:
             actuals = children(args)
-            ref = apply(r, ref, actuals, segment, scope, env, children(args))
+            ref = apply(r, ref, actuals, segment, scope, env, children(args), application_node=node)
         elif (ref.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
               not all(f.uid in ref.env for f in ref.symbol.formals)):
             # A .Surface is an abstract contract, not an allocation with omitted arguments.
@@ -148,7 +148,7 @@ def formal_argument(r, formal, syntax, scope, environment, bindings):
     return resolve_constant(r, syntax, scope, environment, expected, expected_pending, expected_dependent)
 
 
-def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
+def apply(r, template, actuals, node, scope, outer_env, argument_nodes=(), *, application_node=None):
     from .composition import project, selected
     template = r.dereference(template, scope, node)
     symbol = template.symbol
@@ -262,7 +262,7 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         clauses(r, Ref(symbol, env, template.instance, tuple(normalized_actuals)), scope, node,
                 family=True, publish=True)
         clauses(r, result, scope, node, publish=True)
-    return application_value(r, result, scope, node, bind_defaults=False) if result.symbol.kind == 'concept' and not r.supports_probe else result
+    return application_value(r, result, scope, application_node or node, bind_defaults=False) if result.symbol.kind == 'concept' and not r.supports_probe else result
 
 
 def canonical(r, ref, seen=None):

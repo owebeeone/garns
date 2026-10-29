@@ -563,6 +563,8 @@ def call_arguments(r, ref, arguments, scope, env):
 
 def call_result(r, ref, scope, env, node):
     ref = r.dereference(ref, scope, node)
+    if r.supports_probe and r.condition_observer is not None:
+        r.condition_observer('condition_call', node, ref, scope, env)
     observer = getattr(r, "graph_observer", None)
     if observer:
         observer("call", node, ref, scope, env)
@@ -742,9 +744,12 @@ def check_symbol(r, ref):
     symbol = ref.symbol
     closing = (completing_world(r) or symbol.kind == 'world' and selected(r, ref) or
                getattr(r, 'analysis_mode', False) and symbol.kind in {'build', 'deployment'})
+    generic_definition = (getattr(r, 'analysis_mode', False) and closing and symbol.formals and
+                          any(formal.uid not in ref.env for formal in symbol.formals))
     key = (ref.identity(), closing)
     if key in r.checked or key in r.checking:
         return
+    generic_obligations = len(r.obligations) if generic_definition else None
     r.checking.add(key)
     scope = symbol.members or symbol.scope
     r.stack.append(symbol)
@@ -971,6 +976,10 @@ def check_symbol(r, ref):
             from . import protocols
             getattr(protocols, symbol.kind)(r, ref)
     finally:
+        if generic_obligations is not None:
+            # Validate independent definition errors, but do not turn an unused
+            # template's pending obligations into unfinished concrete world work.
+            del r.obligations[generic_obligations:]
         r.stack.pop()
         r.active_refs.pop()
         r.checking.discard(key)

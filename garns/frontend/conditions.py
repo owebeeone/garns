@@ -56,7 +56,8 @@ def _validate_modes(node):
                           'condition checks require explicit supports(...) or evaluate(...)', node.get('span'))
 
 
-def evaluate_condition(node, *, lookup, supports, application, dependence=None, can_defer=None):
+def evaluate_condition(node, *, lookup, supports, application, dependence=None, can_defer=None,
+                       reference=None):
     _validate_modes(node)
     def extension(part):
         kind = part['node']
@@ -72,6 +73,8 @@ def evaluate_condition(node, *, lookup, supports, application, dependence=None, 
         if kind == 'evaluate_expr':
             return evaluate_value(children(part)[0], lookup, expected_type=ValueKind.BOOLEAN,
                                   dependence=dependence, can_defer=can_defer, extension=extension)
+        if kind in {'identifier', 'path', 'callable_path'} and reference is not None:
+            return reference(part)
         if kind in {'type_ref', 'applied_reference', 'postfix'}:
             return application(part)
         return NotImplemented

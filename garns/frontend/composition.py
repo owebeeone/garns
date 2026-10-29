@@ -118,12 +118,19 @@ def alias(r, ref, scope, node, *, allow_family=True):
     owner = ref.symbol.scope.owner
     if owner is not None:
         r.active_refs.append(Ref(owner, ref.env, ref.instance))
+    previous_observer = r.condition_observer
     try:
         if ref.symbol.node.get('node') == 'alias_template_decl':
             from .model import children
             from .semantics import TYPE_NODES
             target_node = [n for n in children(ref.symbol.node)
                            if n['node'] not in {'name','template_parameters'}][-1]
+            if previous_observer is not None and target_node['node'] == 'type_ref':
+                def observe(event, syntax, selected, inner_scope, inner_env):
+                    previous_observer(event, syntax, selected, inner_scope, inner_env)
+                    if event == 'concept_application' and syntax is target_node and node is not syntax:
+                        previous_observer(event, node, selected, scope, ref.env)
+                r.condition_observer = observe
             if target_node['node'] in TYPE_NODES:
                 target = r.resolve_type(target_node, ref.symbol.members, ref.env, 'constraint')
             elif target_node['node'] in {'identifier','path','callable_path'}:
@@ -139,6 +146,7 @@ def alias(r, ref, scope, node, *, allow_family=True):
         return replace(result, substituted=(result.substituted | ref.substituted).union(
             *(value.substituted for value in (*ref.env.values(), *ref.args))))
     finally:
+        r.condition_observer = previous_observer
         if owner is not None:
             r.active_refs.pop()
         guard.__exit__(None, None, None)

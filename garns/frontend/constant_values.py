@@ -48,12 +48,17 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
                 return resolved
             r.error('E_CONSTANT_RUNTIME', 'argument is not a compile-time value', node, scope)
     references = {}
-    def lookup(path):
-        ref = r.dereference(r.resolve_path(path, scope, env, node), scope, node)
+    def lookup(path, syntax=None):
+        syntax = syntax or node
+        ref = r.resolve_path(path, scope, env, syntax)
+        if getattr(r, 'condition_observer', None) is not None:
+            from .concepts import emit
+            emit(r, 'condition_reference', syntax, ref, scope, env)
+        ref = r.dereference(ref, scope, syntax)
         references[path] = ref.substituted
         if ref.symbol.kind == 'concept':
             from .concepts import application_value
-            ref = application_value(r, ref, scope, node)
+            ref = application_value(r, ref, scope, syntax)
         if ref.symbol.constant is not None:
             return ref.symbol.constant
         if ref.symbol.kind in {'parameter', 'dependent'}:
@@ -76,6 +81,10 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
                 raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound applied constant')
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'application is not a compile-time value',
                                   dependent=ref.substituted)
+        if syntax.get('node') in {'identifier', 'path', 'callable_path', 'type_ref'}:
+            from .model import tokens
+            path = tuple(name for name in tokens(syntax) if name != '.')
+            return r.substitution.constant_lookup(lambda unused: lookup(path, syntax), path)
         return NotImplemented
     try:
         evaluated = evaluate(node, lambda path: r.substitution.constant_lookup(lookup, path), expected_type=expected,

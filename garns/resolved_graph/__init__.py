@@ -2,7 +2,8 @@
 
 The ABCs can be implemented without importing the GARNS frontend. A GARNS adapter can implement the same contracts without changing consumers.
 """
-from .api import (TargetAttachment, Callable, CallExpression, Declaration, Expression,
+from .api import (TargetAttachment, Callable, CallExpression, Concept, ConceptApplicationExpression,
+                  Requirement, Declaration, Expression,
                   ExpressionVisitor, Field, LiteralExpression, NameExpression,
                   ResolvedGraph, Resource, Type, ValidationInputExpression, World)
 
@@ -10,7 +11,7 @@ from .api import (TargetAttachment, Callable, CallExpression, Declaration, Expre
 __all__ = ['TargetAttachment', 'Callable', 'CallExpression', 'Declaration', 'Expression',
            'ExpressionVisitor', 'Field', 'LiteralExpression', 'NameExpression',
            'ResolvedGraph', 'Resource', 'Type', 'ValidationInputExpression',
-           'World']
+           'World', 'Concept', 'ConceptApplicationExpression', 'Requirement']
 
 
 def resolve_garns(entry):

@@ -37,7 +37,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                 files = sorted(directory.rglob("*.garns"))
                 self.assertTrue(files, "Each assessment must provide its declared schemas")
                 self.assertEqual(
-                    [str(path.relative_to(CORPUS)) for path in files], app["files"]
+                    [path.relative_to(CORPUS).as_posix() for path in files], app["files"]
                 )
                 self.assertTrue(app["sources"])
                 for source in app["sources"]:
@@ -46,11 +46,11 @@ class PublicApplicationCorpusTests(unittest.TestCase):
                 for path in files:
                     indexed.add(path)
                     source = path.read_text(encoding="utf-8")
-                    with self.subTest(file=str(path.relative_to(CORPUS))):
+                    with self.subTest(file=path.relative_to(CORPUS).as_posix()):
                         self.assertTrue(source.strip())
                         self.assertEqual(
                             hashlib.sha256(path.read_bytes()).hexdigest(),
-                            app["artifacts"][str(path.relative_to(CORPUS))],
+                            app["artifacts"][path.relative_to(CORPUS).as_posix()],
                             "Update reviewed artifact evidence when changing a schema",
                         )
                         self.assertLessEqual(max(map(len, source.splitlines())), 100)

@@ -42,7 +42,12 @@ argument count, argument kinds and declared constraints, and binds actuals to
 formal identities. The shared `template_core` owns scheduling, kind admission,
 pattern matching, ordering and tree substitution across both frontend adapters.
 `values.evaluator` owns compile-time value operations; `substitution_context`
-owns candidate permission and body barriers. `specialization.py` and the
+owns candidate permission, effect rollback and body barriers. `conditions.py`
+owns explicit mode dispatch and local/family guard roles; `expression_probe.py`
+owns noncomputing operand validation. `concepts.py` and `creation_conditions.py`
+supply representation-specific lookup, applied-definition and callable-signature
+descriptions. Concepts use ordinary template selection, with family admission
+before local eligibility filtering and existing pattern ordering afterwards. `specialization.py` and the
 standalone candidate selector adapt representation-specific lookup and reporting
 to those shared algorithms. Formal-aware formation also supplies contextual
 element types to empty-list specialization patterns.
@@ -102,7 +107,11 @@ generic consumers, visibility boundaries and cross-instance rejection.
 | `frontend/model.py` | Scopes, symbols, references and diagnostics |
 | `frontend/resolver.py` | Collection, imports/exports, lookup, visibility, bound bases and report |
 | `frontend/composition.py` | Selected owner registry, applied-definition projection, lexical owner capture, shared members, aliases and world dependency boundaries |
-| `frontend/templates.py` | Argument binding, defaults, substitution, kinds and compatibility |
+| `frontend/templates.py`, `frontend/creation_binding.py` | Representation adapters for argument binding, defaults, substitution and kinds |
+| `frontend/template_core.py` | Shared formal/call scheduling, kind admission, deduction, ordering and syntax identity |
+| `frontend/conditions.py`, `frontend/expression_probe.py`, `values/evaluator.py` | Guard roles and mode dispatch, noncomputing validity, and the sole constant evaluator |
+| `frontend/concepts.py`, `frontend/creation_conditions.py` | Concept/guard lookup and static signature adapters for both representations |
+| `frontend/substitution_context.py` | Causal rejection permission, selected-body barriers, effect journals and expansion bounds |
 | `frontend/specialization.py` | Owner-scoped families, pattern selection and ambiguity |
 | `frontend/semantics.py` | Expressions, declarations, inheritance and override contracts |
 | `frontend/associations.py` | Scoped inverse discovery, exact relationship endpoints, alias deduplication and inverse read dependencies |

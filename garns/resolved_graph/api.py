@@ -50,6 +50,11 @@ class Declaration(ABC):
         """Tuple of (formal declaration, resolved actual declaration) pairs."""
 
     @property
+    def template_requirements(self):
+        """Family and local requirement views, in semantic checking order."""
+        return ()
+
+    @property
     def target_scopes(self):
         """Creation attachments in outer-to-inner order; no backend interpretation."""
         return ()
@@ -77,6 +82,30 @@ class Declaration(ABC):
     @abstractmethod
     def origin(self):
         """Read-only source location, or None for a synthetic fixture."""
+
+
+class Requirement(ABC):
+    @property
+    @abstractmethod
+    def role(self):
+        """'family' for primary requires all; 'local' for this selected declaration."""
+
+    @property
+    @abstractmethod
+    def expression(self):
+        """Original condition AST, resolved in this requirement's binding environment."""
+
+    @property
+    @abstractmethod
+    def origin(self):
+        """Read-only location of the authored requirement clause."""
+
+
+class Concept(Declaration):
+    @property
+    @abstractmethod
+    def condition(self):
+        """Original condition AST; its body is not implicitly inlined at uses."""
 
 
 class Field(Declaration):
@@ -222,6 +251,21 @@ class CallExpression(Expression):
         return visitor.visit_call(self)
 
 
+class ConceptApplicationExpression(Expression):
+    @property
+    @abstractmethod
+    def concept(self):
+        """Selected concept declaration with its concrete or captured bindings."""
+
+    @property
+    @abstractmethod
+    def arguments(self):
+        """Ordered bound argument declarations, including defaulted arguments."""
+
+    def accept(self, visitor):
+        return visitor.visit_concept_application(self)
+
+
 class LiteralExpression(Expression):
     @property
     @abstractmethod
@@ -256,6 +300,9 @@ may explicitly visit that body with its own recursion policy.
         return self.visit_expression(expression)
 
     def visit_call(self, expression):
+        return self.visit_expression(expression)
+
+    def visit_concept_application(self, expression):
         return self.visit_expression(expression)
 
     def visit_literal(self, expression):
