@@ -1,6 +1,7 @@
 """Shared condition-service contracts with positioned, parser-authored CST."""
 import unittest
 
+from garns.cst import scalar, reference_spine
 from garns.parser import make_parser, parse_text, tree_document
 from garns.frontend.conditions import (
     LOCAL, FAMILY, condition_body, evaluate_condition, validate_clauses, check_clauses,
@@ -48,19 +49,19 @@ class ConceptConditionsTests(unittest.TestCase):
             probes.append(node)
             return True  # A valid reference whose constant payload is false.
         self.assertEqual(self.evaluate("supports(enabled)", supports=probe), BooleanValue(True))
-        self.assertEqual(probes[0]["node"], "identifier")
+        self.assertEqual(scalar(probes[0])["node"], "path")
         self.assertEqual(self.evaluate("evaluate(enabled)", lookup=lambda path: BooleanValue(False)), BooleanValue(False))
         self.assertEqual(self.evaluate("supports(enabled) and evaluate(enabled)", supports=probe,
                                        lookup=lambda path: BooleanValue(False)), BooleanValue(False))
 
     def test_supports_preserves_unevaluated_call_and_application(self):
         probes = []
-        for expression, expected in [("supports(factory(unknown))", "postfix"),
-                                     ("supports(Store<list<Text>>)", "type_ref")]:
+        for expression, expected in [("supports(factory(unknown))", "call"),
+                                     ("supports(Store::<list::<Text>>)", "application")]:
             with self.subTest(expression=expression):
                 result = self.evaluate(expression, supports=lambda node: probes.append(node) or True)
                 self.assertEqual(result, BooleanValue(True))
-                self.assertEqual(probes[-1]["node"], expected)
+                self.assertEqual(reference_spine(scalar(probes[-1])).steps[-1].kind, expected)
                 self.assertIn("span", probes[-1])
 
     def test_evaluate_requires_boolean_without_truthiness(self):
@@ -88,8 +89,8 @@ class ConceptConditionsTests(unittest.TestCase):
     def test_boolean_composition_shortcircuits_all_resolver_callbacks(self):
         for expression in ["evaluate(true) or supports(missing)",
                            "evaluate(false) and evaluate(missing)",
-                           "evaluate(true) or evaluate(Other<Text>)",
-                           "supports(missing) and evaluate(Other<Text>)"]:
+                           "evaluate(true) or evaluate(Other::<Text>)",
+                           "supports(missing) and evaluate(Other::<Text>)"]:
             with self.subTest(expression=expression):
                 result = self.evaluate(expression, supports=lambda node: False)
                 self.assertEqual(result, BooleanValue(" or " in expression))
@@ -100,12 +101,12 @@ class ConceptConditionsTests(unittest.TestCase):
         def application(node):
             calls.append(node)
             return BooleanValue(False)
-        self.assertEqual(self.evaluate("evaluate(Eligible<list<Text>>)", application=application), BooleanValue(False))
+        self.assertEqual(self.evaluate("evaluate(Eligible::<list::<Text>>)", application=application), BooleanValue(False))
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0]["node"], "type_ref")
-        self.assertTrue(any(child.get("node") == "type_segment" for child in calls[0]["children"]))
+        self.assertEqual(calls[0]["node"], "path")
+        self.assertEqual(reference_spine(calls[0]).steps[-1].kind, "application")
         self.assertEqual(self.evaluate("evaluate(M.enabled)", application=application), BooleanValue(False))
-        self.assertEqual(calls[-1]["node"], "postfix")
+        self.assertEqual(calls[-1]["node"], "path")
 
     def test_family_and_local_checks_are_scheduled_independently(self):
         syntax = self.declaration("module F<type T> requires all evaluate(true) requires evaluate(false) {}")
@@ -132,13 +133,13 @@ class ConceptConditionsTests(unittest.TestCase):
                     validate_clauses(syntax, specialization=False, error=fail_clause)
                 self.assertEqual(raised.exception.node["node"], role)
                 self.assertEqual(raised.exception.node["span"]["line"], 2)
-        syntax = self.declaration("specialize module F<Text> requires all evaluate(true) {}")
+        syntax = self.declaration("specialize module F::<Text> requires all evaluate(true) {}")
         with self.assertRaisesRegex(ClauseError, "only on a primary") as raised:
             validate_clauses(syntax, specialization=True, error=fail_clause)
         self.assertEqual(raised.exception.node["node"], FAMILY)
         validate_clauses(self.declaration("module F requires all evaluate(true) requires evaluate(true) {}"),
                          specialization=False, error=fail_clause)
-        validate_clauses(self.declaration("specialize module F<Text> requires evaluate(true) {}"),
+        validate_clauses(self.declaration("specialize module F::<Text> requires evaluate(true) {}"),
                          specialization=True, error=fail_clause)
 
 

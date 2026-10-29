@@ -1,4 +1,4 @@
-"""Collect candidate module structures from garns.cst.v1 positioned syntax trees.
+"""Collect candidate module structures from garns.cst.v2 positioned syntax trees.
 
 This is a declaration pass, not resolution: it neither loads imports, chooses
 specializations, binds arguments, evaluates expressions nor creates components.
@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from yidl_dataclass import FieldInitializationError
 
 from .model import children, first, spelling, tokens
+from ..cst import (body_items, declared_syntax, parameter_kind as syntax_parameter_kind,
+                   reference_spine, declaration_body, after_token)
 from .module_kinds import (DeclarationModifier, MemberKind, ParameterKind,
                            ProvenanceKind, Visibility)
 from .module_structures import (
@@ -72,6 +74,21 @@ TYPE_NODES = {'type_ref', 'type_union', 'prefix_optional', 'optional_generic',
               'structural_type', 'null_type', 'external_resource_type'}
 
 
+def _declared_type(node, kind):
+    typed = {'alias_decl', 'intent_decl', 'value_decl', 'format_decl', 'field_decl',
+             'relationship_decl', 'derived_decl', 'member_decl', 'parameter',
+             'signature_member', 'host_requirement'}
+    if kind in typed:
+        return declared_syntax(node) or (after_token(node, '(') if kind == 'host_requirement' else None)
+    if kind in {'resource_decl', 'source_decl', 'view_decl'}:
+        return after_token(node, 'of')
+    if kind == 'context_decl':
+        return after_token(node, 'inherits')
+    if kind == 'use_field':
+        return after_token(node, 'use')
+    return None
+
+
 def _origin(path, node, kind, label, scope):
     span = node['span']
     site = SourceSpan(path, span['line'], span['column'],
@@ -89,7 +106,7 @@ def _parameters(node, path, parent_origin=None):
     for item in children(first(node, 'template_parameters') or {}, 'template_parameter'):
         kind = first(item, 'parameter_kind')
         nested = first(item, 'template_parameters')
-        kind_name = tokens(kind)[0] if kind else 'module_family'
+        kind_name = 'module_family' if nested else syntax_parameter_kind(item)
         constraint = default = None
         mark = None
         for part in item['children']:
@@ -204,15 +221,17 @@ class Collector:
         self.contents(body or node, file, module.member_scope, module)
 
     def contents(self, node, file, scope, owner):
-        for child in children(node):
+        for child in body_items(node):
             if child['node'] not in {'name', 'template_parameters', 'base_spec'}:
                 self.walk(child, file, scope, owner)
 
-    def member(self, node, file, scope, owner, visibility, exported, modifiers, *, register=True):
+    def member(self, node, file, scope, owner, visibility, exported, modifiers, *, register=True,
+               declaration_kind=None, declared_name=None):
         if node['node'] == 'signature_member' and first(node, 'field_decl'):
             self.walk(first(node, 'field_decl'), file, scope, owner, visibility, exported, modifiers)
             return
-        name = spelling(node)
+        kind_name = declaration_kind or node['node']
+        name = declared_name if declared_name is not None else spelling(node)
         if node['node'] == 'enum_name':
             name = ''.join(tokens(node))
         # A shared contribution without an explicit alias is not a new symbol.
@@ -222,15 +241,14 @@ class Collector:
             name = spelling(node) if node['node'] == 'shared_inherit' and first(node, 'name') else ''
         origin = _origin(file.path, node, ProvenanceKind.DECLARATION, name or node['node'], scope)
         parameters = _parameters(node, file.path, origin)
-        local = Scope(scope) if (node['node'] in SCOPED_MEMBERS or parameters
+        local = Scope(scope) if (kind_name in SCOPED_MEMBERS or parameters
                                  or first(node, 'parameters')) else None
         member = Member(symbol_id=_identity(file.path, node, node['node']), name=name,
                         origin=origin,
                         visibility=visibility, exported=exported, modifiers=modifiers,
-                        declaration_scope=scope, declaration_kind=MemberKind(node['node']), syntax=node, parameters=parameters,
+                        declaration_scope=scope, declaration_kind=MemberKind(kind_name), syntax=node, parameters=parameters,
                         member_scope=local,
-                        declared_type_syntax=next((n for n in children(node)
-                                                  if n['node'] in TYPE_NODES), None))
+                        declared_type_syntax=_declared_type(node, kind_name))
         if register:
             symbol = member
             if parameters:
@@ -255,9 +273,8 @@ class Collector:
 
     def specialization(self, node, file, scope, owner):
         target = first(node, 'type_ref')
-        name = '.'.join(tokens(first(segment, 'name'))[0]
-                        if first(segment, 'name') else tokens(segment)[0]
-                        for segment in children(target, 'type_segment'))
+        target_view = reference_spine(target)
+        name = '.'.join((target_view.name, *(step.name for step in target_view.steps if step.kind == 'member')))
         origin = _origin(file.path, node, ProvenanceKind.SPECIALIZATION, name, scope)
         member_kinds = {'KW_TYPE': 'alias_decl', 'KW_INTENT': 'intent_decl',
                         'KW_RECORD': 'record_decl', 'KW_TRAIT': 'trait_decl',
@@ -266,13 +283,8 @@ class Collector:
         member_kind = next((member_kinds[c['token']] for c in node['children']
                             if c.get('token') in member_kinds), None)
         if member_kind:
-            header_name = {'node': 'name', 'span': node['span'],
-                           'children': [{'token': 'NAME', 'text': name, 'span': node['span']}]}
-            syntax = dict(node, node=member_kind, children=[header_name] + [
-                c for c in node['children'] if c is not target and
-                (c.get('node') or c.get('token') in {'KW_READ', 'KW_MUTATE'})])
-            body = self.member(syntax, file, scope, owner, Visibility.PUBLIC, False,
-                               frozenset(), register=False)
+            body = self.member(node, file, scope, owner, Visibility.PUBLIC, False,
+                               frozenset(), register=False, declaration_kind=member_kind, declared_name=name)
             self.result.specializations.append(SpecializationDeclaration(target, body, scope, origin))
             self.result.modules.append(body)
             return
@@ -297,8 +309,8 @@ class Collector:
 def collect_modules(documents: Mapping[Path, Mapping[str, object]]) -> Collection:
     collector = Collector()
     for filename, document in documents.items():
-        if document.get('schema') != 'garns.cst.v1' or document.get('root', {}).get('node') != 'start':
-            raise ValueError('collect_modules requires positioned garns.cst.v1 documents')
+        if document.get('schema') != 'garns.cst.v2' or document.get('root', {}).get('node') != 'start':
+            raise ValueError('collect_modules requires positioned garns.cst.v2 documents')
         path = Path(filename).resolve()
         file = CollectedFile(path, document['root'])
         collector.result.files[path] = file

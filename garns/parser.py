@@ -40,150 +40,86 @@ class ValidationError(ValueError):
         self.line, self.column, self.offset = line, column, offset
 
 
-class _CanonicalTree(Tree):
-    """Collapse equivalent reference derivations before Lark expands parents.
-
-    Explicit Earley forests share subtrees. Propagating an unresolved duplicate
-    through each enclosing rule forms a Cartesian product even though argument
-    normalization will later make every copy identical. Canonicalize each local
-    ambiguity at construction; genuinely distinct alternatives remain explicit.
-    """
-    def __new__(cls, data, children, meta=None):
-        tree = Tree(data, children, meta)
-        return canonical_argument_references(tree, argument=True) if data == '_ambig' else tree
+CST_SCHEMA = "garns.cst.v2"
 
 
 def make_parser(grammar: str | None = None) -> Lark:
-    return Lark(
-        grammar if grammar is not None else (HERE / "grammar.lark").read_text(),
-        parser="earley",
-        lexer="dynamic",
-        ambiguity="explicit",
-        propagate_positions=True,
-        keep_all_tokens=True,
-        maybe_placeholders=False,
-        tree_class=_CanonicalTree,
-    )
+    """Construct the shared LALR grammar; raw trees use the native v2 shape."""
+    import os
+    import pickle
+    import tempfile
+    import lark
+    from io import BytesIO
+
+    text = grammar if grammar is not None else (HERE / "grammar.lark").read_text(encoding="utf-8")
+    options = dict(parser="lalr", lexer="contextual", propagate_positions=True,
+                   keep_all_tokens=True, maybe_placeholders=False)
+    key = hashlib.sha256((text + repr(options) + lark.__version__ +
+                          repr(sys.version_info[:2])).encode()).hexdigest()
+    cache_dir = Path(os.environ.get("GARNS_PARSER_CACHE", Path(tempfile.gettempdir()) / "garns-parser-tables"))
+    saved = cache_dir / (key + ".pickle")
+    try:
+        return Lark.load(BytesIO(saved.read_bytes()))
+    except (OSError, ValueError, EOFError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):
+        pass
+    # Strict construction must not silently resolve a shift/reduce conflict.
+    # Regex collision checks need an optional package; the table check does not.
+    parser = Lark(text, **options)
+    from lark.parsers.lalr_analysis import LALR_Analyzer
+    analysis = LALR_Analyzer(parser.parser.parser_conf, strict=True)
+    analysis.compute_lalr()
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as stream:
+            temporary = Path(stream.name)
+            parser.save(stream)
+        os.replace(temporary, saved)
+    except OSError:
+        if 'temporary' in locals():
+            temporary.unlink(missing_ok=True)
+    return parser
 
 
 def parse_text(source: str, parser: Lark | None = None) -> Tree:
-    """Parse the complete string; reject syntax errors and every ambiguous forest.
-
-    This library API has no execution deadline. The CLI isolates each file in a
-    subprocess and imposes byte/time limits, including grammar construction.
-    """
+    """Parse into the new LALR tree; no legacy AST reconstruction is performed."""
     try:
-        tree = (parser or make_parser()).parse(source)
+        return (parser or make_parser()).parse(source)
     except UnexpectedInput as exc:
         offset = getattr(exc, "pos_in_stream", -1)
         if offset is None or offset < 0:
             offset = len(source)
         line = source.count("\n", 0, offset) + 1
         column = offset - source.rfind("\n", 0, offset)
-        found = (
-            "end of input"
-            if offset == len(source)
-            else repr(source[offset : offset + 20])
-        )
-        raise ValidationError(
-            f"invalid syntax at {found}", line, column, offset
-        ) from exc
-    tree = canonical_argument_references(tree)
-    ambiguity = next(tree.find_data("_ambig"), None)
-    if ambiguity is not None:
-
-        def divergence(left, right):
-            if isinstance(left, Tree) and isinstance(right, Tree):
-                if left.data == right.data and len(left.children) == len(
-                    right.children
-                ):
-                    for a, b in zip(left.children, right.children):
-                        if a != b:
-                            return divergence(a, b)
-                return left
-            return left
-
-        different = divergence(ambiguity.children[0], ambiguity.children[1])
-        tokens = (
-            different.scan_values(lambda value: isinstance(value, Token))
-            if isinstance(different, Tree)
-            else [different]
-        )
-        positions = [token.start_pos for token in tokens if token.start_pos is not None]
-        offset = min(positions, default=0)
-        line = source.count("\n", 0, offset) + 1
-        column = offset - source.rfind("\n", 0, offset)
-        raise ValidationError(
-            f"ambiguous syntax ({len(ambiguity.children)} alternatives); add an explicit boundary",
-            line,
-            column,
-            offset,
-        )
-    return tree
+        found = "end of input" if offset == len(source) else repr(source[offset:offset + 20])
+        raise ValidationError(f"invalid syntax at {found}", line, column, offset) from exc
 
 
-def canonical_argument_references(tree, argument=False, _memo=None):
-    """A bare argument name is one reference, whether parsed as type or value.
+def parse_document(source: str, filename: str = "<input>", *, engine: str | None = None) -> dict:
+    """One CST contract, native when available and Python/Lark otherwise.
 
-    Formal parameter kinds determine its meaning during resolution.
-    Applied/member boundaries are likewise one authored reference. Collapse
-    only identical forests after this syntactic normalization; genuine operator
-    or delimiter ambiguities still reach the ordinary parser diagnostic.
+    Native syntax/internal failures never trigger a second parser. Only an
+    unavailable or incompatible optional extension permits automatic fallback.
     """
-    if not isinstance(tree, Tree):
-        return tree
-    if _memo is None:
-        _memo = {}
-    key = (id(tree), argument)
-    if key in _memo:
-        return _memo[key]
-    def remember(value):
-        _memo[key] = value
-        return value
-    if tree.data == '_ambig':
-        variants = [canonical_argument_references(c, argument, _memo) for c in tree.children]
-        unique = []
-        for variant in variants:
-            if variant not in unique:
-                unique.append(variant)
-        return remember(unique[0] if len(unique) == 1 else Tree('_ambig', unique, meta=tree.meta))
-    alias_target = None
-    if tree.data == 'alias_template_decl' or (tree.data == 'specialization_decl' and any(
-            isinstance(c, Token) and c.type == 'KW_ALIAS' for c in tree.children)):
-        alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
-    if tree.data == 'template_parameter' and any(
-            isinstance(c, Token) and str(c) == '=' for c in tree.children):
-        alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
-    tree = Tree(tree.data, [canonical_argument_references(c, tree.data == 'type_arguments' or c is alias_target, _memo)
-                            for c in tree.children], meta=tree.meta)
-    if tree.data == 'applied_reference':
-        tree = Tree('type_ref', tree.children, meta=tree.meta)
-    # An applied atom followed by .member has the same syntax as a longer
-    # applied reference. Join that boundary without choosing a parse priority.
-    if tree.data == 'postfix' and tree.children and isinstance(tree.children[0], Tree) and tree.children[0].data == 'type_ref':
-        reference, *parts = tree.children
-        while parts and isinstance(parts[0], Tree) and parts[0].data == 'postfix_part' and str(parts[0].children[0]) == '.':
-            dot, name = parts.pop(0).children
-            token = name.children[0]
-            segment = Tree('type_segment', [Token.new_borrow_pos('TYPE_NAME', str(token), token)], meta=name.meta)
-            meta = type(reference.meta)()
-            meta.__dict__.update(reference.meta.__dict__)
-            meta.end_pos, meta.end_line, meta.end_column = token.end_pos, token.end_line, token.end_column
-            reference = Tree('type_ref', [*reference.children, dot, segment], meta=meta)
-        tree = Tree('postfix', [reference, *parts], meta=tree.meta) if parts else reference
-    if argument and tree.data in {'identifier', 'path', 'callable_path', 'postfix', 'type_ref'}:
-        tokens = list(tree.scan_values(lambda item: isinstance(item, Token)))
-        if tokens and all((str(t) == '.' if i % 2 else str(t).isidentifier())
-                          for i, t in enumerate(tokens)) and len(tokens) % 2:
-            segments = []
-            for token in tokens:
-                if str(token) == '.':
-                    segments.append(token)
-                else:
-                    segments.append(Tree('type_segment', [Token.new_borrow_pos('TYPE_NAME', str(token), token)],
-                                         meta=tree.meta))
-            return remember(Tree('type_ref', segments, meta=tree.meta))
-    return remember(tree)
+    import os
+    selected = engine or os.environ.get("GARNS_PARSER_ENGINE", "auto")
+    if selected not in {"auto", "python", "native"}:
+        raise ValueError("parser engine must be auto, python, or native")
+    if selected != "python":
+        if __package__:
+            from .native_parser import NativeUnavailable, NativeSyntaxError, parse_document as native_document
+        else:
+            from native_parser import NativeUnavailable, NativeSyntaxError, parse_document as native_document
+        try:
+            document = native_document(source, filename)
+            if document.get("schema") != CST_SCHEMA:
+                raise RuntimeError("native parser returned an incompatible CST schema")
+            return document
+        except NativeUnavailable:
+            if selected == "native":
+                raise
+        except NativeSyntaxError as exc:
+            raise ValidationError(str(exc), exc.line, exc.column, exc.offset) from exc
+    return tree_document(parse_text(source), source, filename)
 
 
 def tree_document(tree: Tree, source: str, filename: str) -> dict:
@@ -228,7 +164,7 @@ def tree_document(tree: Tree, source: str, filename: str) -> dict:
         "end_column": len(source) - source.rfind("\n"),
     }
     return {
-        "schema": "garns.cst.v1",
+        "schema": CST_SCHEMA,
         "file": filename,
         "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
         "root": root,
@@ -239,14 +175,16 @@ def worker(dump_tree: bool) -> int:
     source = sys.stdin.buffer.read().decode("utf-8")
     started = time.monotonic()
     try:
-        tree = parse_text(source)
+        document = parse_document(source)
+        def count(node):
+            return (1 if "node" in node else 0) + sum(count(child) for child in node.get("children", ()))
         result = {
             "valid": True,
-            "nodes": sum(1 for _ in tree.iter_subtrees()),
+            "nodes": count(document["root"]),
             "seconds": round(time.monotonic() - started, 6),
         }
         if dump_tree:
-            result["tree"] = tree_document(tree, source, "<input>")
+            result["tree"] = document
     except ValidationError as exc:
         result = {
             "valid": False,

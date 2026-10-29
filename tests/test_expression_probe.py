@@ -4,6 +4,7 @@ from itertools import permutations
 import unittest
 from unittest.mock import patch
 
+from garns.cst import scalar, static_names
 from garns.parser import make_parser, parse_text, tree_document
 from garns.frontend.conditions import condition_body
 from garns.frontend.expression_probe import ExpressionType, probe_expression
@@ -18,7 +19,7 @@ class ExpressionProbeTests(unittest.TestCase):
     def syntax(self, expression):
         source = 'concept C = evaluate(' + expression + ')'
         decl = tree_document(parse_text(source, self.parser), source, 'synthetic.garns')['root']['children'][0]
-        return next(child for child in condition_body(decl)['children'] if 'node' in child)
+        return next(child for child in scalar(condition_body(decl))['children'] if 'node' in child)
 
     def probe(self, expression, resolve=None):
         return probe_expression(self.syntax(expression), resolve or (lambda node: NotImplemented))
@@ -92,7 +93,7 @@ class ExpressionProbeTests(unittest.TestCase):
 
     def test_adapter_owned_entities_calls_and_errors(self):
         identity = object()
-        for expression in ['M.enabled', 'Store<Text>', 'factory(unknown)']:
+        for expression in ['M.enabled', 'Store::<Text>', 'factory(unknown)']:
             seen = []
             with self.subTest(expression=expression):
                 def resolve(node):
@@ -145,7 +146,7 @@ class ExpressionProbeTests(unittest.TestCase):
         token = object()
         seen = []
         def resolve(node):
-            name = next(child['text'] for child in node['children'] if 'token' in child)
+            name = static_names(node)[0]
             seen.append(name)
             if name == 'missing':
                 raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'dependent missing', dependent=frozenset({token}))

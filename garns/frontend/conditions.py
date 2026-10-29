@@ -4,6 +4,7 @@ The value evaluator remains the only recursive expression interpreter. This
 module supplies explicit-mode dispatch and clause scheduling to both models.
 """
 from .model import children
+from ..cst import boolean_chain, reference_spine, CSTError
 from ..values import BooleanValue, EvaluationError, EvaluationErrorCode, ValueKind
 from ..values.evaluator import evaluate as evaluate_value
 
@@ -46,6 +47,14 @@ def _validate_modes(node):
     if node is None:
         raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'missing concept condition')
     kind = node['node']
+    try:
+        chain = boolean_chain(node)
+    except CSTError as error:
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
+    if chain is not None:
+        for operand in chain[0]:
+            _validate_modes(operand)
+        return
     if kind in {'supports_expr', 'evaluate_expr'}:
         return
     if kind in {'plain_and', 'plain_or', 'open_and', 'open_or', 'not_expr', 'grouped'}:
@@ -73,6 +82,13 @@ def evaluate_condition(node, *, lookup, supports, application, dependence=None, 
         if kind == 'evaluate_expr':
             return evaluate_value(children(part)[0], lookup, expected_type=ValueKind.BOOLEAN,
                                   dependence=dependence, can_defer=can_defer, extension=extension)
+        if kind == 'path':
+            try:
+                spine = reference_spine(part)
+            except CSTError as error:
+                raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
+            if spine is not None and spine.steps and (reference is None or any(step.kind != 'member' for step in spine.steps)):
+                return application(part)
         if kind in {'identifier', 'path', 'callable_path'} and reference is not None:
             return reference(part)
         if kind in {'type_ref', 'applied_reference', 'postfix'}:

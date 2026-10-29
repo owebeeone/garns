@@ -16,6 +16,7 @@ from .instantiation_context import (
     UseKind,
 )
 from .model import children, first, tokens, walk
+from ..cst import application_target
 from .module_kinds import MemberKind, ModuleKind, ProvenanceKind
 from .module_structures import (
     BindingEnvironment,
@@ -171,21 +172,19 @@ class ComponentCreationPass:
 
     def expand(self, declaration, frame, origin):
         node = first(declaration.syntax, "type_ref")
-        segments = children(node, "type_segment")
-        if len(segments) != 1:
+        target_view = application_target(node)
+        if target_view is None:
             self.binder.fail(
                 "qualified creation targets are not yet supported",
                 origin,
                 DiagnosticCode.UNSUPPORTED,
             )
-        segment = segments[0]
-        name = tokens(segment)[0]
+        name, arguments = target_view
         try:
             target = declaration.declaration_scope.lookup(name)
         except KeyError:
             self.binder.fail(f"unknown creation target: {name}", origin)
         environment = frame.environment if frame else BindingEnvironment()
-        arguments = children(first(segment, "type_arguments") or {})
         if isinstance(target, Parameter):
             try:
                 target = environment.lookup(target).argument.value
@@ -393,10 +392,9 @@ class ComponentCreationPass:
                     )
             if member.declaration_kind in {MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE}:
                 try:
-                    syntax = {'node': 'identifier', 'children': [{'token': 'NAME', 'text': member.name}]}
-                    self.context.resolved_aliases[item.identity] = self.binder.resolve(
-                        syntax, member.declaration_scope, frame.environment, origin, frame,
-                        _record_root=False)
+                    self.context.resolved_aliases[item.identity] = self.binder.resolve_names(
+                        (member.name,), member.declaration_scope, frame.environment, origin, frame,
+                        syntax=member.syntax, _record_root=False)
                 except CreationFailure as failure:
                     self.report(failure)
                 continue
@@ -418,8 +416,9 @@ class ComponentCreationPass:
                     self.report(failure)
             # Expression-local names need a proper expression scope. Never count
             # token-name coincidence as a resolved reference or an attachment.
+            declared_nodes = tuple(walk(member.declared_type_syntax)) if member.declared_type_syntax else ()
             if member.syntax is not None and any(
-                n["node"] in {"expr_call", "path", "callable_path"}
+                n not in declared_nodes and n["node"] in {"expr_call", "path", "callable_path"}
                 for n in walk(member.syntax)
             ):
                 self.context.diagnostics.append(

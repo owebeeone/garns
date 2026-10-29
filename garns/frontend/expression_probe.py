@@ -5,6 +5,7 @@ substitution permission belong to the supplied reference adapter.
 """
 from dataclasses import dataclass
 import re
+from ..cst import boolean_chain, scalar, CSTError
 
 from ..values import EvaluationError, EvaluationErrorCode, ValueKind
 from .model import children
@@ -35,6 +36,14 @@ def probe_expression(node, resolve):
         raise EvaluationError(code, message, node.get('span'), dependent=dependent)
 
     kind = node.get('node')
+    try:
+        chain = boolean_chain(node)
+        if chain is not None and not chain[1]:
+            return probe_expression(chain[0][0], resolve)
+        if kind == 'argument' and scalar(node) is not node:
+            return probe_expression(scalar(node), resolve)
+    except CSTError as error:
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
     if kind in _REFERENCES:
         try:
             result = resolve(node)
@@ -57,7 +66,7 @@ def probe_expression(node, resolve):
             fail(EvaluationErrorCode.UNSUPPORTED, 'unsupported numeric validity type')
         return ExpressionType(ValueKind.INTEGER)
     admitted = {'grouped', 'argument', 'not_expr', 'negate', 'plain_and', 'plain_or',
-                'open_and', 'open_or', 'comparison', 'sum', 'product', 'list_literal'}
+                'open_and', 'open_or', 'comparison', 'sum', 'product', 'list_literal', 'boolean_sequence', 'argument_boolean'}
     if kind not in admitted:
         fail(EvaluationErrorCode.UNSUPPORTED, 'unsupported validity expression '+str(kind))
     operators = [child['text'] for child in node.get('children', ()) if 'token' in child]
@@ -65,7 +74,7 @@ def probe_expression(node, resolve):
         fail(EvaluationErrorCode.UNSUPPORTED, 'unsupported validity comparison')
     if kind in {'sum', 'product'} and any(operator not in _INTEGERS for operator in operators):
         fail(EvaluationErrorCode.UNSUPPORTED, 'unsupported validity operator')
-    parts = children(node)
+    parts = chain[0] if chain is not None else children(node)
     types, errors = [], []
     for part in parts:
         try:
@@ -100,7 +109,7 @@ def probe_expression(node, resolve):
         expected = ValueKind.BOOLEAN if kind == 'not_expr' else ValueKind.INTEGER
         require(types[0], (expected,), 'invalid '+kind+' operand type')
         return result(expected)
-    if kind in {'plain_and', 'plain_or', 'open_and', 'open_or'} and types:
+    if kind in {'plain_and', 'plain_or', 'open_and', 'open_or', 'boolean_sequence', 'argument_boolean'} and types:
         for value in types:
             require(value, (ValueKind.BOOLEAN,), 'logical operand requires Boolean')
         return result(ValueKind.BOOLEAN)

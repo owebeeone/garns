@@ -4,6 +4,7 @@ Lookup resolves names; this module never imports a resolver or executes host cod
 """
 import json
 import re
+from ..cst import boolean_chain, scalar, reference_spine, CSTError
 from . import (EvaluationError, EvaluationErrorCode, BooleanValue, IntegerValue, ListValue,
                StringValue, Value, ValueKind)
 
@@ -14,6 +15,97 @@ def element_identity(value):
 
 def combine_dependence(*values):
     return frozenset().union(*(value for value in values if isinstance(value, frozenset)))
+
+
+
+def _chain(node):
+    try:
+        return boolean_chain(node)
+    except CSTError as error:
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
+
+
+def _scalar(node):
+    try:
+        return scalar(node)
+    except CSTError as error:
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
+
+
+def _native_reference(node):
+    """Read a neutral reference spine, without flattening calls/applications."""
+    try:
+        target = scalar(node)
+        parts = [part for part in target.get('children', ()) if 'node' in part]
+        if target.get('node') == 'path' and parts and parts[0]['node'] == 'name' and all(
+                part['node'] == 'postfix_part' for part in parts[1:]):
+            return reference_spine(target)
+    except CSTError as error:
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, str(error), error.syntax.get('span')) from error
+    return None
+
+
+def _boolean_value(node, operands, operators, visit, *, deferred=None, dependence=None):
+    """Execute native operand ranges with AND > OR > right-associative IMPLIES.
+
+    No replacement syntax tree is constructed. The validation pass uses the same
+    schedule, retaining typed deferred errors while checking reachable siblings.
+    """
+    if not operands or len(operators) != len(operands)-1 or any(
+            operator not in {'and', 'or', 'implies'} for operator in operators):
+        raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'malformed Boolean expression', node.get('span'))
+    pending = []
+    def operand(index):
+        syntax = operands[index]
+        try:
+            value = visit(syntax)
+            if not isinstance(value, BooleanValue):
+                raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'logical operand requires Boolean',
+                    syntax.get('span'), dependent=dependence(syntax) if dependence else frozenset())
+            return value.value
+        except EvaluationError as error:
+            if deferred is None or not deferred(error):
+                raise
+            pending.append(error)
+            return None
+    def conjunction(start, stop):
+        unknown = False
+        for index in range(start, stop):
+            value = operand(index)
+            if value is False:
+                return False
+            unknown |= value is None
+        return None if unknown else True
+    def disjunction(start, stop):
+        unknown, current = False, start
+        for index in range(start, stop):
+            if index != stop-1 and operators[index] != 'or':
+                continue
+            value = conjunction(current, index+1)
+            if value is True:
+                return True
+            unknown |= value is None
+            current = index+1
+        return None if unknown else False
+    # Right-associated A=>B=>C is evaluated left-to-right: a false antecedent
+    # settles the remaining implication without visiting its consequent.
+    start, unknown = 0, False
+    for split, operator in enumerate(operators):
+        if operator != 'implies':
+            continue
+        value = disjunction(start, split+1)
+        if value is False:
+            result = True
+            break
+        unknown |= value is None
+        start = split+1
+    else:
+        result = disjunction(start, len(operands))
+        if unknown and result is not True:
+            result = None
+    if pending:
+        raise pending[0]
+    return BooleanValue(result)
 
 
 def evaluate(node, lookup, *, expected_type=None, dependence=None, expected_dependent=frozenset(),
@@ -59,6 +151,27 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent, can_defer,
     kind = node['node']
     parts = [n for n in node.get('children', ()) if 'node' in n]
     texts = [n['text'] for n in node.get('children', ()) if 'token' in n]
+    chain = _chain(node)
+    if chain is not None:
+        operands, operators = chain
+        if not operators:
+            return evaluate(operands[0], lookup, expected_type=expected, dependence=dependence,
+                            expected_dependent=expected_dependent, can_defer=can_defer, extension=extension)
+        return _boolean_value(node, operands, operators, lambda part: evaluate(part, lookup,
+            expected_type=ValueKind.BOOLEAN, dependence=dependence, can_defer=can_defer, extension=extension))
+    if kind == 'argument':
+        value = _scalar(node)
+        if value is not node:
+            return evaluate(value, lookup, expected_type=expected, dependence=dependence,
+                            expected_dependent=expected_dependent, can_defer=can_defer, extension=extension)
+    native = _native_reference(node)
+    if native is not None:
+        if native.name is None or any(step.kind != 'member' for step in native.steps):
+            raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'reference application needs binder resolution')
+        value = lookup((native.name, *(step.name for step in native.steps)))
+        if not isinstance(value, Value):
+            raise EvaluationError(EvaluationErrorCode.RUNTIME, 'name does not denote a constant value')
+        return value
     if kind in {'true', 'false'}:
         return BooleanValue(kind == 'true')
     if kind == 'not_expr' and len(parts) == 1:
@@ -66,13 +179,9 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent, can_defer,
                          dependence=dependence, can_defer=can_defer, extension=extension)
         return BooleanValue(not value.value)
     if kind in {'plain_and', 'open_and', 'plain_or', 'open_or'} and parts:
-        conjunction = kind in {'plain_and', 'open_and'}
-        for part in parts:
-            value = evaluate(part, lookup, expected_type=ValueKind.BOOLEAN,
-                             dependence=dependence, can_defer=can_defer, extension=extension)
-            if value.value != conjunction:
-                return value
-        return value
+        operator = 'and' if kind in {'plain_and', 'open_and'} else 'or'
+        return _boolean_value(node, parts, (operator,)*(len(parts)-1), lambda part: evaluate(part, lookup,
+            expected_type=ValueKind.BOOLEAN, dependence=dependence, can_defer=can_defer, extension=extension))
     if kind == 'comparison' and len(texts) == len(parts)-1 and parts:
         left = evaluate(parts[0], lookup, dependence=dependence, can_defer=can_defer, extension=extension)
         causal = dependence(parts[0]) if dependence else frozenset()
@@ -111,7 +220,7 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent, can_defer,
     if kind in {'identifier', 'path', 'callable_path', 'type_ref'}:
         def names(n):
             if 'token' in n:
-                return [n['text']] if n['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME'} else []
+                return [n['text']] if n['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME', 'KW_FROM'} else []
             if n.get('node') == 'type_arguments':
                 raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'nested application needs binder resolution')
             return [name for child in n.get('children', ()) for name in names(child)]
@@ -178,10 +287,20 @@ def expression_dependence(node, references):
     This never treats an unrelated name elsewhere in an enclosing expression as
     evidence for the operation that actually failed.
     """
+    chain = _chain(node)
+    if chain is not None:
+        return combine_dependence(*(expression_dependence(operand, references) for operand in chain[0]))
+    native = _native_reference(node)
+    if native is not None:
+        names = (native.name, *(step.name for step in native.steps if step.kind == 'member'))
+        own = references.get(names, references.get(names[:1], frozenset()))
+        nested = [expression_dependence(argument, references) for step in native.steps for argument in step.arguments]
+        nested.extend(expression_dependence(step.expression, references) for step in native.steps if step.expression is not None)
+        return combine_dependence(own, *nested)
     if node.get('node') in {'identifier', 'path', 'callable_path', 'type_ref'}:
         def names(item):
             if 'token' in item:
-                return [item['text']] if item['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME'} else []
+                return [item['text']] if item['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME', 'KW_FROM'} else []
             return [name for child in item.get('children', ()) for name in names(child)]
         return references.get(tuple(names(node)), frozenset())
     return combine_dependence(*(expression_dependence(child, references)
@@ -206,7 +325,7 @@ def _validate_independent_subtrees(node, lookup, dependence, can_defer, extensio
         if value is not None and value is not NotImplemented:
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'extension does not denote a constant value')
     reference = kind in {'identifier', 'path', 'callable_path', 'type_ref'}
-    if not reference and kind not in {'string', 'number', 'true', 'false', 'not_expr', 'plain_and', 'open_and', 'plain_or', 'open_or', 'comparison', 'grouped', 'argument', 'list_literal', 'negate', 'sum', 'product'}:
+    if not reference and kind not in {'string', 'number', 'true', 'false', 'not_expr', 'plain_and', 'open_and', 'plain_or', 'open_or', 'comparison', 'grouped', 'argument', 'list_literal', 'negate', 'sum', 'product', 'boolean_sequence', 'argument_boolean'}:
         raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'unsupported constant expression '+str(kind))
     if kind == 'comparison':
         for child in node.get('children', ()):
@@ -218,31 +337,21 @@ def _validate_independent_subtrees(node, lookup, dependence, can_defer, extensio
             if 'token' in child and child['text'] not in {'+', '-', '*'}:
                 raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
                                       'unsupported constant operator '+child['text'])
-    if kind in {'plain_and', 'open_and', 'plain_or', 'open_or'}:
-        conjunction = kind in {'plain_and', 'open_and'}
-        pending = None
-        result = BooleanValue(conjunction)
-        for child in node.get('children', ()):
-            if 'node' not in child:
-                continue
-            try:
-                result = _validate_independent_subtrees(child, lookup, dependence, can_defer, extension)
-                if not isinstance(result, BooleanValue):
-                    raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
-                                          'logical operand requires Boolean',
-                                          dependent=dependence(child) if dependence else frozenset())
-            except EvaluationError as error:
-                if (error.code is EvaluationErrorCode.DEPENDENT or
-                        error.code is not EvaluationErrorCode.UNSUPPORTED and
-                        can_defer is not None and can_defer(error.dependent)):
-                    pending = pending or error
-                    continue
-                raise
-            if result.value != conjunction:
-                break
-        if pending is not None:
-            raise pending
-        return result
+    chain = _chain(node)
+    if chain is not None and not chain[1]:
+        return _validate_independent_subtrees(chain[0][0], lookup, dependence, can_defer, extension)
+    if chain is not None or kind in {'plain_and', 'open_and', 'plain_or', 'open_or'}:
+        operands, operators = chain if chain is not None else (
+            [child for child in node.get('children', ()) if 'node' in child],
+            ('and' if kind in {'plain_and', 'open_and'} else 'or',)*(
+                len([child for child in node.get('children', ()) if 'node' in child])-1))
+        return _boolean_value(node, operands, operators,
+            lambda child: _validate_independent_subtrees(child, lookup, dependence, can_defer, extension),
+            deferred=lambda error: error.code is EvaluationErrorCode.DEPENDENT or
+                error.code is not EvaluationErrorCode.UNSUPPORTED and can_defer is not None and can_defer(error.dependent),
+            dependence=dependence)
+    if kind == 'argument' and _scalar(node) is not node:
+        return _validate_independent_subtrees(_scalar(node), lookup, dependence, can_defer, extension)
     evaluated = []
     deferred = []
     if not reference:

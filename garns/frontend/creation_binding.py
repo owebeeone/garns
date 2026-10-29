@@ -31,6 +31,7 @@ from .module_structures import (
     TemplateFamily,
 )
 from ..values.evaluator import combine_dependence
+from ..cst import reference_spine, scalar
 
 BUILTINS = {
     name: 0
@@ -56,13 +57,7 @@ class CreationBinder:
         from ..values.evaluator import evaluate, expression_dependence
         references = {}
         def lookup(path):
-            syntax = {'node': 'type_ref', 'children': []}
-            for index, name in enumerate(path):
-                if index:
-                    syntax['children'].append({'token': 'DOT', 'text': '.'})
-                syntax['children'].append({'node': 'type_segment', 'children': [
-                    {'token': 'TYPE_NAME', 'text': name}]})
-            argument = self.resolve(syntax, scope, environment, origin, frame)
+            argument = self.resolve_names(path, scope, environment, origin, frame, syntax=node)
             references[path] = argument.substituted
             if isinstance(argument.value, Value):
                 return argument.value
@@ -92,17 +87,19 @@ class CreationBinder:
 
     def constant_application(self, node, scope, environment, origin, frame, references=None):
         from ..values import Value, EvaluationError, EvaluationErrorCode
-        was_postfix = node.get('node') == 'postfix'
-        node = self.conditions.reference_syntax(node)
-        if node.get('node') != 'type_ref' or not was_postfix and not any(
-                first(segment, 'type_arguments') for segment in children(node, 'type_segment')):
+        view = reference_spine(node)
+        if view is None:
             return NotImplemented
-        argument = self.resolve(node, scope, environment, origin, frame)
+        if any(step.kind in {'call', 'index', 'without'} for step in view.steps):
+            raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
+                                  'unsupported constant reference operation')
+        if not any(step.kind == 'application' for step in view.steps):
+            return NotImplemented
+        argument = self.resolve_reference(view, scope, environment, origin, frame)
         if references is not None:
-            path = tuple(token for token in tokens(node) if token != '.')
+            path = (view.name, *(step.name for step in view.steps if step.kind == 'member'))
             references[path] = argument.substituted
-            if path:
-                references[path[:1]] = argument.substituted
+            references[path[:1]] = argument.substituted
         if isinstance(argument.value, Value):
             return argument.value
         if self.argument_dependent(argument):
@@ -152,118 +149,125 @@ class CreationBinder:
         self.probes.fail(kind, message, origin, related, dependent=dependent)
         self.fail(message, origin, related=related)
 
-    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None, _record_root=True, definition_dependent=frozenset()):
-        actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
-        if node is not None and node['node'] not in {'identifier', 'type_ref'}:
+    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None,
+                _record_root=True, definition_dependent=frozenset()):
+        if node is None:
+            self.fail('missing argument syntax', origin, DiagnosticCode.UNSUPPORTED)
+        node = scalar(node)
+        if node.get('node') in {'optional_generic', 'prefix_optional'}:
+            operand = children(node)[0]
+            argument = self.resolve(operand, scope, environment, origin, frame)
+            if not self.is_type_argument(argument):
+                self.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                    'optional requires a type argument', origin, dependent=argument.substituted)
+            return TemplateArgument((ArgumentTag.TYPE, 'optional', (argument.key,)),
+                                    TypeValue('optional', (argument,)), substituted=argument.substituted)
+        view = reference_spine(node)
+        if view is None:
             return self.resolve_constant(node, scope, environment, origin, frame)
-        if node is not None and node["node"] == "identifier":
-            node = {
-                "node": "type_ref",
-                "children": ({"node": "type_segment", "children": node["children"]},),
-            }
-        if node is None or node["node"] != "type_ref":
-            self.fail(
-                "type-expression form is not yet supported by creation",
-                origin,
-                DiagnosticCode.UNSUPPORTED,
-            )
-        segments = children(node, "type_segment")
-        if len(segments) > 1:
-            caller_scope, caller_environment = scope, environment
-            caller_frame = frame
-            prefix = self.resolve(
-                {"node": "type_ref", "children": segments[:-1]},
-                scope,
-                environment,
-                origin,
-                frame,
-                argument_context=(actual_scope, actual_environment, actual_frame),
-            )
-            value = prefix.value
-            if isinstance(value, (Module, TemplateFamily)):
-                value = self.bind(value, (), actual_scope, actual_environment, origin, actual_frame)
-            prefix_dependent = combine_dependence(prefix.substituted,
-                value.environment.substituted if isinstance(value, BoundModule) else None)
-            name = tokens(segments[-1])[0]
-            if (
-                isinstance(value, TypeValue)
-                and isinstance(value.constructor, tuple)
-                and value.constructor[0] is ArgumentTag.PATTERN
-            ):
-                return TemplateArgument(
-                    (ArgumentTag.DEPENDENT, value.constructor[1], (name,)),
-                    DependentMember(value.constructor[1], (name,)),
-                )
-            if isinstance(value, DependentMember):
-                path = value.path + (name,)
-                return TemplateArgument(
-                    (ArgumentTag.DEPENDENT, value.formal_id, path),
-                    DependentMember(value.formal_id, path),
-                )
-            if isinstance(value, (Component, BoundModule)):
-                definition = value.definition if isinstance(value, Component) else value
-                if any(self.argument_dependent(b.argument)
-                       for b in definition.environment.bindings.values()):
-                    return TemplateArgument((ArgumentTag.DEPENDENT, definition.key, tuple(tokens(node))),
-                        DependentExpression(node, caller_scope, caller_environment))
-                frame = (
-                    self.frame_for_component(value)
-                    if isinstance(value, Component)
-                    else self.frame_for_component(prefix.key[2])
-                    if len(prefix.key) > 2 and prefix.key[2] is not None else None
-                )
-                scope = definition.selected_body.member_scope or definition.selected_body.parameter_scope
-                environment = definition.environment
-                if name not in scope.names:
-                    for candidate in (
-                        definition.selected_body.parameter_scope,
-                        definition.declaration.parameter_scope,
-                    ):
-                        if name in candidate.names:
-                            scope = candidate
-                            break
-            elif isinstance(value, Member) and value.member_scope is not None:
-                scope = value.member_scope
-            else:
-                self.substitution_failure(
-                    SubstitutionFailureKind.WRONG_CATEGORY,
-                    "qualified access requires a created component or member scope",
-                    origin,
-                    dependent=prefix_dependent,
-                )
+        return self.resolve_reference(view, scope, environment, origin, frame,
+            argument_context=argument_context, _record_root=_record_root,
+            definition_dependent=definition_dependent)
+
+    def resolve_names(self, names, scope, environment, origin, frame=None, *, syntax=None, _record_root=True):
+        """Resolve an already-described lexical name path without manufacturing CST."""
+        if not names:
+            self.fail('empty reference name path', origin)
+        node = syntax or {'node': 'reference_lookup', 'span': {}}
+        result = self._resolve_named(names[0], (), node, scope, environment, origin, frame,
+                                     _record_root=_record_root)
+        for name in names[1:]:
+            result = self._resolve_member(result, name, (), node, scope, environment, origin, frame)
+        return result
+
+    def resolve_reference(self, view, scope, environment, origin, frame=None, *, limit=None,
+                          argument_context=None, _record_root=True, definition_dependent=frozenset()):
+        actual = argument_context or (scope, environment, frame)
+        steps = view.steps if limit is None else view.steps[:limit]
+        index = 0
+        if view.name is None:
+            root = scalar(view.root)
+            if root.get('node') == 'grouped':
+                root = children(root)[0]
+            result = self.resolve(root, scope, environment, origin, frame)
+        else:
+            arguments = ()
+            if steps and steps[0].kind == 'application':
+                arguments, index = steps[0].arguments, 1
+            result = self._resolve_named(view.name, arguments, view.syntax, scope, environment,
+                origin, frame, argument_context=actual, _record_root=_record_root,
+                definition_dependent=definition_dependent)
+        while index < len(steps):
+            step = steps[index]
+            if step.kind != 'member':
+                self.fail('unsupported reference operation: '+step.kind, origin, DiagnosticCode.UNSUPPORTED)
+            index += 1
+            arguments = ()
+            if index < len(steps) and steps[index].kind == 'application':
+                arguments = steps[index].arguments
+                index += 1
+            result = self._resolve_member(result, step.name, arguments, view.syntax,
+                scope, environment, origin, frame, argument_context=actual)
+        return result
+
+    def _resolve_member(self, prefix, name, argument_nodes, node, scope, environment, origin,
+                        frame=None, *, argument_context=None):
+        actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
+        caller_scope, caller_environment, caller_frame = scope, environment, frame
+        value = prefix.value
+        if isinstance(value, (Module, TemplateFamily)):
+            value = self.bind(value, (), actual_scope, actual_environment, origin, actual_frame)
+        prefix_dependent = combine_dependence(prefix.substituted,
+            value.environment.substituted if isinstance(value, BoundModule) else None)
+        if (isinstance(value, TypeValue) and isinstance(value.constructor, tuple) and
+                value.constructor[0] is ArgumentTag.PATTERN):
+            return TemplateArgument((ArgumentTag.DEPENDENT, value.constructor[1], (name,)),
+                DependentMember(value.constructor[1], (name,)), substituted=prefix_dependent)
+        if isinstance(value, DependentMember):
+            path = value.path + (name,)
+            return TemplateArgument((ArgumentTag.DEPENDENT, value.formal_id, path),
+                DependentMember(value.formal_id, path), substituted=prefix_dependent)
+        if isinstance(value, (Component, BoundModule)):
+            definition = value.definition if isinstance(value, Component) else value
+            if any(self.argument_dependent(binding.argument)
+                   for binding in definition.environment.bindings.values()):
+                return TemplateArgument((ArgumentTag.DEPENDENT, definition.key, tuple(tokens(node))),
+                    DependentExpression(node, caller_scope, caller_environment), substituted=prefix_dependent)
+            frame = (self.frame_for_component(value) if isinstance(value, Component) else
+                     self.frame_for_component(prefix.key[2]) if len(prefix.key) > 2 and prefix.key[2] is not None else None)
+            scope = definition.selected_body.member_scope or definition.selected_body.parameter_scope
+            environment = definition.environment
             if name not in scope.names:
-                self.substitution_failure(
-                    SubstitutionFailureKind.MISSING_MEMBER,
-                    f"unknown qualified member: {name}",
-                    origin,
-                    dependent=prefix_dependent,
-                )
-            symbol = scope.lookup_local(name)
-            if symbol.visibility is not Visibility.PUBLIC:
-                while caller_frame is not None and caller_frame is not frame:
-                    caller_frame = caller_frame.enclosing
-                if caller_frame is None:
-                    self.substitution_failure(
-                        SubstitutionFailureKind.INACCESSIBLE_MEMBER,
-                        f"qualified member is not public: {name}",
-                        origin,
-                        (symbol.origin,),
-                        dependent=prefix_dependent,
-                    )
-            result = self.resolve(
-                {"node": "type_ref", "children": (segments[-1],)},
-                scope,
-                environment,
-                origin,
-                frame,
-                argument_context=(actual_scope, actual_environment, actual_frame),
-                definition_dependent=prefix_dependent,
-            )
-            return TemplateArgument(result.key, result.value,
-                                    substituted=combine_dependence(result.substituted, prefix_dependent))
-        segment = segments[0]
-        name = tokens(segment)[0]
-        argument_nodes = children(first(segment, "type_arguments") or {})
+                for candidate in (definition.selected_body.parameter_scope, definition.declaration.parameter_scope):
+                    if name in candidate.names:
+                        scope = candidate
+                        break
+        elif isinstance(value, Member) and value.member_scope is not None:
+            scope = value.member_scope
+        else:
+            self.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                'qualified access requires a created component or member scope', origin,
+                dependent=prefix_dependent)
+        if name not in scope.names:
+            self.substitution_failure(SubstitutionFailureKind.MISSING_MEMBER,
+                'unknown qualified member: '+name, origin, dependent=prefix_dependent)
+        symbol = scope.lookup_local(name)
+        if symbol.visibility is not Visibility.PUBLIC:
+            while caller_frame is not None and caller_frame is not frame:
+                caller_frame = caller_frame.enclosing
+            if caller_frame is None:
+                self.substitution_failure(SubstitutionFailureKind.INACCESSIBLE_MEMBER,
+                    'qualified member is not public: '+name, origin, (symbol.origin,),
+                    dependent=prefix_dependent)
+        result = self._resolve_named(name, argument_nodes, node, scope, environment, origin, frame,
+            argument_context=(actual_scope, actual_environment, actual_frame),
+            definition_dependent=prefix_dependent)
+        return TemplateArgument(result.key, result.value,
+                                substituted=combine_dependence(result.substituted, prefix_dependent))
+
+    def _resolve_named(self, name, argument_nodes, node, scope, environment, origin, frame=None, *,
+                       argument_context=None, _record_root=True, definition_dependent=frozenset()):
+        actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
         try:
             symbol = scope.lookup(name)
         except KeyError:
@@ -345,10 +349,7 @@ class CreationBinder:
                     target = next((n for n in reversed(children(selected.syntax))
                                    if n['node'] not in {'name', 'template_parameters'}), None)
                 elif selected.declaration_kind is MemberKind.NAME_ALIAS:
-                    path = first(selected.syntax, 'path')
-                    target = {'node': 'type_ref', 'children': [
-                        {'node': 'type_segment', 'children': [{'token': 'NAME', 'text': part}]}
-                        for part in tokens(path) if part != '.']}
+                    target = selected.declared_type_syntax
                 # `alias` is transparent; an ordinary selected type definition
                 # establishes the same body barrier as other non-alias kinds.
                 from contextlib import nullcontext
@@ -527,7 +528,7 @@ class CreationBinder:
         return BindingEnvironment(captured)
 
     def resolve_formal_argument(self, formal, node, scope, environment, bindings, origin, frame=None):
-        if formal.parameter_kind is ParameterKind.VALUE and node.get('node') not in {'identifier', 'type_ref'}:
+        if formal.parameter_kind is ParameterKind.VALUE and reference_spine(node) is None:
             expected, dependent = self.constant_parameter_type(formal, bindings, origin, with_dependence=True)
             return self.resolve_constant(node, scope, environment, origin, frame, expected, dependent,
                 expected_pending=expected is None and formal.constraint_syntax is not None)

@@ -20,6 +20,7 @@ from .module_structures import (
     TemplateFamily,
 )
 from ..values import Value
+from ..cst import application_target
 
 
 class CandidateMismatch(ValueError):
@@ -40,11 +41,12 @@ class SpecializationSelector:
         for declaration in self.binder.collection.specializations:
             validate_clauses(declaration.body.syntax or {}, specialization=True,
                 error=lambda message, node: self.binder.fail(message, declaration.origin))
-            segments = children(declaration.target_syntax, 'type_segment')
-            if len(segments) != 1:
-                continue  # The existing application adapter diagnoses unsupported qualification.
+            target_view = application_target(declaration.target_syntax)
+            if target_view is None:
+                continue  # The application adapter diagnoses unsupported qualification.
+            family_name, pattern_nodes = target_view
             try:
-                family = declaration.declaration_scope.lookup(tokens(segments[0])[0])
+                family = declaration.declaration_scope.lookup(family_name)
             except KeyError:
                 self.binder.fail('unknown specialization family', declaration.origin)
             formal_names = [formal.name for formal in declaration.body.parameters]
@@ -84,7 +86,7 @@ class SpecializationSelector:
             closed = not captured_names and not depends_on(declaration.target_syntax, created_names)
             if not declaration.body.parameters and closed:
                 with self.binder.probes.effects(self.binder, ('argument_causes', 'rejections')), self.binder.probes.candidate():
-                    formed = self.binder.bind(family, children(first(segments[0], 'type_arguments') or {}),
+                    formed = self.binder.bind(family, pattern_nodes,
                         declaration.declaration_scope, BindingEnvironment(), declaration.origin, _select=False)
                 arguments = tuple(formed.environment.lookup(formal).argument
                     for formal in formed.declaration.parameters)
@@ -111,16 +113,17 @@ class SpecializationSelector:
         candidates = []
         rejected = []
         for declaration in self.binder.collection.specializations:
-            segments = children(declaration.target_syntax, "type_segment")
-            if len(segments) != 1:
+            target_view = application_target(declaration.target_syntax)
+            if target_view is None:
                 self.binder.fail(
                     "qualified specialization targets are not yet supported",
                     origin,
                     DiagnosticCode.UNSUPPORTED,
                     (declaration.origin,),
                 )
+            family_name, pattern_nodes = target_view
             try:
-                family = declaration.declaration_scope.lookup(tokens(segments[0])[0])
+                family = declaration.declaration_scope.lookup(family_name)
             except KeyError:
                 continue
             if family is not target:
@@ -135,7 +138,7 @@ class SpecializationSelector:
                 with self.binder.probes.candidate() as probe:
                     patterns, captures = self.deduce(
                         declaration,
-                        segments[0],
+                        pattern_nodes,
                         arguments,
                         environment,
                         origin,
@@ -224,7 +227,7 @@ class SpecializationSelector:
         return module, {}
 
     def deduce(
-        self, declaration, segment, arguments, environment, origin, frame, probe, formals
+        self, declaration, pattern_nodes, arguments, environment, origin, frame, probe, formals
     ):
         pattern_bindings = {
             p.symbol_id: ArgumentBinding(
@@ -238,7 +241,6 @@ class SpecializationSelector:
             for p in declaration.body.parameters
         }
         from .template_core import bind_formals
-        pattern_nodes = children(first(segment, "type_arguments") or {})
         def form_patterns(value_environment):
             context = {}
             def form_pattern(formal, syntax, supplied, index):

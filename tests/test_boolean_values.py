@@ -2,6 +2,7 @@
 import unittest
 from dataclasses import FrozenInstanceError
 
+from garns.cst import static_names
 from garns.parser import make_parser, parse_text, tree_document
 from garns.values import (BooleanValue, EvaluationError, EvaluationErrorCode,
                           IntegerValue, ListValue, StringValue, ValueKind)
@@ -111,7 +112,7 @@ class BooleanTests(unittest.TestCase):
     def test_extension_is_retained_by_recursive_evaluation(self):
         visited = []
         def extension(node):
-            if node.get('node') == 'identifier':
+            if node.get('node') == 'path' and static_names(node) == ('flag',):
                 visited.append(node)
                 return BooleanValue(True)
             return NotImplemented
