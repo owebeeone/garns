@@ -2,6 +2,11 @@
 
 Date: 29 October 2026. Implementation checkpoint, not final acceptance.
 
+Current disposition: **STOPPED, NO-GO** after remediation round 2 at
+`bd6244e70260958b2717e9abb63afe59c02839c3`; see
+ExpressionValues-Templates-Verdict.md. State P2-7 and Code P2-4 remain open. The delivered
+behavior below describes the reviewed stage, not an acceptance claim.
+
 The operator authorized implementing the accepted combined expression-values,
 template and alias design on main, with common services and staged dual review.
 Gate 1 is accepted; see ExpressionValues-Core-Verdict.md. This checkpoint covers

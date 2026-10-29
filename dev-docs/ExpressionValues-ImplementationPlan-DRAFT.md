@@ -1,7 +1,8 @@
 # Expression values and shared templates: implementation plan
 
-Status: implementation in progress, 29 October 2026. Gate 1 accepted;
-specialization/context and alias integration is approaching Gate 2.
+Status: implementation incomplete, 29 October 2026. Gate 1 accepted;
+Gate 2 stopped after two remediation rounds with State P2-7 and Code P2-4 open.
+See ExpressionValues-Templates-Verdict.md. Gate 3 is not accepted.
 Authority: the operator requested a plan following the accepted combined design
 at 705b340cc617d6602cf8be281ce84141de0427b1; see ExpressionValues-Verdict.md.
 The operator subsequently authorized implementation on main with the mandatory
