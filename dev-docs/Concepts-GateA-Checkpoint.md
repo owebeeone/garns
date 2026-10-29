@@ -1,7 +1,8 @@
 # Concepts Gate A: shared core and first adapters
 
-Status: implementation checkpoint preparation; not accepted. No claim of final
-concepts support or completion of the implementation plan.
+Status: accepted within the scope and exact tuple recorded in
+Concepts-GateA-Verdict.md. No claim of final concepts support or completion of
+the implementation plan.
 
 ## Authority and scope
 
