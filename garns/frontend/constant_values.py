@@ -55,12 +55,16 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
             raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound constant parameter')
         raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a compile-time value')
     try:
-        evaluated = evaluate(node, lookup, expected_type=expected,
+        evaluated = evaluate(node, lambda path: r.substitution.constant_lookup(lookup, path), expected_type=expected,
                              dependence=lambda part: expression_dependence(part, references),
-                             expected_dependent=expected_dependent)
+                             expected_dependent=expected_dependent, can_defer=r.substitution.can_reject)
         return constant_ref(r, evaluated, scope, node,
                             substituted=combine_dependence(expected_dependent, *references.values()))
     except EvaluationError as error:
+        from .creation_arguments import SubstitutionFailure
+        if (isinstance(error.__cause__, SubstitutionFailure) and
+                r.substitution.can_reject(error.dependent)):
+            raise error.__cause__
         if error.code is EvaluationErrorCode.DEPENDENT:
             return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)
         r.error('E_CONSTANT_' + error.code.value.upper(), error.message, node, scope,

@@ -59,14 +59,34 @@ class SubstitutionContext:
         with self.interface(dependent=False):
             yield
 
-    def reject(self, failure, *, dependent=None):
+    def can_reject(self, dependent=None):
+        """Query the same scoped permission used when publishing a failure."""
         permitted = bool(self.frames and self.frames[-1][0])
         if isinstance(dependent, frozenset):
             causal = bool(self.frames and self.frames[-1][1] in dependent)
         else:
             causal = dependent is not False
-        if permitted and causal:
+        return permitted and causal
+
+    def reject(self, failure, *, dependent=None):
+        if self.can_reject(dependent):
+            failure.dependent = (dependent if isinstance(dependent, frozenset)
+                                 else frozenset({self.frames[-1][1]}))
             raise failure
+
+    def constant_lookup(self, lookup, path):
+        """Let constant validation retain a typed candidate lookup failure.
+
+        Hard diagnostics and host exceptions pass straight through. The original
+        typed failure is restored by the adapter if validation returns it.
+        """
+        from .creation_arguments import SubstitutionFailure
+        from ..values import EvaluationError, EvaluationErrorCode
+        try:
+            return lookup(path)
+        except SubstitutionFailure as failure:
+            raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, str(failure),
+                                  dependent=failure.dependent) from failure
 
 
 def depends_on(node, names):

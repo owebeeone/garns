@@ -3,7 +3,9 @@ import unittest
 from garns.parser import make_parser, parse_text, tree_document
 from garns.values import (EvaluationError, EvaluationErrorCode, IntegerValue,
                           ListValue, StringValue, ValueKind)
-from garns.values.evaluator import evaluate
+from garns.values.evaluator import evaluate, expression_dependence
+from garns.frontend.substitution_context import SubstitutionContext
+from garns.frontend.creation_arguments import SubstitutionFailure, SubstitutionFailureKind
 
 
 class EvaluatorTests(unittest.TestCase):
@@ -50,3 +52,73 @@ class EvaluatorTests(unittest.TestCase):
         with self.assertRaises(EvaluationError) as failure:
             evaluate(self.expression('name + "_x"'), pending)
         self.assertEqual(failure.exception.code, EvaluationErrorCode.DEPENDENT)
+
+    def test_candidate_validation_finishes_independent_siblings_in_every_context(self):
+        context = SubstitutionContext()
+        context.push_candidate()
+        causes = {('v',): frozenset({context.current_token})}
+        with context.interface(dependent=True):
+            for expected in (None, ValueKind.INTEGER, ('list', ValueKind.INTEGER)):
+                for text in ('[v+"x",1+"x"]', '[1+"x",v+"x"]',
+                             '[v+"x",1,"x"]', '[v,1,"x"]',
+                             '[v+"x",1+"x"+v]',
+                             '[[v+"x"],[1,"x"]]', '[[],v+"x",1,"x"]'):
+                    with self.subTest(expected=expected, text=text), self.assertRaises(EvaluationError) as failure:
+                        evaluate(self.expression(text), lambda path: IntegerValue(1), expected_type=expected,
+                                 expected_dependent=causes[('v',)],
+                                 dependence=lambda part: expression_dependence(part, causes),
+                                 can_defer=context.can_reject)
+                    self.assertFalse(context.can_reject(failure.exception.dependent))
+
+    def test_validation_defers_only_typed_candidate_lookup_failures(self):
+        context = SubstitutionContext()
+        context.push_candidate()
+        token = frozenset({context.current_token})
+        failures = []
+        def lookup(path):
+            failure = SubstitutionFailure(SubstitutionFailureKind.MISSING_MEMBER, 'missing dependent member', None)
+            failures.append(failure)
+            context.reject(failure, dependent=token)
+        with context.interface(dependent=True):
+            for text in ('[bad,1+"x"]', '[1+"x",bad]'):
+                with self.subTest(text=text), self.assertRaises(EvaluationError) as failure:
+                    evaluate(self.expression(text), lambda path: context.constant_lookup(lookup, path),
+                             dependence=lambda part: frozenset(), can_defer=context.can_reject)
+                self.assertTrue(failure.exception.code is EvaluationErrorCode.UNSUPPORTED or
+                                not context.can_reject(failure.exception.dependent))
+            with self.assertRaises(EvaluationError) as failure:
+                evaluate(self.expression('[bad,1]'), lambda path: context.constant_lookup(lookup, path),
+                         can_defer=context.can_reject)
+            self.assertIs(failure.exception.__cause__, failures[-1])
+            self.assertTrue(context.can_reject(failure.exception.dependent))
+            def host_failure(path):
+                raise RuntimeError('not a substitution failure')
+            with self.assertRaisesRegex(RuntimeError, 'not a substitution failure'):
+                evaluate(self.expression('[bad,1]'), lambda path: context.constant_lookup(host_failure, path),
+                         can_defer=context.can_reject)
+
+    def test_validation_keeps_pending_and_inactive_candidate_evidence_distinct(self):
+        context = SubstitutionContext()
+        context.push_candidate()
+        outer = context.current_token
+        context.push_candidate()
+        inner = context.current_token
+        context.pop_candidate()
+        def lookup(path):
+            if path == ('pending',):
+                raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound parameter')
+            return IntegerValue(1)
+        causes = {('v',): frozenset({outer}), ('inner',): frozenset({inner})}
+        with context.interface(dependent=True):
+            for text in ('[pending,1+"x"]', '[v+"x",inner+"x"]', '[v+"x",1/2]'):
+                with self.subTest(text=text), self.assertRaises(EvaluationError) as failure:
+                    evaluate(self.expression(text), lookup,
+                             dependence=lambda part: expression_dependence(part, causes),
+                             can_defer=context.can_reject)
+                self.assertTrue(failure.exception.code is EvaluationErrorCode.UNSUPPORTED or
+                                not context.can_reject(failure.exception.dependent))
+            with self.assertRaises(EvaluationError) as failure:
+                evaluate(self.expression('[pending]'), lookup, can_defer=context.can_reject)
+            self.assertEqual(failure.exception.code, EvaluationErrorCode.DEPENDENT)
+        with context.body():
+            self.assertFalse(context.can_reject(frozenset({outer})))

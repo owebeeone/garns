@@ -48,6 +48,7 @@ class SubstitutionFailure(ValueError):
     def __init__(self, kind, message, origin, related=()):
         super().__init__(message)
         self.kind, self.origin, self.related = kind, origin, tuple(related)
+        self.dependent = None  # Filled by the shared rejection context.
 
 
 class CreationFailure(ValueError):

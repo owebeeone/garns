@@ -69,12 +69,16 @@ class CreationBinder:
                 raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value argument')
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a constant')
         try:
-            value = evaluate(node, lookup, expected_type=expected,
+            value = evaluate(node, lambda path: self.probes.context.constant_lookup(lookup, path), expected_type=expected,
                 dependence=lambda part: expression_dependence(part, references),
-                expected_dependent=expected_dependent)
+                expected_dependent=expected_dependent, can_defer=self.probes.context.can_reject)
             return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value,
                                     substituted=combine_dependence(expected_dependent, *references.values()))
         except EvaluationError as error:
+            from .creation_arguments import SubstitutionFailure
+            if (isinstance(error.__cause__, SubstitutionFailure) and
+                    self.probes.context.can_reject(error.dependent)):
+                raise error.__cause__
             if error.code is EvaluationErrorCode.DEPENDENT:
                 pending = DependentExpression(node, scope, environment, expected)
                 return TemplateArgument((ArgumentTag.DEPENDENT,

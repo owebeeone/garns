@@ -313,6 +313,36 @@ class GenericDeclarationTests(unittest.TestCase):
         self.routes(prefix+'module M {public record Row {item:Choose<list<list<list<Integer>>>>}} '
                     'export create M as x')
 
+    def test_list_validation_checks_all_siblings_before_candidate_rejection(self):
+        primary = 'alias Choose<type T,value V:Integer> = T; '
+        suffix = ('module M {public record Row {item:Choose<list<Integer>,1>}} '
+                  'export create M as x')
+        aliases = 'alias One=1; alias TextValue="x"; '
+        # Each ordering must report the independent error, even after a
+        # dependent operation or nested list has failed.
+        for dependent in ('V+"x"', '(V+"x")'):
+            for independent in ('1+"x"', 'Unknown', '1/2', '[One,TextValue]'):
+                for elements in (dependent+','+independent, independent+','+dependent):
+                    specialized = ('specialize<type T,value V:Integer,value W:T=['+
+                                   elements+']> alias Choose<list<T>,V> = T; ')
+                    for declarations in (primary+specialized, specialized+primary):
+                        with self.subTest(elements=elements, declarations=declarations):
+                            self.rejected_by_both(aliases+declarations+suffix)
+        for expression in ('[V+"x",One,TextValue]', '[V,One,TextValue]',
+                           '[V+"x",1+"x"+V]',
+                           '[[V+"x"],[One,TextValue]]', '[[],V+"x",One,TextValue]'):
+            specialized = ('specialize<type T,value V:Integer,value W:T='+expression+
+                           '> alias Choose<list<T>,V> = T; ')
+            with self.subTest(expression=expression):
+                self.rejected_by_both(aliases+primary+specialized+suffix)
+        for expression in ('[V+"x"]', '[V+"x",1]', '[[],V+"x"]'):
+            specialized = ('specialize<type T,value V:Integer,value W:T='+expression+
+                           '> alias Choose<list<T>,V> = T; ')
+            with self.subTest(control=expression):
+                report, context = self.routes(primary+specialized+suffix)
+                self.assertTrue(report.candidate_rejections)
+                self.assertTrue(context.candidate_rejections)
+
 
 if __name__ == '__main__':
     unittest.main()
