@@ -173,6 +173,13 @@ class ComponentCreationPass:
             except KeyError:
                 self.binder.fail(f"unresolved module parameter: {name}", origin)
         module = target.primary if isinstance(target, TemplateFamily) else target
+        if isinstance(module, Member) and module.declaration_kind in {
+            MemberKind.TYPE_ALIAS, MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE
+        }:
+            target = self.binder.resolve(node, declaration.declaration_scope,
+                                         environment, origin, frame).value
+            module = target.declaration if isinstance(target, BoundModule) else target
+            arguments = []  # The alias application already consumed these arguments.
         if isinstance(module, Module) and isinstance(
             module.declaration_scope.owner, Module
         ):
@@ -202,6 +209,8 @@ class ComponentCreationPass:
                 origin,
                 frame,
             )
+        if not isinstance(bound.declaration, Module):
+            self.binder.fail("creation requires a module definition", origin)
         if bound.declaration.module_kind is ModuleKind.WORLD and frame is not None:
             if frame.item.component.definition.declaration.module_kind not in {
                 ModuleKind.BUILD,
@@ -289,6 +298,10 @@ class ComponentCreationPass:
                     MemberKind.TYPE_ALIAS,
                     MemberKind.ENUM,
                     MemberKind.VALUE,
+                    MemberKind.INTENT,
+                    MemberKind.TRAIT,
+                    MemberKind.NAME_ALIAS,
+                    MemberKind.ALIAS_TEMPLATE,
                 }:
                     self.report(
                         CreationFailure(
@@ -347,10 +360,7 @@ class ComponentCreationPass:
                         origin,
                         frame,
                     )
-                    if not isinstance(resolved.value, (TypeValue, Member)) or (
-                        isinstance(resolved.value, Member)
-                        and resolved.value.declaration_kind is MemberKind.RESOURCE
-                    ):
+                    if not self.binder.is_type_argument(resolved):
                         self.binder.fail(
                             "a schema field/type alias requires a type", origin
                         )

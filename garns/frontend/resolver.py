@@ -41,6 +41,9 @@ class Resolver:
         self.checked = set()
         self.builtins = Scope(None)
         self.surface_mismatch = None
+        from .substitution_context import SubstitutionContext, ExpansionGuard
+        self.substitution = SubstitutionContext()
+        self.alias_expansion = ExpansionGuard()
         self._bootstrap()
         for path, doc in self.documents.items():
             scope = Scope(self.builtins)
@@ -86,6 +89,12 @@ class Resolver:
         return Path('<input>')
 
     def error(self, code, message, node, scope, related=(), primary=None):
+        if code in {'E_NAME', 'E_MEMBER', 'E_VISIBILITY', 'E_ARGUMENT_KIND',
+                    'E_CONSTRAINT', 'E_NO_SPECIALIZATION', 'E_CONSTANT_OPERAND_TYPE',
+                    'E_CONSTANT_INVALID_VALUE', 'E_CONSTANT_RUNTIME'}:
+            from .creation_arguments import SubstitutionFailure, SubstitutionFailureKind
+            self.substitution.reject(SubstitutionFailure(
+                SubstitutionFailureKind.INVALID_TYPE, message, node, related))
         path = primary.file if primary else self.scope_file(scope)
         span = (primary.node if primary else node).get('span', {})
         notes = []
@@ -749,8 +758,12 @@ class Resolver:
                 lexical = lexical.parent
             self.active_refs.extend(reversed(frames))
             try:
-                resolved = self.resolve_type(symbol.declared_type,
-                    symbol.members or symbol.scope, ref.env, purpose='type')
+                from contextlib import nullcontext
+                boundary = (self.substitution.body() if symbol.kind in {
+                    'type', 'intent', 'format', 'value_type'} else nullcontext())
+                with boundary:
+                    resolved = self.resolve_type(symbol.declared_type,
+                        symbol.members or symbol.scope, ref.env, purpose='type')
                 modifiers = list(symbol.node.get('children', []))
                 block = first(symbol.node, 'field_block')
                 if block:

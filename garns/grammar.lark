@@ -9,19 +9,30 @@ start: top_item*
     | build_decl
     | deployment_decl
     | representation_catalogue
-    | specialization_decl
+    | specialization_decl ";"?
     | renamer_decl
-exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl | renamer_decl)
+    | name_alias_decl ";"?
+exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl | renamer_decl | name_alias_decl)
 import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
 selection: [KW_EXPORT] name [KW_AS name]
 export_decl: KW_EXPORT export_item ("," export_item)*
 export_item: [KW_BUILTIN] export_path [KW_AS name]
 module_decl: KW_MODULE name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (module_body | ";")
 specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref [KW_INHERITS base_spec ("," base_spec)*] module_body
-                   | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref [KW_INHERITS base_spec ("," base_spec)*] world_body
+    | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref [KW_INHERITS base_spec ("," base_spec)*] world_body
+    | KW_SPECIALIZE [template_parameters] KW_TYPE type_ref "=" type_expr [KW_REQUIRES expr]
+    | KW_SPECIALIZE [template_parameters] KW_INTENT type_ref (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
+    | KW_SPECIALIZE [template_parameters] KW_RECORD type_ref [conformance] record_body
+    | KW_SPECIALIZE [template_parameters] KW_TRAIT type_ref record_body
+    | KW_SPECIALIZE [template_parameters] KW_VALUE type_ref ("=" type_expr | record_body)
+    | KW_SPECIALIZE [template_parameters] KW_ALIAS type_ref "=" template_argument
+    | KW_SPECIALIZE [template_parameters] KW_BUILD type_ref "{" ((build_property | module_member) ";"?)* "}"
+    | KW_SPECIALIZE [template_parameters] KW_DEPLOYMENT type_ref [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
+    | KW_SPECIALIZE [template_parameters] KW_RECIPE (KW_READ | KW_MUTATE) type_ref operation_body
+    | KW_SPECIALIZE [template_parameters] KW_PROFILE type_ref "{" (profile_member ";"?)* "}"
 base_spec: type_ref [KW_AS name]
 module_body: "{" (module_member ";"?)* "}"
-?module_member: declaration | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
+?module_member: declaration | specialization_decl | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
 ?declaration: DOC* visibility? declaration_modifier* definition
 visibility: KW_PUBLIC | KW_PROTECTED | KW_PRIVATE
 declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
@@ -55,8 +66,9 @@ declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
     | coordination_decl
 primitive_decl: KW_PRIMITIVE name "{" (primitive_property ";"?)* "}"
 primitive_property: (KW_EPOCH | KW_UNIT | KW_ZONE | KW_PRECISION | KW_BASE | KW_ORDER) path | (KW_MINIMUM | KW_MAXIMUM) signed_number
-alias_decl: KW_TYPE name "=" type_expr [KW_REQUIRES expr]
+alias_decl: KW_TYPE name [template_parameters] "=" type_expr [KW_REQUIRES expr]
 name_alias_decl: KW_ALIAS path KW_AS name
+    | KW_ALIAS name [template_parameters] "=" template_argument -> alias_template_decl
 intent_decl: KW_INTENT name [template_parameters] (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
 existence_block: "{" KW_EXISTENCE (KW_GOVERNED | KW_EXTERNAL) "}"
 enum_decl: KW_ENUM name "{" enum_name ("," enum_name)* "}"

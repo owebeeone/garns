@@ -18,14 +18,16 @@ def accepts_kind(formal, actual):
     return actual == 'dependent' or actual in domains.get(formal, {formal})
 
 
-def bind_formals(formals, actuals, default_for, bind_one, missing, extra):
+def bind_formals(formals, actuals, default_for, bind_one, missing, extra, *, actual_for=None):
     """Own positional arity/default scheduling; bind_one updates adapter state."""
     if len(actuals) > len(formals):
         extra()
     results = []
     for index, formal in enumerate(formals):
-        supplied = index < len(actuals)
-        syntax = actuals[index] if supplied else default_for(formal)
+        supplied, syntax = (actual_for(formal, index) if actual_for else
+                            (index < len(actuals), actuals[index] if index < len(actuals) else None))
+        if not supplied:
+            syntax = default_for(formal)
         if syntax is None:
             missing(formal)
         results.append(bind_one(formal, syntax, supplied, index))
@@ -58,3 +60,12 @@ def most_specific(candidates, subsumes, patterns=lambda candidate: candidate[0])
     return [candidate for candidate in candidates if not any(
         other is not candidate and subsumes(patterns(candidate), patterns(other))
         and not subsumes(patterns(other), patterns(candidate)) for other in candidates)]
+
+
+def substitute_tree(node, bindings, describe, rebuild):
+    """Replace captured variables through an adapter-described immutable tree."""
+    variable, children = describe(node)
+    if variable is not None:
+        return bindings.get(variable, node)
+    return rebuild(node, tuple(substitute_tree(child, bindings, describe, rebuild)
+                               for child in children))

@@ -23,14 +23,17 @@ def term(r, ref, variables=frozenset(), active=frozenset()):
     ref = r.dereference(ref, ref.symbol.scope, ref.symbol.node)
     if ref.symbol.uid in variables:
         return ('variable', ref.symbol.uid, _kind(ref))
+    if ref.symbol.kind == 'dependent':
+        return ('deferred', ref.symbol.uid, ref.instance, ())
     if id(ref) in active:
         r.error('E_SPECIALIZATION_PATTERN', 'recursive argument environment is not a '
                 'first-order pattern', ref.symbol.node, ref.symbol.scope, [ref])
     active = active | {id(ref)}
     if (ref.symbol.kind == 'type' and ref.symbol.declared_type and
             'requires' not in tokens(ref.symbol.node)):
-        return term(r, resolve_type(r, ref.symbol.declared_type, ref.symbol.members, ref.env,
-                                    'constraint'), variables, active)
+        with r.substitution.body():
+            return term(r, resolve_type(r, ref.symbol.declared_type, ref.symbol.members, ref.env,
+                                        'constraint'), variables, active)
     arguments = tuple(term(r, a, variables, active) for a in ref.args)
     # A member of a parameterized owner retains that owner's substituted arguments.
     bindings = tuple(('constructor', '<binding>'+uid, (),
@@ -54,7 +57,7 @@ def kind_domain(kind):
     return {kind}
 
 
-def unify(pattern, actual, bindings):
+def unify(pattern, actual, bindings, deferred=None):
     from .template_core import match_pattern
     def describe(node):
         if node[0] == 'variable':
@@ -62,7 +65,14 @@ def unify(pattern, actual, bindings):
         return ('node', node[:3], node[3])
     def allowed(pattern, actual):
         return actual[0] != 'variable' or kind_domain(actual[2]) <= kind_domain(pattern[2])
-    return match_pattern(pattern, actual, bindings, describe, lambda a,b: a == b, allowed)
+    def special(pattern, actual):
+        if pattern[0] == 'deferred':
+            if deferred is not None:
+                deferred.append(pattern)
+                return True
+            return pattern == actual
+        return None
+    return match_pattern(pattern, actual, bindings, describe, lambda a,b: a == b, allowed, special)
 
 
 def subsumes(general, specific):
@@ -108,10 +118,16 @@ def register_one(r, node, scope, path):
     last = children(bare, 'type_segment')[-1]
     last['children'] = [n for n in last['children'] if n.get('node') != 'type_arguments']
     family = resolve_type(r, bare, scope, {}, 'constraint')
-    declared_kind = 'world' if any(c.get('token') == 'KW_WORLD'
-                                  for c in node['children']) else 'module'
+    kinds = {'KW_MODULE': ('module','module_decl'), 'KW_WORLD':('world','world_decl'),
+             'KW_TYPE':('type','alias_decl'), 'KW_INTENT':('intent','intent_decl'),
+             'KW_RECORD':('record','record_decl'), 'KW_TRAIT':('trait','trait_decl'),
+             'KW_VALUE':('value_type','value_decl'), 'KW_ALIAS':('name_alias','alias_template_decl'),
+             'KW_BUILD':('build','build_decl'), 'KW_DEPLOYMENT':('deployment','deployment_decl'),
+             'KW_RECIPE':('recipe','recipe_decl'), 'KW_PROFILE':('profile','profile_decl')}
+    declared_kind, syntax_kind = next(kinds[c['token']] for c in node['children']
+                                      if c.get('token') in kinds)
     if family.symbol.kind != declared_kind or not family.symbol.formals or family.instance:
-        r.error('E_SPECIALIZATION_FAMILY', 'specialization needs a module family definition',
+        r.error('E_SPECIALIZATION_FAMILY', 'specialization needs a matching template family definition',
                 header, scope, [family])
     if family.symbol.file != path:
         r.error('E_SPECIALIZATION_OWNER', 'this implementation requires candidates in the '
@@ -122,17 +138,19 @@ def register_one(r, node, scope, path):
                 header, scope, [family])
     named = dict(node='name', span=segments[-1]['span'], children=[dict(
         token='NAME', text=family.symbol.name, span=segments[-1]['span'])])
-    fake = dict(node=declared_kind+'_decl', span=node['span'], children=[named])
+    fake = dict(node=syntax_kind, span=node['span'], children=[named])
     free = first(node, 'template_parameters')
     if free:
         fake['children'].append(free)
-    fake['children'] += children(node, 'base_spec') + children(node, 'module_body')
+    fake['children'] += [c for c in node['children'] if c is not header and c is not free
+                        and (c.get('node') or c.get('token') in {'KW_READ','KW_MUTATE'})]
     private = Scope(scope)
     r._collect(fake, private, path)
     candidate = private.names.pop(family.symbol.name).symbol
     candidate.family = family.symbol
     free_ids = {f.uid for f in candidate.formals}
-    refs = [resolve_type(r, pattern, candidate.members, {}, 'argument')
+    refs = [r.dereference(resolve_type(r, pattern, candidate.members, {}, 'argument'),
+                          candidate.members, pattern)
             for pattern in pattern_nodes]
     from .templates import matches_kind
     for original, supplied in zip(family.symbol.formals, refs):
@@ -149,11 +167,12 @@ def register_one(r, node, scope, path):
                 vars_in(part)
     for pattern in patterns:
         vars_in(pattern)
-    if free_ids != used:
-        unused = [f.name for f in candidate.formals if f.uid not in used]
+    unused = [f.name for f in candidate.formals if f.uid not in used and f.default is None]
+    if unused:
         r.error('E_UNBOUND_SPECIALIZATION_PARAMETER', 'free parameters not deducible from '
                 'pattern: '+', '.join(unused), node, candidate.members, candidate.formals)
     candidate.patterns = patterns
+    candidate.pattern_nodes = tuple(pattern_nodes)
     family.symbol.specializations.append(candidate)
 
 
@@ -189,22 +208,62 @@ def select(r, template, actuals, node, scope):
     matches = []
     for candidate in family.specializations:
         bound_terms = {}
-        if not all(unify(a, b, bound_terms) for a, b in zip(candidate.patterns, patterns)):
+        deferred = []
+        if not all(unify(a, b, bound_terms, deferred) for a, b in zip(candidate.patterns, patterns)):
             continue
-        bindings = {}
+        bindings = {key: value for key, value in template.env.items()
+                    if key not in {f.uid for f in family.formals}}
         valid = True
-        for formal in candidate.formals:
-            actual = refs[bound_terms[formal.uid]]
-            if not matches_kind(formal, actual):
-                valid = False
-                break
-            if formal.constraint:
-                constraint = resolve_type(r, formal.constraint, formal.constraint_scope,
-                                          bindings, 'constraint')
-                if not compatible(r, actual, constraint, scope, node):
+        from .creation_arguments import SubstitutionFailure
+        from .substitution_context import depends_on
+        rollback = r.substitution.begin_effects(r,
+            ('applications', 'resolutions', 'obligations', 'selection_trace'),
+            ('references', 'graph_observer'))
+        try:
+            from .template_core import bind_formals
+            def bind_candidate(formal, supplied, supplied_explicitly, index):
+                nonlocal valid
+                if not valid:
+                    return
+                if supplied_explicitly:
+                    actual = supplied
+                else:
+                    with r.substitution.interface(dependent=depends_on(
+                            supplied, {f.name for f in candidate.formals})):
+                        actual = resolve_type(r, supplied, formal.constraint_scope,
+                                              bindings, 'argument')
+                if not matches_kind(formal, actual):
                     valid = False
-                    break
-            bindings[formal.uid] = actual
+                    return
+                if formal.constraint:
+                    with r.substitution.interface(dependent=depends_on(
+                            formal.constraint, {f.name for f in candidate.formals})):
+                        constraint = resolve_type(r, formal.constraint, formal.constraint_scope,
+                                                  bindings, 'constraint')
+                        if not compatible(r, actual, constraint, scope, node):
+                            valid = False
+                            return
+                bindings[formal.uid] = actual
+            captured = {uid: refs[value] for uid, value in bound_terms.items()}
+            bind_formals(candidate.formals, captured, lambda f: f.default,
+                bind_candidate, lambda f: None, lambda: None,
+                actual_for=lambda f, i: (f.uid in captured, captured.get(f.uid)))
+            if valid and deferred:
+                with r.substitution.interface(dependent=True):
+                    for syntax, actual in zip(candidate.pattern_nodes, actuals):
+                        resolved = resolve_type(r, syntax, candidate.members, bindings, 'argument')
+                        if term(r, resolved) != term(r, actual):
+                            valid = False
+                            break
+            if valid and candidate.kind == 'name_alias':
+                target = children(candidate.node)[-1]
+                with r.substitution.interface(dependent=depends_on(
+                        target, {f.name for f in candidate.formals})):
+                    r.dereference(Ref(candidate, bindings, template.instance), scope, node)
+        except SubstitutionFailure:
+            valid = False
+        finally:
+            rollback()
         if valid:
             matches.append((candidate.patterns, Ref(candidate, bindings, template.instance,
                                                    tuple(actuals), provenance=template.provenance)))

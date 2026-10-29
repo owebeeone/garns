@@ -52,6 +52,12 @@ def world_access(r, ref, scope, node):
 
 def create(r, ref, scope, node):
     symbol = ref.symbol
+    if r.substitution.speculating:
+        existing = r.components.get(ref.instance + (symbol.uid,))
+        if existing is not None:
+            return existing
+        r.error('E_SPECULATIVE_CREATION', 'candidate interfaces cannot allocate components',
+                node, scope, [ref])
     key = ('instance', symbol.uid, ref.identity())
     if key in r.checking:
         r.error('E_INSTANCE_CYCLE', 'cyclic creation '+symbol.name, node, scope, [symbol])
@@ -96,19 +102,37 @@ def create(r, ref, scope, node):
         r.checking.discard(key)
 
 
-def alias(r, ref, scope, node):
-    key = ('alias', ref.symbol.uid, ref.instance)
-    if key in r.checking:
-        r.error('E_ALIAS_CYCLE', 'cyclic alias '+ref.symbol.name, node, scope, [ref])
-    r.checking.add(key)
+def alias(r, ref, scope, node, *, allow_family=True):
+    if allow_family and ref.symbol.node.get('node') == 'alias_template_decl' and any(
+            formal.uid not in ref.env for formal in ref.symbol.formals):
+        return ref
+    key = ('alias', ref.identity())
+    guard = r.alias_expansion.enter(key,
+        lambda: r.error('E_ALIAS_CYCLE', 'cyclic alias '+ref.symbol.name, node, scope, [ref]),
+        lambda: r.error('E_ALIAS_LIMIT', 'alias expansion exceeds supported depth', node, scope, [ref]))
+    guard.__enter__()
     r.active_refs.append(Ref(ref.symbol.scope.owner, ref.env, ref.instance))
     try:
-        path = first(ref.symbol.node, 'path')
-        target = r.resolve_path(tokens(path)[::2], ref.symbol.scope, ref.env, path)
+        if ref.symbol.node.get('node') == 'alias_template_decl':
+            from .model import children
+            from .semantics import TYPE_NODES
+            target_node = [n for n in children(ref.symbol.node)
+                           if n['node'] not in {'name','template_parameters'}][-1]
+            if target_node['node'] in TYPE_NODES:
+                target = r.resolve_type(target_node, ref.symbol.members, ref.env, 'constraint')
+            elif target_node['node'] in {'identifier','path','callable_path'}:
+                from .semantics import expression
+                target = expression(r, target_node, ref.symbol.members, ref.env)
+            else:
+                from .constant_values import resolve_constant
+                target = resolve_constant(r, target_node, ref.symbol.members, ref.env)
+        else:
+            path = first(ref.symbol.node, 'path')
+            target = r.resolve_path(tokens(path)[::2], ref.symbol.scope, ref.env, path)
         return r.dereference(target, scope, node)
     finally:
         r.active_refs.pop()
-        r.checking.discard(key)
+        guard.__exit__(None, None, None)
 
 
 def shared_bases(r, ref, scope, node):

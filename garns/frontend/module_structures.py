@@ -170,6 +170,14 @@ class Member(Symbol):
     def symbol_kind(self) -> ModuleKind | SymbolKind | MemberKind:
         return self.declaration_kind
 
+    @property
+    def parameter_scope(self) -> Scope:
+        return self.member_scope.lexical_parent if self.member_scope else self.declaration_scope
+
+    @property
+    def declaration_only(self) -> bool:
+        return False
+
 
 @scopeclass(role=StructureRole.DECLARATION, key=("symbol_id",), kw_only=True)
 class Module(Symbol):
@@ -321,7 +329,7 @@ class PartialSelector(ABC):
 
 @scopeclass(role=StructureRole.DECLARATION, key=("symbol_id",), kw_only=True)
 class TemplateFamily(Symbol):
-    primary: Module = field(freeze=freeze_scope)
+    primary: Module | Member = field(freeze=freeze_scope)
     full: Mapping[tuple[Hashable, ...], Module] = field(
         default_factory=dict, freeze=freeze_mapping
     )
@@ -360,8 +368,8 @@ class DefinitionKey:
 
 @scopeclass(role=StructureRole.BOUND, key=lambda value: value.key)
 class BoundModule:
-    declaration: Module = const(freeze=freeze_scope)
-    selected_body: Module = const(freeze=freeze_scope)
+    declaration: Module | Member = const(freeze=freeze_scope)
+    selected_body: Module | Member = const(freeze=freeze_scope)
     environment: BindingEnvironment = const(freeze=freeze_environment)
 
     @property

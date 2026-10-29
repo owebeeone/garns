@@ -4,12 +4,14 @@ from .creation_arguments import (
     ArgumentTag,
     CreationFailure,
     DependentMember,
+    DependentExpression,
     SubstitutionFailure,
+    SubstitutionFailureKind,
     TypeValue,
 )
 from .instantiation_context import CandidateRejection, DiagnosticCode, RejectionKind
 from .model import children, first, tokens
-from .module_kinds import ParameterKind, ProvenanceKind
+from .module_kinds import MemberKind, ParameterKind, ProvenanceKind
 from .module_structures import (
     ArgumentBinding,
     BindingEnvironment,
@@ -31,6 +33,8 @@ class SpecializationSelector:
 
     def select(self, target, arguments, environment, origin, frame=None):
         module = target.primary if isinstance(target, TemplateFamily) else target
+        if any(self.binder.argument_dependent(argument) for argument in arguments):
+            return module, {}
         candidates = []
         rejected = []
         for declaration in self.binder.collection.specializations:
@@ -111,6 +115,9 @@ class SpecializationSelector:
                 DiagnosticCode.UNSUPPORTED,
             )
         if module.declaration_only:
+            self.binder.probes.fail(SubstitutionFailureKind.INVALID_TYPE,
+                'no viable specialization and no primary body', origin,
+                tuple(rejection.candidate for rejection in rejected))
             self.binder.fail(
                 "no viable specialization and no primary body",
                 origin,
@@ -122,24 +129,12 @@ class SpecializationSelector:
     def deduce(
         self, declaration, segment, arguments, environment, origin, frame, probe
     ):
-        if any(
-            p.parameter_kind
-            not in {ParameterKind.TYPE, ParameterKind.COMPONENT, ParameterKind.MODULE}
-            or p.constraint_syntax is not None
-            for p in declaration.body.parameters
-        ):
-            self.binder.fail(
-                "specialization pattern constraints/kinds are not yet supported",
-                origin,
-                DiagnosticCode.UNSUPPORTED,
-                (declaration.origin,),
-            )
         pattern_bindings = {
             p.symbol_id: ArgumentBinding(
                 p,
                 TemplateArgument(
                     (ArgumentTag.PATTERN, p.symbol_id),
-                    TypeValue((ArgumentTag.PATTERN, p.symbol_id)),
+                    TypeValue((ArgumentTag.PATTERN, p.symbol_id), pattern_kind=p.parameter_kind),
                 ),
                 p.origin,
             )
@@ -162,10 +157,24 @@ class SpecializationSelector:
             raise CandidateMismatch(
                 RejectionKind.PATTERN, "specialization pattern does not match"
             )
-        if any(p.symbol_id not in captures for p in declaration.body.parameters):
+        if any(p.symbol_id not in captures and p.default_syntax is None
+               for p in declaration.body.parameters):
             raise CandidateMismatch(
                 RejectionKind.UNDEDUCED, "specialization has undeduced parameters"
             )
+        from .template_core import bind_formals
+        from .substitution_context import depends_on
+        def capture(formal, supplied, explicitly_supplied, index):
+            if not explicitly_supplied:
+                with probe.substitution(dependent=depends_on(
+                        supplied, {p.name for p in declaration.body.parameters})):
+                    current = BindingEnvironment(self.bind_captures(declaration, captures, origin), environment)
+                    captures[formal.symbol_id] = self.binder.resolve_formal_argument(
+                        formal, supplied, declaration.body.parameter_scope, current, current,
+                        declaration.origin, frame)
+        bind_formals(declaration.body.parameters, captures, lambda p: p.default_syntax,
+                     capture, lambda p: None, lambda: None,
+                     actual_for=lambda p, i: (p.symbol_id in captures, captures.get(p.symbol_id)))
         bindings = self.bind_captures(declaration, captures, origin)
         substituted = BindingEnvironment(bindings, environment)
         with probe.substitution():
@@ -173,7 +182,7 @@ class SpecializationSelector:
                 # A kind mismatch in deduction rejects this candidate, not the
                 # original creation whose declared parameter kinds already passed.
                 try:
-                    self.binder.check_kind(formal, captures[formal.symbol_id], origin)
+                    self.binder.check_kind(formal, captures[formal.symbol_id], origin, substituted)
                 except SubstitutionFailure:
                     raise
                 except CreationFailure as failure:
@@ -183,6 +192,19 @@ class SpecializationSelector:
                         RejectionKind.PATTERN, str(failure)
                     ) from failure
             for dependent, actual in deferred:
+                if isinstance(dependent, DependentExpression):
+                    substituted_environment = self.binder.substitute_environment(dependent.environment, captures)
+                    if dependent.syntax.get('node') == 'type_ref':
+                        resolved = self.binder.resolve(dependent.syntax, dependent.scope,
+                            substituted_environment, declaration.origin, frame)
+                    else:
+                        resolved = self.binder.resolve_constant(
+                            dependent.syntax, dependent.scope, substituted_environment,
+                            declaration.origin, frame, dependent.expected_type)
+                    if resolved.key != actual.key:
+                        raise CandidateMismatch(RejectionKind.PATTERN,
+                                                'substituted expression does not match')
+                    continue
                 formal = next(
                     p
                     for p in declaration.body.parameters
@@ -211,6 +233,13 @@ class SpecializationSelector:
                         RejectionKind.PATTERN,
                         "substituted dependent member does not match",
                     )
+        if getattr(declaration.body, 'declaration_kind', None) is MemberKind.ALIAS_TEMPLATE:
+            from .substitution_context import depends_on
+            target = children(declaration.body.syntax)[-1]
+            with probe.substitution(dependent=depends_on(
+                    target, {p.name for p in declaration.body.parameters})):
+                self.binder.resolve(target, declaration.body.parameter_scope,
+                                    substituted, declaration.origin, frame)
         return patterns, captures
 
     @staticmethod
@@ -226,7 +255,7 @@ class SpecializationSelector:
                     (origin, declaration.origin, p.origin),
                 ),
             )
-            for p in declaration.body.parameters
+            for p in declaration.body.parameters if p.symbol_id in captures
         }
 
     @staticmethod
@@ -241,7 +270,7 @@ class SpecializationSelector:
                 return ('node', ('type', constructor), value.arguments)
             return ('node', argument.key, ())
         def special(pattern, actual):
-            if isinstance(pattern.value, DependentMember):
+            if isinstance(pattern.value, (DependentMember, DependentExpression)):
                 if deferred is not None:
                     deferred.append((pattern.value, actual))
                     return True
@@ -258,6 +287,10 @@ class SpecializationSelector:
         ):
             return False
         for dependent, argument in deferred:
+            if isinstance(dependent, DependentExpression):
+                if argument.key != next((p.key for p in general if p.value is dependent), None):
+                    return False
+                continue
             bound = captures.get(dependent.formal_id)
             other = argument.value
             if not isinstance(other, DependentMember) or other.path != dependent.path:

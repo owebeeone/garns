@@ -33,6 +33,17 @@ def value_type_identity(r, ref):
 def resolve_constant(r, node, scope, env, expected=None, expected_pending=False):
     if expected_pending:
         return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)
+    if node.get('node') == 'type_ref':
+        from .model import children, first
+        if any(first(segment, 'type_arguments') for segment in children(node, 'type_segment')):
+            resolved = r.dereference(r.resolve_type(node, scope, env, 'argument'), scope, node)
+            if resolved.symbol.constant is not None:
+                if expected is not None and value_type_identity(r, r.value_type(resolved, scope, node)) != expected:
+                    r.error('E_CONSTANT_OPERAND_TYPE', 'constant has wrong result type', node, scope)
+                return resolved
+            if resolved.symbol.kind in {'parameter', 'dependent'}:
+                return resolved
+            r.error('E_CONSTANT_RUNTIME', 'argument is not a compile-time value', node, scope)
     def lookup(path):
         ref = r.dereference(r.resolve_path(path, scope, env, node), scope, node)
         if ref.symbol.constant is not None:

@@ -42,7 +42,7 @@ class CollectedFile:
 @dataclass(frozen=True)
 class SpecializationDeclaration:
     target_syntax: Mapping[str, object]
-    body: Module
+    body: Module | Member
     declaration_scope: Scope
     origin: Provenance
 
@@ -66,7 +66,7 @@ SCOPED_MEMBERS = {'record_decl', 'trait_decl', 'value_decl', 'resource_decl',
                   'operation_decl', 'query_decl', 'question_decl', 'recipe_decl',
                   'workflow_decl', 'coordination_decl', 'enum_decl', 'intent_decl'}
 MEMBER_NODES = {kind.value for kind in MemberKind}
-BODY_NODES = {'module_body', 'record_body', 'operation_body', 'effects_block',
+BODY_NODES = {'top_item', 'module_body', 'record_body', 'operation_body', 'effects_block',
               'query_block', 'input_section', 'parameters'}
 TYPE_NODES = {'type_ref', 'type_union', 'prefix_optional', 'optional_generic',
               'structural_type', 'null_type', 'external_resource_type'}
@@ -208,7 +208,7 @@ class Collector:
             if child['node'] not in {'name', 'template_parameters', 'base_spec'}:
                 self.walk(child, file, scope, owner)
 
-    def member(self, node, file, scope, owner, visibility, exported, modifiers):
+    def member(self, node, file, scope, owner, visibility, exported, modifiers, *, register=True):
         if node['node'] == 'signature_member' and first(node, 'field_decl'):
             self.walk(first(node, 'field_decl'), file, scope, owner, visibility, exported, modifiers)
             return
@@ -231,7 +231,13 @@ class Collector:
                         member_scope=local,
                         declared_type_syntax=next((n for n in children(node)
                                                   if n['node'] in TYPE_NODES), None))
-        self.add(file, owner, scope, member)
+        if register:
+            symbol = member
+            if parameters:
+                symbol = TemplateFamily(symbol_id=member.symbol_id + ':family', name=name,
+                                        origin=origin, visibility=visibility, exported=exported,
+                                        modifiers=modifiers, declaration_scope=scope, primary=member)
+            self.add(file, owner, scope, symbol)
         if local is not None:
             # Formal declarations stay separate from ordinary body members.
             formal_scope = Scope(scope, member)
@@ -245,6 +251,7 @@ class Collector:
                         (error.previous.origin,)))
             local.lexical_parent = formal_scope
             self.contents(node, file, local, member)
+        return member
 
     def specialization(self, node, file, scope, owner):
         target = first(node, 'type_ref')
@@ -252,11 +259,31 @@ class Collector:
                         if first(segment, 'name') else tokens(segment)[0]
                         for segment in children(target, 'type_segment'))
         origin = _origin(file.path, node, ProvenanceKind.SPECIALIZATION, name, scope)
-        cls = World if any(n.get('token') == 'KW_WORLD' for n in node['children']) else Module
+        member_kinds = {'KW_TYPE': 'alias_decl', 'KW_INTENT': 'intent_decl',
+                        'KW_RECORD': 'record_decl', 'KW_TRAIT': 'trait_decl',
+                        'KW_VALUE': 'value_decl', 'KW_ALIAS': 'alias_template_decl',
+                        'KW_RECIPE': 'recipe_decl', 'KW_PROFILE': 'profile_decl'}
+        member_kind = next((member_kinds[c['token']] for c in node['children']
+                            if c.get('token') in member_kinds), None)
+        if member_kind:
+            header_name = {'node': 'name', 'span': node['span'],
+                           'children': [{'token': 'NAME', 'text': name, 'span': node['span']}]}
+            syntax = dict(node, node=member_kind, children=[header_name] + [
+                c for c in node['children'] if c is not target and
+                (c.get('node') or c.get('token') in {'KW_READ', 'KW_MUTATE'})])
+            body = self.member(syntax, file, scope, owner, Visibility.PUBLIC, False,
+                               frozenset(), register=False)
+            self.result.specializations.append(SpecializationDeclaration(target, body, scope, origin))
+            self.result.modules.append(body)
+            return
+        module_types = {'KW_WORLD': World, 'KW_MODULE': Module,
+                        'KW_BUILD': Build, 'KW_DEPLOYMENT': Deployment}
+        cls = next(module_types[c['token']] for c in node['children']
+                   if c.get('token') in module_types)
         body = cls(symbol_id=_identity(file.path, node, 'specialization'), name=name,
                    origin=origin, declaration_scope=scope,
                    parameters=_parameters(node, file.path, origin), syntax=node,
-                   body_syntax=first(node, 'module_body'))
+                   body_syntax=first(node, 'module_body') or node)
         self.result.modules.append(body)
         self.result.specializations.append(SpecializationDeclaration(target, body, scope, origin))
         # Keep source order without declaring another symbol with the family's name.

@@ -10,13 +10,15 @@ from .creation_arguments import SubstitutionFailure
 class CandidateProbe:
     references: list = field(default_factory=list)
     substituting: bool = False
+    context: object = None
 
     @contextmanager
-    def substitution(self):
+    def substitution(self, *, dependent=True):
         previous = self.substituting
         self.substituting = True
         try:
-            yield
+            with self.context.interface(dependent=dependent):
+                yield
         finally:
             self.substituting = previous
 
@@ -27,6 +29,8 @@ class ProbeSupport:
     def __init__(self, record_reference):
         self.publish_reference = record_reference
         self.stack = []
+        from .substitution_context import SubstitutionContext
+        self.context = SubstitutionContext()
 
     def record_reference(self, symbol, frame, origin):
         if self.stack:
@@ -36,7 +40,7 @@ class ProbeSupport:
 
     @contextmanager
     def candidate(self):
-        probe = CandidateProbe()
+        probe = CandidateProbe(context=self.context)
         self.stack.append(probe)
         try:
             yield probe
@@ -50,7 +54,8 @@ class ProbeSupport:
         if probe:
             probe.substituting = False
         try:
-            yield
+            with self.context.body():
+                yield
         finally:
             if probe:
                 probe.substituting = previous
@@ -60,6 +65,5 @@ class ProbeSupport:
             self.record_reference(*reference)
 
     def fail(self, kind, message, origin, related=()):
-        if self.stack and self.stack[-1].substituting:
-            raise SubstitutionFailure(kind, message, origin, related)
+        self.context.reject(SubstitutionFailure(kind, message, origin, related))
         return False

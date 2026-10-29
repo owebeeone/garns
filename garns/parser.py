@@ -124,7 +124,14 @@ def canonical_argument_references(tree, argument=False):
             if variant not in unique:
                 unique.append(variant)
         return unique[0] if len(unique) == 1 else Tree('_ambig', unique, meta=tree.meta)
-    tree.children = [canonical_argument_references(c, tree.data == 'type_arguments')
+    alias_target = None
+    if tree.data == 'alias_template_decl' or (tree.data == 'specialization_decl' and any(
+            isinstance(c, Token) and c.type == 'KW_ALIAS' for c in tree.children)):
+        alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
+    if tree.data == 'template_parameter' and any(
+            isinstance(c, Token) and str(c) == '=' for c in tree.children):
+        alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
+    tree.children = [canonical_argument_references(c, tree.data == 'type_arguments' or c is alias_target)
                      for c in tree.children]
     if argument and tree.data in {'identifier', 'path', 'callable_path', 'postfix', 'type_ref'}:
         tokens = list(tree.scan_values(lambda item: isinstance(item, Token)))

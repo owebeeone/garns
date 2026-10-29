@@ -1,10 +1,12 @@
 # Expression values and shared templates: implementation plan
 
-Status: implementation-plan draft, 29 October 2026. No implementation started.
+Status: implementation in progress, 29 October 2026. Gate 1 accepted;
+specialization/context and alias integration is approaching Gate 2.
 Authority: the operator requested a plan following the accepted combined design
 at 705b340cc617d6602cf8be281ce84141de0427b1; see ExpressionValues-Verdict.md.
-The current deliverable is this plan. Subsequent implementation follows that
-design, not additional policies introduced by the plan.
+The operator subsequently authorized implementation on main with the mandatory
+review gates below. Implementation follows that design, not additional policies
+introduced by the plan.
 
 ## Outcome and scope
 

@@ -691,7 +691,7 @@ def check_symbol(r, ref):
             if formal.constraint:
                 r.attempt(resolve_type, r, formal.constraint, formal.constraint_scope,
                           ref.env, 'constraint')
-            if formal.default:
+            if formal.default and formal.uid not in ref.env:
                 r.attempt(expression, r, formal.default, formal.constraint_scope, ref.env)
             if closing and 'component' in formal.flags and formal.uid in ref.env:
                 r.attempt(check_symbol, r, ref.env[formal.uid])
@@ -702,7 +702,8 @@ def check_symbol(r, ref):
             r.attempt(check_symbol, r, actual)
             return
         if symbol.kind == 'name_alias':
-            r.dereference(ref, scope, symbol.node)
+            from .composition import alias
+            alias(r, ref, scope, symbol.node, allow_family=False)
             return
         if symbol.kind == 'renamer':
             return  # Validated once its concrete deployment context is available.

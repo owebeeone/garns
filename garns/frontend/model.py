@@ -77,6 +77,7 @@ class Symbol:
     family: Symbol | None = None
     specializations: list = field(default_factory=list)
     patterns: tuple = ()
+    pattern_nodes: tuple = ()
     declaration_only: bool = False
     constant: object = None
 
@@ -120,7 +121,7 @@ class Ref:
 
 DEFINITIONS = {
     'module_decl': 'module',
-    'create_decl': 'instance', 'name_alias_decl': 'name_alias',
+    'create_decl': 'instance', 'alias_template_decl': 'name_alias', 'name_alias_decl': 'name_alias',
     'world_decl': 'world', 'build_decl': 'build', 'deployment_decl': 'deployment',
     'renamer_decl': 'renamer',
     'primitive_decl': 'primitive', 'alias_decl': 'type', 'intent_decl': 'intent',

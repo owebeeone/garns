@@ -18,12 +18,21 @@ class ArgumentTag(Enum):
 class TypeValue:
     constructor: str | tuple[ArgumentTag, str]
     arguments: tuple[TemplateArgument, ...] = ()
+    pattern_kind: object = None
 
 
 @dataclass(frozen=True)
 class DependentMember:
     formal_id: str
     path: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class DependentExpression:
+    syntax: object
+    scope: object
+    environment: object
+    expected_type: object = None
 
 
 class SubstitutionFailureKind(Enum):

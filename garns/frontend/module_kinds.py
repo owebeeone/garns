@@ -65,6 +65,7 @@ class MemberKind(Enum):
     PRIMITIVE = 'primitive_decl'
     TYPE_ALIAS = 'alias_decl'
     NAME_ALIAS = 'name_alias_decl'
+    ALIAS_TEMPLATE = 'alias_template_decl'
     INTENT = 'intent_decl'
     ENUM = 'enum_decl'
     VALUE = 'value_decl'

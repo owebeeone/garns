@@ -10,6 +10,7 @@ from .creation_arguments import (
     TypeValue,
     CreationFailure,
     DependentMember,
+    DependentExpression,
     SubstitutionFailureKind,
 )
 from .creation_probe import ProbeSupport
@@ -60,13 +61,18 @@ class CreationBinder:
             argument = self.resolve(syntax, scope, environment, origin, frame)
             if isinstance(argument.value, Value):
                 return argument.value
-            if isinstance(argument.value, DependentMember) or argument.key[0] is ArgumentTag.DEPENDENT:
+            if (isinstance(argument.value, (DependentMember, DependentExpression)) or
+                    argument.key[0] in {ArgumentTag.DEPENDENT, ArgumentTag.PATTERN}):
                 raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value argument')
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a constant')
         try:
             value = evaluate(node, lookup, expected_type=expected)
             return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value)
         except EvaluationError as error:
+            if error.code is EvaluationErrorCode.DEPENDENT:
+                pending = DependentExpression(node, scope, environment, expected)
+                return TemplateArgument((ArgumentTag.DEPENDENT,
+                    origin.site, repr(node.get('span')), environment.semantic_key()), pending)
             if error.code is EvaluationErrorCode.UNSUPPORTED:
                 self.fail(error.message, origin, DiagnosticCode.UNSUPPORTED)
             self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE, error.message, origin)
@@ -85,7 +91,8 @@ class CreationBinder:
         self.probes = ProbeSupport(record_reference)
         self.record_reference = self.probes.record_reference
         self.rejections = rejections
-        self.active_aliases = set()
+        from .substitution_context import ExpansionGuard
+        self.alias_expansion = ExpansionGuard()
         self.argument_causes = []
 
     def fail(self, message, origin, code=DiagnosticCode.RESOLUTION, related=()):
@@ -95,7 +102,8 @@ class CreationBinder:
         self.probes.fail(kind, message, origin, related)
         self.fail(message, origin, related=related)
 
-    def resolve(self, node, scope, environment, origin, frame=None):
+    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None):
+        actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
         if node is not None and node['node'] not in {'identifier', 'type_ref'}:
             return self.resolve_constant(node, scope, environment, origin, frame)
         if node is not None and node["node"] == "identifier":
@@ -111,12 +119,7 @@ class CreationBinder:
             )
         segments = children(node, "type_segment")
         if len(segments) > 1:
-            if first(segments[-1], "type_arguments") is not None:
-                self.fail(
-                    "qualified generic application needs separate argument/capture scopes",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                )
+            caller_scope, caller_environment = scope, environment
             caller_frame = frame
             prefix = self.resolve(
                 {"node": "type_ref", "children": segments[:-1]},
@@ -124,8 +127,11 @@ class CreationBinder:
                 environment,
                 origin,
                 frame,
+                argument_context=(actual_scope, actual_environment, actual_frame),
             )
             value = prefix.value
+            if isinstance(value, (Module, TemplateFamily)):
+                value = self.bind(value, (), actual_scope, actual_environment, origin, actual_frame)
             name = tokens(segments[-1])[0]
             if (
                 isinstance(value, TypeValue)
@@ -144,12 +150,16 @@ class CreationBinder:
                 )
             if isinstance(value, (Component, BoundModule)):
                 definition = value.definition if isinstance(value, Component) else value
+                if any(self.argument_dependent(b.argument)
+                       for b in definition.environment.bindings.values()):
+                    return TemplateArgument((ArgumentTag.DEPENDENT, definition.key, tuple(tokens(node))),
+                        DependentExpression(node, caller_scope, caller_environment))
                 frame = (
                     self.frame_for_component(value)
                     if isinstance(value, Component)
                     else None
                 )
-                scope = definition.selected_body.member_scope
+                scope = definition.selected_body.member_scope or definition.selected_body.parameter_scope
                 environment = definition.environment
                 if name not in scope.names:
                     for candidate in (
@@ -174,17 +184,6 @@ class CreationBinder:
                     origin,
                 )
             symbol = scope.lookup_local(name)
-            if (
-                isinstance(value, BoundModule)
-                and isinstance(symbol, Member)
-                and symbol.declaration_kind
-                not in {MemberKind.TYPE_ALIAS, MemberKind.PRIMITIVE}
-            ):
-                self.fail(
-                    "bound-definition nominal members require a canonical type adapter",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                )
             if symbol.visibility is not Visibility.PUBLIC:
                 while caller_frame is not None and caller_frame is not frame:
                     caller_frame = caller_frame.enclosing
@@ -201,6 +200,7 @@ class CreationBinder:
                 environment,
                 origin,
                 frame,
+                argument_context=(actual_scope, actual_environment, actual_frame),
             )
         segment = segments[0]
         name = tokens(segment)[0]
@@ -225,7 +225,7 @@ class CreationBinder:
                     if not resource or argument.key[-1] is None:
                         self.fail("identity requires a created resource target", origin)
                 elif (
-                    not isinstance(argument.value, (TypeValue, Member, DependentMember))
+                    not self.is_type_argument(argument)
                     or resource
                 ):
                     self.fail(f"{name} requires type arguments", origin)
@@ -258,61 +258,60 @@ class CreationBinder:
             )
             self.record_reference(symbol, self.frame_for_component(component), origin)
             return TemplateArgument.component(component)
-        if (
-            isinstance(symbol, Member)
-            and symbol.declaration_kind is MemberKind.TYPE_ALIAS
-        ):
-            if argument_nodes:
-                self.fail(
-                    "applied aliases are not yet supported",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                )
-            key = (symbol.symbol_id, environment.semantic_key())
-            if key in self.active_aliases:
-                self.fail(
-                    f"circular type alias: {name}",
-                    origin,
-                    DiagnosticCode.CYCLE,
-                    (symbol.origin,),
-                )
-            self.active_aliases.add(key)
+        declaration = symbol.primary if isinstance(symbol, TemplateFamily) else symbol
+        if isinstance(declaration, Member) and declaration.declaration_kind in {
+                MemberKind.TYPE_ALIAS, MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE}:
+            bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
+                              argument_context=(actual_scope, actual_environment, actual_frame))
+            selected = bound.selected_body
+            key = bound.key
+            guard = self.alias_expansion.enter(key,
+                lambda: self.fail(f"circular type alias: {name}", origin,
+                                  DiagnosticCode.CYCLE, (symbol.origin,)),
+                lambda: self.fail('alias expansion exceeds supported depth', origin,
+                                  DiagnosticCode.CYCLE, (symbol.origin,)))
+            guard.__enter__()
             try:
-                with self.probes.definition_body():
+                target = selected.declared_type_syntax
+                if selected.declaration_kind is MemberKind.ALIAS_TEMPLATE:
+                    target = next((n for n in reversed(children(selected.syntax))
+                                   if n['node'] not in {'name', 'template_parameters'}), None)
+                elif selected.declaration_kind is MemberKind.NAME_ALIAS:
+                    path = first(selected.syntax, 'path')
+                    target = {'node': 'type_ref', 'children': [
+                        {'node': 'type_segment', 'children': [{'token': 'NAME', 'text': part}]}
+                        for part in tokens(path) if part != '.']}
+                # `alias` is transparent; an ordinary selected type definition
+                # establishes the same body barrier as other non-alias kinds.
+                from contextlib import nullcontext
+                boundary = (self.probes.definition_body()
+                            if selected.declaration_kind is MemberKind.TYPE_ALIAS else nullcontext())
+                with boundary:
                     return self.resolve(
-                        symbol.declared_type_syntax,
-                        symbol.declaration_scope,
-                        environment,
+                        target,
+                        selected.parameter_scope,
+                        bound.environment,
                         origin,
                         frame,
-                    )
+                        )
             finally:
-                self.active_aliases.remove(key)
-        if isinstance(symbol, (Module, TemplateFamily)):
+                guard.__exit__(None, None, None)
+        if isinstance(declaration, Module):
             if not argument_nodes:
                 return TemplateArgument((ArgumentTag.MODULE, symbol.symbol_id), symbol)
-            bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame)
+            bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
+                              argument_context=(actual_scope, actual_environment, actual_frame))
             return TemplateArgument((ArgumentTag.MODULE, bound.key), bound)
-        if isinstance(symbol, Member):
-            if argument_nodes or symbol.parameters:
-                self.fail(
-                    "templated member arguments are not yet supported",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                )
-            if symbol.declaration_kind not in {
-                MemberKind.PRIMITIVE,
-                MemberKind.RECORD,
-                MemberKind.ENUM,
-                MemberKind.VALUE,
-                MemberKind.RESOURCE,
-            }:
-                self.substitution_failure(
-                    SubstitutionFailureKind.WRONG_CATEGORY,
-                    f"{name} is not a supported type argument",
-                    origin,
-                    (symbol.origin,),
-                )
+        if isinstance(declaration, Member):
+            if argument_nodes or declaration.parameters:
+                bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
+                                  argument_context=(actual_scope, actual_environment, actual_frame))
+                return TemplateArgument((ArgumentTag.DECLARATION, bound.key), bound)
+            symbol = declaration
+            captured = self.capture_environment(symbol, environment)
+            if captured.bindings and symbol.declaration_kind is not MemberKind.RESOURCE:
+                bound = BoundModule(symbol, symbol, captured)
+                return TemplateArgument((ArgumentTag.DECLARATION, bound.key), bound)
             return TemplateArgument(
                 (
                     ArgumentTag.DECLARATION,
@@ -337,10 +336,12 @@ class CreationBinder:
             frame = frame.enclosing
         return None
 
-    def bind(self, target, argument_nodes, scope, enclosing, origin, frame=None):
+    def bind(self, target, argument_nodes, scope, enclosing, origin, frame=None, *, argument_context=None):
         module = target.primary if isinstance(target, TemplateFamily) else target
-        if not isinstance(module, Module):
-            self.fail("creation requires a module definition", origin)
+        if not isinstance(module, (Module, Member)):
+            self.fail("application requires a template definition", origin)
+        actual_scope, actual_environment, actual_frame = argument_context or (scope, enclosing, frame)
+        enclosing = self.capture_environment(module, enclosing)
         from .template_core import bind_formals
         bindings = {}
         def missing(formal):
@@ -353,14 +354,11 @@ class CreationBinder:
                 self.fail(f"constraint checking is not yet supported for {formal.name}",
                           origin, DiagnosticCode.UNSUPPORTED, (formal.origin,))
             current = BindingEnvironment(bindings, enclosing)
-            arg_scope = scope if supplied else module.parameter_scope
-            env = enclosing if supplied else current
+            arg_scope = actual_scope if supplied else module.parameter_scope
+            env = actual_environment if supplied else current
             cause_start = len(self.argument_causes)
-            if formal.parameter_kind is ParameterKind.VALUE and node.get('node') not in {'identifier','type_ref'}:
-                expected = self.constant_parameter_type(formal, current, origin)
-                argument = self.resolve_constant(node, arg_scope, env, origin, frame, expected)
-            else:
-                argument = self.resolve(node, arg_scope, env, origin, frame)
+            argument = self.resolve_formal_argument(formal, node, arg_scope, env, current,
+                                                   origin, actual_frame if supplied else frame)
             argument = self.check_kind(formal, argument, origin, current)
             bindings[formal.symbol_id] = ArgumentBinding(
                 formal,
@@ -395,6 +393,25 @@ class CreationBinder:
             )
         return BoundModule(module, selected, environment)
 
+    @staticmethod
+    def capture_environment(declaration, environment):
+        captured = {}
+        scope = declaration.declaration_scope
+        while scope is not None:
+            for formal in getattr(scope.owner, 'parameters', ()):
+                try:
+                    captured[formal.symbol_id] = environment.lookup(formal)
+                except KeyError:
+                    pass  # Still-dependent lexical captures remain unresolved.
+            scope = scope.lexical_parent
+        return BindingEnvironment(captured)
+
+    def resolve_formal_argument(self, formal, node, scope, environment, bindings, origin, frame=None):
+        if formal.parameter_kind is ParameterKind.VALUE and node.get('node') not in {'identifier', 'type_ref'}:
+            expected = self.constant_parameter_type(formal, bindings, origin)
+            return self.resolve_constant(node, scope, environment, origin, frame, expected)
+        return self.resolve(node, scope, environment, origin, frame)
+
     def constant_parameter_type(self, formal, environment, origin):
         from ..values import ValueKind
         if formal.constraint_syntax is None:
@@ -415,13 +432,20 @@ class CreationBinder:
 
     def check_kind(self, formal, argument, origin, environment=None):
         kind, value = formal.parameter_kind, argument.value
+        if isinstance(value, TypeValue) and value.pattern_kind is not None:
+            from .template_core import accepts_kind
+            if not accepts_kind(kind.value, value.pattern_kind.value):
+                self.fail(f'argument has the wrong kind for {formal.name}', origin)
+            return argument
         if kind is ParameterKind.COMPONENT:
             valid = isinstance(value, Component)
         elif kind in {ParameterKind.MODULE, ParameterKind.MODULE_FAMILY}:
             if isinstance(value, Component):
                 value = value.definition
                 argument = TemplateArgument((ArgumentTag.MODULE, value.key), value)
-            valid = isinstance(value, (Module, TemplateFamily, BoundModule))
+            declaration = value.primary if isinstance(value, TemplateFamily) else (
+                value.declaration if isinstance(value, BoundModule) else value)
+            valid = isinstance(declaration, Module)
             if valid and kind is ParameterKind.MODULE_FAMILY:
                 actual = (
                     ()
@@ -444,42 +468,23 @@ class CreationBinder:
                         origin,
                         DiagnosticCode.UNSUPPORTED,
                     )
-        elif kind is ParameterKind.TYPE:
+        elif kind in {ParameterKind.TYPE, ParameterKind.INTENT, ParameterKind.RECORD}:
             valid = isinstance(value, TypeValue) or (
                 isinstance(value, Member)
                 and value.declaration_kind is not MemberKind.RESOURCE
-            )
+            ) or (isinstance(value, BoundModule) and isinstance(value.declaration, Member)
+                  and value.declaration.declaration_kind is not MemberKind.RESOURCE)
         elif kind is ParameterKind.VALUE:
             from ..values import Value, ValueKind, ListValue
-            valid = isinstance(value, Value)
-            if valid and formal.constraint_syntax is not None:
+            valid = isinstance(value, (Value, DependentExpression))
+            if isinstance(value, Value) and formal.constraint_syntax is not None:
                 expected = self.constant_parameter_type(formal, environment or BindingEnvironment(), origin)
                 actual = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
                 valid = actual == expected
         else:
-            self.fail(
-                f"parameter kind {kind.value} is not yet supported",
-                origin,
-                DiagnosticCode.UNSUPPORTED,
-            )
+            valid = True  # The shared kind table below owns remaining categories.
         from .template_core import accepts_kind
-        from ..values import Value
-        if isinstance(value, Component):
-            actual_kind = 'component'
-        elif isinstance(value, (Module, TemplateFamily, BoundModule)):
-            actual_kind = 'module'
-        elif isinstance(value, TypeValue):
-            actual_kind = 'type_expression'
-        elif isinstance(value, Value):
-            actual_kind = 'value'
-        elif isinstance(value, DependentMember):
-            actual_kind = 'dependent'
-        elif isinstance(value, Member):
-            actual_kind = {MemberKind.RECORD:'record', MemberKind.VALUE:'value_type',
-                           MemberKind.PRIMITIVE:'primitive', MemberKind.ENUM:'enum',
-                           MemberKind.RESOURCE:'target'}.get(value.declaration_kind, 'unsupported')
-        else:
-            actual_kind = 'unsupported'
+        actual_kind = self.argument_kind(argument)
         formal_kind = 'family' if kind is ParameterKind.MODULE_FAMILY else kind.value
         valid = valid and accepts_kind(formal_kind, actual_kind)
         if not valid:
@@ -490,5 +495,65 @@ class CreationBinder:
             )
         return argument
 
+    @staticmethod
+    def argument_kind(argument):
+        from ..values import Value
+        value = argument.value
+        if isinstance(value, Component):
+            return 'component'
+        if isinstance(value, (DependentMember, DependentExpression)):
+            return 'dependent'
+        if isinstance(value, Value):
+            return 'value'
+        if isinstance(value, TypeValue):
+            return value.pattern_kind.value if value.pattern_kind else 'type_expression'
+        if isinstance(value, TemplateFamily):
+            value = value.primary
+        if isinstance(value, BoundModule):
+            value = value.declaration
+        if isinstance(value, Module):
+            return 'module'
+        if isinstance(value, Member):
+            return {MemberKind.TYPE_ALIAS: 'type', MemberKind.VALUE: 'value_type',
+                    MemberKind.RESOURCE: 'target', MemberKind.CONTEXTUAL: 'function'}.get(
+                        value.declaration_kind, value.declaration_kind.value.removesuffix('_decl'))
+        return 'unsupported'
+
+    def is_type_argument(self, argument):
+        from .template_core import accepts_kind
+        return accepts_kind('type', self.argument_kind(argument))
+
     def select(self, *args, **kwargs):
         return SpecializationSelector(self).select(*args, **kwargs)
+
+    @classmethod
+    def argument_dependent(cls, argument):
+        value = argument.value
+        if isinstance(value, (DependentMember, DependentExpression)):
+            return True
+        if isinstance(value, TypeValue):
+            return value.pattern_kind is not None or any(cls.argument_dependent(a) for a in value.arguments)
+        return False
+
+    def substitute_environment(self, environment, captures):
+        from .template_core import substitute_tree
+        def describe(argument):
+            value = argument.value
+            if isinstance(value, TypeValue):
+                if isinstance(value.constructor, tuple) and value.constructor[0] is ArgumentTag.PATTERN:
+                    return value.constructor[1], ()
+                return None, value.arguments
+            return None, ()
+        def rebuild(argument, arguments):
+            value = argument.value
+            if isinstance(value, TypeValue) and arguments:
+                return TemplateArgument((ArgumentTag.TYPE, value.constructor,
+                                          tuple(a.key for a in arguments)),
+                                         TypeValue(value.constructor, arguments))
+            return argument
+        bindings = {key: ArgumentBinding(binding.formal,
+            substitute_tree(binding.argument, captures, describe, rebuild), binding.origin)
+            for key, binding in environment.bindings.items()}
+        enclosing = (self.substitute_environment(environment.enclosing, captures)
+                     if environment.enclosing else None)
+        return BindingEnvironment(bindings, enclosing)
