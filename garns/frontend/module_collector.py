@@ -261,7 +261,7 @@ class Collector:
         origin = _origin(file.path, node, ProvenanceKind.SPECIALIZATION, name, scope)
         member_kinds = {'KW_TYPE': 'alias_decl', 'KW_INTENT': 'intent_decl',
                         'KW_RECORD': 'record_decl', 'KW_TRAIT': 'trait_decl',
-                        'KW_VALUE': 'value_decl', 'KW_ALIAS': 'alias_template_decl',
+                        'KW_CONCEPT': 'concept_decl', 'KW_VALUE': 'value_decl', 'KW_ALIAS': 'alias_template_decl',
                         'KW_RECIPE': 'recipe_decl', 'KW_PROFILE': 'profile_decl'}
         member_kind = next((member_kinds[c['token']] for c in node['children']
                             if c.get('token') in member_kinds), None)

@@ -1,0 +1,114 @@
+"""Concept satisfaction and eligibility through standalone candidate binding."""
+from pathlib import Path
+import unittest
+from garns import make_parser, parse_text, tree_document
+from garns.frontend.module_collector import collect_modules
+from garns.frontend.module_creation import create_components
+from garns.frontend.instantiation_context import Severity
+
+
+class CandidateConceptTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.parser = make_parser()
+
+    def create(self, source):
+        path = Path('candidate-concepts.garns').resolve()
+        collection = collect_modules({path: tree_document(parse_text(source, self.parser), source, str(path))})
+        self.assertTrue(collection.passed, collection.diagnostics)
+        return create_components(collection)
+
+    def errors(self, result):
+        return [d.message for d in result.diagnostics if d.severity is Severity.ERROR]
+
+    def test_named_and_direct_guards(self):
+        for condition in ('evaluate(N > 0)', 'evaluate(Positive<N>)'):
+            for number, succeeds in ((1, True), (0, False)):
+                with self.subTest(condition=condition, number=number):
+                    result = self.create('concept Positive<value N:Integer> = evaluate(N > 0) '
+                        'module M<value N:Integer> requires '+condition+' {} create M<'+str(number)+'> as x')
+                    self.assertEqual(not self.errors(result), succeeds, self.errors(result))
+
+    def test_primary_local_does_not_restrict_specialization(self):
+        result = self.create('module M<value N:Integer> requires all evaluate(N >= 0) '
+            'requires evaluate(N > 0) {} specialize module M<0> {} create M<0> as x')
+        self.assertEqual(self.errors(result), [])
+        result = self.create('module M<value N:Integer> requires all evaluate(N >= 0) {} '
+            'specialize module M<-1> {} create M<-1> as x')
+        self.assertTrue(self.errors(result))
+
+    def test_selected_false_concept_does_not_retry_primary(self):
+        result = self.create('concept C<type T> = evaluate(true) '
+            'specialize concept C<Text> = evaluate(false) '
+            'module M<type T> requires evaluate(C<T>) {} create M<Text> as x')
+        self.assertTrue(self.errors(result))
+
+    def test_identical_patterns_filter_before_ordering(self):
+        result = self.create('module M<value N:Integer> {} '
+            'specialize<value N:Integer> module M<N> requires evaluate(N > 0) {} '
+            'specialize<value N:Integer> module M<N> requires evaluate(N < 0) {} create M<1> as x')
+        self.assertEqual(self.errors(result), [])
+        result = self.create('module M<value N:Integer> {} '
+            'specialize<value N:Integer> module M<N> requires evaluate(N > 0) {} '
+            'specialize<value N:Integer> module M<N> requires evaluate(N >= 0) {} create M<1> as x')
+        self.assertTrue(any('ambiguous' in message for message in self.errors(result)))
+
+    def test_dependent_supports_short_circuits(self):
+        result = self.create('module Provider {} concept HasKey<module M> = supports(M.Key) '
+            'module Consumer<module M> requires evaluate(HasKey<M>) {} create Consumer<Provider> as x')
+        self.assertTrue(any('requirement is false' in message for message in self.errors(result)),
+                        self.errors(result))
+        self.assertFalse(any('unsupported' in message for message in self.errors(result)))
+
+    def test_concept_cycle_is_hard(self):
+        result = self.create('concept C<type T> = evaluate(C<T>) '
+            'module M<type T> requires evaluate(C<T>) {} create M<Text> as x')
+        self.assertTrue(any('circular' in message for message in self.errors(result)))
+
+    def test_member_alias_support_does_not_test_its_truth(self):
+        for truth in ('false', 'true'):
+            for mode in ('supports', 'evaluate'):
+                with self.subTest(truth=truth, mode=mode):
+                    result = self.create('module Provider {public alias enabled = ('+truth+');} '
+                        'module Consumer<module M> requires '+mode+'(M.enabled) {} '
+                        'create Consumer<Provider> as x')
+                    self.assertEqual(not self.errors(result), mode == 'supports' or truth == 'true',
+                                     self.errors(result))
+
+    def test_primary_without_specializations_obeys_guard(self):
+        for truth in ('true', 'false'):
+            result = self.create('module M<type T> requires evaluate('+truth+') {} create M<Text> as x')
+            self.assertEqual(not self.errors(result), truth == 'true', self.errors(result))
+
+    def test_recursive_concept_terminates_at_full_specialization(self):
+        result = self.create('concept Countdown<value N:Integer> = evaluate(Countdown<N - 1>) '
+            'specialize concept Countdown<0> = evaluate(true) '
+            'module M<value N:Integer> requires evaluate(Countdown<N>) {} create M<3> as x')
+        self.assertEqual(self.errors(result), [])
+
+    def test_concept_default_and_captured_forwarding(self):
+        result = self.create('concept Positive<value N:Integer = 1> = evaluate(N > 0) '
+            'module Outer<value N:Integer> {public concept Captured<value Extra:Integer = 0> '
+            '= evaluate(Positive<N + Extra>) public module Inner<value Extra:Integer = 0> '
+            'requires evaluate(Captured<Extra>) {} create Inner as inner} create Outer<2> as outer')
+        self.assertEqual(self.errors(result), [])
+        result = self.create('concept Positive<value N:Integer = 1> = evaluate(N > 0) '
+            'module M<type T> requires evaluate(Positive) {} create M<Text> as x')
+        self.assertEqual(self.errors(result), [])
+
+    def test_needed_nondependent_concept_typo_is_hard(self):
+        result = self.create('concept Broken<type T> = supports(Unknown.Member) '
+            'module M<type T> {} specialize<type T> module M<T> '
+            'requires evaluate(Broken<T>) {} create M<Text> as x')
+        self.assertTrue(any('unknown name: Unknown' in message for message in self.errors(result)),
+                        self.errors(result))
+        self.assertFalse(result.candidate_rejections)
+
+    def test_dependent_member_wrong_boolean_type_rejects_specialization(self):
+        result = self.create('module Provider {public alias enabled = (1);} '
+            'module Consumer<module M> {record Fallback {id:Integer}} '
+            'specialize<module M> module Consumer<M> requires evaluate(M.enabled) {} '
+            'create Consumer<Provider> as x')
+        self.assertEqual(self.errors(result), [])
+        self.assertTrue(result.candidate_rejections)
+        self.assertIn('Fallback', [item.name for item in result.objects])

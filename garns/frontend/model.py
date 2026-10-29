@@ -130,7 +130,7 @@ class Ref:
 
 
 DEFINITIONS = {
-    'module_decl': 'module',
+    'module_decl': 'module', 'concept_decl': 'concept',
     'create_decl': 'instance', 'alias_template_decl': 'name_alias', 'name_alias_decl': 'name_alias',
     'world_decl': 'world', 'build_decl': 'build', 'deployment_decl': 'deployment',
     'renamer_decl': 'renamer',

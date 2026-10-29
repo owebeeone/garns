@@ -62,6 +62,7 @@ class ProvenanceKind(Enum):
 
 
 class MemberKind(Enum):
+    CONCEPT = 'concept_decl'
     PRIMITIVE = 'primitive_decl'
     TYPE_ALIAS = 'alias_decl'
     NAME_ALIAS = 'name_alias_decl'

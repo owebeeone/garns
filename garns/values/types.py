@@ -8,8 +8,8 @@ def constant_type_identity(typed, describe):
     if shape is None:
         return None
     name, arguments = shape
-    if not arguments and name in {'Text', 'Integer'}:
-        return ValueKind.STRING if name == 'Text' else ValueKind.INTEGER
+    if not arguments and name in {'Text', 'Integer', 'Boolean'}:
+        return {'Text': ValueKind.STRING, 'Integer': ValueKind.INTEGER, 'Boolean': ValueKind.BOOLEAN}[name]
     if name == 'list' and len(arguments) == 1:
         element = constant_type_identity(arguments[0], describe)
         return ('list', element) if element is not None else None

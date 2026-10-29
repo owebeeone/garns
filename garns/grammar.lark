@@ -4,6 +4,7 @@ start: top_item*
     | export_decl
     | exported_decl
     | module_decl
+    | concept_decl ";"?
     | create_decl
     | world_decl
     | build_decl
@@ -12,31 +13,37 @@ start: top_item*
     | specialization_decl ";"?
     | renamer_decl
     | name_alias_decl ";"?
-exported_decl: KW_EXPORT (module_decl | create_decl | world_decl | build_decl | deployment_decl | renamer_decl | name_alias_decl)
+exported_decl: KW_EXPORT (concept_decl | module_decl | create_decl | world_decl | build_decl | deployment_decl | renamer_decl | name_alias_decl)
 import_decl: KW_IMPORT STRING KW_AS name [KW_SELECT "{" selection ("," selection)* "}"]
 selection: [KW_EXPORT] name [KW_AS name]
 export_decl: KW_EXPORT export_item ("," export_item)*
 export_item: [KW_BUILTIN] export_path [KW_AS name]
-module_decl: KW_MODULE name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (module_body | ";")
-specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref [KW_INHERITS base_spec ("," base_spec)*] module_body
-    | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref [KW_INHERITS base_spec ("," base_spec)*] world_body
-    | KW_SPECIALIZE [template_parameters] KW_TYPE type_ref "=" type_expr [KW_REQUIRES expr]
-    | KW_SPECIALIZE [template_parameters] KW_INTENT type_ref (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
-    | KW_SPECIALIZE [template_parameters] KW_RECORD type_ref [conformance] record_body
-    | KW_SPECIALIZE [template_parameters] KW_TRAIT type_ref record_body
-    | KW_SPECIALIZE [template_parameters] KW_VALUE type_ref ("=" type_expr | record_body)
-    | KW_SPECIALIZE [template_parameters] KW_ALIAS type_ref "=" template_argument
-    | KW_SPECIALIZE [template_parameters] KW_BUILD type_ref "{" ((build_property | module_member) ";"?)* "}"
-    | KW_SPECIALIZE [template_parameters] KW_DEPLOYMENT type_ref [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
-    | KW_SPECIALIZE [template_parameters] KW_RECIPE (KW_READ | KW_MUTATE) type_ref operation_body
-    | KW_SPECIALIZE [template_parameters] KW_PROFILE type_ref "{" (profile_member ";"?)* "}"
+module_decl: KW_MODULE name [template_parameters] template_guard* [KW_INHERITS base_spec ("," base_spec)*] (module_body | ";")
+specialization_decl: KW_SPECIALIZE [template_parameters] KW_MODULE type_ref template_guard* [KW_INHERITS base_spec ("," base_spec)*] module_body
+    | KW_SPECIALIZE [template_parameters] KW_WORLD type_ref template_guard* [KW_INHERITS base_spec ("," base_spec)*] world_body
+    | KW_SPECIALIZE [template_parameters] KW_TYPE type_ref template_guard* "=" type_expr [KW_REQUIRES expr]
+    | KW_SPECIALIZE [template_parameters] KW_INTENT type_ref template_guard* (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
+    | KW_SPECIALIZE [template_parameters] KW_RECORD type_ref template_guard* [conformance] record_body
+    | KW_SPECIALIZE [template_parameters] KW_TRAIT type_ref template_guard* record_body
+    | KW_SPECIALIZE [template_parameters] KW_VALUE type_ref template_guard* ("=" type_expr | record_body)
+    | KW_SPECIALIZE [template_parameters] KW_ALIAS type_ref template_guard* "=" template_argument
+    | KW_SPECIALIZE [template_parameters] KW_BUILD type_ref template_guard* "{" ((build_property | module_member) ";"?)* "}"
+    | KW_SPECIALIZE [template_parameters] KW_DEPLOYMENT type_ref template_guard* [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
+    | KW_SPECIALIZE [template_parameters] KW_RECIPE (KW_READ | KW_MUTATE) type_ref template_guard* operation_body
+    | KW_SPECIALIZE [template_parameters] KW_PROFILE type_ref template_guard* "{" (profile_member ";"?)* "}"
+    | KW_SPECIALIZE [template_parameters] KW_CONCEPT type_ref template_guard* "=" expr
+concept_decl: KW_CONCEPT name [template_parameters] template_guard* "=" expr
+?template_guard: template_requires_clause | template_requires_all_clause
+template_requires_clause: KW_REQUIRES expr
+template_requires_all_clause: KW_REQUIRES KW_ALL expr
 base_spec: type_ref [KW_AS name]
 module_body: "{" (module_member ";"?)* "}"
 ?module_member: declaration | specialization_decl | shared_inherit | adopt_decl | context_use | host_requirement | module_requirement
 ?declaration: DOC* visibility? declaration_modifier* definition
 visibility: KW_PUBLIC | KW_PROTECTED | KW_PRIVATE
 declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
-?definition: primitive_decl
+?definition: concept_decl
+    | primitive_decl
     | module_decl
     | create_decl
     | name_alias_decl
@@ -66,14 +73,14 @@ declaration_modifier: KW_FINAL | KW_REPLACEABLE | KW_OVERRIDE | KW_EXTERN
     | coordination_decl
 primitive_decl: KW_PRIMITIVE name "{" (primitive_property ";"?)* "}"
 primitive_property: (KW_EPOCH | KW_UNIT | KW_ZONE | KW_PRECISION | KW_BASE | KW_ORDER) path | (KW_MINIMUM | KW_MAXIMUM) signed_number
-alias_decl: KW_TYPE name [template_parameters] "=" type_expr [KW_REQUIRES expr]
+alias_decl: KW_TYPE name [template_parameters] template_guard* "=" type_expr [KW_REQUIRES expr]
 name_alias_decl: KW_ALIAS path KW_AS name
-    | KW_ALIAS name [template_parameters] "=" template_argument -> alias_template_decl
-intent_decl: KW_INTENT name [template_parameters] (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
+    | KW_ALIAS name [template_parameters] template_guard* "=" template_argument -> alias_template_decl
+intent_decl: KW_INTENT name [template_parameters] template_guard* (":" | "=") type_expr [KW_REQUIRES expr] [KW_SUBSET set_literal] [existence_block]
 existence_block: "{" KW_EXISTENCE (KW_GOVERNED | KW_EXTERNAL) "}"
 enum_decl: KW_ENUM name "{" enum_name ("," enum_name)* "}"
 enum_name: name ("-" name)*
-value_decl: KW_VALUE name [template_parameters] ("=" type_expr | record_body)
+value_decl: KW_VALUE name [template_parameters] template_guard* ("=" type_expr | record_body)
 format_decl: KW_FORMAT name ":" type_expr "{" (format_property ";"?)* "}"
 format_property: KW_UNIQUE_TEXT_KEYS
     | KW_PRESERVE_UNKNOWN
@@ -81,8 +88,8 @@ format_property: KW_UNIQUE_TEXT_KEYS
     | KW_CANONICAL path
     | (KW_MAX_DEPTH | KW_MAX_BYTES | KW_MAX_NUMBER_DIGITS | KW_MAX_ABS_EXPONENT) NUMBER
     | KW_OPERATIONS name_list
-record_decl: KW_RECORD name [template_parameters] [conformance] record_body
-trait_decl: KW_TRAIT name [template_parameters] record_body
+record_decl: KW_RECORD name [template_parameters] template_guard* [conformance] record_body
+trait_decl: KW_TRAIT name [template_parameters] template_guard* record_body
 context_decl: KW_CONTEXT name [KW_INHERITS type_ref] record_body
 record_body: "{" (record_member ";"?)* "}"
 ?record_member: DOC* (field_decl | use_field | relationship_decl | conformance | derived_decl | rule_decl | change_handler)
@@ -130,8 +137,8 @@ signature_member: KW_ASSOCIATED KW_TARGET name ":" type_expr | KW_FUNCTION name 
 shared_inherit: visibility? KW_SHARED KW_INHERIT path [KW_AS name]
 adopt_decl: KW_ADOPT name KW_USING type_ref "{" (adopt_property ";"?)* "}"
 adopt_property: KW_CONTEXT name "=" path | KW_MUTABLE name_list | KW_EXPORT name_list
-recipe_decl: KW_RECIPE (KW_READ | KW_MUTATE) name template_parameters operation_body
-profile_decl: KW_PROFILE name template_parameters "{" (profile_member ";"?)* "}"
+recipe_decl: KW_RECIPE (KW_READ | KW_MUTATE) name template_parameters template_guard* operation_body
+profile_decl: KW_PROFILE name template_parameters template_guard* "{" (profile_member ";"?)* "}"
 ?profile_member: rule_decl | KW_DERIVE name KW_USING type_ref | change_handler
 operation_decl: KW_OPERATION name parameters operation_body
 query_decl: KW_QUERY name parameters read_body
@@ -212,6 +219,12 @@ argument: [name "="] expr
      | "(" expr ")" -> grouped
      | "(" ordered_expr "," ordered_expr ("," ordered_expr)* ")" -> tuple_expr
      | list_literal | set_literal | object_literal | every_expr
+     | supports_expr | evaluate_expr | applied_reference
+supports_expr: KW_SUPPORTS "(" expr ")"
+evaluate_expr: KW_EVALUATE "(" expr ")"
+applied_reference: (plain_type_segment ".")* applied_type_segment ("." type_segment)*
+plain_type_segment: TYPE_NAME -> type_segment
+applied_type_segment: TYPE_NAME type_arguments -> type_segment
 exists_expr: [KW_NOT] KW_EXISTS path name KW_WHERE implication
 every_expr: KW_EVERY name KW_IN expr condition_block
 list_literal: "[" [expr ("," expr)*] "]"
@@ -256,13 +269,13 @@ expr_list: expr ("," expr)*
 create_decl: KW_CREATE type_ref KW_AS name [target_scope_clause]
 target_scope_clause: KW_TARGET_SCOPE type_ref
 target_name_clause: KW_TARGET_NAME type_ref
-world_decl: KW_WORLD name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (world_body | ";")
+world_decl: KW_WORLD name [template_parameters] template_guard* [KW_INHERITS base_spec ("," base_spec)*] (world_body | ";")
 world_body: "{" ((world_property | module_member) ";"?)* "}" -> module_body
 world_property: KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
-build_decl: KW_BUILD name [template_parameters] "{" ((build_property | module_member) ";"?)* "}"
+build_decl: KW_BUILD name [template_parameters] template_guard* "{" ((build_property | module_member) ";"?)* "}"
 build_property: KW_WORLD path | KW_LANGUAGE (KW_RUST | KW_PYTHON) | KW_API KW_ASYNC | KW_CONTRACT KW_VERSION NUMBER
-deployment_decl: KW_DEPLOYMENT name template_parameters [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
-    | KW_DEPLOYMENT name [KW_EXTENDS path] "{" ((deployment_property | module_member | import_decl) ";"?)* "}"
+deployment_decl: KW_DEPLOYMENT name template_parameters template_guard* [KW_EXTENDS path] "{" ((deployment_property | module_member) ";"?)* "}"
+    | KW_DEPLOYMENT name template_guard* [KW_EXTENDS path] "{" ((deployment_property | module_member | import_decl) ";"?)* "}"
 // Scoped imports reuse the ordinary syntax, in concrete top-level deployments.
 renamer_proposal_destination: KW_PROPOSAL STRING
 renamer_decl: KW_RENAMER name "{" KW_FORMAT STRING KW_VERSION RENAMER_VERSION KW_STATE renamer_file_state KW_TARGET path KW_LOWERER STRING KW_MAPPING KW_VERSION RENAMER_VERSION KW_BACKEND path KW_NAMESPACE STRING renamer_proposal_destination renamer_baseline (rename_entry ";"?)* "}"
@@ -371,8 +384,8 @@ name: NAME
 signed_number: ["-"] NUMBER
 COMP_OP: "==" | "!=" | "<=" | ">=" | "<" | ">"
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
-TYPE_NAME: /(?!null\b|optional\b|external\b)[A-Za-z_][A-Za-z0-9_]*/
-VALUE_NAME: /(?!true\b|false\b|null\b|not\b|exists\b|every\b|new\b|first_of\b)[A-Za-z_][A-Za-z0-9_]*/
+TYPE_NAME: /(?!true\b|false\b|null\b|optional\b|external\b)[A-Za-z_][A-Za-z0-9_]*/
+VALUE_NAME: /(?!supports\b|evaluate\b|true\b|false\b|null\b|not\b|exists\b|every\b|new\b|first_of\b)[A-Za-z_][A-Za-z0-9_]*/
 NUMBER: /(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/
 STRING: /"(?:[^"\\\n]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
 DOC: /\/\/\/[^\n]*/
@@ -743,3 +756,7 @@ KW_MODEL: /model(?![A-Za-z0-9_])/
 KW_NONE: /none(?![A-Za-z0-9_])/
 RENAMER_VERSION: /[0-9]+/
 RENAMER_DIGEST: /"sha256:[0-9a-f]{64}"/
+
+KW_CONCEPT: /concept(?![A-Za-z0-9_])/
+KW_SUPPORTS: /supports(?![A-Za-z0-9_])/
+KW_EVALUATE: /evaluate(?![A-Za-z0-9_])/

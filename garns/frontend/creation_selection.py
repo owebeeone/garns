@@ -34,8 +34,14 @@ class SpecializationSelector:
 
     def select(self, target, arguments, environment, origin, frame=None):
         module = target.primary if isinstance(target, TemplateFamily) else target
+        from .conditions import validate_clauses
+        validate_clauses(module.syntax or {}, specialization=False,
+            error=lambda message, node: self.binder.fail(message, module.origin))
         if any(self.binder.argument_dependent(argument) for argument in arguments):
             return module, {}
+        if self.binder.conditions.clauses(module, environment, origin, frame, family=True) is False:
+            self.binder.substitution_failure(SubstitutionFailureKind.INVALID_TYPE,
+                'template family requirement is false', origin, dependent=environment.substituted)
         candidates = []
         rejected = []
         for declaration in self.binder.collection.specializations:
@@ -56,6 +62,8 @@ class SpecializationSelector:
             if declaration.body.symbol_kind is not module.symbol_kind:
                 self.binder.fail('specialization needs a matching template family definition',
                                  declaration.origin, related=(module.origin,))
+            validate_clauses(declaration.body.syntax or {}, specialization=True,
+                error=lambda message, node: self.binder.fail(message, declaration.origin))
             cause_start = len(self.binder.argument_causes)
             try:
                 with self.binder.probes.candidate() as probe:
@@ -69,6 +77,11 @@ class SpecializationSelector:
                         probe,
                         module.parameters,
                     )
+                    guard_environment = BindingEnvironment(
+                        self.bind_captures(declaration, captures, origin), environment)
+                    with probe.substitution():
+                        if self.binder.conditions.clauses(declaration.body, guard_environment, origin, frame) is False:
+                            raise CandidateMismatch(RejectionKind.SUBSTITUTION, 'template requirement is false')
                     causes = tuple(self.binder.argument_causes[cause_start:])
                     candidates.append((patterns, declaration, captures, probe, causes))
             except CandidateMismatch as failure:
@@ -130,6 +143,18 @@ class SpecializationSelector:
                 DiagnosticCode.NO_BODY,
                 tuple(rejection.candidate for rejection in rejected),
             )
+        with self.binder.probes.candidate() as probe:
+            guarded = self.binder.conditions.dependent_environment(environment)
+            try:
+                with probe.substitution():
+                    accepted = self.binder.conditions.clauses(module, guarded, origin, frame)
+            except SubstitutionFailure:
+                accepted = False
+        if accepted is False:
+            self.binder.substitution_failure(SubstitutionFailureKind.INVALID_TYPE,
+                'no viable declaration: template requirement is false', origin,
+                dependent=environment.substituted)
+        self.binder.probes.commit(probe)
         return module, {}
 
     def deduce(

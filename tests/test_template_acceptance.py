@@ -85,7 +85,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
         admitted -= {'specialization_decl', 'template_parameter'}
         names = {'type': 'alias_decl', 'alias': 'name_alias_decl',
                  'recipe read': 'recipe_decl', 'recipe mutate': 'recipe_decl'}
-        self.assertEqual(admitted, {names.get(kind, kind+'_decl') for kind in FAMILIES})
+        self.assertEqual(admitted, {names.get(kind, kind+'_decl') for kind in FAMILIES} | {'concept_decl'})
 
     def test_exact_value_specializations_use_evaluated_identity_and_formal_context(self):
         cases = (

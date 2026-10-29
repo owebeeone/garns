@@ -47,6 +47,8 @@ class Resolver:
         from .substitution_context import SubstitutionContext, ExpansionGuard
         self.substitution = SubstitutionContext()
         self.alias_expansion = ExpansionGuard()
+        self.concept_expansion = ExpansionGuard()
+        self.supports_probe = False
         self._bootstrap()
         for path, doc in self.documents.items():
             scope = Scope(self.builtins)
@@ -94,7 +96,7 @@ class Resolver:
     def error(self, code, message, node, scope, related=(), primary=None, *, dependent=None):
         if code in {'E_NAME', 'E_MEMBER', 'E_VISIBILITY', 'E_ARGUMENT_KIND',
                     'E_CONSTRAINT', 'E_NO_SPECIALIZATION', 'E_CONSTANT_OPERAND_TYPE',
-                    'E_CONSTANT_INVALID_VALUE', 'E_CONSTANT_RUNTIME'}:
+                    'E_CONSTANT_INVALID_VALUE', 'E_CONSTANT_RUNTIME', 'E_TEMPLATE_REQUIREMENT'}:
             from .creation_arguments import SubstitutionFailure, SubstitutionFailureKind
             self.substitution.reject(SubstitutionFailure(
                 SubstitutionFailureKind.INVALID_TYPE, message, node, related), dependent=dependent)
@@ -187,6 +189,9 @@ class Resolver:
                     symbol.formals.append(formal)
                     symbol.members.names[formal.name] = Ref(formal)
                     prefix = Scope(prefix, symbol, {formal.name: Ref(formal)})
+            from .conditions import validate_clauses
+            self.attempt(validate_clauses, node, specialization=False,
+                error=lambda message, syntax: self.error('E_TEMPLATE_REQUIREMENT', message, syntax, scope))
             symbol.declaration_only = kind in {'module_decl', 'world_decl'} and first(node, 'module_body') is None
             # Register ordinary children only, never descendant definitions from another scope.
             body = first(node, 'module_body') or first(node, 'record_body')

@@ -73,7 +73,8 @@ class CreationBinder:
             value = evaluate(node, lambda path: self.probes.context.constant_lookup(lookup, path), expected_type=expected,
                 dependence=lambda part: expression_dependence(part, references),
                 expected_dependent=expected_dependent, can_defer=self.probes.context.can_reject,
-                expected_pending=expected_pending)
+                expected_pending=expected_pending,
+                extension=lambda part: self.constant_application(part, scope, environment, origin, frame, references))
             return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value,
                                     substituted=combine_dependence(expected_dependent, *references.values()))
         except EvaluationError as error:
@@ -87,6 +88,25 @@ class CreationBinder:
                 self.fail(error.message, origin, DiagnosticCode.UNSUPPORTED)
             self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE, error.message, origin,
                                       dependent=error.dependent)
+
+    def constant_application(self, node, scope, environment, origin, frame, references=None):
+        from ..values import Value, EvaluationError, EvaluationErrorCode
+        was_postfix = node.get('node') == 'postfix'
+        node = self.conditions.reference_syntax(node)
+        if node.get('node') != 'type_ref' or not was_postfix and not any(
+                first(segment, 'type_arguments') for segment in children(node, 'type_segment')):
+            return NotImplemented
+        argument = self.resolve(node, scope, environment, origin, frame)
+        if references is not None:
+            path = tuple(token for token in tokens(node) if token != '.')
+            references[path] = argument.substituted
+            if path:
+                references[path[:1]] = argument.substituted
+        if isinstance(argument.value, Value):
+            return argument.value
+        if self.argument_dependent(argument):
+            raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value application')
+        raise EvaluationError(EvaluationErrorCode.RUNTIME, 'application is not a constant', dependent=argument.substituted)
 
     @staticmethod
     def pending_constant(node, scope, environment, origin, expected=None):
@@ -111,6 +131,8 @@ class CreationBinder:
         from .substitution_context import ExpansionGuard
         self.alias_expansion = ExpansionGuard()
         self.argument_causes = []
+        from .creation_conditions import CreationConditions
+        self.conditions = CreationConditions(self)
 
     def fail(self, message, origin, code=DiagnosticCode.RESOLUTION, related=()):
         raise CreationFailure(code, message, origin, related)
@@ -325,6 +347,19 @@ class CreationBinder:
                         substituted=combine_dependence(result.substituted, bound.environment.substituted))
             finally:
                 guard.__exit__(None, None, None)
+        if isinstance(declaration, Member) and declaration.declaration_kind is MemberKind.CONCEPT:
+            from .conditions import condition_body
+            bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
+                              argument_context=(actual_scope, actual_environment, actual_frame))
+            with self.alias_expansion.enter(('concept', bound.key),
+                    lambda: self.fail('circular concept: '+name, origin, DiagnosticCode.CYCLE),
+                    lambda: self.fail('concept expansion exceeds supported depth', origin, DiagnosticCode.CYCLE)):
+                value = self.conditions.evaluate(condition_body(bound.selected_body.syntax),
+                    bound.selected_body.parameter_scope, bound.environment, origin, frame)
+            if value is None:
+                return self.pending_constant(node, scope, environment, origin)
+            return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value,
+                                    substituted=bound.environment.substituted)
         if isinstance(declaration, Module):
             if not argument_nodes:
                 return TemplateArgument((ArgumentTag.MODULE, symbol.symbol_id), symbol)
@@ -416,12 +451,12 @@ class CreationBinder:
             (origin,) + tuple(b.origin for b in bindings.values()),
         )
         from contextlib import nullcontext
-        if isinstance(module, Member) and module.declaration_kind is MemberKind.ALIAS_TEMPLATE:
+        if isinstance(module, (Module, Member)):
             owner = self.declaring_frame(module, frame)
             key = ('selection', module.symbol_id, environment.semantic_key(),
                    owner.item.component.identity if owner else None)
             boundary = self.alias_expansion.enter(key,
-                lambda: self.fail('circular alias specialization: '+module.name, origin, DiagnosticCode.CYCLE),
+                lambda: self.fail('circular template selection: '+module.name, origin, DiagnosticCode.CYCLE),
                 lambda: self.fail('alias expansion exceeds supported depth', origin, DiagnosticCode.CYCLE))
         else:
             boundary = nullcontext()

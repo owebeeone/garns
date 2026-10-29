@@ -9,6 +9,8 @@ def type_ref(r, identity):
         return r.builtins.names['Text']
     if identity == ValueKind.INTEGER:
         return r.builtins.names['Integer']
+    if identity == ValueKind.BOOLEAN:
+        return r.builtins.names['Boolean']
     return Ref(r.builtins.names['list'].symbol, args=(type_ref(r, identity[1]),))
 
 
@@ -49,16 +51,37 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
     def lookup(path):
         ref = r.dereference(r.resolve_path(path, scope, env, node), scope, node)
         references[path] = ref.substituted
+        if ref.symbol.kind == 'concept':
+            from .concepts import application_value
+            ref = application_value(r, ref, scope, node)
         if ref.symbol.constant is not None:
             return ref.symbol.constant
         if ref.symbol.kind in {'parameter', 'dependent'}:
             raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound constant parameter')
         raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a compile-time value')
+    def extension(syntax):
+        from .model import children, first
+        if syntax.get('node') in {'supports_expr', 'evaluate_expr'}:
+            from .concepts import evaluate as evaluate_condition
+            result = evaluate_condition(r, syntax, scope, env)
+            if result is None:
+                raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound condition')
+            return result
+        if syntax.get('node') == 'type_ref' and any(
+                first(segment, 'type_arguments') for segment in children(syntax, 'type_segment')):
+            ref = r.resolve_type(syntax, scope, env, 'argument')
+            if ref.symbol.constant is not None:
+                return ref.symbol.constant
+            if ref.symbol.kind in {'parameter', 'dependent'}:
+                raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound applied constant')
+            raise EvaluationError(EvaluationErrorCode.RUNTIME, 'application is not a compile-time value',
+                                  dependent=ref.substituted)
+        return NotImplemented
     try:
         evaluated = evaluate(node, lambda path: r.substitution.constant_lookup(lookup, path), expected_type=expected,
                              dependence=lambda part: expression_dependence(part, references),
                              expected_dependent=expected_dependent, can_defer=r.substitution.can_reject,
-                             expected_pending=expected_pending)
+                             expected_pending=expected_pending, extension=extension)
         return constant_ref(r, evaluated, scope, node,
                             substituted=combine_dependence(expected_dependent, *references.values()))
     except EvaluationError as error:

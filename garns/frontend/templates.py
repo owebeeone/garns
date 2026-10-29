@@ -235,11 +235,18 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     result = Ref(symbol, env, template.instance, tuple(normalized_actuals),
                  family_contracts=template.family_contracts, provenance=template.provenance,
                  substituted=combine_dependence(template.substituted, *(a.substituted for a in normalized_actuals)))
+    from .concepts import clauses, application_value
+    if clauses(r, result, scope, node, family=True) is False:
+        r.error('E_TEMPLATE_REQUIREMENT', 'family requirement is false for '+symbol.name,
+                node, scope, [symbol], dependent=result.substituted)
     if (symbol.specializations or symbol.declaration_only or 'family' in symbol.flags or
             template.family_contracts):
         from .specialization import select
-        return select(r, result, normalized_actuals, node, scope)
-    return result
+        result = select(r, result, normalized_actuals, node, scope)
+    elif clauses(r, result, scope, node) is False:
+        r.error('E_TEMPLATE_REQUIREMENT', 'template requirement is false for '+symbol.name,
+                node, scope, [symbol], dependent=result.substituted)
+    return application_value(r, result, scope, node) if result.symbol.kind == 'concept' else result
 
 
 def canonical(r, ref, seen=None):

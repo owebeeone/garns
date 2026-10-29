@@ -105,6 +105,9 @@ def register_specializations(r):
             for right in family.specializations[index + 1:]:
                 if (subsumes(left.patterns, right.patterns) and
                         subsumes(right.patterns, left.patterns)):
+                    from .conditions import LOCAL
+                    if children(left.node, LOCAL) or children(right.node, LOCAL):
+                        continue
                     r.attempt(r.error, 'E_DUPLICATE_SPECIALIZATION',
                               'equivalent specialization patterns for '+family.name,
                               right.node, right.members, [left, family])
@@ -124,7 +127,11 @@ def register_one(r, node, scope, path):
              'KW_RECORD':('record','record_decl'), 'KW_TRAIT':('trait','trait_decl'),
              'KW_VALUE':('value_type','value_decl'), 'KW_ALIAS':('name_alias','alias_template_decl'),
              'KW_BUILD':('build','build_decl'), 'KW_DEPLOYMENT':('deployment','deployment_decl'),
+             'KW_CONCEPT':('concept','concept_decl'),
              'KW_RECIPE':('recipe','recipe_decl'), 'KW_PROFILE':('profile','profile_decl')}
+    from .conditions import validate_clauses
+    validate_clauses(node, specialization=True,
+        error=lambda message, syntax: r.error('E_TEMPLATE_REQUIREMENT', message, syntax, scope))
     declared_kind, syntax_kind = next(kinds[c['token']] for c in node['children']
                                       if c.get('token') in kinds)
     if family.symbol.kind != declared_kind or not family.symbol.formals or family.instance:
@@ -313,6 +320,13 @@ def select(r, template, actuals, node, scope):
                         if ('value' in family.formals[index].flags and
                                 candidate.patterns[index][0] == 'deferred' and resolved.symbol.constant is not None):
                             ordered[index] = term(r, resolved)
+            if valid:
+                from .concepts import clauses
+                with r.substitution.interface(dependent=True):
+                    eligible = clauses(r, Ref(candidate, bindings, template.instance), scope, node)
+                valid = eligible is not False
+                if not valid:
+                    reason = 'candidate requirement is false'
             if valid and candidate.kind == 'name_alias':
                 target = children(candidate.node)[-1]
                 with r.substitution.interface(dependent=depends_on(
@@ -333,10 +347,14 @@ def select(r, template, actuals, node, scope):
         else:
             rejection(candidate, reason, 'substitution')
     r.candidate_rejections.extend(rejected)
-    if not family.declaration_only:
+    if not matches and not family.declaration_only:
         primary = tuple(('variable', formal.uid, next(iter(formal.flags)))
                         for formal in family.formals)
-        matches.append((primary, template))
+        from .concepts import clauses
+        if clauses(r, template, scope, node) is not False:
+            matches.append((primary, template))
+        else:
+            rejection(family, 'primary requirement is false', 'requirement')
     from .template_core import most_specific
     winners = most_specific(matches, subsumes)
     if not matches:

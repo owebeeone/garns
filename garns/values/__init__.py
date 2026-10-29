@@ -8,6 +8,7 @@ import unicodedata
 class ValueKind(Enum):
     STRING = 'string'
     INTEGER = 'integer'
+    BOOLEAN = 'boolean'
     LIST = 'list'
 
 
@@ -90,6 +91,20 @@ class IntegerValue(Value):
 
 
 @dataclass(frozen=True, slots=True)
+class BooleanValue(Value):
+    value: bool
+    kind = ValueKind.BOOLEAN
+
+    def __post_init__(self):
+        if type(self.value) is not bool:
+            raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'expected Boolean, excluding integer')
+
+    @property
+    def canonical_key(self):
+        return (self.kind.value, self.value)
+
+
+@dataclass(frozen=True, slots=True)
 class ListValue(Value):
     element_type: object
     items: tuple
@@ -98,7 +113,7 @@ class ListValue(Value):
     def __post_init__(self):
         # Primitive kind identities or recursive ('list', element_type) identities.
         def valid_type(t):
-            return t in (ValueKind.STRING, ValueKind.INTEGER) if isinstance(t, ValueKind) else (
+            return t in (ValueKind.STRING, ValueKind.INTEGER, ValueKind.BOOLEAN) if isinstance(t, ValueKind) else (
                 type(t) is tuple and len(t) == 2 and t[0] == 'list' and valid_type(t[1]))
         if not valid_type(self.element_type):
             raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'unsupported list element type identity')

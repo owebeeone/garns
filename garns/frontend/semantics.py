@@ -68,6 +68,10 @@ def expression(r, node, scope, env, expected=None):
 def _expression(r, node, scope, env, expected=None):
     kind = node.get('node')
     parts = children(node)
+    if kind in {'supports_expr', 'evaluate_expr'}:
+        from .concepts import evaluate
+        evaluate(r, node, scope, env)
+        return r.builtins.names['Boolean']
     if kind == 'validation_input':
         current = scope
         while current:
@@ -491,12 +495,20 @@ def call_arguments(r, ref, arguments, scope, env):
     ref = r.dereference(ref, scope, arguments[0] if arguments else ref.symbol.node)
     params = first(ref.symbol.node, 'parameters')
     formals = children(params, 'parameter') if params else []
+    if r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'} and len(arguments) != len(formals):
+        r.error('E_CONSTRAINT', 'call argument count does not match '+ref.symbol.name,
+                ref.symbol.node, scope, [ref], dependent=ref.substituted)
     for index, argument in enumerate(arguments):
         expected = None
         if index < len(formals):
             typed = next(n for n in children(formals[index]) if n['node'] in TYPE_NODES)
             expected = r.declaration_type(ref, typed)
-        expression(r, argument, scope, env, expected)
+        actual = expression(r, argument, scope, env, expected)
+        if r.supports_probe and expected is not None and actual is not None and not compatible(
+                r, value(r, actual, scope, argument), expected, scope, argument):
+            r.error('E_CONSTRAINT', 'call argument has incompatible type for '+ref.symbol.name,
+                    argument, scope, [ref, expected, actual],
+                    dependent=ref.substituted | actual.substituted | expected.substituted)
 
 
 def call_result(r, ref, scope, env, node):
@@ -546,7 +558,8 @@ def call_result(r, ref, scope, env, node):
                         node, scope, [symbol])
             r.checking.add(key)
             try:
-                return expression(r, expressions[-1], inner, ref.env)
+                with r.substitution.body():
+                    return expression(r, expressions[-1], inner, ref.env)
             finally:
                 r.checking.discard(key)
     r.error('E_RETURN_CONTRACT', 'return contract is not resolved for '+symbol.name,
@@ -695,6 +708,13 @@ def check_symbol(r, ref):
                 r.attempt(expression, r, formal.default, formal.constraint_scope, ref.env)
             if closing and 'component' in formal.flags and formal.uid in ref.env:
                 r.attempt(check_symbol, r, ref.env[formal.uid])
+        from .concepts import clauses, application_value
+        if symbol.formals or symbol.kind == 'concept':
+            clauses(r, ref, scope, symbol.node, family=True)
+            clauses(r, ref, scope, symbol.node)
+        if symbol.kind == 'concept':
+            application_value(r, ref, scope, symbol.node)
+            return
         if symbol.kind == 'instance':
             from .composition import check_creation
             actual = r.dereference(ref, scope, symbol.node)

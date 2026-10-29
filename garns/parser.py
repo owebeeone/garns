@@ -111,7 +111,8 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
 def canonical_argument_references(tree, argument=False):
     """A bare argument name is one reference, whether parsed as type or value.
 
-    Formal parameter kinds determine its meaning during resolution. Collapse
+    Formal parameter kinds determine its meaning during resolution.
+    Applied/member boundaries are likewise one authored reference. Collapse
     only identical forests after this syntactic normalization; genuine operator
     or delimiter ambiguities still reach the ordinary parser diagnostic.
     """
@@ -133,6 +134,21 @@ def canonical_argument_references(tree, argument=False):
         alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
     tree.children = [canonical_argument_references(c, tree.data == 'type_arguments' or c is alias_target)
                      for c in tree.children]
+    if tree.data == 'applied_reference':
+        tree = Tree('type_ref', tree.children, meta=tree.meta)
+    # An applied atom followed by .member has the same syntax as a longer
+    # applied reference. Join that boundary without choosing a parse priority.
+    if tree.data == 'postfix' and tree.children and isinstance(tree.children[0], Tree) and tree.children[0].data == 'type_ref':
+        reference, *parts = tree.children
+        while parts and isinstance(parts[0], Tree) and parts[0].data == 'postfix_part' and str(parts[0].children[0]) == '.':
+            dot, name = parts.pop(0).children
+            token = name.children[0]
+            segment = Tree('type_segment', [Token.new_borrow_pos('TYPE_NAME', str(token), token)], meta=name.meta)
+            meta = type(reference.meta)()
+            meta.__dict__.update(reference.meta.__dict__)
+            meta.end_pos, meta.end_line, meta.end_column = token.end_pos, token.end_line, token.end_column
+            reference = Tree('type_ref', [*reference.children, dot, segment], meta=meta)
+        tree = Tree('postfix', [reference, *parts], meta=tree.meta) if parts else reference
     if argument and tree.data in {'identifier', 'path', 'callable_path', 'postfix', 'type_ref'}:
         tokens = list(tree.scan_values(lambda item: isinstance(item, Token)))
         if tokens and all((str(t) == '.' if i % 2 else str(t).isidentifier())
