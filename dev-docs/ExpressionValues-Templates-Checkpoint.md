@@ -2,12 +2,11 @@
 
 Date: 29 October 2026. Implementation checkpoint, not final acceptance.
 
-Current disposition: **third local-only correction pending review**, explicitly
-authorized by the operator after the stopped round-2 tuple
-`bd6244e70260958b2717e9abb63afe59c02839c3`. See
-ExpressionValues-Templates-Verdict.md and RemPlan-3.md. State P2-7 and Code P2-4
-require independent closure. The delivered behavior below describes the reviewed
-stage, not an acceptance claim.
+Current disposition: **STOPPED, NO-GO** after the operator-authorized third
+local-only round at `7113596d35f5dce4667ba2a5b9834f0aa611f119`. State P2-7 and
+Code P2-4 are independently verified closed, but new State P2-8 remains open.
+See ExpressionValues-Templates-Verdict.md and RemPlan-3.md. The delivered behavior
+below describes the reviewed stage, not an acceptance claim.
 
 The operator authorized implementing the accepted combined expression-values,
 template and alias design on main, with common services and staged dual review.

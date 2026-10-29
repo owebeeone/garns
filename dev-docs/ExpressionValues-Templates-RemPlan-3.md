@@ -39,3 +39,18 @@ Owner validation before checkpoint: the expanded 190-test focused/reference grou
 passed on the initial correction, and the revised validator passed all 51 generic
 declaration/reference tests. `git diff --check` passed. The exact committed tuple
 will receive independent focused reviews and the full unit run below.
+
+## Executed outcome
+
+Corrected source tuple: `7113596d35f5dce4667ba2a5b9834f0aa611f119`.
+Both reviewers passed the exact expanded **190-test** focused/reference group.
+Code independently closed P2-4 and reported GO; State independently closed P2-7
+but reported NO-GO on new local P2-8, an order-sensitive early exit before a
+later independent malformed list element. Reports are filed verbatim as
+ReviewCode-3.md and ReviewState-3.md with the full common filename prefix.
+
+The complete database-free unit group ran **499 tests**, with **zero failures and
+one skip**, in 392.206 seconds. All four former reference regressions pass.
+The new adversarial counterexample remains blocking despite these green gates.
+No source correction after review and no fourth remediation were performed.
+See ExpressionValues-Templates-Verdict.md for the merged stopped disposition.

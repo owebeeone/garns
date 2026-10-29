@@ -1,8 +1,8 @@
 # Expression values and shared templates: implementation plan
 
 Status: implementation incomplete, 29 October 2026. Gate 1 accepted;
-the operator authorized a third local-only Gate 2 round for State P2-7 and
-Code P2-4. Correction/re-review is in progress. See
+the authorized third local-only Gate 2 round closed State P2-7 and Code P2-4,
+but Gate 2 is stopped on new State P2-8. See
 ExpressionValues-Templates-Verdict.md and RemPlan-3.md. Gate 3 is not accepted.
 Authority: the operator requested a plan following the accepted combined design
 at 705b340cc617d6602cf8be281ce84141de0427b1; see ExpressionValues-Verdict.md.
