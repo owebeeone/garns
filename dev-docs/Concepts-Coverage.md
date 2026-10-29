@@ -4,7 +4,8 @@ Implementation evidence map, 29 October 2026. [Gate B](Concepts-GateB-Verdict.md
 has dual GO at workspace `e5a037b8442ca07c16b494bfd03ad6e4dfd9c4f8` /
 member `fe0f9f3f6d0d9f853f04a3c946acea459edca84a`. It accepts cross-kind
 integration and the failure, identity and isolation boundaries below. Gate C's
-public graph, AST-preservation and final compatibility checks remain pending.
+public graph, AST-preservation and final compatibility checks are now accepted
+at the exact tuple in [the final verdict](Concepts-GateC-Verdict.md).
 Exact tests identify the minimum contract; aggregate counts do not replace them.
 
 ## Cross-route breadth
@@ -114,12 +115,12 @@ public examples passed both representation routes and the bounded-parser test
 (two test methods in 5.826 seconds). These checks validate the published examples,
 not strict completion of every open generic definition.
 
-Gate C still requires settled public graph/visitor and authored-AST tests,
+Historical pre-Gate-C obligations were settled public graph/visitor and authored-AST tests,
 a rerun of the complete database-free suite, and explicit corpus compatibility.
 The pre-remediation 680-test unit run is historical compatibility evidence only.
 The earlier corpus attempt stopped at a Windows native-path/POSIX-manifest
 comparison before syntax admission; it must not be reported as a corpus pass.
-Final counts and any skips belong to the settled Gate C record once executed.
+Final counts and skips are now filed in the settled Gate C checkpoint/verdict.
 No live database operation is required.
 
 ## Additional integration evidence
@@ -134,11 +135,10 @@ Method names below belong to `test_concepts_boundaries` (promoted) or
 | Practical parser compatibility | `test_parser_normalization.test_exact_public_template_examples_parse_with_bounded_forest`, `test_normalized_reference_shapes_preserve_tokens_and_positions`, `test_real_ambiguity_remains_an_error`; formerly stalled public template examples now complete, source tokens/positions remain intact, and genuinely different comparison/application parses still require explicit boundaries. |
 
 All minimum behavior rows have executable evidence and accepted Gate B scope.
-The remaining final-phase obligations above stay open until their own results
-and the lane owner's Gate C verdict are recorded.
+The final-phase obligations above are now recorded in the accepted Gate C verdict.
 
 
-## Gate C native integration candidate
+## Gate C accepted native integration
 
 The final candidate uses direct CST v2 from one LALR grammar and optional Rust
 runtime, with Python/Lark fallback only on native unavailability. Gate B's old
@@ -158,5 +158,6 @@ baseline failure and unrelated TacticalRMM evidence debt remain explicit in
 Concepts-CorpusBaselineFindings.md. This is not a strict full-corpus GO claim.
 
 The Gate C review brief records current source scope, operator amendments and
-verification limits. Final test results and acceptance belong to the forthcoming
-Gate C checkpoint/verdict; none of this paragraph substitutes for that review.
+verification limits. Final evidence: 769 unit tests OK with one existing Windows
+privilege skip; both focused round-1 reviewers GO. See the Gate C checkpoint and
+verdict for the accepted tuple and explicit corpus limitations.
