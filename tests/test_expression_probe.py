@@ -161,6 +161,39 @@ class ExpressionProbeTests(unittest.TestCase):
             self.probe('missing', resolve)
         self.assertEqual(raised.exception.dependent, frozenset({token}))
 
+    def test_pending_nested_list_kinds_refine_in_both_orders(self):
+        token = object()
+        for literal, expected in [('1', ValueKind.INTEGER), ('"x"', ValueKind.STRING)]:
+            for elements in permutations(['[member]', '[' + literal + ']']):
+                expression = '[' + ','.join(elements) + ']'
+                for evidence in [frozenset(), frozenset({token})]:
+                    with self.subTest(expression=expression, evidence=evidence):
+                        result = self.probe(expression, lambda node: ExpressionType(None, evidence, True))
+                        self.assertEqual(result.kind, ('list', ('list', expected)))
+                        self.assertTrue(result.pending)
+                concrete = self.probe(expression, lambda node: ExpressionType(expected, frozenset({token})))
+                self.assertEqual(concrete.kind, ('list', ('list', expected)))
+                self.assertFalse(concrete.pending)
+                other = ValueKind.STRING if expected == ValueKind.INTEGER else ValueKind.INTEGER
+                with self.assertRaises(EvaluationError) as raised:
+                    self.probe(expression, lambda node: ExpressionType(other, frozenset({token})))
+                self.assertEqual(raised.exception.dependent, frozenset({token}))
+        result = self.probe('[[[member]], [[1]]]', lambda node: ExpressionType(None, frozenset(), True))
+        self.assertEqual(result.kind, ('list', ('list', ('list', ValueKind.INTEGER))))
+        self.assertTrue(result.pending)
+
+    def test_partial_nested_shapes_cannot_hide_independent_known_conflicts(self):
+        token = object()
+        for elements in permutations(['[member]', '[1]', '["x"]']):
+            expression = '[' + ','.join(elements) + ']'
+            for evidence in [frozenset(), frozenset({token})]:
+                with self.subTest(expression=expression, evidence=evidence), self.assertRaises(EvaluationError) as raised:
+                    self.probe(expression, lambda node: ExpressionType(None, evidence, True))
+                self.assertEqual(raised.exception.dependent, frozenset())
+        result = self.probe('[[member], []]', lambda node: ExpressionType(ValueKind.INTEGER, frozenset({token})))
+        self.assertEqual(result.kind, ('list', ('list', ValueKind.INTEGER)))
+        self.assertEqual(result.dependent, frozenset({token}))
+
     def test_unknown_validity_syntax_and_malformed_adapter_are_explicit(self):
         for expression in ['every x in [1] {true}', '1 in [1]']:
             with self.subTest(expression=expression), self.assertRaises(EvaluationError) as raised:

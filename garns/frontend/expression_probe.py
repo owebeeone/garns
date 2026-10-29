@@ -133,19 +133,39 @@ def probe_expression(node, resolve):
     if kind == 'list_literal':
         known = [value for value in types if value.kind is not None]
         independent = [value for value in known if not value.dependent]
-        # An independent pair proves invalidity for every substitution. Otherwise
-        # only the pair establishing the mismatch supplies causal evidence.
-        for candidates in (independent, known):
-            if candidates:
-                left = candidates[0]
-                right = next((value for value in candidates[1:] if value.kind != left.kind), None)
-                if right is not None:
+        incompatible = object()
+        def refine(left, right):
+            # None is an unknown element identity even below a known list shape.
+            if left is None:
+                return right
+            if right is None:
+                return left
+            if (isinstance(left, tuple) and len(left) == 2 and left[0] == 'list' and
+                    isinstance(right, tuple) and len(right) == 2 and right[0] == 'list'):
+                element = refine(left[1], right[1])
+                return incompatible if element is incompatible else ('list', element)
+            return left if left == right else incompatible
+        def merge(candidates):
+            identity, evidence = None, frozenset()
+            for value in candidates:
+                combined = refine(identity, value.kind)
+                if combined is incompatible:
                     errors.append(EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
                                   'list elements require matching types', node.get('span'),
-                                  dependent=left.dependent | right.dependent))
-        # A closed element independently fixes the homogeneous element type,
-        # including when a containing list later compares this nested list.
-        type_causal = frozenset() if independent else causal
+                                  dependent=evidence | value.dependent))
+                else:
+                    identity = combined
+                    evidence |= value.dependent
+            return identity
+        # First validate independent known siblings against each other. Partial
+        # shapes refine rather than establish a mismatch; concrete conflicts stay
+        # hard even when an earlier sibling contains a dependent unknown.
+        independent_kind = merge(independent)
+        element_kind = merge(known)
+        # Independent evidence fixes the result only if it establishes the whole
+        # refined shape. A partial independent shape must not erase dependence on
+        # the operand supplying its otherwise unknown element identity.
+        type_causal = frozenset() if independent and independent_kind == element_kind else causal
         # An empty list is valid; contextual element admission belongs to adapters.
-        return finish(ExpressionType(('list', known[0].kind if known else None), type_causal, pending))
+        return finish(ExpressionType(('list', element_kind), type_causal, pending))
     fail(EvaluationErrorCode.UNSUPPORTED, 'malformed validity expression '+str(kind))

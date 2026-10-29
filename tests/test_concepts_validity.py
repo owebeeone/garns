@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from tests import test_concepts as fixtures
+from tests import test_constant_arguments as constants
 
 
 class PromotedValidityTests(unittest.TestCase):
@@ -10,6 +11,28 @@ class PromotedValidityTests(unittest.TestCase):
     resolve = fixtures.ConceptsTests.resolve
     valid = fixtures.ConceptsTests.valid
     codes = fixtures.ConceptsTests.codes
+    routes = constants.ConstantArgumentTests.routes
+
+    def test_nested_list_pending_types_refine_after_binding(self):
+        for literal in ('1', '"s"'):
+            for expression in ('[[M.enabled],['+literal+']]', '[['+literal+'],[M.enabled]]'):
+                with self.subTest(expression=expression):
+                    generic = 'module F<module M> requires supports('+expression+') {} '
+                    resolver, _ = self.routes(generic)
+                    self.assertTrue(any(o.get('reason') == 'pending template requirement'
+                                        for o in resolver.obligations))
+                    resolver, candidate = self.routes('module P {public alias enabled=('+literal+');} '+
+                        generic+' export create F<P> as x')
+                    self.assertTrue(resolver.components)
+                    self.assertTrue(candidate.objects)
+
+    def test_nested_list_dependent_mismatch_still_falls_back(self):
+        source = ('module P {public alias enabled=(1);} module F<module M> {} '
+                  'specialize<module M> module F<M> requires supports([[M.enabled],["x"]]) {} '
+                  'export create F<P> as x')
+        resolver, candidate = self.routes(source)
+        self.assertTrue(resolver.candidate_rejections)
+        self.assertTrue(candidate.candidate_rejections)
 
     def test_type_entities_are_not_primitive_values(self):
         for operand in ('Integer+1', 'not Boolean', 'Text+"x"'):
