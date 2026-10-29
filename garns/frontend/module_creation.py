@@ -351,6 +351,15 @@ class ComponentCreationPass:
                             origin,
                         )
                     )
+            if member.declaration_kind in {MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE}:
+                try:
+                    syntax = {'node': 'identifier', 'children': [{'token': 'NAME', 'text': member.name}]}
+                    self.context.resolved_aliases[item.identity] = self.binder.resolve(
+                        syntax, member.declaration_scope, frame.environment, origin, frame,
+                        _record_root=False)
+                except CreationFailure as failure:
+                    self.report(failure)
+                continue
             if member.declared_type_syntax is not None:
                 try:
                     resolved = self.binder.resolve(

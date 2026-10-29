@@ -717,7 +717,14 @@ def check_symbol(r, ref):
                 r.attempt(check_symbol, r, base)
         for typed in children(symbol.node):
             if typed['node'] in TYPE_NODES and symbol.kind not in {'shared'}:
-                r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
+                resolved = r.attempt(resolve_type, r, typed, scope, ref.env, 'type')
+                if resolved and symbol.kind in {'field', 'type', 'intent', 'value_type'}:
+                    resolved = r.attempt(r.dereference, resolved, scope, typed)
+                    if resolved and resolved.symbol.kind in {
+                        'module', 'world', 'build', 'deployment', 'recipe', 'profile',
+                        'predicate', 'function', 'operation', 'query', 'question'}:
+                        r.attempt(r.error, 'E_SCHEMA_TYPE', 'schema field/type declaration requires a type',
+                                  typed, scope, [resolved])
         if symbol.kind in {'module', 'world', 'build', 'deployment', 'context', 'record', 'trait', 'value_type',
                            'target', 'signature'}:
             for child in list(scope.names.values()):

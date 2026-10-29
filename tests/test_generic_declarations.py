@@ -235,6 +235,59 @@ class GenericDeclarationTests(unittest.TestCase):
         records = report['candidate_rejections']
         self.assertGreaterEqual(len({repr(r['arguments']) for r in records}), 2)
 
+    def test_chained_successful_lookup_preserves_causal_evidence(self):
+        for member in ('Inner', 'Chain'):
+            primary = 'alias Choose<module T> = T; '
+            specialized = 'specialize<module T> alias Choose<T> = T.'+member+'.Missing; '
+            for declarations in (primary+specialized, specialized+primary):
+                with self.subTest(member=member, declarations=declarations):
+                    _, context = self.routes('module Source {public alias Inner=Text; '
+                        'public alias Chain=Inner;} '+declarations+
+                        'module Consumer<module T> {} export create Consumer<Choose<Source>> as x')
+                    self.assertTrue(context.candidate_rejections)
+        self.rejected_by_both('module Source {public alias Inner=Text;} alias Choose<module T> = T; '
+            'specialize<module T> alias Choose<T> = Source.Inner.Missing; '
+            'module Consumer<module T> {} export create Consumer<Choose<Source>> as x')
+
+    def test_general_alias_publication_preserves_non_type_targets(self):
+        for kind in ('module', 'profile', 'recipe read'):
+            with self.subTest(kind=kind):
+                _, context = self.routes('module M {public '+kind+' F<type T> {} '
+                    'public alias Chosen=F<Text>; public alias Again=F<Text>;} export create M as x')
+                aliases = [item for item in context.objects if item.name in {'Chosen', 'Again'}]
+                self.assertEqual(len(aliases), 2)
+                targets = [context.resolved_aliases[item.identity] for item in aliases]
+                self.assertEqual(targets[0].key, targets[1].key)
+                self.assertEqual(targets[0].value.declaration.name, 'F')
+                self.assertIn('Text', [binding.argument.value.constructor
+                    for binding in targets[0].value.environment.bindings.values()])
+                self.assertEqual(len({item.component.identity for item in context.objects}), 1)
+                self.assertTrue(all(item.identity not in context.resolved_types for item in aliases))
+        self.rejected_by_both('module M {public module F<type T> {} '
+            'public record Row {item:F<Text>}} export create M as x')
+        self.rejected_by_both('module M {public module F<type T> {} '
+            'public type Wrong=F<Text>} export create M as x')
+
+    def test_list_expected_type_dependence_is_retained(self):
+        for literal in ('[]', '[1]'):
+            with self.subTest(literal=literal):
+                prefix = 'alias Choose<type T> = T; specialize<type T,value W:T='+literal+'> '
+                suffix = 'alias Choose<list<T>> = T; '
+                resolver, context = self.routes(prefix+suffix+
+                    'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
+                self.assertTrue(context.candidate_rejections)
+                self.assertTrue(resolver.candidate_rejections)
+                self.routes(prefix+suffix+
+                    'module M {public record Row {item:Choose<list<list<Integer>>>}} export create M as x')
+                self.rejected_by_both(prefix.replace('W:T=', 'W:Integer=')+suffix+
+                    'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
+        self.routes('alias Choose<value V:Integer> = V; '
+            'specialize<value V:Integer> alias Choose<V> = [V,"x"]; '
+            'module M<value N:Integer> {} export create M<Choose<1>> as x')
+        self.rejected_by_both('alias Choose<type T> = T; '
+            'specialize<type T,value W:T=[1,"x"]> alias Choose<list<T>> = T; '
+            'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
+
 
 if __name__ == '__main__':
     unittest.main()

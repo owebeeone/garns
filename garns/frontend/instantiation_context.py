@@ -158,6 +158,7 @@ class InstantiationContext:
         default_factory=list, freeze=freeze_sequence
     )
     resolved_types: dict = field(default_factory=dict, freeze=freeze_mapping)
+    resolved_aliases: dict = field(default_factory=dict, freeze=freeze_mapping)
     candidate_rejections: list[CandidateRejection] = field(
         default_factory=list, freeze=freeze_sequence
     )

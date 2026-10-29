@@ -1,7 +1,7 @@
 """Closed package/module scopes, declaration origins, specialization and visibility."""
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 import json
 
@@ -349,7 +349,8 @@ class Resolver:
                     if 'family' in found.symbol.flags:
                         return Ref(actual.symbol, actual.env, actual.instance, actual.args,
                                    actual.surface, actual.role_owner, actual.family_contracts +
-                                   ((found.symbol, dict(env)),), actual.provenance)
+                                   ((found.symbol, dict(env)),), actual.provenance,
+                                   substituted=actual.substituted)
                     return actual
                 instance = found.instance
                 for frame in reversed(self.active_refs):
@@ -364,7 +365,8 @@ class Resolver:
                     lexical = lexical.parent
                 specialized = {k: v for k, v in {**found.env, **env}.items() if k in allowed}
                 return Ref(found.symbol, specialized, instance, found.args,
-                           found.surface, found.role_owner, found.family_contracts, found.provenance)
+                           found.surface, found.role_owner, found.family_contracts, found.provenance,
+                           substituted=found.substituted.union(*(v.substituted for v in specialized.values())))
             if (current.owner and current is current.owner.members and
                     current.owner.kind in {'module', 'world', 'context', 'target', 'record', 'trait', 'deployment'} and
                     ('bases', current.owner.uid) not in self.checking):
@@ -476,7 +478,8 @@ class Resolver:
             if symbol.specializations and not all(f.uid in ref.env for f in symbol.formals):
                 self.error('E_FAMILY_SURFACE', 'unspecialized family has no implicit common '
                            'surface; require an explicit interface', node, scope, [symbol])
-            return Ref(symbol, ref.env, ref.instance, ref.args, True, provenance=ref.provenance)
+            return Ref(symbol, ref.env, ref.instance, ref.args, True, provenance=ref.provenance,
+                       substituted=ref.substituted)
         if name == 'IdentityRole' and symbol.kind in {'target', 'resource_kind'}:
             return Ref(Symbol('IdentityRole', 'role_constraint', node, symbol.file, scope,
                               alias=ref), ref.env, ref.instance)
@@ -491,7 +494,8 @@ class Resolver:
             alternatives = [self.member(a, name, scope, node) for a in ref.args]
             if alternatives:
                 return Ref(Symbol('type_union', 'type_expression', node, symbol.file, scope),
-                           args=tuple(alternatives))
+                           args=tuple(alternatives), substituted=ref.substituted.union(
+                               *(alternative.substituted for alternative in alternatives)))
         found = self.members(ref, name, scope, node)
         if found:
             if symbol.kind in {'target', 'source', 'view'} and found.symbol.kind == 'field':
@@ -520,20 +524,20 @@ class Resolver:
         if symbol.kind in {'member', 'field', 'local', 'method', 'host', 'derived', 'value'}:
             target = self.value_type(ref, scope, node)
             if target:
-                result = self.member(target, name, scope, node)
+                result = self.member(replace(target, substituted=target.substituted | ref.substituted), name, scope, node)
                 if (getattr(self, 'references', None) and symbol.kind == 'host' and
                         result.symbol.kind == 'method'):
                     self.references.receiver(result, ref)
-                return result
+                return replace(result, substituted=result.substituted | ref.substituted)
         if symbol.kind in {'type', 'intent', 'format', 'value_type'} and symbol.declared_type:
             target = self.value_type(ref, scope, node)
             if target.symbol is not symbol:
-                return self.member(target, name, scope, node)
+                return self.member(replace(target, substituted=target.substituted | ref.substituted), name, scope, node)
         if symbol.name == 'identity' and ref.args:
             return self.member(ref.args[0], name, scope, node)
         if symbol.name in {'list', 'set', 'optional'} and ref.args:
             member = self.member(ref.args[0], name, scope, node)
-            return Ref(symbol, args=(member,))
+            return Ref(symbol, args=(member,), substituted=ref.substituted | member.substituted)
         if symbol.kind == 'type_expression':
             candidates = [self.attempt(self.member, arg, name, scope, node) for arg in ref.args
                           if arg.symbol.kind != 'null']
@@ -617,7 +621,8 @@ class Resolver:
                     self.error('E_PARENT_KIND', 'inheritance requires a '+expected_kind, base,
                                symbol.members, [value])
                 result.append((base, Ref(value.symbol, value.env, ref.instance, value.args,
-                                  provenance=ref.provenance or value.provenance)))
+                                  provenance=ref.provenance or value.provenance,
+                                  substituted=ref.substituted | value.substituted)))
             if symbol.kind == 'deployment':
                 inherited = first(symbol.node, 'path')
                 if inherited:
@@ -637,14 +642,16 @@ class Resolver:
         symbol = ref.symbol
         if symbol.kind == 'projection_row' and symbol.alias:
             if symbol.members and name in symbol.members.names:
-                return symbol.members.names[name]
+                found = symbol.members.names[name]
+                return replace(found, substituted=found.substituted | ref.substituted)
             return self.members(symbol.alias, name, scope, node, seen=seen, public_only=public_only)
         if symbol.kind == 'type_expression' and symbol.name == 'type_union':
             found = [self.members(a, name, scope, node, seen=seen, public_only=public_only)
                      for a in ref.args]
             if found and all(found):
                 return Ref(Symbol('type_union', 'type_expression', node, symbol.file, scope),
-                           args=tuple(found))
+                           args=tuple(found), substituted=ref.substituted.union(
+                               *(item.substituted for item in found)))
             return None
         seen = set() if seen is None else seen
         key = (symbol.uid, name, ref.instance)
@@ -658,15 +665,16 @@ class Resolver:
             if public_only and found.symbol.visibility != 'public':
                 return None
             candidate = Ref(found.symbol, {**found.env, **ref.env}, ref.instance,
-                            provenance=found.provenance or ref.provenance)
+                            provenance=found.provenance or ref.provenance,
+                            substituted=found.substituted | ref.substituted)
             if not self.accessible(candidate, scope):
                 self.error('E_VISIBILITY', f'{name} is {found.symbol.visibility}', node, scope,
-                           [found])
+                           [found], dependent=candidate.substituted)
             return candidate
         from .inheritance import named_base
         alias = named_base(self, ref, name, scope, node)
         if alias is not None:
-            return alias
+            return replace(alias, substituted=alias.substituted | ref.substituted)
         found = []
         for base in self.bases(ref, scope, node):
             candidate = self.members(base, name, scope, node, seen=seen.copy(),
@@ -749,7 +757,7 @@ class Resolver:
         from .composition import owner_instance
         symbol = ref.symbol
         if symbol.alias:
-            return symbol.alias
+            return replace(symbol.alias, substituted=symbol.alias.substituted | ref.substituted)
         if symbol.declared_type:
             frames = []
             lexical = symbol.scope
@@ -773,8 +781,8 @@ class Resolver:
                                                   for n in modifiers):
                     optional = Symbol('optional', 'type_expression', symbol.node,
                                       symbol.file, symbol.scope)
-                    return Ref(optional, args=(resolved,))
-                return resolved
+                    return Ref(optional, args=(resolved,), substituted=resolved.substituted | ref.substituted)
+                return replace(resolved, substituted=resolved.substituted | ref.substituted)
             finally:
                 if frames:
                     del self.active_refs[-len(frames):]

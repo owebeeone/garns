@@ -109,7 +109,7 @@ class CreationBinder:
         self.probes.fail(kind, message, origin, related, dependent=dependent)
         self.fail(message, origin, related=related)
 
-    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None):
+    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None, _record_root=True):
         actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
         if node is not None and node['node'] not in {'identifier', 'type_ref'}:
             return self.resolve_constant(node, scope, environment, origin, frame)
@@ -248,7 +248,8 @@ class CreationBinder:
             return TemplateArgument(key, TypeValue(name, arguments),
                                     substituted=combine_dependence(*(a.substituted for a in arguments)))
         owner_frame = self.declaring_frame(symbol, frame)
-        self.record_reference(symbol, owner_frame, origin)
+        if _record_root:
+            self.record_reference(symbol, owner_frame, origin)
         if isinstance(symbol, Parameter):
             if argument_nodes:
                 self.fail(
