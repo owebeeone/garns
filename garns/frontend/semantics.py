@@ -762,6 +762,10 @@ def check_symbol(r, ref):
                     r.attempt(r.error, 'E_CONFORMANCE', 'unsatisfied declared conformance',
                               conformance, scope, [expected])
         if symbol.kind == 'target':
+            from .target_naming import resolve_attachment
+            attachment = resolve_attachment(r, ref, 'target_name_clause')
+            if attachment is not None:
+                r.target_names[ref.identity()] = attachment
             for clause in children(symbol.node):
                 if clause['node'] in {'identity_clause', 'unique_clause'}:
                     for typed in children(clause, 'type_ref'):

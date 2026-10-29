@@ -1,6 +1,6 @@
 """Direct frontend graph views. No copied IR or physical naming policy."""
 from types import MappingProxyType
-from .api import (Declaration, Field, Type, Resource, World, ResolvedGraph, Callable,
+from .api import (TargetAttachment, Declaration, Field, Type, Resource, World, ResolvedGraph, Callable,
                   Expression, NameExpression, CallExpression, LiteralExpression, ValidationInputExpression)
 from ..frontend.model import Ref, children, first, tokens, TYPE_KINDS, CALLABLE_KINDS
 from ..frontend.collections import frames
@@ -9,6 +9,23 @@ from ..frontend.analysis import analyze_resolved
 
 class GraphError(ValueError):
     pass
+
+
+class _TargetAttachment(TargetAttachment):
+    def __init__(self, graph, ref, owner_path, symbol, kind):
+        self._module = graph._view(ref)
+        self._owner_path = owner_path
+        clause = first(symbol.node, kind)
+        self._origin = MappingProxyType(dict(file=str(symbol.file), **clause.get('span', {})))
+    @property
+    def module(self):
+        return self._module
+    @property
+    def owner_path(self):
+        return self._owner_path
+    @property
+    def origin(self):
+        return self._origin
 
 
 class _Declaration(Declaration):
@@ -39,6 +56,18 @@ class _Declaration(Declaration):
         symbols = self._graph._binding_symbols
         return tuple((self._graph._view(Ref(symbols[key])), self._graph._view(value))
                      for key, value in self._ref.env.items() if key in symbols)
+    @property
+    def target_scopes(self):
+        r = self._graph._resolver
+        symbols = self._graph._binding_symbols
+        result = []
+        for length in range(1, len(self._ref.instance) + 1):
+            instance = self._ref.instance[:length]
+            if instance in r.target_scopes:
+                ref, symbol = r.target_scopes[instance]
+                path = tuple(symbols[uid].name for uid in instance)
+                result.append(_TargetAttachment(self._graph, ref, path, symbol, 'target_scope_clause'))
+        return tuple(result)
     @property
     def arguments(self):
         return tuple(self._graph._view(value) for value in self._ref.args)
@@ -84,6 +113,12 @@ class _Type(_Declaration, Type):
 
 
 class _Resource(_Declaration, Resource):
+    @property
+    def target_name(self):
+        ref = self._graph._resolver.target_names.get(self.identity)
+        return (_TargetAttachment(self._graph, ref, self.path, self._ref.symbol, 'target_name_clause')
+                if ref is not None else None)
+
     @property
     def row_type(self):
         typed = first(self._ref.symbol.node, 'type_ref')

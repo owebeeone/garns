@@ -153,3 +153,33 @@ Run the final family/visitor checks with
 `python -m unittest discover -s tests -p test_template_acceptance.py`.
 The complete database-free suite is `python tools/run_tests.py`; actual database
 and corpus groups are separate selections.
+
+## Target naming attachments
+
+A creation may attach an ordinary module definition with `target_scope`:
+
+```garns
+create Accounts as personal target_scope Tag<"crm">
+```
+
+A resource header may supply a base-name module with `target_name`:
+
+```garns
+module AccountStore<value TableName:Text> {
+    public record Row {Id:Integer}
+    public resource Accounts of Row target_name Name<TableName> {identity(Id) supplied}
+}
+```
+
+These examples use the illustrative modules in
+[examples/target-naming/naming.garns](examples/target-naming/naming.garns).
+Import the modules as usual; `Tag` and `Schema` default Position to `prefix`.
+Attachments bind in the author's environment without allocating components or
+changing logical names. The graph explorer exposes `target_scopes` in creation
+ownership order and `target_name` on resources. Both carry bound module views,
+structured owner paths and clause origins. Omission means no naming attachment.
+Only one clause of each kind is permitted at its attachment site.
+
+GARNS validates module binding, not database naming policy. Backend support,
+prefix/postfix/schema composition, final names and collision rejection are
+separate work; the retained PostgreSQL probe does not yet interpret these clauses.

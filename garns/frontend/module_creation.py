@@ -150,6 +150,19 @@ class ComponentCreationPass:
         finally:
             self.active_requests.remove(key)
 
+    def target_attachment(self, declaration, kind, environment, origin, frame):
+        clause = first(declaration.syntax, kind)
+        if clause is None:
+            return None
+        value = self.binder.resolve(first(clause, 'type_ref'), declaration.declaration_scope,
+                                    environment, origin, frame).value
+        if isinstance(value, Module):
+            value = self.binder.bind(value, [], declaration.declaration_scope,
+                                     environment, origin, frame)
+        if not isinstance(value, BoundModule) or not isinstance(value.declaration, Module) or value.declaration.module_kind is not ModuleKind.MODULE:
+            self.binder.fail('target metadata requires a module definition', origin)
+        return value
+
     def expand(self, declaration, frame, origin):
         node = first(declaration.syntax, "type_ref")
         segments = children(node, "type_segment")
@@ -242,6 +255,7 @@ class ComponentCreationPass:
                 origin,
                 DiagnosticCode.LIMIT,
             )
+        attachment = self.target_attachment(declaration, 'target_scope_clause', environment, origin, frame)
         binding_causes = []
         binding_environment = bound.environment
         while binding_environment is not None:
@@ -263,6 +277,8 @@ class ComponentCreationPass:
             self.binder.fail(str(error), origin)
         if item is None:
             self.binder.fail("cannot create an incomplete definition", origin)
+        if attachment is not None:
+            self.context.target_scopes[item.identity] = attachment
         child_frame = CreationFrame(item, frame)
         self.frames[item.component.identity] = child_frame
         self.creation_declarations[item.component.identity] = declaration
@@ -329,6 +345,12 @@ class ComponentCreationPass:
                 member.name,
                 (member.origin, item.component.origin),
             )
+            if first(member.syntax or {}, 'target_name_clause') is not None:
+                try:
+                    self.context.target_names[item.identity] = self.target_attachment(
+                        member, 'target_name_clause', frame.environment, origin, frame)
+                except CreationFailure as failure:
+                    self.report(failure)
             if member.declaration_kind in {
                 MemberKind.HOST_REQUIREMENT,
                 MemberKind.MODULE_REQUIREMENT,

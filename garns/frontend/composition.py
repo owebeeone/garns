@@ -84,6 +84,8 @@ def create(r, ref, scope, node):
                 'world', 'parameter', 'dependent'}:
             r.error('E_CONFIGURATION_KIND', 'builds and deployments create worlds as roots',
                     node, scope, [target])
+        from .target_naming import resolve_attachment
+        attachment = resolve_attachment(r, ref, 'target_scope_clause')
         result = replace(target, instance=ref.instance + (symbol.uid,),
                          provenance=ref.provenance or target.provenance)
         captured = dict(r.owner_contexts.get(target.instance, {}))
@@ -95,6 +97,8 @@ def create(r, ref, scope, node):
         captured[target.symbol.uid] = result.instance
         r.owner_contexts[result.instance] = captured
         r.components[result.instance] = result
+        if attachment is not None:
+            r.target_scopes[result.instance] = (attachment, symbol)
         return result
     finally:
         if frames:

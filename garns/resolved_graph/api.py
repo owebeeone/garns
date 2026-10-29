@@ -6,6 +6,23 @@ Identity values are opaque and meaningful within one graph, not migration keys.
 from abc import ABC, abstractmethod
 
 
+class TargetAttachment(ABC):
+    @property
+    @abstractmethod
+    def module(self):
+        """Bound module declaration, including evaluated arguments and bindings."""
+
+    @property
+    @abstractmethod
+    def owner_path(self):
+        """Structured logical path of the creation or resource carrying this clause."""
+
+    @property
+    @abstractmethod
+    def origin(self):
+        """Read-only source location of the authored clause."""
+
+
 class Declaration(ABC):
     @property
     @abstractmethod
@@ -31,6 +48,11 @@ class Declaration(ABC):
     @abstractmethod
     def bindings(self):
         """Tuple of (formal declaration, resolved actual declaration) pairs."""
+
+    @property
+    def target_scopes(self):
+        """Creation attachments in outer-to-inner order; no backend interpretation."""
+        return ()
 
     @property
     def arguments(self):
@@ -98,6 +120,11 @@ class Callable(Declaration):
 
 
 class Resource(Declaration):
+    @property
+    def target_name(self):
+        """Resource base-name module attachment, or None."""
+        return None
+
     @property
     @abstractmethod
     def row_type(self):

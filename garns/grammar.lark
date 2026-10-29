@@ -105,7 +105,7 @@ rule_decl: [KW_FINAL] KW_RULE [KW_TIMING path] (":" expr | condition_block)
 change_handler: KW_ON event_list effects_block
 event_list: event_spec ("," event_spec)*
 event_spec: name ["(" name_list ")"]
-resource_decl: KW_RESOURCE name [KW_OF type_ref] [conformance] "{" (resource_member ";"?)* "}"
+resource_decl: KW_RESOURCE name [KW_OF type_ref] [conformance] [target_name_clause] "{" (resource_member ";"?)* "}"
 // Read-only keyed relations. Providers and realization are host/lowering contracts.
 source_decl: KW_SOURCE name KW_OF type_ref "{" collection_key ";"? "}"
 view_decl: [KW_CONTEXTUAL] KW_VIEW name KW_OF type_ref "{" collection_key ";"? [depends_clause ";"?] (authority_section ";"?)* KW_SELECT query_block "}"
@@ -253,7 +253,9 @@ for_effect: KW_FOR KW_EACH name KW_IN filtered_expr effects_block
 object_effect: (KW_RETAIN_OBJECT | KW_RELEASE_OBJECT | KW_RELEASE_OBJECTS | KW_RELEASE_OBJECTS_FOR_REMOVED_ROWS) object_literal
 expr_call: callable_path "(" [argument ("," argument)*] ")"
 expr_list: expr ("," expr)*
-create_decl: KW_CREATE type_ref KW_AS name
+create_decl: KW_CREATE type_ref KW_AS name [target_scope_clause]
+target_scope_clause: KW_TARGET_SCOPE type_ref
+target_name_clause: KW_TARGET_NAME type_ref
 world_decl: KW_WORLD name [template_parameters] [KW_INHERITS base_spec ("," base_spec)*] (world_body | ";")
 world_body: "{" ((world_property | module_member) ";"?)* "}" -> module_body
 world_property: KW_DURABILITY KW_DURABLE | KW_WRITERS KW_GOVERNED | KW_PUBLICATION (KW_STRONG | KW_LOCAL_ATOMIC)
@@ -707,6 +709,8 @@ KW_ZONE: /zone(?![A-Za-z0-9_])/
 export_path: EXPORT_NAME ("." name)*
 EXPORT_NAME: /(?!module\b|world\b|build\b|deployment\b|create\b)[A-Za-z_][A-Za-z0-9_]*/
 
+KW_TARGET_SCOPE: /target_scope(?![A-Za-z0-9_])/
+KW_TARGET_NAME: /target_name(?![A-Za-z0-9_])/
 KW_CREATE: /create(?![A-Za-z0-9_])/
 KW_COMPONENT: /component(?![A-Za-z0-9_])/
 KW_ALIAS: /alias(?![A-Za-z0-9_])/

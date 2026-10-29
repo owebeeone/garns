@@ -157,6 +157,8 @@ class InstantiationContext:
     diagnostics: list[InstantiationDiagnostic] = field(
         default_factory=list, freeze=freeze_sequence
     )
+    target_scopes: dict = field(default_factory=dict, freeze=freeze_mapping)
+    target_names: dict = field(default_factory=dict, freeze=freeze_mapping)
     resolved_types: dict = field(default_factory=dict, freeze=freeze_mapping)
     resolved_aliases: dict = field(default_factory=dict, freeze=freeze_mapping)
     candidate_rejections: list[CandidateRejection] = field(

@@ -36,6 +36,8 @@ class Resolver:
         self.stack = []
         self.active_refs = []
         self.components = {}
+        self.target_scopes = {}
+        self.target_names = {}
         self.owner_contexts = {}
         self.inherited_components = set()
         self.checking = set()
