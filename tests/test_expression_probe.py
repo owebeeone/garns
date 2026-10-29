@@ -1,5 +1,6 @@
 """Noncomputing validity contracts using actual positioned parser expressions."""
 from dataclasses import FrozenInstanceError
+from itertools import permutations
 import unittest
 from unittest.mock import patch
 
@@ -106,6 +107,59 @@ class ExpressionProbeTests(unittest.TestCase):
             self.probe('member', pending)
         self.assertEqual(raised.exception.dependent, frozenset({token}))
         self.assertIsNotNone(raised.exception.origin)
+
+    def test_parent_admission_prefers_independent_errors_in_every_order(self):
+        token = object()
+        resolve = lambda node: ExpressionType(ValueKind.STRING, frozenset({token}))
+        expressions = ['member / true', 'true / member', 'member and 1', '1 and member',
+                       'member < true < 1', '1 < true < member']
+        for expression in expressions:
+            for wrapped in [expression, '(' + expression + ')', '[' + expression + ']']:
+                with self.subTest(expression=wrapped), self.assertRaises(EvaluationError) as raised:
+                    self.probe(wrapped, resolve)
+                self.assertEqual(raised.exception.code, EvaluationErrorCode.OPERAND_TYPE)
+                self.assertEqual(raised.exception.dependent, frozenset())
+
+    def test_list_conflict_uses_actual_independent_pair_in_all_permutations(self):
+        token = object()
+        for member_kind in [ValueKind.INTEGER, ValueKind.STRING]:
+            resolve = lambda node: ExpressionType(member_kind, frozenset({token}))
+            for elements in permutations(['member', '1', '"x"']):
+                expression = '[' + ','.join(elements) + ']'
+                for wrapped in [expression, '[' + expression + ']', '(' + expression + ')']:
+                    with self.subTest(expression=wrapped, member_kind=member_kind), self.assertRaises(EvaluationError) as raised:
+                        self.probe(wrapped, resolve)
+                    self.assertEqual(raised.exception.dependent, frozenset())
+        resolve = lambda node: ExpressionType(ValueKind.INTEGER, frozenset({token}))
+        for elements in permutations(['[member,1]', '["x"]']):
+            with self.subTest(elements=elements), self.assertRaises(EvaluationError) as raised:
+                self.probe('[' + ','.join(elements) + ']', resolve)
+            self.assertEqual(raised.exception.dependent, frozenset())
+        for expression in ['[member, "x"]', '["x", member]', '[[member], ["x"]]']:
+            with self.subTest(expression=expression), self.assertRaises(EvaluationError) as raised:
+                self.probe(expression, resolve)
+            self.assertEqual(raised.exception.dependent, frozenset({token}))
+        self.assertEqual(self.probe('[member,1,2]', resolve).kind, ('list', ValueKind.INTEGER))
+
+    def test_callback_dependent_errors_preserve_independent_sibling_checks(self):
+        token = object()
+        seen = []
+        def resolve(node):
+            name = next(child['text'] for child in node['children'] if 'token' in child)
+            seen.append(name)
+            if name == 'missing':
+                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'dependent missing', dependent=frozenset({token}))
+            raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'independent unknown', dependent=frozenset())
+        for expression in ['missing + Unknown', 'Unknown + missing',
+                           '[missing,Unknown]', '[Unknown,missing]',
+                           'missing and (1 + "x")', '(1 + "x") and missing']:
+            with self.subTest(expression=expression), self.assertRaises(EvaluationError) as raised:
+                self.probe(expression, resolve)
+            self.assertEqual(raised.exception.dependent, frozenset())
+        self.assertIn('Unknown', seen)
+        with self.assertRaises(EvaluationError) as raised:
+            self.probe('missing', resolve)
+        self.assertEqual(raised.exception.dependent, frozenset({token}))
 
     def test_unknown_validity_syntax_and_malformed_adapter_are_explicit(self):
         for expression in ['every x in [1] {true}', '1 in [1]']:

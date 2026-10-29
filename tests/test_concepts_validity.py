@@ -10,6 +10,22 @@ class PromotedValidityTests(unittest.TestCase):
     resolve = fixtures.ConceptsTests.resolve
     valid = fixtures.ConceptsTests.valid
     codes = fixtures.ConceptsTests.codes
+
+    def test_type_entities_are_not_primitive_values(self):
+        for operand in ('Integer+1', 'not Boolean', 'Text+"x"'):
+            with self.subTest(operand=operand):
+                resolver = self.resolve('module F<type T> requires supports('+operand+
+                                        ') {} export create F<Text> as x')
+                self.assertEqual({d.code for d in resolver.diagnostics}, {'E_CONSTANT_OPERAND_TYPE'})
+                self.assertTrue(all(d.line == 1 and d.column > 1 for d in resolver.diagnostics))
+                self.assertFalse(resolver.components)
+        for operand in ('Integer', 'Boolean', 'Text', '1+1', 'not false', '"a"+"b"'):
+            with self.subTest(operand=operand):
+                self.valid('module F<type T> requires supports('+operand+
+                           ') {} export create F<Text> as x')
+        self.valid('module P {public predicate Check(x:Integer)=true} '
+                   'module F<module M> requires supports(M.Check(1) and true) {} '
+                   'export create F<P> as x')
     def test_closed_invalid_operands_are_hard(self):
         for operand in ('1+"x"', 'not 1', '1 and 2', '1<"x"'):
             with self.subTest(operand=operand):

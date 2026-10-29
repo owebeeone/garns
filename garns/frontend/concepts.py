@@ -20,7 +20,7 @@ def operand_type(r, node, scope, env):
     from .specialization import dependent
     from ..values.evaluator import element_identity
 
-    def resolve(syntax):
+    def describe(syntax):
         ref = (r.resolve_type(syntax, scope, env, 'argument')
                if syntax['node'] == 'type_ref' else expression(r, syntax, scope, env))
         if ref is None:
@@ -31,6 +31,14 @@ def operand_type(r, node, scope, env):
             return ExpressionType(element_identity(ref.symbol.constant), ref.substituted)
         if dependent(ref):
             return ExpressionType(None, ref.substituted, True)
+        # A type entity is resolvable but is not a value of that type. Calls
+        # return a type description, whereas bare names retain entity category.
+        value_reference = ref.symbol.kind in {'field', 'local', 'member', 'host',
+                                               'derived', 'value'}
+        call_result = syntax['node'] == 'postfix' and any(
+            tokens(part)[:1] in (['('], ['[']) for part in children(syntax)[1:])
+        if not value_reference and not call_result:
+            return ExpressionType(('entity', ref.identity()), ref.substituted)
         typed = value(r, ref, scope, syntax)
         typed = canonical(r, typed)
         causal = ref.substituted | typed.substituted
@@ -40,6 +48,10 @@ def operand_type(r, node, scope, env):
                       'Boolean': ValueKind.BOOLEAN}
         return ExpressionType(primitives.get(typed.symbol.name,
                               ('entity', typed.identity())), causal)
+    def resolve(syntax):
+        # Keep permitted lookup rejection in the checker's typed channel until
+        # it has validated independent siblings, just as constant validation does.
+        return r.substitution.constant_lookup(lambda unused: describe(syntax), ())
     return probe_expression(node, resolve)
 
 

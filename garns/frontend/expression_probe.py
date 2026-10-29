@@ -82,13 +82,18 @@ def probe_expression(node, resolve):
     pending = any(value.pending for value in types)
     def finish(value):
         if errors:
-            raise errors[0]
+            # Parent admission can reveal an independent error after a child or
+            # earlier operand failed dependently. Complete admission first.
+            hard = next((error for error in errors if error.code is EvaluationErrorCode.UNSUPPORTED or
+                         (error.code is not EvaluationErrorCode.DEPENDENT and not error.dependent)), None)
+            raise hard or errors[0]
         return value
     def result(identity):
         return finish(ExpressionType(identity, causal, pending))
     def require(value, accepted, message):
         if value.kind not in accepted and not (value.pending and value.kind is None):
-            fail(EvaluationErrorCode.OPERAND_TYPE, message, value.dependent)
+            errors.append(EvaluationError(EvaluationErrorCode.OPERAND_TYPE, message,
+                                          node.get('span'), dependent=value.dependent))
     if kind in {'grouped', 'argument'} and len(types) == 1:
         return finish(types[0])
     if kind in {'not_expr', 'negate'} and len(types) == 1:
@@ -114,9 +119,11 @@ def probe_expression(node, resolve):
                 accepted = (ValueKind.INTEGER, ValueKind.STRING) if operator == '+' else (ValueKind.INTEGER,)
             for value in (left, right):
                 if value.kind not in accepted and not (value.pending and value.kind is None):
-                    fail(EvaluationErrorCode.OPERAND_TYPE, 'invalid operand type for '+operator, value.dependent)
+                    errors.append(EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
+                                  'invalid operand type for '+operator, node.get('span'), dependent=value.dependent))
             if left.kind is not None and right.kind is not None and left.kind != right.kind:
-                fail(EvaluationErrorCode.OPERAND_TYPE, 'matching operand types required for '+operator, operands)
+                errors.append(EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
+                              'matching operand types required for '+operator, node.get('span'), dependent=operands))
             if kind == 'comparison':
                 left = right
             else:
@@ -125,8 +132,20 @@ def probe_expression(node, resolve):
         return result(ValueKind.BOOLEAN) if kind == 'comparison' else finish(left)
     if kind == 'list_literal':
         known = [value for value in types if value.kind is not None]
-        if known and any(value.kind != known[0].kind for value in known):
-            fail(EvaluationErrorCode.OPERAND_TYPE, 'list elements require matching types', causal)
+        independent = [value for value in known if not value.dependent]
+        # An independent pair proves invalidity for every substitution. Otherwise
+        # only the pair establishing the mismatch supplies causal evidence.
+        for candidates in (independent, known):
+            if candidates:
+                left = candidates[0]
+                right = next((value for value in candidates[1:] if value.kind != left.kind), None)
+                if right is not None:
+                    errors.append(EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
+                                  'list elements require matching types', node.get('span'),
+                                  dependent=left.dependent | right.dependent))
+        # A closed element independently fixes the homogeneous element type,
+        # including when a containing list later compares this nested list.
+        type_causal = frozenset() if independent else causal
         # An empty list is valid; contextual element admission belongs to adapters.
-        return result(('list', known[0].kind if known else None))
+        return finish(ExpressionType(('list', known[0].kind if known else None), type_causal, pending))
     fail(EvaluationErrorCode.UNSUPPORTED, 'malformed validity expression '+str(kind))

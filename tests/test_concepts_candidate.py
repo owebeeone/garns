@@ -145,3 +145,52 @@ class CandidateConceptTests(unittest.TestCase):
                     'requires supports('+operand+') {} create F<Text> as x')
                 self.assertTrue(self.errors(result))
                 self.assertFalse(result.candidate_rejections)
+
+    def test_missing_dependent_lookup_does_not_hide_independent_siblings(self):
+        for operand in ('M.Missing + Unknown', 'Unknown + M.Missing',
+                        '[M.Missing, Unknown]', '[Unknown, M.Missing]',
+                        'M.Missing and (1 + "x")', '(1 + "x") and M.Missing'):
+            with self.subTest(operand=operand):
+                source = ('module P {} module F<module M> {} '
+                    'specialize<module M> module F<M> requires supports('+operand+') {} '
+                    'create F<P> as x')
+                self.assert_hard_in_both_routes(source)
+                result = self.create(source)
+                self.assertTrue(self.errors(result))
+                self.assertFalse(result.candidate_rejections)
+                if 'Unknown' in operand:
+                    self.assertTrue(any('Unknown' in message for message in self.errors(result)),
+                                    self.errors(result))
+
+    def test_missing_dependent_lookup_alone_retains_primary_fallback(self):
+        result = self.create('module P {} module F<module M> {record Fallback {id:Integer}} '
+            'specialize<module M> module F<M> requires supports(M.Missing) {} create F<P> as x')
+        self.assertEqual(self.errors(result), [])
+        self.assertTrue(result.candidate_rejections)
+        self.assertIn('Fallback', [item.name for item in result.objects])
+
+    def assert_hard_in_both_routes(self, source):
+        from garns.frontend.resolver import Resolver
+        path = Path('candidate-concepts-both.garns').resolve()
+        document = tree_document(parse_text(source, self.parser), source, str(path))
+        candidate = create_components(collect_modules({path: document}))
+        self.assertTrue(self.errors(candidate))
+        self.assertFalse(candidate.candidate_rejections)
+        promoted = Resolver({path: document}).run()
+        self.assertTrue(promoted['diagnostics'])
+
+    def test_independent_operand_admission_remains_hard_in_both_orders(self):
+        for operand in ('M.enabled / true', 'true / M.enabled',
+                        'M.enabled and 1', '1 and M.enabled'):
+            with self.subTest(operand=operand):
+                self.assert_hard_in_both_routes('module P {public alias enabled = ("s");} '
+                    'module F<module M> {} specialize<module M> module F<M> '
+                    'requires supports('+operand+') {} create F<P> as x')
+
+    def test_independent_list_conflicts_remain_hard_for_all_permutations(self):
+        from itertools import permutations
+        for elements in permutations(('M.enabled', '1', '"x"')):
+            with self.subTest(elements=elements):
+                self.assert_hard_in_both_routes('module P {public alias enabled = ("s");} '
+                    'module F<module M> {} specialize<module M> module F<M> '
+                    'requires supports(['+', '.join(elements)+']) {} create F<P> as x')

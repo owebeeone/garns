@@ -86,7 +86,13 @@ class CreationConditions:
                                     for name in tokens(syntax) if name != '.']}
                             if syntax.get('node') not in {'identifier', 'type_ref'}:
                                 return NotImplemented
-                            argument = resolve(syntax)
+                            try:
+                                argument = resolve(syntax)
+                            except SubstitutionFailure as failure:
+                                if not binder.probes.context.can_reject(failure.dependent):
+                                    raise
+                                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, str(failure),
+                                    dependent=failure.dependent) from failure
                             value = argument.value
                             if isinstance(value, Value):
                                 kind = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
