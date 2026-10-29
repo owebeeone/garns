@@ -12,7 +12,11 @@ def element_identity(value):
     return ('list', value.element_type) if isinstance(value, ListValue) else value.kind
 
 
-def evaluate(node, lookup, *, expected_type=None):
+def combine_dependence(*values):
+    return frozenset().union(*(value for value in values if isinstance(value, frozenset)))
+
+
+def evaluate(node, lookup, *, expected_type=None, dependence=None, expected_dependent=frozenset()):
     """Evaluate a positioned syntax node; lookup(path) returns a Value.
 
     A lookup adapter uses DEPENDENT for a still-unbound parameter, RUNTIME for
@@ -20,17 +24,20 @@ def evaluate(node, lookup, *, expected_type=None):
     callers own classification as SFINAE or hard failure.
     """
     try:
-        value = _evaluate(node, lookup, expected_type)
+        value = _evaluate(node, lookup, expected_type, dependence, expected_dependent)
         if expected_type is not None and element_identity(value) != expected_type:
-            raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'constant has wrong result type')
+            raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'constant has wrong result type',
+                dependent=combine_dependence(expected_dependent, dependence(node) if dependence else None))
         return value
     except EvaluationError as error:
         if error.origin is None:
             error.origin = node.get('span')
+        if error.dependent is None and dependence is not None:
+            error.dependent = dependence(node)
         raise
 
 
-def _evaluate(node, lookup, expected):
+def _evaluate(node, lookup, expected, dependence, expected_dependent):
     kind = node['node']
     parts = [n for n in node.get('children', ()) if 'node' in n]
     texts = [n['text'] for n in node.get('children', ()) if 'token' in n]
@@ -52,7 +59,8 @@ def _evaluate(node, lookup, expected):
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'name does not denote a constant value')
         return value
     if kind in {'grouped', 'argument'} and len(parts) == 1:
-        return evaluate(parts[0], lookup, expected_type=expected)
+        return evaluate(parts[0], lookup, expected_type=expected, dependence=dependence,
+                        expected_dependent=expected_dependent)
     if kind == 'list_literal':
         if expected is not None:
             if type(expected) is not tuple or len(expected) != 2 or expected[0] != 'list':
@@ -62,7 +70,8 @@ def _evaluate(node, lookup, expected):
             element = None
         values = []
         for part in parts:
-            item = evaluate(part, lookup, expected_type=element)
+            item = evaluate(part, lookup, expected_type=element, dependence=dependence,
+                            expected_dependent=expected_dependent)
             if element is None:
                 element = element_identity(item)
             values.append(item)
@@ -70,14 +79,14 @@ def _evaluate(node, lookup, expected):
             raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, 'empty list requires expected element type')
         return ListValue(element, tuple(values))
     if kind == 'negate' and len(parts) == 1:
-        value = evaluate(parts[0], lookup)
+        value = evaluate(parts[0], lookup, dependence=dependence)
         if not isinstance(value, IntegerValue):
             raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'negation requires an integer')
         return -value
     if kind in {'sum', 'product'} and len(texts) == len(parts)-1 and parts:
-        value = evaluate(parts[0], lookup)
+        value = evaluate(parts[0], lookup, dependence=dependence)
         for operator, part in zip(texts, parts[1:]):
-            right = evaluate(part, lookup)
+            right = evaluate(part, lookup, dependence=dependence)
             if operator == '+':
                 if not isinstance(value, (StringValue, IntegerValue)):
                     raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'addition requires strings or integers')
@@ -90,3 +99,19 @@ def _evaluate(node, lookup, expected):
                 raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'unsupported constant operator '+operator)
         return value
     raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'unsupported constant expression '+kind)
+
+
+def expression_dependence(node, references):
+    """Inspect the failed operation, using dependence of resolved references.
+
+    This never treats an unrelated name elsewhere in an enclosing expression as
+    evidence for the operation that actually failed.
+    """
+    if node.get('node') in {'identifier', 'path', 'callable_path', 'type_ref'}:
+        def names(item):
+            if 'token' in item:
+                return [item['text']] if item['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME'} else []
+            return [name for child in item.get('children', ()) for name in names(child)]
+        return references.get(tuple(names(node)), frozenset())
+    return combine_dependence(*(expression_dependence(child, references)
+        for child in node.get('children', ()) if 'node' in child))

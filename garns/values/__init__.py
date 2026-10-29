@@ -20,9 +20,10 @@ class EvaluationErrorCode(Enum):
 
 
 class EvaluationError(Exception):
-    def __init__(self, code, message, origin=None):
+    def __init__(self, code, message, origin=None, *, dependent=None):
         super().__init__(message)
         self.code, self.message, self.origin = code, message, origin
+        self.dependent = dependent
 
 
 class Value(ABC):

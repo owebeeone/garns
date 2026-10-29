@@ -129,7 +129,9 @@ def alias(r, ref, scope, node, *, allow_family=True):
         else:
             path = first(ref.symbol.node, 'path')
             target = r.resolve_path(tokens(path)[::2], ref.symbol.scope, ref.env, path)
-        return r.dereference(target, scope, node)
+        result = r.dereference(target, scope, node)
+        return replace(result, substituted=result.substituted.union(
+            *(value.substituted for value in (*ref.env.values(), *ref.args))))
     finally:
         r.active_refs.pop()
         guard.__exit__(None, None, None)

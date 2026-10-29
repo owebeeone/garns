@@ -18,6 +18,7 @@ class Resolver:
         self.symbols = []
         self.pending_specializations = []
         self.selection_trace = []
+        self.candidate_rejections = []
         self.representation_checks = []
         self.relation_checks = []
         self.renamer_requests = {}
@@ -88,13 +89,13 @@ class Resolver:
             current = current.parent
         return Path('<input>')
 
-    def error(self, code, message, node, scope, related=(), primary=None):
+    def error(self, code, message, node, scope, related=(), primary=None, *, dependent=None):
         if code in {'E_NAME', 'E_MEMBER', 'E_VISIBILITY', 'E_ARGUMENT_KIND',
                     'E_CONSTRAINT', 'E_NO_SPECIALIZATION', 'E_CONSTANT_OPERAND_TYPE',
                     'E_CONSTANT_INVALID_VALUE', 'E_CONSTANT_RUNTIME'}:
             from .creation_arguments import SubstitutionFailure, SubstitutionFailureKind
             self.substitution.reject(SubstitutionFailure(
-                SubstitutionFailureKind.INVALID_TYPE, message, node, related))
+                SubstitutionFailureKind.INVALID_TYPE, message, node, related), dependent=dependent)
         path = primary.file if primary else self.scope_file(scope)
         span = (primary.node if primary else node).get('span', {})
         notes = []
@@ -400,7 +401,7 @@ class Resolver:
             if name == 'value' and '$' in current.names:
                 self.error('E_NAME', 'unresolved identifier value; use $ for the validation input', node, scope)
             current = current.parent
-        self.error('E_NAME', 'unresolved identifier '+name, node, scope)
+        self.error('E_NAME', 'unresolved identifier '+name, node, scope, dependent=False)
 
     def resolve_path(self, parts, scope, env, node):
         ref = self.lookup(parts[0], scope, env, node)
@@ -540,7 +541,7 @@ class Resolver:
             if candidates and len({x.identity() for x in candidates}) == 1:
                 return candidates[0]
         self.error('E_MEMBER', f'{symbol.name} has no resolvable member {name}', node, scope,
-                   [symbol])
+                   [symbol], dependent=ref.substituted)
 
     def accessible(self, candidate, scope):
         symbol = candidate.symbol
@@ -803,6 +804,7 @@ class Resolver:
                     declarations=len(self.symbols), resolutions=len(self.resolutions),
                     template_applications=self.applications, dependent_obligations=self.obligations,
                     external_bindings=self.external_bindings, selection_trace=self.selection_trace,
+                    candidate_rejections=self.candidate_rejections,
                     representation_checks=self.representation_checks,
                     renamer_proposals=self.renamer_proposals,
                     relation_checks=self.relation_checks, read_dependencies=self.read_dependencies,

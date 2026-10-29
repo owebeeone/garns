@@ -106,6 +106,7 @@ class Ref:
     role_owner: Ref | None = None
     family_contracts: tuple = ()
     provenance: tuple = ()
+    substituted: frozenset = frozenset()
 
     def identity(self, active=None):
         active = set() if active is None else active

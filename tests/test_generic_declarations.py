@@ -102,6 +102,11 @@ class GenericDeclarationTests(unittest.TestCase):
             'public alias Choose<type T,type U> = U; '
             'specialize<type T> alias Choose<T,Box<T>.Result> = T; '
             'public record Row {item:Choose<Integer,Text>}} export create M as x')
+        self.rejected_by_both('module M {public type Bad<type T> = T.Missing '
+            'public alias Choose<type T,value N:Integer> = N; '
+            'specialize<type T,value N:Bad<T>> alias Choose<T,N> = N; '
+            'module Consumer<value N:Integer> {} create Consumer<Choose<Text,1>> as actual} '
+            'export create M as x')
 
     def test_no_viable_nested_selection_rejects_outer_candidate(self):
         _, context = self.routes('module M {module Only<type T>; '
@@ -128,6 +133,107 @@ class GenericDeclarationTests(unittest.TestCase):
     def test_bad_explicit_value_does_not_reject_candidates(self):
         self.rejected_by_both('module M<value N:Integer> {} '
             'specialize module M<1> {} export create M<"bad"> as x')
+
+    def test_specialization_kind_mismatches_are_hard(self):
+        sources = (
+            'module M {public alias A<type T> = T; specialize type A<Text> = Integer '
+            'public record Row {item:A<Text>}} export create M as x',
+            'module M {public record A<type T> {} specialize type A<Text> = Integer '
+            'public record Row {item:A<Text>}} export create M as x',
+            'module A<type T> {} specialize record A<Text> {} export create A<Text> as x',
+            'module A<type T> {} specialize world A<Text> {} export create A<Text> as x',
+        )
+        for source in sources:
+            with self.subTest(source=source):
+                self.rejected_by_both(source)
+
+    def test_captured_and_parameterized_members_retain_selected_owner(self):
+        _, context = self.routes('module M<type T> {public record Row {id:T} '
+            'public record Generic<type U> {id:U} public alias Same=Row; '
+            'record Link {first:Row repeated:Row through:Same generic:Generic<T>}} '
+            'export create M<Text> as one export create M<Text> as two')
+        grouped = {}
+        for item in context.objects:
+            if item.name in {'first', 'repeated', 'through', 'generic'}:
+                grouped.setdefault(item.component.identity, {})[item.name] = context.resolved_types[item.identity].key
+        self.assertEqual(len(grouped), 2)
+        owners = list(grouped.values())
+        for entries in owners:
+            self.assertEqual(entries['first'], entries['repeated'])
+            self.assertEqual(entries['first'], entries['through'])
+        self.assertNotEqual(owners[0]['first'], owners[1]['first'])
+        self.assertNotEqual(owners[0]['generic'], owners[1]['generic'])
+
+    def test_literal_only_failure_in_dependent_expression_is_hard(self):
+        for declarations in (
+            'alias Choose<value V:Integer> = V; '
+            'specialize<value V:Integer> alias Choose<V> = V+(1+"x"); ',
+            'specialize<value V:Integer> alias Choose<V> = V+(1+"x"); '
+            'alias Choose<value V:Integer> = V; ',
+        ):
+            with self.subTest(declarations=declarations):
+                self.rejected_by_both(declarations+'module M<value V:Integer> {} '
+                                     'export create M<Choose<1>> as x')
+
+    def test_constant_alias_failure_forwarded_through_dependent_target_is_hard(self):
+        self.rejected_by_both('alias Bad<type T> = 1+"x"; '
+            'alias Forward<type U> = Bad<U>; alias Choose<type T> = T; '
+            'specialize<type T> alias Choose<list<T>> = Forward<T>; '
+            'module M {public record Row {item:Choose<list<Text>>}} export create M as x')
+
+    def test_nested_selection_dependence_does_not_escape_its_candidate(self):
+        prefix = ('alias Literal<value N:Integer> = N; '
+            'specialize alias Literal<1> = "x"; '
+            'alias Bad<value P:Integer> = P; alias Choose<value V:Integer> = V; ')
+        suffix = 'module M<value N:Integer> {} export create M<Choose<1>> as x'
+        self.rejected_by_both(prefix+
+            'specialize<value V:Integer> alias Choose<V> = Bad<Literal<1>>; '+suffix)
+        self.routes(prefix+
+            'specialize<value V:Integer> alias Choose<V> = Bad<Literal<V>>; '+suffix)
+        prefix = ('alias Literal<type T> = 1; '
+            'specialize<type T> alias Literal<list<T>> = "x"; '
+            'alias Bad<value P:Integer> = P; alias Choose<type T> = 1; ')
+        suffix = 'module M<value N:Integer> {} export create M<Choose<list<Text>>> as x'
+        self.rejected_by_both(prefix+
+            'specialize<type T> alias Choose<list<T>> = Bad<Literal<list<Integer>>>; '+suffix)
+        self.routes(prefix+
+            'specialize<type T> alias Choose<list<T>> = Bad<Literal<list<T>>>; '+suffix)
+        self.rejected_by_both('module Known<type T> {} '
+            'alias Bad<type T> = Known<Text>.Missing; alias Choose<type T> = T; '
+            'specialize<type T> alias Choose<list<T>> = Bad<T>; '
+            'module M {public record Row {item:Choose<list<Text>>}} export create M as x')
+
+    def test_needed_candidate_defaults_use_formal_type(self):
+        prefix = 'alias Choose<type T> = T; specialize<type T,value W:list<Integer>=[]> '
+        suffix = 'alias Choose<list<T>> = T; module M {public record Row {item:Choose<list<Text>>}} export create M as x'
+        self.routes(prefix+suffix)
+        self.rejected_by_both(prefix.replace('list<Integer>=[]', 'Integer="x"')+suffix)
+        self.routes('alias Choose<type T> = T; '
+            'specialize<type T,value W:T="x"> alias Choose<list<T>> = T; '
+            'module M {public record Row {item:Choose<list<Integer>>}} export create M as x')
+
+    def test_specialized_alias_cycles_are_typed_errors(self):
+        self.rejected_by_both('alias Loop<type T> = T; '
+            'specialize<type T> alias Loop<list<T>> = Loop<list<T>>; '
+            'module M {public record Row {item:Loop<list<Text>>}} export create M as x')
+        self.rejected_by_both('alias A<type T> = T; alias B<type T> = T; '
+            'specialize<type T> alias A<list<T>> = B<list<T>>; '
+            'specialize<type T> alias B<list<T>> = A<list<T>>; '
+            'module M {public record Row {item:A<list<Text>>}} export create M as x')
+        self.routes('alias A<type T> = T; alias B<type T> = A<T>; '
+            'module M {public record Row {item:B<Text>}} export create M as x')
+        self.rejected_by_both('alias Grow<type T> = Grow<list<T>>; '
+            'module M {public record Row {item:Grow<Text>}} export create M as x')
+
+    def test_no_viable_specialization_exposes_rejection_reason(self):
+        report, _ = self.rejected_by_both('module M<type A,type B>; '
+            'specialize<type T> module M<T,T.Missing> {} '
+            'export create M<Text,Integer> as x export create M<Integer,Text> as y')
+        diagnostics = [d for d in report['diagnostics'] if d['code'] == 'E_NO_SPECIALIZATION']
+        self.assertTrue(diagnostics)
+        self.assertTrue(all('Missing' in d['message'] for d in diagnostics))
+        records = report['candidate_rejections']
+        self.assertGreaterEqual(len({repr(r['arguments']) for r in records}), 2)
 
 
 if __name__ == '__main__':

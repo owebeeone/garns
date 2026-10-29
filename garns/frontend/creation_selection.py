@@ -52,6 +52,9 @@ class SpecializationSelector:
                 continue
             if family is not target:
                 continue
+            if declaration.body.symbol_kind is not module.symbol_kind:
+                self.binder.fail('specialization needs a matching template family definition',
+                                 declaration.origin, related=(module.origin,))
             cause_start = len(self.binder.argument_causes)
             try:
                 with self.binder.probes.candidate() as probe:
@@ -117,7 +120,8 @@ class SpecializationSelector:
         if module.declaration_only:
             self.binder.probes.fail(SubstitutionFailureKind.INVALID_TYPE,
                 'no viable specialization and no primary body', origin,
-                tuple(rejection.candidate for rejection in rejected))
+                tuple(rejection.candidate for rejection in rejected),
+                dependent=frozenset().union(*(a.substituted for a in arguments)))
             self.binder.fail(
                 "no viable specialization and no primary body",
                 origin,
@@ -162,12 +166,16 @@ class SpecializationSelector:
             raise CandidateMismatch(
                 RejectionKind.UNDEDUCED, "specialization has undeduced parameters"
             )
+        captures = {key: TemplateArgument(argument.key, argument.value,
+                    substituted=argument.substituted | {self.binder.probes.context.current_token})
+                    for key, argument in captures.items()}
         from .template_core import bind_formals
         from .substitution_context import depends_on
         def capture(formal, supplied, explicitly_supplied, index):
             if not explicitly_supplied:
                 with probe.substitution(dependent=depends_on(
-                        supplied, {p.name for p in declaration.body.parameters})):
+                        supplied, {p.name for p in declaration.body.parameters}) or depends_on(
+                        formal.constraint_syntax, {p.name for p in declaration.body.parameters})):
                     current = BindingEnvironment(self.bind_captures(declaration, captures, origin), environment)
                     captures[formal.symbol_id] = self.binder.resolve_formal_argument(
                         formal, supplied, declaration.body.parameter_scope, current, current,
@@ -181,16 +189,7 @@ class SpecializationSelector:
             for formal in declaration.body.parameters:
                 # A kind mismatch in deduction rejects this candidate, not the
                 # original creation whose declared parameter kinds already passed.
-                try:
-                    self.binder.check_kind(formal, captures[formal.symbol_id], origin, substituted)
-                except SubstitutionFailure:
-                    raise
-                except CreationFailure as failure:
-                    if failure.code is DiagnosticCode.UNSUPPORTED:
-                        raise
-                    raise CandidateMismatch(
-                        RejectionKind.PATTERN, str(failure)
-                    ) from failure
+                self.binder.check_kind(formal, captures[formal.symbol_id], origin, substituted)
             for dependent, actual in deferred:
                 if isinstance(dependent, DependentExpression):
                     substituted_environment = self.binder.substitute_environment(dependent.environment, captures)
@@ -228,6 +227,10 @@ class SpecializationSelector:
                     declaration.origin,
                     frame,
                 )
+                if self.binder.is_type_argument(actual) and not self.binder.is_type_argument(resolved):
+                    self.binder.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                        'substituted member is not a supported type argument', declaration.origin,
+                        dependent=True)
                 if resolved.key != actual.key:
                     raise CandidateMismatch(
                         RejectionKind.PATTERN,

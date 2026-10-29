@@ -42,10 +42,12 @@ class ProbeSupport:
     def candidate(self):
         probe = CandidateProbe(context=self.context)
         self.stack.append(probe)
+        self.context.push_candidate()
         try:
             yield probe
         finally:
             self.stack.pop()
+            self.context.pop_candidate()
 
     @contextmanager
     def definition_body(self):
@@ -64,6 +66,6 @@ class ProbeSupport:
         for reference in probe.references:
             self.record_reference(*reference)
 
-    def fail(self, kind, message, origin, related=()):
-        self.context.reject(SubstitutionFailure(kind, message, origin, related))
+    def fail(self, kind, message, origin, related=(), *, dependent=None):
+        self.context.reject(SubstitutionFailure(kind, message, origin, related), dependent=dependent)
         return False

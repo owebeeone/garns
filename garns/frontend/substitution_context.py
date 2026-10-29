@@ -11,10 +11,24 @@ class SubstitutionContext:
     def __init__(self):
         self.frames = []
         self.speculating = 0
+        self.tokens = []
+        self.next_token = 0
+
+    @property
+    def current_token(self):
+        return self.tokens[-1] if self.tokens else None
+
+    def push_candidate(self):
+        self.next_token += 1
+        self.tokens.append(self.next_token)
+
+    def pop_candidate(self):
+        self.tokens.pop()
 
     def begin_effects(self, owner, sequences=(), hooks=()):
         """Adapters name their effect surfaces; the journal owns rollback."""
         self.speculating += 1
+        self.push_candidate()
         sequences = [(getattr(owner, name), len(getattr(owner, name))) for name in sequences]
         missing = object()
         saved_hooks = {name: getattr(owner, name, missing) for name in hooks}
@@ -29,11 +43,12 @@ class SubstitutionContext:
                 else:
                     setattr(owner, name, value)
             self.speculating -= 1
+            self.pop_candidate()
         return rollback
 
     @contextmanager
     def interface(self, *, dependent):
-        self.frames.append(bool(dependent))
+        self.frames.append((bool(dependent), self.current_token))
         try:
             yield
         finally:
@@ -44,8 +59,13 @@ class SubstitutionContext:
         with self.interface(dependent=False):
             yield
 
-    def reject(self, failure):
-        if self.frames and self.frames[-1]:
+    def reject(self, failure, *, dependent=None):
+        permitted = bool(self.frames and self.frames[-1][0])
+        if isinstance(dependent, frozenset):
+            causal = bool(self.frames and self.frames[-1][1] in dependent)
+        else:
+            causal = dependent is not False
+        if permitted and causal:
             raise failure
 
 
@@ -68,7 +88,7 @@ def depends_on(node, names):
 
 class ExpansionGuard:
     """One cycle/budget owner; adapters supply identity and diagnostics."""
-    def __init__(self, limit=128):
+    def __init__(self, limit=32):
         self.active = set()
         self.limit = limit
 

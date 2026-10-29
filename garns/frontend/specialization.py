@@ -1,5 +1,6 @@
 """Closed owner-package specializations with first-order pattern inclusion selection."""
 from copy import deepcopy
+from dataclasses import replace
 
 from .model import Ref, Scope, Symbol, children, first, spelling, tokens
 
@@ -206,18 +207,28 @@ def select(r, template, actuals, node, scope):
     patterns = [term(r, arg) for arg in actuals]
     refs = _pattern_ref_map(r, actuals)
     matches = []
+    rejected = []
+    def rejection(candidate, message, kind='pattern'):
+        entry = dict(family=family.uid, candidate=candidate.uid, reason=message, kind=kind,
+                     file=str(r.scope_file(scope)), line=node.get('span', {}).get('line', 1),
+                     column=node.get('span', {}).get('column', 1),
+                     arguments=[argument.identity() for argument in actuals],
+                     instance=list(template.instance))
+        rejected.append(entry)
     for candidate in family.specializations:
         bound_terms = {}
         deferred = []
         if not all(unify(a, b, bound_terms, deferred) for a, b in zip(candidate.patterns, patterns)):
+            rejection(candidate, 'specialization pattern does not match')
             continue
         bindings = {key: value for key, value in template.env.items()
                     if key not in {f.uid for f in family.formals}}
         valid = True
+        reason = 'substituted candidate requirement does not match'
         from .creation_arguments import SubstitutionFailure
         from .substitution_context import depends_on
         rollback = r.substitution.begin_effects(r,
-            ('applications', 'resolutions', 'obligations', 'selection_trace'),
+            ('applications', 'resolutions', 'obligations', 'selection_trace', 'candidate_rejections'),
             ('references', 'graph_observer'))
         try:
             from .template_core import bind_formals
@@ -229,10 +240,18 @@ def select(r, template, actuals, node, scope):
                     actual = supplied
                 else:
                     with r.substitution.interface(dependent=depends_on(
-                            supplied, {f.name for f in candidate.formals})):
-                        actual = resolve_type(r, supplied, formal.constraint_scope,
-                                              bindings, 'argument')
+                            supplied, {f.name for f in candidate.formals}) or depends_on(
+                            formal.constraint, {f.name for f in candidate.formals})):
+                        from .templates import formal_argument
+                        actual = formal_argument(r, formal, supplied, formal.constraint_scope,
+                                                 bindings, bindings)
                 if not matches_kind(formal, actual):
+                    if not supplied_explicitly:
+                        default_dependent = depends_on(supplied, {f.name for f in candidate.formals}) or depends_on(
+                            formal.constraint, {f.name for f in candidate.formals})
+                        with r.substitution.interface(dependent=default_dependent):
+                            r.error('E_ARGUMENT_KIND', 'candidate default has the wrong kind for '+formal.name,
+                                    supplied, candidate.members, [formal], dependent=default_dependent)
                     valid = False
                     return
                 if formal.constraint:
@@ -241,10 +260,17 @@ def select(r, template, actuals, node, scope):
                         constraint = resolve_type(r, formal.constraint, formal.constraint_scope,
                                                   bindings, 'constraint')
                         if not compatible(r, actual, constraint, scope, node):
+                            if not supplied_explicitly:
+                                default_dependent = depends_on(supplied, {f.name for f in candidate.formals}) or depends_on(
+                                    formal.constraint, {f.name for f in candidate.formals})
+                                with r.substitution.interface(dependent=default_dependent):
+                                    r.error('E_CONSTRAINT', 'candidate default does not satisfy '+formal.name,
+                                            supplied, candidate.members, [formal], dependent=default_dependent)
                             valid = False
                             return
                 bindings[formal.uid] = actual
-            captured = {uid: refs[value] for uid, value in bound_terms.items()}
+            captured = {uid: replace(refs[value], substituted=refs[value].substituted |
+                                    {r.substitution.current_token}) for uid, value in bound_terms.items()}
             bind_formals(candidate.formals, captured, lambda f: f.default,
                 bind_candidate, lambda f: None, lambda: None,
                 actual_for=lambda f, i: (f.uid in captured, captured.get(f.uid)))
@@ -260,13 +286,18 @@ def select(r, template, actuals, node, scope):
                 with r.substitution.interface(dependent=depends_on(
                         target, {f.name for f in candidate.formals})):
                     r.dereference(Ref(candidate, bindings, template.instance), scope, node)
-        except SubstitutionFailure:
+        except SubstitutionFailure as failure:
             valid = False
+            reason = str(failure)
         finally:
             rollback()
         if valid:
             matches.append((candidate.patterns, Ref(candidate, bindings, template.instance,
-                                                   tuple(actuals), provenance=template.provenance)))
+                                                   tuple(actuals), provenance=template.provenance,
+                                                   substituted=template.substituted)))
+        else:
+            rejection(candidate, reason, 'substitution')
+    r.candidate_rejections.extend(rejected)
     if not family.declaration_only:
         primary = tuple(('variable', formal.uid, next(iter(formal.flags)))
                         for formal in family.formals)
@@ -274,8 +305,11 @@ def select(r, template, actuals, node, scope):
     from .template_core import most_specific
     winners = most_specific(matches, subsumes)
     if not matches:
-        r.error('E_NO_SPECIALIZATION', 'no matching implementation for '+family.name,
-                node, scope, [family, *family.specializations])
+        detail = '; '.join(entry['reason'] for entry in rejected)
+        r.error('E_NO_SPECIALIZATION', 'no matching implementation for '+family.name+
+                (': '+detail if detail else ''),
+                node, scope, [family, *family.specializations],
+                dependent=frozenset().union(*(argument.substituted for argument in actuals)))
     if len(winners) != 1:
         r.error('E_SPECIALIZATION_AMBIGUOUS', 'no unique most-specific specialization for '+
                 family.name, node, scope, [ref for _, ref in matches])

@@ -127,6 +127,29 @@ def matches_kind(formal, actual):
     return accepts_kind(kind, actual_kind)
 
 
+def formal_argument(r, formal, syntax, scope, environment, bindings):
+    """Formal-aware formation used by explicit/default and deduced bindings."""
+    if 'value' not in formal.flags:
+        return resolve_type(r, syntax, scope, environment, 'argument')
+    from .constant_values import resolve_constant, value_type_identity
+    from ..values import EvaluationError
+    from .specialization import dependent
+    expected, expected_pending, expected_dependent = None, False, frozenset()
+    if formal.constraint:
+        typed = resolve_type(r, formal.constraint, formal.constraint_scope, bindings, 'constraint')
+        if typed.symbol.kind in {'record', 'value_type'} and typed.symbol.declared_type is None:
+            # Existing value-carrier bindings denote supplied entities. They
+            # are not scalar constant expressions and retain their old contract.
+            return expression_type(r, syntax, scope, environment)
+        expected_pending = dependent(typed)
+        expected_dependent = typed.substituted
+        try:
+            expected = value_type_identity(r, typed)
+        except EvaluationError as failure:
+            r.error('E_CONSTANT_UNSUPPORTED', failure.message, syntax, scope)
+    return resolve_constant(r, syntax, scope, environment, expected, expected_pending, expected_dependent)
+
+
 def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     from .composition import project, selected
     template = r.dereference(template, scope, node)
@@ -147,22 +170,9 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     normalized_actuals = []
     def bind_one(formal, supplied_value, supplied, index):
         if 'value' in formal.flags and (not supplied or isinstance(supplied_value, dict)):
-            from .constant_values import resolve_constant, value_type_identity
-            from ..values import EvaluationError
-            syntax = supplied_value
             value_scope = scope if supplied else formal.constraint_scope
             value_env = outer_env if supplied else env
-            expected = None
-            expected_pending = False
-            if formal.constraint:
-                typed = resolve_type(r, formal.constraint, formal.constraint_scope, env, 'constraint')
-                from .specialization import dependent
-                expected_pending = dependent(typed)
-                try:
-                    expected = value_type_identity(r, typed)
-                except EvaluationError as failure:
-                    r.error('E_CONSTANT_UNSUPPORTED', failure.message, syntax, scope)
-            actual = resolve_constant(r, syntax, value_scope, value_env, expected, expected_pending)
+            actual = formal_argument(r, formal, supplied_value, value_scope, value_env, env)
         else:
             actual = supplied_value if supplied else expression_type(
                 r, supplied_value, formal.constraint_scope, env)
@@ -186,7 +196,8 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         if not matches_kind(formal, actual):
             r.error('E_ARGUMENT_KIND', f'{formal.name} expects {next(iter(formal.flags))}; '
                     f'got {parameter_kind(actual)} ({actual.symbol.name})', node, scope,
-                    [formal, actual, *actual.provenance], primary=actual.provenance[0])
+                    [formal, actual, *actual.provenance], primary=actual.provenance[0],
+                    dependent=actual.substituted)
         if formal.constraint and 'family' not in formal.flags:
             constraint = resolve_type(r, formal.constraint, formal.constraint_scope, env, 'constraint')
             previous_mismatch = r.surface_mismatch
@@ -207,7 +218,8 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
                             primary=chain[0] if chain else site)
                 r.error('E_CONSTRAINT', f'{actual.symbol.name} does not satisfy constraint on '
                         f'{formal.name}', node, scope, [formal, actual, constraint,
-                        *actual.provenance], primary=actual.provenance[0])
+                        *actual.provenance], primary=actual.provenance[0],
+                        dependent=actual.substituted | constraint.substituted)
         env[formal.uid] = actual
         normalized_actuals.append(actual)
         bindings.append(dict(formal=formal.name, kind=next(iter(formal.flags)),
@@ -219,8 +231,10 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
                       bindings=bindings)
     if occurrence not in r.applications:
         r.applications.append(occurrence)
+    from ..values.evaluator import combine_dependence
     result = Ref(symbol, env, template.instance, tuple(normalized_actuals),
-                 family_contracts=template.family_contracts, provenance=template.provenance)
+                 family_contracts=template.family_contracts, provenance=template.provenance,
+                 substituted=combine_dependence(template.substituted, *(a.substituted for a in normalized_actuals)))
     if (symbol.specializations or symbol.declaration_only or 'family' in symbol.flags or
             template.family_contracts):
         from .specialization import select

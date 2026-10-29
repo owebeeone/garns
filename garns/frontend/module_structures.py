@@ -255,6 +255,7 @@ class TemplateArgument:
 
     key: Hashable
     value: object = field(compare=False, hash=False)
+    substituted: frozenset = field(default=frozenset(), compare=False, hash=False)
 
     @classmethod
     def component(cls, component: Component) -> TemplateArgument:
@@ -291,6 +292,11 @@ class BindingEnvironment:
             (key, binding.argument.key) for key, binding in self.bindings.items()
         )
         return tuple(sorted(values.items()))
+
+    @property
+    def substituted(self):
+        inherited = self.enclosing.substituted if self.enclosing else frozenset()
+        return inherited.union(*(binding.argument.substituted for binding in self.bindings.values()))
 
 
 @dataclass(frozen=True)

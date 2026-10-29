@@ -48,7 +48,7 @@ class ComponentCreationPass:
         self.binder = CreationBinder(
             collection,
             self.lookup_creation,
-            lambda component: self.frames[component.identity],
+            lambda component: self.frames[component.identity if isinstance(component, Component) else component],
             self.record_reference,
             self.context.candidate_rejections,
         )
