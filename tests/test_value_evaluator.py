@@ -34,6 +34,10 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(evaluate(self.expression('-(123456789012345678901234567890 + 2) * 3'), lambda p: None),
                          IntegerValue(-(123456789012345678901234567890 + 2) * 3))
 
+    def test_integer_literal_exceeds_host_decimal_conversion_threshold(self):
+        value = evaluate(self.expression('9'*4301), lambda path: None)
+        self.assertEqual(value.value, 10**4301-1)
+
     def test_typed_empty_and_nested_lists(self):
         self.assertEqual(evaluate(self.expression('[]'), lambda p: None,
                                   expected_type=('list', ValueKind.INTEGER)), ListValue(ValueKind.INTEGER, ()))

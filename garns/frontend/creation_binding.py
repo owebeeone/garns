@@ -82,13 +82,17 @@ class CreationBinder:
                     self.probes.context.can_reject(error.dependent)):
                 raise error.__cause__
             if error.code is EvaluationErrorCode.DEPENDENT:
-                pending = DependentExpression(node, scope, environment, expected)
-                return TemplateArgument((ArgumentTag.DEPENDENT,
-                    origin.site, repr(node.get('span')), environment.semantic_key()), pending)
+                return self.pending_constant(node, scope, environment, origin, expected)
             if error.code is EvaluationErrorCode.UNSUPPORTED:
                 self.fail(error.message, origin, DiagnosticCode.UNSUPPORTED)
             self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE, error.message, origin,
                                       dependent=error.dependent)
+
+    @staticmethod
+    def pending_constant(node, scope, environment, origin, expected=None):
+        pending = DependentExpression(node, scope, environment, expected)
+        return TemplateArgument((ArgumentTag.DEPENDENT,
+            origin.site, repr(node.get('span')), environment.semantic_key()), pending)
 
     def __init__(
         self,
@@ -452,7 +456,16 @@ class CreationBinder:
             expected, dependent = self.constant_parameter_type(formal, bindings, origin, with_dependence=True)
             return self.resolve_constant(node, scope, environment, origin, frame, expected, dependent,
                 expected_pending=expected is None and formal.constraint_syntax is not None)
-        return self.resolve(node, scope, environment, origin, frame)
+        argument = self.resolve(node, scope, environment, origin, frame)
+        if formal.parameter_kind is ParameterKind.VALUE:
+            from ..values import Value
+            if isinstance(argument.value, Value):
+                expected = self.constant_parameter_type(formal, bindings, origin)
+                if expected is None and formal.constraint_syntax is not None:
+                    # The referenced value is known, but its formal type still
+                    # depends on a deduction variable. Replay with that type.
+                    return self.pending_constant(node, scope, environment, origin)
+        return argument
 
     def constant_parameter_type(self, formal, environment, origin, *, with_dependence=False):
         from ..values import ValueKind

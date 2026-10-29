@@ -58,7 +58,13 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent, can_defer)
     if kind == 'number':
         if not re.fullmatch(r'[0-9]+', texts[0]):
             raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'only exact integer constants are supported')
-        return IntegerValue(int(texts[0]))
+        # Each conversion stays below any finite host decimal-digit limit.
+        # Accumulation is exact and does not change interpreter-wide settings.
+        result = 0
+        for offset in range(0, len(texts[0]), 9):
+            chunk = texts[0][offset:offset+9]
+            result = result * 10**len(chunk) + int(chunk)
+        return IntegerValue(result)
     if kind in {'identifier', 'path', 'callable_path', 'type_ref'}:
         def names(n):
             if 'token' in n:

@@ -8,6 +8,8 @@ import test_constant_arguments as fixtures
 from garns.frontend import template_core
 from garns.frontend.creation_arguments import TypeValue
 from garns.frontend.resolver import Resolver
+from garns.frontend.model import Symbol
+from garns.frontend.analysis import analyze_resolved
 from garns.frontend.module_collector import collect_modules
 from garns.frontend.module_creation import create_components
 from garns.frontend.instantiation_context import Severity
@@ -183,6 +185,72 @@ class TemplateAcceptanceTests(unittest.TestCase):
                 self.assertTrue(Resolver(docs).run()['diagnostics'])
                 result = create_components(collect_modules(docs))
                 self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
+
+    def test_fixed_alias_patterns_receive_the_same_value_type_checks_as_literals(self):
+        for typed, alias, good in (('Integer', '"x"', '1'), ('list<Integer>', '["x"]', '[1]')):
+            primary = f'module F<value V:{typed}> {{}} '
+            specialized = 'specialize module F<Bad> {} '
+            for definitions in (primary+specialized, specialized+primary):
+                source = f'alias Bad={alias}; '+definitions+f'export create F<{good}> as selected'
+                with self.subTest(typed=typed, definitions=definitions):
+                    path = Path('alias-pattern.garns').resolve()
+                    docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+                    self.assertTrue(Resolver(docs).run()['diagnostics'])
+                    result = create_components(collect_modules(docs))
+                    self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
+                    selected_source = (f'alias Bad={alias}; module Data {{'+definitions+
+                        f'public create F<{good}> as selected}} '
+                        'world App {public create Data as data} create App as app build mainBuild {world app}')
+                    docs = {path: tree_document(parse_text(selected_source, self.parser), selected_source, str(path))}
+                    _, report, _ = analyze_resolved(docs, path)
+                    self.assertTrue(report['diagnostics'])
+        self.routes('alias One=1; module F<value V:Integer> {} '
+                    'specialize module F<One> {} export create F<1> as selected')
+        self.routes('module F<value V:Integer>; '
+                    'specialize<value N:Integer> module F<N> {} export create F<1> as selected')
+        self.routes('alias TextValue="x"; module F<type T,value V:T> {} '
+                    'specialize<type U> module F<U,TextValue> {} export create F<Integer,1> as selected')
+
+    def test_large_literal_and_computed_integer_values_bind_exactly_in_both_routes(self):
+        computed = '*'.join(['9999999999']*450)
+        for expression, expected in (('9'*4301, 10**4301-1),
+                                     (computed, (10**10-1)**450)):
+            with self.subTest(kind='product' if '*' in expression else 'literal'):
+                resolver, context = self.routes('module M<value V:Integer> {} '
+                    'export create M<'+expression+'> as selected')
+                component, = resolver.components.values()
+                actual, = component.env.values()
+                self.assertEqual(actual.symbol.constant.value, expected)
+                self.assertIsInstance(actual.symbol.uid, str)
+                selected = next(item for item in context.objects if item.name == 'selected')
+                binding, = selected.component.definition.environment.bindings.values()
+                self.assertEqual(binding.argument.value.value, expected)
+
+    def test_large_integer_identity_is_exact_recursive_and_visible_in_selected_graph(self):
+        large = (10**10-1)**450
+        path = Path('large-identity.garns').resolve()
+        def identity(value):
+            return Symbol('constant', 'value', {}, path, None, constant=value).uid
+        self.assertEqual(identity(IntegerValue(large)), identity(IntegerValue(pow(10**10-1, 450))))
+        self.assertNotEqual(identity(IntegerValue(large)), identity(IntegerValue(large+1)))
+        nested = ListValue(('list', ValueKind.INTEGER),
+                           (ListValue(ValueKind.INTEGER, (IntegerValue(large),)),))
+        equal_nested = ListValue(('list', ValueKind.INTEGER),
+                                 (ListValue(ValueKind.INTEGER, (IntegerValue(pow(10**10-1, 450)),)),))
+        self.assertEqual(identity(nested), identity(equal_nested))
+        self.assertNotEqual(identity(nested), identity(IntegerValue(large)))
+        computed = '*'.join(['9999999999']*450)
+        source = ('module Data<value Values:list<Integer>> {public record Row {Id:Integer} '
+                  'public resource Rows of Row {identity(Id) supplied}} '
+                  'world App {public create Data<['+computed+']> as data} '
+                  'create App as app build mainBuild {world app}')
+        docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
+        world = from_documents(docs, path).world('App')
+        rows, = world.resources()
+        _, value = rows.bindings[0]
+        self.assertEqual(value.constant_value.items[0].value, large)
+        self.assertEqual(rows.identity, world.resources()[0].identity)
+        self.assertIsInstance(hash(value.identity), int)
 
     def test_visitor_exposes_values_aliases_and_authored_requires_tree(self):
         source = ('module Data<value Limit:Integer,value Label:Text,value Numbers:list<Integer>> {'

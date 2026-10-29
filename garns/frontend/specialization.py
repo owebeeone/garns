@@ -191,6 +191,11 @@ def pattern_arguments(r, family, syntax, scope, bindings, expected_bindings=None
         else:
             ref = resolve_type(r, node, scope, bindings, 'argument')
         ref = r.dereference(ref, scope, node)
+        if ('value' in formal.flags and node['node'] in {'identifier', 'type_ref', 'path', 'callable_path'}
+                and ref.symbol.kind not in {'parameter', 'dependent'}):
+            # A fixed reference is not a deduction variable. Apply ordinary
+            # expected-type/constant admission, including through aliases.
+            ref = formal_argument(r, formal, node, scope, bindings, context)
         context[formal.uid] = ref
         return ref
     def arity(*unused):

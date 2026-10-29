@@ -1,7 +1,7 @@
 # Values, templates and aliases: Gate 3 settled acceptance checkpoint
 
-Date: 29 October 2026. Status: implementation candidate awaiting final dual
-review and full regression results. Gate 2 remains accepted at
+Date: 29 October 2026. Status: initial final review **NO-GO; remediation 1
+awaiting independent closure and corrected full regression results**. Gate 2 remains accepted at
 `3e870487077614c5e7a7ccb7d1c77ab4e860d612`; this is a separate gate.
 
 ## Authority and scope
@@ -107,3 +107,19 @@ pre-gate review or automatic broad refactor is authorized.
 Owner pre-checkpoint validation: the expanded focused/reference/acceptance group
 passed **204 tests** in **81.656 seconds**. `git diff --check` passed. Final
 independent review and complete-suite results are not yet claimed.
+
+## Initial review and bounded correction
+
+The initial tuple `66c3efe244c3539b6de99560815455a62ca5276c` passed 513 default
+unit tests (zero failures, one skip), but both final reviewers reported NO-GO
+on three new local boundary defects. See the verbatim Acceptance ReviewCode and
+ReviewState reports and RemPlan-1.md. The owner has not self-closed them.
+
+The combined correction parses decimal integers in bounded chunks, renders
+opaque constant UIDs without decimal conversion limits, and subjects constant
+alias patterns to the same formal-aware admission as literals. Pending alias
+types retain their existing replay contract. Public canonical keys and value
+semantics are unchanged; no new evaluator, selector or identity architecture is
+introduced. Original counterexamples and controls are now checked-in tests.
+Final acceptance still requires both originating re-verdicts and a corrected
+full-suite pass on one settled tuple.

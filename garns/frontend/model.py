@@ -84,7 +84,16 @@ class Symbol:
     @property
     def uid(self):
         if self.constant is not None:
-            return 'constant:' + repr(self.constant.canonical_key)
+            def render(key):
+                if type(key) is int:
+                    return hex(key)
+                if isinstance(key, tuple):
+                    parts = ', '.join(render(item) for item in key)
+                    return '(' + parts + (',' if len(key) == 1 else '') + ')'
+                return repr(key)
+            # Canonical keys keep their original values/equality. Only opaque
+            # in-graph UID text uses unbounded hexadecimal integer rendering.
+            return 'constant:' + render(self.constant.canonical_key)
         return f'{self.file}:{self.node.get("span", {}).get("start", 0)}:{self.kind}:{self.name}'
 
 
