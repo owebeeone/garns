@@ -2,12 +2,13 @@
 
 Date: 29 October 2026. Implementation checkpoint, not final acceptance.
 
-Current disposition: **fourth local-only correction awaiting independent review**.
-The operator authorized correcting State P2-8 coherently, rerunning both reviews
-and the full database-free suite on main. See RemPlan-4.md. The third-round
-NO-GO remains the latest filed verdict until the new exact tuple is reviewed;
-State P2-7 and Code P2-4 remain independently verified closed. The behavior below
-describes this stage, not an acceptance claim.
+Current disposition: **Gate 2 accepted at
+`3e870487077614c5e7a7ccb7d1c77ab4e860d612` after ReviewCode-4.md and
+ReviewState-4.md reported GO** (full common filename prefix). The explicit
+fourth local-only authorization is recorded in RemPlan-4.md. State P2-8 is
+independently closed, all prior closures remain verified, and the complete
+database-free suite passed: 503 tests, zero failures, one skip. This accepts
+Gate 2 only; final implementation acceptance remains Gate 3.
 
 The operator authorized implementing the accepted combined expression-values,
 template and alias design on main, with common services and staged dual review.
@@ -76,3 +77,9 @@ also run small read-only in-memory source probes against these public frontend
 entry points to attack the accepted failure-boundary cases and identity invariants.
 
 Owner run before checkpoint: **114 tests passed**; `git diff --check` passed.
+
+Fourth-round acceptance evidence: the expanded **194-test** focused/reference
+group passed independently for the owner and both reviewers. The full default
+unit command `../.venv/Scripts/python.exe -B tools/run_tests.py` ran **503 tests**
+in 358.580 seconds, exit 0, with one skip and no failures. See the merged verdict
+and verbatim fourth-round reports for original-counterexample closure and scope.

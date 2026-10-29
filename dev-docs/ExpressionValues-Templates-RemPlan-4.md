@@ -53,3 +53,17 @@ Acceptance of Gate 2 does not constitute Gate 3 or whole-project acceptance.
 Owner pre-checkpoint focused gate: **194 tests passed** in 62.289 seconds,
 including all reference tests and the new validation regressions. `git diff
 --check` passed. The full suite and independent reviews remain pending.
+
+## Executed outcome
+
+Source tuple: `3e870487077614c5e7a7ccb7d1c77ab4e860d612`. Fresh replacement
+Code and State reviewers both reported **GO**, with no new roots. State reran
+the original P2-8 source in all required orders/routes and independently closed
+it. Both retained historical closures and independently passed the expanded
+194-test focused group. Reports are filed verbatim as ReviewCode-4.md and
+ReviewState-4.md with the full common filename prefix.
+
+The complete default database-free suite ran **503 tests**, with **zero failures
+and one skip**, in **358.580 seconds**, exit 0. `git diff --check` passed.
+The owner merged GO/GO and accepted Gate 2 only; Gate 3 remains outstanding.
+No source correction after review, fifth round, branch, PR or push occurred.
