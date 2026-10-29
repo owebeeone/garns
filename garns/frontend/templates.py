@@ -70,7 +70,9 @@ def _resolve_type(r, node, scope, env, purpose):
         world_access(r, r.dereference(ref, scope, segment), scope, segment)
         args = first(segment, 'type_arguments')
         if args:
-            actuals = [resolve_type(r, n, scope, env, 'argument') for n in children(args)]
+            actuals = [n if i < len(ref.symbol.formals) and 'value' in ref.symbol.formals[i].flags
+                       else resolve_type(r, n, scope, env, 'argument')
+                       for i, n in enumerate(children(args))]
             ref = apply(r, ref, actuals, segment, scope, env, children(args))
         elif (ref.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
               not all(f.uid in ref.env for f in ref.symbol.formals)):
@@ -114,34 +116,15 @@ def parameter_kind(ref):
 
 
 def matches_kind(formal, actual):
+    from .template_core import accepts_kind
     kind = next(iter(formal.flags))
     actual_kind = parameter_kind(actual)
-    if actual_kind == 'dependent':
-        return True
-    if kind == 'module':
-        if actual.symbol.kind == 'module' and actual.symbol.formals and not actual.instance:
-            if not all(f.uid in actual.env for f in actual.symbol.formals):
-                return False
-        return actual_kind in {'module', 'instance'}
-    if kind == 'component':
-        return actual_kind == 'component' or (actual_kind == 'module' and bool(actual.instance))
-    if kind == 'family':
-        return actual_kind in {'module', 'family'}
-    if kind == 'target':
-        return actual_kind == 'target'
-    if kind == 'type':
-        return actual_kind in TYPE_KINDS | {'type'}
-    if kind == 'intent':
-        return actual_kind == 'intent'
-    if kind == 'record':
-        return actual_kind == 'record'
-    if kind == 'policy':
-        return actual_kind in {'policy', 'predicate'}
-    if kind == 'role':
-        return actual_kind in {'field', 'role'}
-    if kind == 'value':
-        return actual_kind in {'value', 'local', 'enum_variant'}
-    return actual_kind == kind
+    if kind == 'module' and actual.symbol.kind == 'module' and actual.symbol.formals and not actual.instance:
+        if not all(f.uid in actual.env for f in actual.symbol.formals):
+            return False
+    if kind == 'component' and actual_kind == 'module' and actual.instance:
+        actual_kind = 'component'
+    return accepts_kind(kind, actual_kind)
 
 
 def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
@@ -153,24 +136,36 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         symbol = template.symbol
     if symbol.kind == 'dependent':
         return r.deferred(template, '<application>', node, scope)
+    from .template_core import bind_formals
     formals = symbol.formals
     required = sum(f.default is None for f in formals)
-    if len(actuals) < required or len(actuals) > len(formals):
+    def arity_error(*unused):
         r.error('E_ARITY', f'{symbol.name} expects {required}..{len(formals)} template arguments; '
                 f'got {len(actuals)}', node, scope, [symbol, *formals])
     env = dict(template.env)
     bindings = []
     normalized_actuals = []
-    for index, formal in enumerate(formals):
-        if index >= len(actuals) and formal.default is None:
-            r.error('E_MISSING_ARGUMENT', 'missing argument '+formal.name, node, scope, [formal])
-        if index < len(actuals):
-            actual = actuals[index]
-        elif 'value' in formal.flags:
-            from .constant_values import resolve_constant
-            actual = resolve_constant(r, formal.default, formal.constraint_scope, env)
+    def bind_one(formal, supplied_value, supplied, index):
+        if 'value' in formal.flags and (not supplied or isinstance(supplied_value, dict)):
+            from .constant_values import resolve_constant, value_type_identity
+            from ..values import EvaluationError
+            syntax = supplied_value
+            value_scope = scope if supplied else formal.constraint_scope
+            value_env = outer_env if supplied else env
+            expected = None
+            expected_pending = False
+            if formal.constraint:
+                typed = resolve_type(r, formal.constraint, formal.constraint_scope, env, 'constraint')
+                from .specialization import dependent
+                expected_pending = dependent(typed)
+                try:
+                    expected = value_type_identity(r, typed)
+                except EvaluationError as failure:
+                    r.error('E_CONSTANT_UNSUPPORTED', failure.message, syntax, scope)
+            actual = resolve_constant(r, syntax, value_scope, value_env, expected, expected_pending)
         else:
-            actual = expression_type(r, formal.default, formal.constraint_scope, env)
+            actual = supplied_value if supplied else expression_type(
+                r, supplied_value, formal.constraint_scope, env)
         actual = r.dereference(actual, scope, node)
         if 'component' in formal.flags and actual.symbol.kind != 'dependent' and not selected(r, actual):
             r.error('E_ARGUMENT_KIND', formal.name+' requires a selected component',
@@ -217,6 +212,8 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         normalized_actuals.append(actual)
         bindings.append(dict(formal=formal.name, kind=next(iter(formal.flags)),
                              argument=actual.symbol.uid, instance=list(actual.instance)))
+        return actual
+    bind_formals(formals, actuals, lambda f: f.default, bind_one, arity_error, arity_error)
     occurrence = dict(file=str(r.scope_file(scope)),
                       line=node.get('span', {}).get('line', 1), template=symbol.uid,
                       bindings=bindings)

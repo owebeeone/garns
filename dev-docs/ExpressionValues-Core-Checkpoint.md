@@ -24,3 +24,14 @@ Next stages after this gate: shared binding/context identity services, complete
 typed/pending argument integration, general declaration specialization and all-kind
 aliases. Existing limitations may not be silently declared completion. Review is
 Code/State with at most two reviewers and two remediation rounds for this object.
+
+## Remediation round 1 checkpoint
+
+Both initial reviewers blocked expansion. One merged correction adds shared
+bind_formals/accepts_kind/match_pattern/most_specific and constant type admission,
+positioned list-addition rejection, expected type flow for explicit/default/nested
+empty lists, and captured/preceding binding environments. The original findings
+and dispositions are in the adjacent reports and RemPlan-1. The new ownership
+matrix is in ExpressionValues-Integration.md. Fresh reviewers replace the initial
+pair because shared interfaces and call graphs changed. Later generic declaration
+adapters and full alias/context integration remain unimplemented.

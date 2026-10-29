@@ -19,7 +19,20 @@ def constant_ref(r, value, scope, node):
     return Ref(symbol)
 
 
-def resolve_constant(r, node, scope, env):
+def value_type_identity(r, ref):
+    from .templates import canonical
+    from ..values.types import constant_type_identity
+    def describe(value):
+        value = canonical(r, value)
+        if value.symbol.kind in {'parameter', 'dependent'}:
+            return None
+        return value.symbol.name, value.args
+    return constant_type_identity(ref, describe)
+
+
+def resolve_constant(r, node, scope, env, expected=None, expected_pending=False):
+    if expected_pending:
+        return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)
     def lookup(path):
         ref = r.dereference(r.resolve_path(path, scope, env, node), scope, node)
         if ref.symbol.constant is not None:
@@ -28,7 +41,7 @@ def resolve_constant(r, node, scope, env):
             raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound constant parameter')
         raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a compile-time value')
     try:
-        return constant_ref(r, evaluate(node, lookup), scope, node)
+        return constant_ref(r, evaluate(node, lookup, expected_type=expected), scope, node)
     except EvaluationError as error:
         if error.code is EvaluationErrorCode.DEPENDENT:
             return Ref(Symbol('<pending constant>', 'dependent', node, r.scope_file(scope), scope), env)

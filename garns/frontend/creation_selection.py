@@ -91,16 +91,8 @@ class SpecializationSelector:
                 # accumulation must likewise leave no residue for the next candidate.
                 del self.binder.argument_causes[cause_start:]
         self.binder.rejections.extend(rejected)
-        winners = [
-            candidate
-            for candidate in candidates
-            if not any(
-                self.subsumes(candidate[0], other[0])
-                and not self.subsumes(other[0], candidate[0])
-                for other in candidates
-                if other is not candidate
-            )
-        ]
+        from .template_core import most_specific
+        winners = most_specific(candidates, self.subsumes)
         if len(winners) > 1:
             self.binder.fail(
                 "ambiguous specialization",
@@ -239,28 +231,24 @@ class SpecializationSelector:
 
     @staticmethod
     def match(pattern, argument, captures, deferred=None):
-        if isinstance(pattern.value, DependentMember):
-            if deferred is not None:
-                deferred.append((pattern.value, argument))
-                return True
-            return pattern.key == argument.key
-        if isinstance(pattern.value, TypeValue):
-            constructor = pattern.value.constructor
-            if isinstance(constructor, tuple) and constructor[0] is ArgumentTag.PATTERN:
-                previous = captures.setdefault(constructor[1], argument)
-                return previous.key == argument.key
-            if isinstance(argument.value, TypeValue):
-                return (
-                    constructor == argument.value.constructor
-                    and len(pattern.value.arguments) == len(argument.value.arguments)
-                    and all(
-                        SpecializationSelector.match(p, a, captures, deferred)
-                        for p, a in zip(
-                            pattern.value.arguments, argument.value.arguments
-                        )
-                    )
-                )
-        return pattern.key == argument.key
+        from .template_core import match_pattern
+        def describe(argument):
+            value = argument.value
+            if isinstance(value, TypeValue):
+                constructor = value.constructor
+                if isinstance(constructor, tuple) and constructor[0] is ArgumentTag.PATTERN:
+                    return ('variable', constructor[1], None)
+                return ('node', ('type', constructor), value.arguments)
+            return ('node', argument.key, ())
+        def special(pattern, actual):
+            if isinstance(pattern.value, DependentMember):
+                if deferred is not None:
+                    deferred.append((pattern.value, actual))
+                    return True
+                return pattern.key == actual.key
+            return None
+        return match_pattern(pattern, argument, captures, describe,
+                             lambda a,b: a.key == b.key, special=special)
 
     @classmethod
     def subsumes(cls, general, specific):

@@ -1,0 +1,60 @@
+"""Representation-independent template binding and selection algorithms.
+
+Adapters describe declarations/references and report diagnostics. They must not
+reimplement traversal, capture consistency, default scheduling or ordering.
+"""
+
+TYPE_KINDS = {'primitive', 'type', 'intent', 'enum', 'value_type', 'format',
+              'record', 'trait', 'context', 'signature', 'builtin_type', 'type_expression'}
+
+
+def accepts_kind(formal, actual):
+    domains = {
+        'type': TYPE_KINDS, 'module': {'module', 'instance'},
+        'component': {'component'}, 'family': {'module', 'family'},
+        'policy': {'policy', 'predicate'}, 'role': {'role', 'field'},
+        'value': {'value', 'local', 'enum_variant'},
+    }
+    return actual == 'dependent' or actual in domains.get(formal, {formal})
+
+
+def bind_formals(formals, actuals, default_for, bind_one, missing, extra):
+    """Own positional arity/default scheduling; bind_one updates adapter state."""
+    if len(actuals) > len(formals):
+        extra()
+    results = []
+    for index, formal in enumerate(formals):
+        supplied = index < len(actuals)
+        syntax = actuals[index] if supplied else default_for(formal)
+        if syntax is None:
+            missing(formal)
+        results.append(bind_one(formal, syntax, supplied, index))
+    return tuple(results)
+
+
+def match_pattern(pattern, actual, captures, describe, equal, variable_allowed=None,
+                  special=None):
+    """Describe returns ('variable', key, domain) or ('node', key, children)."""
+    if special is not None:
+        handled = special(pattern, actual)
+        if handled is not None:
+            return handled
+    tag, key, detail = describe(pattern)
+    if tag == 'variable':
+        if variable_allowed is not None and not variable_allowed(pattern, actual):
+            return False
+        if key in captures:
+            return equal(captures[key], actual)
+        captures[key] = actual
+        return True
+    other_tag, other_key, other_children = describe(actual)
+    return (other_tag == 'node' and key == other_key and len(detail) == len(other_children)
+            and all(match_pattern(p, a, captures, describe, equal, variable_allowed, special)
+                    for p, a in zip(detail, other_children)))
+
+
+def most_specific(candidates, subsumes, patterns=lambda candidate: candidate[0]):
+    """Return undominated candidates. Callers report zero/multiple outcomes."""
+    return [candidate for candidate in candidates if not any(
+        other is not candidate and subsumes(patterns(candidate), patterns(other))
+        and not subsumes(patterns(other), patterns(candidate)) for other in candidates)]

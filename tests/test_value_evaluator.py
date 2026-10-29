@@ -39,7 +39,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(nested.element_type, ('list', ValueKind.INTEGER))
 
     def test_failures_are_positioned_and_unsupported_operations_stay_explicit(self):
-        for text in ('1 + "x"', '1 / 2', '[]', 'trim("x")'):
+        for text in ('1 + "x"', '1 / 2', '[]', 'trim("x")', '[1]+[2]', '[1]+1'):
             with self.subTest(text=text), self.assertRaises(EvaluationError) as failure:
                 evaluate(self.expression(text), lambda p: None)
             self.assertIsNotNone(failure.exception.origin)

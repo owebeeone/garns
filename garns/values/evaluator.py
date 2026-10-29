@@ -79,6 +79,8 @@ def _evaluate(node, lookup, expected):
         for operator, part in zip(texts, parts[1:]):
             right = evaluate(part, lookup)
             if operator == '+':
+                if not isinstance(value, (StringValue, IntegerValue)):
+                    raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE, 'addition requires strings or integers')
                 value = value + right
             elif operator == '-' and isinstance(value, IntegerValue):
                 value = value - right

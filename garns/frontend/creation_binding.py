@@ -47,7 +47,7 @@ BUILTINS.update(
 
 
 class CreationBinder:
-    def resolve_constant(self, node, scope, environment, origin, frame=None):
+    def resolve_constant(self, node, scope, environment, origin, frame=None, expected=None):
         from ..values import Value, EvaluationError, EvaluationErrorCode
         from ..values.evaluator import evaluate
         def lookup(path):
@@ -64,7 +64,7 @@ class CreationBinder:
                 raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value argument')
             raise EvaluationError(EvaluationErrorCode.RUNTIME, 'argument is not a constant')
         try:
-            value = evaluate(node, lookup)
+            value = evaluate(node, lookup, expected_type=expected)
             return TemplateArgument((ArgumentTag.VALUE, value.canonical_key), value)
         except EvaluationError as error:
             if error.code is EvaluationErrorCode.UNSUPPORTED:
@@ -341,32 +341,27 @@ class CreationBinder:
         module = target.primary if isinstance(target, TemplateFamily) else target
         if not isinstance(module, Module):
             self.fail("creation requires a module definition", origin)
-        if len(argument_nodes) > len(module.parameters):
-            self.fail("too many template arguments", origin)
+        from .template_core import bind_formals
         bindings = {}
-        for index, formal in enumerate(module.parameters):
+        def missing(formal):
+            self.fail(f"missing template argument: {formal.name}", origin,
+                      DiagnosticCode.MISSING_ARGUMENT, (formal.origin,))
+        def extra():
+            self.fail("too many template arguments", origin)
+        def bind_one(formal, node, supplied, index):
             if formal.constraint_syntax is not None and formal.parameter_kind is not ParameterKind.VALUE:
-                self.fail(
-                    f"constraint checking is not yet supported for {formal.name}",
-                    origin,
-                    DiagnosticCode.UNSUPPORTED,
-                    (formal.origin,),
-                )
-            if index < len(argument_nodes):
-                node, arg_scope, env = argument_nodes[index], scope, enclosing
-            elif formal.default_syntax is not None:
-                node, arg_scope = formal.default_syntax, module.parameter_scope
-                env = BindingEnvironment(bindings, enclosing)
-            else:
-                self.fail(
-                    f"missing template argument: {formal.name}",
-                    origin,
-                    DiagnosticCode.MISSING_ARGUMENT,
-                    (formal.origin,),
-                )
+                self.fail(f"constraint checking is not yet supported for {formal.name}",
+                          origin, DiagnosticCode.UNSUPPORTED, (formal.origin,))
+            current = BindingEnvironment(bindings, enclosing)
+            arg_scope = scope if supplied else module.parameter_scope
+            env = enclosing if supplied else current
             cause_start = len(self.argument_causes)
-            argument = self.resolve(node, arg_scope, env, origin, frame)
-            argument = self.check_kind(formal, argument, origin)
+            if formal.parameter_kind is ParameterKind.VALUE and node.get('node') not in {'identifier','type_ref'}:
+                expected = self.constant_parameter_type(formal, current, origin)
+                argument = self.resolve_constant(node, arg_scope, env, origin, frame, expected)
+            else:
+                argument = self.resolve(node, arg_scope, env, origin, frame)
+            argument = self.check_kind(formal, argument, origin, current)
             bindings[formal.symbol_id] = ArgumentBinding(
                 formal,
                 argument,
@@ -377,6 +372,9 @@ class CreationBinder:
                     (origin, formal.origin) + tuple(self.argument_causes[cause_start:]),
                 ),
             )
+            return argument
+        bind_formals(module.parameters, argument_nodes, lambda f: f.default_syntax,
+                     bind_one, missing, extra)
         environment = BindingEnvironment(bindings, enclosing)
         arguments = tuple(bindings[p.symbol_id].argument for p in module.parameters)
         request = Provenance(
@@ -397,7 +395,25 @@ class CreationBinder:
             )
         return BoundModule(module, selected, environment)
 
-    def check_kind(self, formal, argument, origin):
+    def constant_parameter_type(self, formal, environment, origin):
+        from ..values import ValueKind
+        if formal.constraint_syntax is None:
+            return None
+        expected = self.resolve(formal.constraint_syntax, formal.declaration_scope, environment, origin)
+        from ..values.types import constant_type_identity
+        from ..values import EvaluationError
+        def describe(typed):
+            if isinstance(typed, DependentMember):
+                return None
+            if not isinstance(typed, TypeValue):
+                self.fail('constant parameter needs a supported value type', origin, DiagnosticCode.UNSUPPORTED)
+            return typed.constructor, tuple(a.value for a in typed.arguments)
+        try:
+            return constant_type_identity(expected.value, describe)
+        except EvaluationError as error:
+            self.fail(error.message, origin, DiagnosticCode.UNSUPPORTED)
+
+    def check_kind(self, formal, argument, origin, environment=None):
         kind, value = formal.parameter_kind, argument.value
         if kind is ParameterKind.COMPONENT:
             valid = isinstance(value, Component)
@@ -437,25 +453,35 @@ class CreationBinder:
             from ..values import Value, ValueKind, ListValue
             valid = isinstance(value, Value)
             if valid and formal.constraint_syntax is not None:
-                expected = self.resolve(formal.constraint_syntax, formal.declaration_scope,
-                                        BindingEnvironment(), origin)
-                def identity(typed):
-                    if not isinstance(typed, TypeValue):
-                        self.fail('constant parameter needs a supported value type', origin,
-                                  DiagnosticCode.UNSUPPORTED)
-                    if typed.constructor in {'Text', 'Integer'}:
-                        return ValueKind.STRING if typed.constructor == 'Text' else ValueKind.INTEGER
-                    if typed.constructor == 'list' and len(typed.arguments) == 1:
-                        return ('list', identity(typed.arguments[0].value))
-                    self.fail('unsupported constant parameter type', origin, DiagnosticCode.UNSUPPORTED)
+                expected = self.constant_parameter_type(formal, environment or BindingEnvironment(), origin)
                 actual = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
-                valid = actual == identity(expected.value)
+                valid = actual == expected
         else:
             self.fail(
                 f"parameter kind {kind.value} is not yet supported",
                 origin,
                 DiagnosticCode.UNSUPPORTED,
             )
+        from .template_core import accepts_kind
+        from ..values import Value
+        if isinstance(value, Component):
+            actual_kind = 'component'
+        elif isinstance(value, (Module, TemplateFamily, BoundModule)):
+            actual_kind = 'module'
+        elif isinstance(value, TypeValue):
+            actual_kind = 'type_expression'
+        elif isinstance(value, Value):
+            actual_kind = 'value'
+        elif isinstance(value, DependentMember):
+            actual_kind = 'dependent'
+        elif isinstance(value, Member):
+            actual_kind = {MemberKind.RECORD:'record', MemberKind.VALUE:'value_type',
+                           MemberKind.PRIMITIVE:'primitive', MemberKind.ENUM:'enum',
+                           MemberKind.RESOURCE:'target'}.get(value.declaration_kind, 'unsupported')
+        else:
+            actual_kind = 'unsupported'
+        formal_kind = 'family' if kind is ParameterKind.MODULE_FAMILY else kind.value
+        valid = valid and accepts_kind(formal_kind, actual_kind)
         if not valid:
             self.fail(
                 f"argument has the wrong kind for {formal.name}",

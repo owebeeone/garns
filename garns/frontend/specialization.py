@@ -55,17 +55,14 @@ def kind_domain(kind):
 
 
 def unify(pattern, actual, bindings):
-    if pattern[0] == 'variable':
-        if actual[0] == 'variable' and not kind_domain(actual[2]) <= kind_domain(pattern[2]):
-            return False
-        key = pattern[1]
-        if key in bindings:
-            return bindings[key] == actual
-        bindings[key] = actual
-        return True
-    return (actual[0] == 'constructor' and pattern[:3] == actual[:3] and
-            len(pattern[3]) == len(actual[3]) and
-            all(unify(a, b, bindings) for a, b in zip(pattern[3], actual[3])))
+    from .template_core import match_pattern
+    def describe(node):
+        if node[0] == 'variable':
+            return ('variable', node[1], node[2])
+        return ('node', node[:3], node[3])
+    def allowed(pattern, actual):
+        return actual[0] != 'variable' or kind_domain(actual[2]) <= kind_domain(pattern[2])
+    return match_pattern(pattern, actual, bindings, describe, lambda a,b: a == b, allowed)
 
 
 def subsumes(general, specific):
@@ -215,9 +212,8 @@ def select(r, template, actuals, node, scope):
         primary = tuple(('variable', formal.uid, next(iter(formal.flags)))
                         for formal in family.formals)
         matches.append((primary, template))
-    winners = [item for item in matches if all(item is other or
-               subsumes(other[0], item[0]) and not subsumes(item[0], other[0])
-               for other in matches)]
+    from .template_core import most_specific
+    winners = most_specific(matches, subsumes)
     if not matches:
         r.error('E_NO_SPECIALIZATION', 'no matching implementation for '+family.name,
                 node, scope, [family, *family.specializations])

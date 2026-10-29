@@ -33,3 +33,21 @@ provenance, and applied-definition identity/reuse in addition to shared selectio
 The two existing frontend paths are adapters/consumers of these services, not
 permission to maintain parallel algorithms. Record actual owning modules and
 call sites as integration proceeds. Distinct creation identities remain distinct.
+
+## Gate 1 corrected ownership
+
+| Shared behavior | Owner | Reference consumer | Candidate consumer |
+| --- | --- | --- | --- |
+| Arity/default scheduling | template_core.bind_formals | templates.apply adapter | CreationBinder.bind adapter |
+| Parameter-kind admission | template_core.accepts_kind | templates.matches_kind | CreationBinder.check_kind |
+| Pattern traversal/capture consistency | template_core.match_pattern | specialization.unify adapter | SpecializationSelector.match adapter |
+| Specificity ordering | template_core.most_specific | specialization.select | SpecializationSelector.select |
+| Value-type identity/admission | values.types.constant_type_identity | constant_values.value_type_identity | CreationBinder.constant_parameter_type |
+| Constant evaluation/values | values.evaluator.evaluate | constant_values.resolve_constant | CreationBinder.resolve_constant |
+
+Representation adapters resolve nominal declarations, package visibility, captures,
+provenance and diagnostic publication. Type compatibility and publication of bodies
+remain existing frontend-specific integration, with complete all-kind/context
+consolidation still required in later stages. Core tests instrument the shared
+scheduling/kind/matching/ordering owners across both entry points and exercise
+captured/default values. This checkpoint does not claim all-family completion.
