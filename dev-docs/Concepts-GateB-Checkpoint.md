@@ -1,6 +1,7 @@
 # Concepts Gate B: integration and failure boundaries
 
-Status: preparation, not accepted. Gate A is accepted at member
+Status: accepted within the exact scope and tuple in Concepts-GateB-Verdict.md.
+Gate A is accepted at member
 31b22dbb0929850cdae342ad6c7bdce14add118d; see Concepts-GateA-Verdict.md.
 This checkpoint implements plan stages 3/4 and their cross-kind/error evidence.
 Final graph exposure, language documentation and Gate C remain outstanding.
