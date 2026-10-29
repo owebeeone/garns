@@ -159,12 +159,16 @@ and corpus groups are separate selections.
 A creation may attach an ordinary module definition with `target_scope`:
 
 ```garns
+module prefix {}
+module Tag<public value Name:Text,public module Position=prefix> {}
+module Accounts {}
 create Accounts as personal target_scope Tag<"crm">
 ```
 
 A resource header may supply a base-name module with `target_name`:
 
 ```garns
+module Name<public value Name:Text> {}
 module AccountStore<value TableName:Text> {
     public record Row {Id:Integer}
     public resource Accounts of Row target_name Name<TableName> {identity(Id) supplied}
