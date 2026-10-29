@@ -1,8 +1,10 @@
 # Values, templates and aliases: Gate 3 settled acceptance checkpoint
 
-Date: 29 October 2026. Status: initial final review **NO-GO; remediation 1
-awaiting independent closure and corrected full regression results**. Gate 2 remains accepted at
-`3e870487077614c5e7a7ccb7d1c77ab4e860d612`; this is a separate gate.
+Date: 29 October 2026. Status: **accepted at
+`0e2bdeb1b82407ecfbbed12c66fd544855777e46` after the Code and State remediation-1
+reports returned GO**. Corrected full suite: 517 tests, zero failures, one skip.
+See ExpressionValues-Acceptance-Verdict.md for exact accepted scope. Gate 2
+remains accepted at `3e870487077614c5e7a7ccb7d1c77ab4e860d612`.
 
 ## Authority and scope
 
@@ -123,3 +125,10 @@ semantics are unchanged; no new evaluator, selector or identity architecture is
 introduced. Original counterexamples and controls are now checked-in tests.
 Final acceptance still requires both originating re-verdicts and a corrected
 full-suite pass on one settled tuple.
+
+Those requirements are now satisfied at the accepted tuple above. Both
+originating reviewers independently closed their exact findings and reported
+no new roots. Each passed the 208-test focused gate. The complete default
+database-free suite ran 517 tests in 372.715 seconds, exit 0, with zero failures
+and one skip. The final verdict accepts this implementation within its explicit
+entry-point limits; it does not authorize deferred backend/runtime features.

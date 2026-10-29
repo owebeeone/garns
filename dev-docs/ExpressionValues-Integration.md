@@ -1,6 +1,8 @@
 # Value/template implementation integration map
 
-Implementation checkpoint, 29 October 2026. See the accepted design and its plan.
+Accepted implementation, 29 October 2026, at
+`0e2bdeb1b82407ecfbbed12c66fd544855777e46`. See the accepted design, plan and
+ExpressionValues-Acceptance-Verdict.md for scope, dual review and full-suite proof.
 
 | Supported route | Current ownership | Required integration |
 | --- | --- | --- |
@@ -25,8 +27,8 @@ and full/partial specialization headers. `test_template_acceptance` verifies
 primary/full/partial selected bodies through both representations and instruments
 the shared binding/matching/ordering owners. General aliases have declaration-first
 parameters and retain the old simple path spelling. No scope/migrator changes
-are part of this implementation. The original inventory above motivated Gate 1;
-this section records the Gate 3 implementation candidate, not a review verdict.
+are part of this implementation. The original inventory motivated Gate 1;
+the final accepted inventory is verified by Gate 3.
 
 ## Required shared-service ownership
 
@@ -55,7 +57,7 @@ consolidation still required in later stages. Core tests instrument the shared
 scheduling/kind/matching/ordering owners across both entry points and exercise
 captured/default values. This checkpoint does not claim all-family completion.
 
-## Gate 3 integration candidate
+## Accepted Gate 3 integration
 
 | Behavior | Shared owner / adapter boundary | Evidence |
 | --- | --- | --- |
@@ -71,3 +73,8 @@ it does not copy the graph into an IR. New accessors have defaults for existing
 parser-free ABC smoke implementations. Standalone candidate creation still
 explicitly excludes imports, general inheritance/bodies and structural resource
 semantics; supported template selection does not establish those capabilities.
+
+Final proof: both Code and State re-review reports returned GO at the tuple
+above, each passed the 208-test focused gate, and the complete default suite
+passed 517 tests with zero failures and one skip. All three final-gate local
+findings were independently closed; no new architectural root was established.

@@ -1,14 +1,13 @@
 # Expression values and shared templates: implementation plan
 
-Status: implementation incomplete, 29 October 2026. Gates 1 and 2 accepted;
-the explicitly authorized fourth local-only Gate 2 round closed State P2-8,
-retained prior verified closures, and passed both reviews and the complete
-503-test database-free suite (one skip). Gate 2 source tuple:
-`3e870487077614c5e7a7ccb7d1c77ab4e860d612`. See
-ExpressionValues-Templates-Verdict.md and RemPlan-4.md. Gate 3 is now in progress,
-with its family matrix, visitor/value/alias access and formal-aware empty-list
-patterns under final validation. See ExpressionValues-Acceptance-Checkpoint.md.
-Gate 3 is not accepted until both final reviews and its complete suite pass.
+Status: **implementation accepted within the documented scope**, 29 October
+2026. Gates 1, 2 and 3 passed. Final source tuple:
+`0e2bdeb1b82407ecfbbed12c66fd544855777e46`, after independent Code/State GO/GO
+and the complete default database-free suite: **517 tests, zero failures, one
+skip**. See ExpressionValues-Acceptance-Verdict.md for exact evidence, limits
+and the single final-gate remediation. Naming scopes, migrator/backend changes,
+new primitive kinds and documented standalone runtime limitations remain outside
+this accepted implementation.
 Authority: the operator requested a plan following the accepted combined design
 at 705b340cc617d6602cf8be281ce84141de0427b1; see ExpressionValues-Verdict.md.
 The operator subsequently authorized implementation on main with the mandatory
