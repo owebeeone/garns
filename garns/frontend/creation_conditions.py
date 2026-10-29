@@ -27,6 +27,38 @@ class CreationConditions:
             {'node': 'type_segment', 'children': [{'token': 'NAME', 'text': name}]}
             for name in names])
 
+    def validate_probe_body(self, bound, origin, frame):
+        """Validate selected schema declarations without allocating or executing."""
+        from .module_kinds import MemberKind
+        from .module_structures import BoundModule, Member, TemplateFamily, Module
+        if not isinstance(bound, BoundModule):
+            return
+        environment = bound.environment
+        while environment is not None:
+            if any(self.binder.argument_dependent(binding.argument) for binding in environment.bindings.values()):
+                return  # Selection is still pending; no body has been selected yet.
+            environment = environment.enclosing
+        key = ('probe-schema', bound.key)
+        if key in self.binder.alias_expansion.active:
+            return  # Recursive schema references do not recursively instantiate bodies.
+        with self.binder.alias_expansion.enter(key,
+                lambda: self.binder.fail('circular probe body', origin, DiagnosticCode.CYCLE),
+                lambda: self.binder.fail('probe schema closure exceeds supported depth', origin, DiagnosticCode.LIMIT)):
+            with self.binder.probes.definition_body():
+                def validate(declaration):
+                    for member in declaration.members:
+                        if isinstance(member, (Module, TemplateFamily)) or getattr(member, 'parameters', ()):
+                            continue  # Unselected nested definitions remain latent.
+                        if not isinstance(member, Member) or member.declaration_kind is MemberKind.CREATE:
+                            continue
+                        if member.declared_type_syntax is not None:
+                            resolved = self.binder.resolve(member.declared_type_syntax,
+                                member.parameter_scope, bound.environment, origin, frame)
+                            if not self.binder.is_type_argument(resolved):
+                                self.binder.fail('a schema declaration requires a type', origin)
+                        validate(member)
+                validate(bound.selected_body)
+
     def dependent_environment(self, environment):
         token = self.binder.probes.context.current_token
         return BindingEnvironment({key: ArgumentBinding(binding.formal,
@@ -70,7 +102,7 @@ class CreationConditions:
             operand = self.reference_syntax(operand)
             # A nested candidate gives supports its own immediate-substitution
             # boundary; only typed, causally dependent failures become false.
-            with binder.probes.candidate() as probe:
+            with binder.probes.effects(binder, ('rejections', 'argument_causes')), binder.probes.candidate() as probe:
                 previous = active_environment[0]
                 active_environment[0] = self.dependent_environment(previous)
                 try:
@@ -78,7 +110,102 @@ class CreationConditions:
                         from .expression_probe import ExpressionType, probe_expression
                         from ..values import ListValue, ValueKind
                         from .module_structures import BoundModule
+                        def describe_type(argument):
+                            from .creation_arguments import TypeValue
+                            value = argument.value
+                            if binder.argument_dependent(argument):
+                                return ExpressionType(None, argument.substituted, True)
+                            if isinstance(value, TypeValue):
+                                primitive = {'Integer': ValueKind.INTEGER, 'Text': ValueKind.STRING,
+                                             'Boolean': ValueKind.BOOLEAN}.get(value.constructor)
+                                if primitive is not None:
+                                    return ExpressionType(primitive, argument.substituted)
+                                if value.constructor == 'list' and len(value.arguments) == 1:
+                                    element = describe_type(value.arguments[0])
+                                    return ExpressionType(('list', element.kind),
+                                        argument.substituted | element.dependent, element.pending)
+                            return ExpressionType(('value_type', argument.key), argument.substituted)
+                        def resolve_probe(syntax):
+                            try:
+                                return resolve(syntax)
+                            except SubstitutionFailure as failure:
+                                if not binder.probes.context.can_reject(failure.dependent):
+                                    raise
+                                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, str(failure),
+                                    dependent=failure.dependent) from failure
+                        def probe_call(part):
+                            from .module_kinds import MemberKind
+                            from .template_core import bind_call_arguments
+                            pieces = children(part)
+                            if (not pieces or pieces[-1].get('node') != 'postfix_part' or
+                                    tokens(pieces[-1])[:1] != ['(']):
+                                return NotImplemented
+                            callee_syntax = pieces[0] if len(pieces) == 2 else dict(
+                                part, children=pieces[:-1])
+                            while callee_syntax.get('node') == 'grouped' and len(children(callee_syntax)) == 1:
+                                callee_syntax = children(callee_syntax)[0]
+                            callee_syntax = self.reference_syntax(callee_syntax)
+                            supplied = children(pieces[-1], 'argument')
+                            actuals, errors = {}, []
+                            for actual in supplied:
+                                try:
+                                    actuals[id(actual)] = probe_expression(children(actual)[-1], probe_reference)
+                                except EvaluationError as error:
+                                    errors.append(error)
+                            try:
+                                callee = resolve_probe(callee_syntax)
+                            except EvaluationError as error:
+                                errors.append(error)
+                                callee = None
+                            if errors:
+                                hard = next((error for error in errors
+                                    if error.code is EvaluationErrorCode.UNSUPPORTED or
+                                    (error.code is not EvaluationErrorCode.DEPENDENT and not error.dependent)), None)
+                                raise hard or errors[0]
+                            if binder.argument_dependent(callee):
+                                return ExpressionType(None, callee.substituted, True)
+                            value = callee.value
+                            member = value.selected_body if isinstance(value, BoundModule) else value
+                            if getattr(member, 'declaration_kind', None) not in {
+                                    MemberKind.PREDICATE, MemberKind.POLICY,
+                                    MemberKind.HOST_REQUIREMENT, MemberKind.SIGNATURE_MEMBER}:
+                                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE,
+                                    'validity call requires a declared callable signature', dependent=callee.substituted)
+                            signature = member.syntax
+                            formals = children(first(signature, 'parameters') or {}, 'parameter')
+                            def call_error(message, actual):
+                                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, message,
+                                    dependent=callee.substituted)
+                            bindings = bind_call_arguments(formals, supplied,
+                                lambda formal: tokens(first(formal, 'name'))[0],
+                                lambda actual: tokens(first(actual, 'name'))[0] if first(actual, 'name') else None,
+                                call_error)
+                            callee_environment = value.environment if isinstance(value, BoundModule) else active_environment[0]
+                            causal = callee.substituted
+                            for actual, formal in bindings:
+                                typed = binder.resolve(next(node for node in children(formal)
+                                    if node['node'] not in {'name', 'field_block'}),
+                                    member.parameter_scope, callee_environment, origin, frame)
+                                expected = describe_type(typed)
+                                actual_type = actuals[id(actual)]
+                                causal |= actual_type.dependent | expected.dependent
+                                if not actual_type.pending and not expected.pending and actual_type.kind != expected.kind:
+                                    raise EvaluationError(EvaluationErrorCode.OPERAND_TYPE,
+                                        'call argument has incompatible type for '+member.name,
+                                        dependent=callee.substituted | actual_type.dependent | expected.dependent)
+                            if member.declaration_kind in {MemberKind.PREDICATE, MemberKind.POLICY}:
+                                return ExpressionType(ValueKind.BOOLEAN, causal)
+                            if member.declared_type_syntax is None:
+                                raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
+                                    'validity call requires a declared return type')
+                            result = describe_type(binder.resolve(member.declared_type_syntax,
+                                member.parameter_scope, callee_environment, origin, frame))
+                            return ExpressionType(result.kind, causal | result.dependent, result.pending)
                         def probe_reference(part):
+                            if part.get('node') == 'postfix':
+                                called = probe_call(part)
+                                if called is not NotImplemented:
+                                    return called
                             syntax = self.reference_syntax(part)
                             if syntax.get('node') in {'path', 'callable_path'}:
                                 syntax = {'node': 'type_ref', 'children': [
@@ -86,30 +213,27 @@ class CreationConditions:
                                     for name in tokens(syntax) if name != '.']}
                             if syntax.get('node') not in {'identifier', 'type_ref'}:
                                 return NotImplemented
-                            try:
-                                argument = resolve(syntax)
-                            except SubstitutionFailure as failure:
-                                if not binder.probes.context.can_reject(failure.dependent):
-                                    raise
-                                raise EvaluationError(EvaluationErrorCode.INVALID_VALUE, str(failure),
-                                    dependent=failure.dependent) from failure
+                            argument = resolve_probe(syntax)
                             value = argument.value
+                            self.validate_probe_body(value, origin, frame)
                             if isinstance(value, Value):
                                 kind = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
-                            else:
-                                member = value.selected_body if isinstance(value, BoundModule) else value
-                                declared_type = getattr(member, 'declared_type_syntax', None)
-                                if declared_type is not None:
-                                    typed = binder.resolve(declared_type, member.parameter_scope,
-                                        value.environment if isinstance(value, BoundModule) else active_environment[0],
-                                        origin, frame)
-                                    kind = {'Integer': ValueKind.INTEGER, 'Text': ValueKind.STRING,
-                                            'Boolean': ValueKind.BOOLEAN}.get(
-                                        getattr(typed.value, 'constructor', None), ('entity', argument.key))
-                                else:
-                                    kind = ('entity', argument.key)
+                                return ExpressionType(kind, argument.substituted)
+                            member = value.selected_body if isinstance(value, BoundModule) else value
+                            declared_type = getattr(member, 'declared_type_syntax', None)
+                            from .module_kinds import MemberKind
+                            if declared_type is not None and getattr(member, 'declaration_kind', None) in {
+                                    MemberKind.FIELD, MemberKind.MEMBER, MemberKind.DERIVED,
+                                    MemberKind.HOST_REQUIREMENT}:
+                                typed = binder.resolve(declared_type, member.parameter_scope,
+                                    value.environment if isinstance(value, BoundModule) else active_environment[0],
+                                    origin, frame)
+                                described = describe_type(typed)
+                                return ExpressionType(described.kind, argument.substituted | described.dependent,
+                                    described.pending)
                             pending = binder.argument_dependent(argument)
-                            return ExpressionType(None if pending else kind, argument.substituted, pending)
+                            return ExpressionType(None if pending else ('entity', argument.key),
+                                argument.substituted, pending)
                         try:
                             checked = probe_expression(operand, probe_reference)
                         except EvaluationError as error:
@@ -141,6 +265,15 @@ class CreationConditions:
 
     def clauses(self, declaration, environment, origin, frame=None, *, family=False):
         from .conditions import check_clauses
-        return check_clauses(declaration.syntax or {}, family=family,
-            evaluate=lambda node: self.evaluate(node, declaration.parameter_scope, environment, origin, frame),
-            error=lambda message, node: self.binder.fail(message, declaration.origin))
+        with self.binder.probes.effects(self.binder, ('rejections', 'argument_causes')), self.binder.probes.candidate() as probe:
+            guarded = self.dependent_environment(environment)
+            try:
+                with probe.substitution():
+                    result = check_clauses(declaration.syntax or {}, family=family,
+                        evaluate=lambda node: self.evaluate(node, declaration.parameter_scope, guarded, origin, frame),
+                        error=lambda message, node: self.binder.fail(message, declaration.origin))
+            except SubstitutionFailure:
+                result = False
+        if result is True:
+            self.binder.probes.commit(probe)
+        return result

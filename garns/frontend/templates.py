@@ -70,9 +70,7 @@ def _resolve_type(r, node, scope, env, purpose):
         world_access(r, r.dereference(ref, scope, segment), scope, segment)
         args = first(segment, 'type_arguments')
         if args:
-            actuals = [n if i < len(ref.symbol.formals) and 'value' in ref.symbol.formals[i].flags
-                       else resolve_type(r, n, scope, env, 'argument')
-                       for i, n in enumerate(children(args))]
+            actuals = children(args)
             ref = apply(r, ref, actuals, segment, scope, env, children(args))
         elif (ref.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
               not all(f.uid in ref.env for f in ref.symbol.formals)):
@@ -164,12 +162,12 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     required = sum(f.default is None for f in formals)
     def arity_error(*unused):
         r.error('E_ARITY', f'{symbol.name} expects {required}..{len(formals)} template arguments; '
-                f'got {len(actuals)}', node, scope, [symbol, *formals])
+                f'got {len(actuals)}', node, scope, [symbol, *formals], dependent=template.substituted)
     env = dict(template.env)
     bindings = []
     normalized_actuals = []
     def bind_one(formal, supplied_value, supplied, index):
-        if 'value' in formal.flags and (not supplied or isinstance(supplied_value, dict)):
+        if isinstance(supplied_value, dict) and (supplied or 'value' in formal.flags):
             value_scope = scope if supplied else formal.constraint_scope
             value_env = outer_env if supplied else env
             actual = formal_argument(r, formal, supplied_value, value_scope, value_env, env)
@@ -225,7 +223,20 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
         bindings.append(dict(formal=formal.name, kind=next(iter(formal.flags)),
                              argument=actual.symbol.uid, instance=list(actual.instance)))
         return actual
-    bind_formals(formals, actuals, lambda f: f.default, bind_one, arity_error, arity_error)
+    from .creation_arguments import SubstitutionFailure
+    def recover(error, formal, syntax, supplied, index):
+        if not r.substitution.can_reject(error.dependent):
+            raise error
+        placeholder = Ref(Symbol('<failed argument>', 'dependent', syntax or node,
+                          r.scope_file(scope), scope), substituted=error.dependent)
+        if formal is not None:
+            env[formal.uid] = placeholder
+            normalized_actuals.append(placeholder)
+        return placeholder
+    bind_formals(formals, actuals, lambda f: f.default, bind_one, arity_error, arity_error,
+                 failure_types=(SubstitutionFailure,), recover=recover,
+                 inspect_extra=lambda syntax, index: resolve_type(r, syntax, scope, outer_env, 'argument')
+                    if isinstance(syntax, dict) else syntax)
     occurrence = dict(file=str(r.scope_file(scope)),
                       line=node.get('span', {}).get('line', 1), template=symbol.uid,
                       bindings=bindings)
@@ -246,7 +257,12 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=()):
     elif clauses(r, result, scope, node) is False:
         r.error('E_TEMPLATE_REQUIREMENT', 'template requirement is false for '+symbol.name,
                 node, scope, [symbol], dependent=result.substituted)
-    return application_value(r, result, scope, node) if result.symbol.kind == 'concept' else result
+    from .specialization import dependent
+    if not r.substitution.speculating and not dependent(result):
+        clauses(r, Ref(symbol, env, template.instance, tuple(normalized_actuals)), scope, node,
+                family=True, publish=True)
+        clauses(r, result, scope, node, publish=True)
+    return application_value(r, result, scope, node, bind_defaults=False) if result.symbol.kind == 'concept' and not r.supports_probe else result
 
 
 def canonical(r, ref, seen=None):

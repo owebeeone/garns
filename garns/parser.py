@@ -40,6 +40,19 @@ class ValidationError(ValueError):
         self.line, self.column, self.offset = line, column, offset
 
 
+class _CanonicalTree(Tree):
+    """Collapse equivalent reference derivations before Lark expands parents.
+
+    Explicit Earley forests share subtrees. Propagating an unresolved duplicate
+    through each enclosing rule forms a Cartesian product even though argument
+    normalization will later make every copy identical. Canonicalize each local
+    ambiguity at construction; genuinely distinct alternatives remain explicit.
+    """
+    def __new__(cls, data, children, meta=None):
+        tree = Tree(data, children, meta)
+        return canonical_argument_references(tree, argument=True) if data == '_ambig' else tree
+
+
 def make_parser(grammar: str | None = None) -> Lark:
     return Lark(
         grammar if grammar is not None else (HERE / "grammar.lark").read_text(),
@@ -49,6 +62,7 @@ def make_parser(grammar: str | None = None) -> Lark:
         propagate_positions=True,
         keep_all_tokens=True,
         maybe_placeholders=False,
+        tree_class=_CanonicalTree,
     )
 
 
@@ -108,7 +122,7 @@ def parse_text(source: str, parser: Lark | None = None) -> Tree:
     return tree
 
 
-def canonical_argument_references(tree, argument=False):
+def canonical_argument_references(tree, argument=False, _memo=None):
     """A bare argument name is one reference, whether parsed as type or value.
 
     Formal parameter kinds determine its meaning during resolution.
@@ -118,13 +132,21 @@ def canonical_argument_references(tree, argument=False):
     """
     if not isinstance(tree, Tree):
         return tree
+    if _memo is None:
+        _memo = {}
+    key = (id(tree), argument)
+    if key in _memo:
+        return _memo[key]
+    def remember(value):
+        _memo[key] = value
+        return value
     if tree.data == '_ambig':
-        variants = [canonical_argument_references(c, argument) for c in tree.children]
+        variants = [canonical_argument_references(c, argument, _memo) for c in tree.children]
         unique = []
         for variant in variants:
             if variant not in unique:
                 unique.append(variant)
-        return unique[0] if len(unique) == 1 else Tree('_ambig', unique, meta=tree.meta)
+        return remember(unique[0] if len(unique) == 1 else Tree('_ambig', unique, meta=tree.meta))
     alias_target = None
     if tree.data == 'alias_template_decl' or (tree.data == 'specialization_decl' and any(
             isinstance(c, Token) and c.type == 'KW_ALIAS' for c in tree.children)):
@@ -132,8 +154,8 @@ def canonical_argument_references(tree, argument=False):
     if tree.data == 'template_parameter' and any(
             isinstance(c, Token) and str(c) == '=' for c in tree.children):
         alias_target = next((c for c in reversed(tree.children) if isinstance(c, Tree)), None)
-    tree.children = [canonical_argument_references(c, tree.data == 'type_arguments' or c is alias_target)
-                     for c in tree.children]
+    tree = Tree(tree.data, [canonical_argument_references(c, tree.data == 'type_arguments' or c is alias_target, _memo)
+                            for c in tree.children], meta=tree.meta)
     if tree.data == 'applied_reference':
         tree = Tree('type_ref', tree.children, meta=tree.meta)
     # An applied atom followed by .member has the same syntax as a longer
@@ -160,8 +182,8 @@ def canonical_argument_references(tree, argument=False):
                 else:
                     segments.append(Tree('type_segment', [Token.new_borrow_pos('TYPE_NAME', str(token), token)],
                                          meta=tree.meta))
-            return Tree('type_ref', segments, meta=tree.meta)
-    return tree
+            return remember(Tree('type_ref', segments, meta=tree.meta))
+    return remember(tree)
 
 
 def tree_document(tree: Tree, source: str, filename: str) -> dict:

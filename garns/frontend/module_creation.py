@@ -84,6 +84,12 @@ class ComponentCreationPass:
                 if isinstance(member, Member)
                 and member.declaration_kind is MemberKind.CREATE
             ]
+        from .creation_selection import SpecializationSelector
+        try:
+            SpecializationSelector(self.binder).validate_declarations()
+        except CreationFailure as failure:
+            self.report(failure)
+            return self.context.finish()
         for declaration in entries:
             try:
                 self.ensure(declaration, None)
@@ -222,6 +228,11 @@ class ComponentCreationPass:
                 origin,
                 frame,
             )
+        current = bound.environment
+        while current is not None:
+            if any(self.binder.argument_dependent(binding.argument) for binding in current.bindings.values()):
+                self.binder.fail('concrete creation retains pending template arguments', origin)
+            current = current.enclosing
         if not isinstance(bound.declaration, Module):
             self.binder.fail("creation requires a module definition", origin)
         if bound.declaration.module_kind is ModuleKind.WORLD and frame is not None:
@@ -318,6 +329,13 @@ class ComponentCreationPass:
                     MemberKind.TRAIT,
                     MemberKind.NAME_ALIAS,
                     MemberKind.ALIAS_TEMPLATE,
+                    MemberKind.CONCEPT,
+                    MemberKind.RECIPE,
+                    MemberKind.PROFILE,
+                    MemberKind.PREDICATE,
+                    MemberKind.POLICY,
+                    MemberKind.SIGNATURE,
+                    MemberKind.HOST_REQUIREMENT,
                 }:
                     self.report(
                         CreationFailure(

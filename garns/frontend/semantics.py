@@ -4,6 +4,7 @@ import json
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, Ref, Scope, Symbol, children,
                     first, spelling, tokens)
 from .templates import canonical, compatible, resolve_type
+from .conditions import GUARDS
 
 TYPE_NODES = {'type_ref', 'type_union', 'type_atom', 'prefix_optional', 'optional_generic',
               'structural_type', 'null_type', 'external_resource_type'}
@@ -507,33 +508,13 @@ def call_arguments(r, ref, arguments, scope, env):
     checked_probe = r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'}
     bindings = []
     if checked_probe:
-        by_name = {spelling(formal): formal for formal in formals}
-        bound = set()
-        positional = 0
-        for argument in arguments:
-            named = first(argument, 'name')
-            if named is not None:
-                name = tokens(named)[0]
-                formal = by_name.get(name)
-                if formal is None:
-                    r.error('E_CONSTRAINT', 'unknown call argument '+name+' for '+ref.symbol.name,
-                            argument, scope, [ref], dependent=ref.substituted)
-            else:
-                if positional >= len(formals):
-                    r.error('E_CONSTRAINT', 'too many call arguments for '+ref.symbol.name,
-                            argument, scope, [ref], dependent=ref.substituted)
-                formal = formals[positional]
-                positional += 1
-                name = spelling(formal)
-            if name in bound:
-                r.error('E_CONSTRAINT', 'duplicate call argument '+name+' for '+ref.symbol.name,
-                        argument, scope, [ref], dependent=ref.substituted)
-            bound.add(name)
-            bindings.append((argument, formal))
-        missing = set(by_name) - bound
-        if missing:
-            r.error('E_CONSTRAINT', 'missing call arguments '+', '.join(sorted(missing))+' for '+ref.symbol.name,
-                    ref.symbol.node, scope, [ref], dependent=ref.substituted)
+        from .template_core import bind_call_arguments
+        def binding_error(message, argument):
+            r.error('E_CONSTRAINT', message+' for '+ref.symbol.name,
+                    argument or ref.symbol.node, scope, [ref], dependent=ref.substituted)
+        bindings = bind_call_arguments(formals, arguments, spelling,
+            lambda argument: tokens(first(argument, 'name'))[0] if first(argument, 'name') else None,
+            binding_error)
     else:
         bindings = [(argument, formals[index] if index < len(formals) else None)
                     for index, argument in enumerate(arguments)]
@@ -748,19 +729,25 @@ def check_symbol(r, ref):
             if closing and 'component' in formal.flags and formal.uid in ref.env:
                 r.attempt(check_symbol, r, ref.env[formal.uid])
         from .concepts import clauses, application_value
-        if symbol.formals or symbol.kind in {'concept', 'module'}:
+        if symbol.formals or symbol.kind in {'concept', 'module'} or any(children(symbol.node, kind) for kind in GUARDS):
             for family in (True, False):
                 outcome = clauses(r, ref, scope, symbol.node, family=family)
-                if symbol.kind == 'module' and not symbol.formals and symbol.family is None and outcome is False:
+                if not symbol.formals and symbol.family is None and outcome is False:
                     from .conditions import FAMILY, LOCAL
                     clause = first(symbol.node, FAMILY if family else LOCAL)
                     r.error('E_TEMPLATE_REQUIREMENT',
                             ('family requirement' if family else 'template requirement')+' is false for '+symbol.name,
                             clause, scope, [symbol], dependent=ref.substituted)
         if symbol.kind == 'concept':
-            application_value(r, ref, scope, symbol.node)
+            application_value(r, ref, scope, symbol.node, bind_defaults=False)
             return
         if symbol.kind == 'instance':
+            if r.supports_probe:
+                # Validate the authored application without creating a component.
+                actual = resolve_type(r, first(symbol.node, 'type_ref'), symbol.scope, ref.env, 'instantiate')
+                with r.substitution.body():
+                    check_symbol(r, actual)
+                return
             from .composition import check_creation
             actual = r.dereference(ref, scope, symbol.node)
             check_creation(r, ref, actual)
@@ -864,7 +851,7 @@ def check_symbol(r, ref):
         elif symbol.kind in CALLABLE_KINDS | {'derived', 'recipe', 'profile'}:
             inner = callable_scope(r, ref)
             for child in children(symbol.node):
-                if child['node'] in {'name', 'parameters', 'template_parameters', 'path'} | TYPE_NODES:
+                if child['node'] in {'name', 'parameters', 'template_parameters', 'path'} | TYPE_NODES | GUARDS:
                     continue
                 expected = r.value_type(ref, inner, child) if symbol.declared_type else None
                 r.attempt(expression, r, child, inner, ref.env, expected)
@@ -876,7 +863,7 @@ def check_symbol(r, ref):
                 if underlying:
                     local(inner, '$', symbol.node, underlying)
             for child in children(symbol.node):
-                if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES:
+                if child['node'] not in {'name', 'template_parameters', 'existence_block'} | TYPE_NODES | GUARDS:
                     r.attempt(expression, r, child, inner, ref.env, underlying)
         elif symbol.kind in {'module'}:
             body = first(symbol.node, 'module_body') or symbol.node
@@ -986,6 +973,8 @@ def configuration(r, ref):
         kind = child['node']
         if kind in DEFINITIONS and kind not in {'projection_decl', 'replica_decl'}:
             continue  # Ordinary members were checked through their collected symbols.
+        if kind in GUARDS:
+            continue
         if kind in {'name', 'template_parameters', 'store_decl', 'module_body', 'import_decl',
                     'declaration', 'create_decl', 'module_decl',
                     'name_alias_decl', 'shared_inherit', 'host_requirement', 'context_use'}:

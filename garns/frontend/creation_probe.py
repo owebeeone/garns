@@ -32,6 +32,14 @@ class ProbeSupport:
         from .substitution_context import SubstitutionContext
         self.context = SubstitutionContext()
 
+    @contextmanager
+    def effects(self, owner, sequences=(), collections=()):
+        rollback = self.context.begin_effects(owner, sequences, collections=collections)
+        try:
+            yield
+        finally:
+            rollback()
+
     def record_reference(self, symbol, frame, origin):
         if self.stack:
             self.stack[-1].references.append((symbol, frame, origin))

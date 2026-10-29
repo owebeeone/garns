@@ -12,6 +12,7 @@ from .creation_arguments import (
     DependentMember,
     DependentExpression,
     SubstitutionFailureKind,
+    SubstitutionFailure,
 )
 from .creation_probe import ProbeSupport
 from .creation_selection import SpecializationSelector
@@ -108,6 +109,16 @@ class CreationBinder:
             raise EvaluationError(EvaluationErrorCode.DEPENDENT, 'unbound value application')
         raise EvaluationError(EvaluationErrorCode.RUNTIME, 'application is not a constant', dependent=argument.substituted)
 
+    def recovery_argument(self, formal, syntax, scope, environment, origin, dependent):
+        """A failed formal remains pending while the shared scheduler checks siblings."""
+        if formal is None or formal.parameter_kind is ParameterKind.VALUE:
+            pending = self.pending_constant(syntax or (formal.syntax if formal else None),
+                scope, environment, origin)
+            return TemplateArgument(pending.key, pending.value, substituted=dependent)
+        return TemplateArgument((ArgumentTag.PATTERN, formal.symbol_id),
+            TypeValue((ArgumentTag.PATTERN, formal.symbol_id), pattern_kind=formal.parameter_kind),
+            substituted=dependent)
+
     @staticmethod
     def pending_constant(node, scope, environment, origin, expected=None):
         pending = DependentExpression(node, scope, environment, expected)
@@ -141,7 +152,7 @@ class CreationBinder:
         self.probes.fail(kind, message, origin, related, dependent=dependent)
         self.fail(message, origin, related=related)
 
-    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None, _record_root=True):
+    def resolve(self, node, scope, environment, origin, frame=None, *, argument_context=None, _record_root=True, definition_dependent=frozenset()):
         actual_scope, actual_environment, actual_frame = argument_context or (scope, environment, frame)
         if node is not None and node['node'] not in {'identifier', 'type_ref'}:
             return self.resolve_constant(node, scope, environment, origin, frame)
@@ -246,6 +257,7 @@ class CreationBinder:
                 origin,
                 frame,
                 argument_context=(actual_scope, actual_environment, actual_frame),
+                definition_dependent=prefix_dependent,
             )
             return TemplateArgument(result.key, result.value,
                                     substituted=combine_dependence(result.substituted, prefix_dependent))
@@ -257,25 +269,31 @@ class CreationBinder:
         except KeyError:
             if name not in BUILTINS:
                 self.fail(f"unknown name: {name}", origin)
-            arguments = tuple(
-                self.resolve(n, scope, environment, origin, frame)
-                for n in argument_nodes
-            )
-            if len(arguments) != BUILTINS[name]:
-                self.fail(f"wrong argument count for {name}", origin)
-            for argument in arguments:
-                resource = (
-                    isinstance(argument.value, Member)
-                    and argument.value.declaration_kind is MemberKind.RESOURCE
-                )
-                if name == "identity":
+            from .template_core import bind_formals
+            def builtin_argument(formal, syntax, supplied, index):
+                argument = self.resolve(syntax, scope, environment, origin, frame)
+                resource = (isinstance(argument.value, Member) and
+                            argument.value.declaration_kind is MemberKind.RESOURCE)
+                if name == 'identity':
                     if not resource or argument.key[-1] is None:
-                        self.fail("identity requires a created resource target", origin)
-                elif (
-                    not self.is_type_argument(argument)
-                    or resource
-                ):
-                    self.fail(f"{name} requires type arguments", origin)
+                        self.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                            'identity requires a created resource target', origin,
+                            dependent=argument.substituted)
+                elif not self.is_type_argument(argument) or resource:
+                    self.substitution_failure(SubstitutionFailureKind.WRONG_CATEGORY,
+                        f'{name} requires type arguments', origin, dependent=argument.substituted)
+                return argument
+            def arity(*unused):
+                self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE,
+                    f'wrong argument count for {name}', origin, dependent=definition_dependent)
+            def recover_builtin(failure, formal, syntax, supplied, index):
+                if not self.probes.context.can_reject(failure.dependent):
+                    raise failure
+                pending = self.pending_constant(syntax, scope, environment, origin)
+                return TemplateArgument(pending.key, pending.value, substituted=failure.dependent)
+            arguments = bind_formals(tuple(range(BUILTINS[name])), argument_nodes, lambda formal: None,
+                builtin_argument, arity, arity, failure_types=(SubstitutionFailure,), recover=recover_builtin,
+                inspect_extra=lambda syntax, index: self.resolve(syntax, scope, environment, origin, frame))
             key = (ArgumentTag.TYPE, name, tuple(a.key for a in arguments))
             return TemplateArgument(key, TypeValue(name, arguments),
                                     substituted=combine_dependence(*(a.substituted for a in arguments)))
@@ -311,7 +329,8 @@ class CreationBinder:
         if isinstance(declaration, Member) and declaration.declaration_kind in {
                 MemberKind.TYPE_ALIAS, MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE}:
             bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
-                              argument_context=(actual_scope, actual_environment, actual_frame))
+                              argument_context=(actual_scope, actual_environment, actual_frame),
+                              definition_dependent=definition_dependent)
             selected = bound.selected_body
             key = bound.key
             guard = self.alias_expansion.enter(key,
@@ -350,7 +369,8 @@ class CreationBinder:
         if isinstance(declaration, Member) and declaration.declaration_kind is MemberKind.CONCEPT:
             from .conditions import condition_body
             bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
-                              argument_context=(actual_scope, actual_environment, actual_frame))
+                              argument_context=(actual_scope, actual_environment, actual_frame),
+                              definition_dependent=definition_dependent)
             with self.alias_expansion.enter(('concept', bound.key),
                     lambda: self.fail('circular concept: '+name, origin, DiagnosticCode.CYCLE),
                     lambda: self.fail('concept expansion exceeds supported depth', origin, DiagnosticCode.CYCLE)):
@@ -364,13 +384,16 @@ class CreationBinder:
             if not argument_nodes:
                 return TemplateArgument((ArgumentTag.MODULE, symbol.symbol_id), symbol)
             bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
-                              argument_context=(actual_scope, actual_environment, actual_frame))
+                              argument_context=(actual_scope, actual_environment, actual_frame),
+                              definition_dependent=definition_dependent)
             return TemplateArgument((ArgumentTag.MODULE, bound.key), bound,
                 substituted=bound.environment.substituted)
         if isinstance(declaration, Member):
-            if argument_nodes or declaration.parameters:
+            if argument_nodes or declaration.parameters or any(children(declaration.syntax or {}, kind)
+                    for kind in ('template_requires_clause', 'template_requires_all_clause')):
                 bound = self.bind(symbol, argument_nodes, scope, environment, origin, frame,
-                                  argument_context=(actual_scope, actual_environment, actual_frame))
+                                  argument_context=(actual_scope, actual_environment, actual_frame),
+                              definition_dependent=definition_dependent)
                 return TemplateArgument((ArgumentTag.DECLARATION, bound.key,
                     owner_frame.item.component.identity if owner_frame else None), bound,
                     substituted=bound.environment.substituted)
@@ -405,7 +428,7 @@ class CreationBinder:
             frame = frame.enclosing
         return None
 
-    def bind(self, target, argument_nodes, scope, enclosing, origin, frame=None, *, argument_context=None):
+    def bind(self, target, argument_nodes, scope, enclosing, origin, frame=None, *, argument_context=None, definition_dependent=frozenset(), _select=True):
         module = target.primary if isinstance(target, TemplateFamily) else target
         if not isinstance(module, (Module, Member)):
             self.fail("application requires a template definition", origin)
@@ -414,10 +437,14 @@ class CreationBinder:
         from .template_core import bind_formals
         bindings = {}
         def missing(formal):
+            self.probes.fail(SubstitutionFailureKind.INVALID_TYPE,
+                f"missing template argument: {formal.name}", origin, (formal.origin,),
+                dependent=definition_dependent)
             self.fail(f"missing template argument: {formal.name}", origin,
                       DiagnosticCode.MISSING_ARGUMENT, (formal.origin,))
         def extra():
-            self.fail("too many template arguments", origin)
+            self.substitution_failure(SubstitutionFailureKind.INVALID_TYPE,
+                "too many template arguments", origin, dependent=definition_dependent)
         def bind_one(formal, node, supplied, index):
             if formal.constraint_syntax is not None and formal.parameter_kind is not ParameterKind.VALUE:
                 self.fail(f"constraint checking is not yet supported for {formal.name}",
@@ -440,10 +467,23 @@ class CreationBinder:
                 ),
             )
             return argument
+        def recover(failure, formal, syntax, supplied, index):
+            if not self.probes.context.can_reject(failure.dependent):
+                raise failure
+            argument = self.recovery_argument(formal, syntax, module.parameter_scope,
+                BindingEnvironment(bindings, enclosing), origin, failure.dependent)
+            if formal is None:
+                return argument
+            bindings[formal.symbol_id] = ArgumentBinding(formal, argument, formal.origin)
+            return argument
         bind_formals(module.parameters, argument_nodes, lambda f: f.default_syntax,
-                     bind_one, missing, extra)
+                     bind_one, missing, extra, failure_types=(SubstitutionFailure,), recover=recover,
+                     inspect_extra=lambda node, index: self.resolve(
+                         node, actual_scope, actual_environment, origin, actual_frame))
         environment = BindingEnvironment(bindings, enclosing)
         arguments = tuple(bindings[p.symbol_id].argument for p in module.parameters)
+        if not _select:
+            return BoundModule(module, module, environment)
         request = Provenance(
             ProvenanceKind.CREATION,
             origin.site,

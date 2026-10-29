@@ -115,7 +115,9 @@ def alias(r, ref, scope, node, *, allow_family=True):
         lambda: r.error('E_ALIAS_CYCLE', 'cyclic alias '+ref.symbol.name, node, scope, [ref]),
         lambda: r.error('E_ALIAS_LIMIT', 'alias expansion exceeds supported depth', node, scope, [ref]))
     guard.__enter__()
-    r.active_refs.append(Ref(ref.symbol.scope.owner, ref.env, ref.instance))
+    owner = ref.symbol.scope.owner
+    if owner is not None:
+        r.active_refs.append(Ref(owner, ref.env, ref.instance))
     try:
         if ref.symbol.node.get('node') == 'alias_template_decl':
             from .model import children
@@ -137,7 +139,8 @@ def alias(r, ref, scope, node, *, allow_family=True):
         return replace(result, substituted=(result.substituted | ref.substituted).union(
             *(value.substituted for value in (*ref.env.values(), *ref.args))))
     finally:
-        r.active_refs.pop()
+        if owner is not None:
+            r.active_refs.pop()
         guard.__exit__(None, None, None)
 
 

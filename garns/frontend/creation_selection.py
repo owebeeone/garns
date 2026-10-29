@@ -32,6 +32,72 @@ class SpecializationSelector:
     def __init__(self, binder):
         self.binder = binder
 
+    def validate_declarations(self):
+        """Reject equivalent authored definitions before any particular use."""
+        from .conditions import LOCAL, validate_clauses
+        from .template_core import syntax_identity
+        registered = {}
+        for declaration in self.binder.collection.specializations:
+            validate_clauses(declaration.body.syntax or {}, specialization=True,
+                error=lambda message, node: self.binder.fail(message, declaration.origin))
+            segments = children(declaration.target_syntax, 'type_segment')
+            if len(segments) != 1:
+                continue  # The existing application adapter diagnoses unsupported qualification.
+            try:
+                family = declaration.declaration_scope.lookup(tokens(segments[0])[0])
+            except KeyError:
+                self.binder.fail('unknown specialization family', declaration.origin)
+            formal_names = [formal.name for formal in declaration.body.parameters]
+            ordered = []
+            def occurrences(identity):
+                if len(identity) == 2 and identity[0] == 'formal':
+                    name = formal_names[identity[1]]
+                    if name not in ordered:
+                        ordered.append(name)
+                else:
+                    for item in identity:
+                        if isinstance(item, tuple):
+                            occurrences(item)
+            occurrences(syntax_identity(declaration.target_syntax, formal_names))
+            ordered.extend(name for name in formal_names if name not in ordered)
+            pattern_identity = syntax_identity(declaration.target_syntax, ordered)
+            captured_names, created_names, aliases = set(), set(), []
+            scope = declaration.declaration_scope
+            while scope is not None:
+                captured_names.update(formal.name for formal in getattr(scope.owner, 'parameters', ()))
+                for symbol in scope.names.values():
+                    member = symbol.primary if isinstance(symbol, TemplateFamily) else symbol
+                    kind = getattr(member, 'declaration_kind', None)
+                    if kind is MemberKind.CREATE:
+                        created_names.add(member.name)
+                    elif kind in {MemberKind.NAME_ALIAS, MemberKind.ALIAS_TEMPLATE, MemberKind.TYPE_ALIAS}:
+                        aliases.append(member)
+                scope = scope.lexical_parent
+            from .substitution_context import depends_on
+            changed = True
+            while changed:
+                changed = False
+                for alias in aliases:
+                    if alias.name not in created_names and depends_on(alias.syntax, created_names):
+                        created_names.add(alias.name)
+                        changed = True
+            closed = not captured_names and not depends_on(declaration.target_syntax, created_names)
+            if not declaration.body.parameters and closed:
+                with self.binder.probes.effects(self.binder, ('argument_causes', 'rejections')), self.binder.probes.candidate():
+                    formed = self.binder.bind(family, children(first(segments[0], 'type_arguments') or {}),
+                        declaration.declaration_scope, BindingEnvironment(), declaration.origin, _select=False)
+                arguments = tuple(formed.environment.lookup(formal).argument
+                    for formal in formed.declaration.parameters)
+                if not any(self.binder.argument_dependent(argument) for argument in arguments):
+                    pattern_identity = ('canonical', tuple(argument.key for argument in arguments))
+            signature = (family.symbol_id, pattern_identity,
+                tuple(syntax_identity(clause, ordered) for clause in children(declaration.body.syntax, LOCAL)))
+            if signature in registered:
+                previous = registered[signature]
+                self.binder.fail('duplicate equivalent specialization (ambiguous definitions)',
+                    declaration.origin, related=(previous.origin, family.origin))
+            registered[signature] = declaration
+
     def select(self, target, arguments, environment, origin, frame=None):
         module = target.primary if isinstance(target, TemplateFamily) else target
         from .conditions import validate_clauses
@@ -187,8 +253,21 @@ class SpecializationSelector:
                 return formed
             def arity(*unused):
                 self.binder.fail('specialization pattern must name every family parameter', declaration.origin)
+            def recover_pattern(failure, formal, syntax, supplied, index):
+                if not self.binder.probes.context.can_reject(failure.dependent):
+                    raise failure
+                argument = self.binder.recovery_argument(formal, syntax,
+                    declaration.body.parameter_scope, value_environment,
+                    declaration.origin, failure.dependent)
+                if formal is not None:
+                    context[formal.symbol_id] = ArgumentBinding(formal, argument, declaration.origin)
+                return argument
             return bind_formals(formals, pattern_nodes, lambda formal: None,
-                                form_pattern, arity, arity)
+                                form_pattern, arity, arity,
+                                failure_types=(SubstitutionFailure,), recover=recover_pattern,
+                                inspect_extra=lambda syntax, index: self.binder.resolve(
+                                    syntax, declaration.body.parameter_scope, value_environment,
+                                    declaration.origin, frame))
         patterns = form_patterns(BindingEnvironment(pattern_bindings, environment))
         captures, deferred = {}, []
         if len(patterns) != len(arguments) or not all(
@@ -216,9 +295,19 @@ class SpecializationSelector:
                     captures[formal.symbol_id] = self.binder.resolve_formal_argument(
                         formal, supplied, declaration.body.parameter_scope, current, current,
                         declaration.origin, frame)
+        def recover_capture(failure, formal, syntax, supplied, index):
+            with probe.substitution():
+                if not self.binder.probes.context.can_reject(failure.dependent):
+                    raise failure
+            current = BindingEnvironment(self.bind_captures(declaration, captures, origin), environment)
+            argument = self.binder.recovery_argument(formal, syntax,
+                declaration.body.parameter_scope, current, declaration.origin, failure.dependent)
+            captures[formal.symbol_id] = argument
+            return argument
         bind_formals(declaration.body.parameters, captures, lambda p: p.default_syntax,
                      capture, lambda p: None, lambda: None,
-                     actual_for=lambda p, i: (p.symbol_id in captures, captures.get(p.symbol_id)))
+                     actual_for=lambda p, i: (p.symbol_id in captures, captures.get(p.symbol_id)),
+                     failure_types=(SubstitutionFailure,), recover=recover_capture)
         bindings = self.bind_captures(declaration, captures, origin)
         substituted = BindingEnvironment(bindings, environment)
         with probe.substitution():

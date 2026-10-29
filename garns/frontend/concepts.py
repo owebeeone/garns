@@ -1,11 +1,30 @@
 """Thin Ref/Symbol adapters for shared concept conditions and guard clauses."""
 from dataclasses import replace
 
-from .model import Ref, Symbol, children, first, tokens
+from .model import Ref, Symbol, children, tokens
 from .conditions import check_clauses, condition_body
 from .creation_arguments import SubstitutionFailure
-from ..values import EvaluationError, EvaluationErrorCode, Value, ValueKind
+from ..values import EvaluationError, EvaluationErrorCode, ValueKind
 from ..values.evaluator import expression_dependence, combine_dependence
+
+
+def emit(r, event, node, ref, scope, env):
+    observer = r.condition_observer
+    if observer is None and not r.substitution.speculating:
+        observer = getattr(r, 'graph_observer', None)
+    if observer is not None:
+        observer(event, node, ref, scope, env)
+
+
+def probe_effects(r):
+    return r.substitution.begin_effects(r,
+        ('applications', 'resolutions', 'obligations', 'selection_trace', 'candidate_rejections',
+         'symbols', 'external_bindings', 'representation_checks', 'relation_checks',
+         'renamer_proposals', 'read_dependencies'),
+        ('references', 'graph_observer'), collections=(
+            'checked', 'checking', 'collection_cache', 'collection_active', 'components',
+            'target_scopes', 'target_names', 'owner_contexts', 'inherited_components',
+            'relation_references', 'renamer_requests'))
 
 
 def pending(r, scope, node, env):
@@ -26,7 +45,18 @@ def operand_type(r, node, scope, env):
         if ref is None:
             raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
                                   'unresolved validity operand', syntax.get('span'))
+        emit(r, 'condition_reference', syntax, ref, scope, env)
+        authored = ref
         ref = r.dereference(ref, scope, syntax)
+        if authored.symbol.kind == 'name_alias':
+            emit(r, 'condition_reference', syntax, ref, scope, env)
+        if ref.symbol.kind not in {'concept', 'parameter', 'dependent', 'builtin_type', 'value'} and (
+                ref.symbol.formals and all(formal.uid in ref.env for formal in ref.symbol.formals)):
+            from .semantics import check_symbol
+            with r.substitution.body():
+                check_symbol(r, ref)
+        if ref.symbol.kind == 'concept':
+            emit(r, 'concept_application', syntax, ref, scope, env)
         if ref.symbol.constant is not None:
             return ExpressionType(element_identity(ref.symbol.constant), ref.substituted)
         if dependent(ref):
@@ -57,12 +87,12 @@ def operand_type(r, node, scope, env):
 
 def evaluate(r, node, scope, env):
     from .conditions import evaluate_condition
-    from .constant_values import resolve_constant
     from .semantics import expression
     from .specialization import dependent
     references = {}
 
     def constant(ref, syntax):
+        emit(r, 'condition_reference', syntax, ref, scope, env)
         ref = r.dereference(ref, scope, syntax)
         if ref.symbol.kind == 'concept':
             ref = application_value(r, ref, scope, syntax)
@@ -97,18 +127,21 @@ def evaluate(r, node, scope, env):
         return constant(ref, syntax)
 
     def supports(operand):
-        rollback = r.substitution.begin_effects(r,
-            ('applications', 'resolutions', 'obligations', 'selection_trace', 'candidate_rejections'),
-            ('references', 'graph_observer'))
+        rollback = probe_effects(r)
         token = r.substitution.current_token
         probe_env = {key: replace(value, substituted=value.substituted | {token})
                      for key, value in env.items()}
         previous = r.supports_probe
+        previous_observer = r.condition_observer
+        events = []
+        r.condition_observer = lambda *event: events.append(event)
+        supported = False
         r.supports_probe = True
         try:
             with r.substitution.interface(dependent=True):
                 try:
                     result = operand_type(r, operand, scope, probe_env)
+                    supported = not result.pending
                     return None if result.pending else True
                 except EvaluationError as error:
                     if error.code is EvaluationErrorCode.DEPENDENT:
@@ -119,13 +152,21 @@ def evaluate(r, node, scope, env):
             return False
         finally:
             r.supports_probe = previous
+            r.condition_observer = previous_observer
             rollback()
+            if supported and previous_observer is not None:
+                for event in events:
+                    previous_observer(*event)
 
     try:
-        return evaluate_condition(node, lookup=lookup, supports=supports,
+        result = evaluate_condition(node, lookup=lookup, supports=supports,
             application=application,
             dependence=lambda part: expression_dependence(part, references),
             can_defer=r.substitution.can_reject)
+        from .constant_values import constant_ref
+        emit(r, 'condition', node, constant_ref(r, result, scope, node,
+             substituted=combine_dependence(*references.values())), scope, env)
+        return result
     except EvaluationError as error:
         if isinstance(error.__cause__, SubstitutionFailure) and r.substitution.can_reject(error.dependent):
             raise error.__cause__
@@ -135,13 +176,14 @@ def evaluate(r, node, scope, env):
                 node, scope, dependent=error.dependent)
 
 
-def clauses(r, ref, scope, node, *, family=False):
+def clauses(r, ref, scope, node, *, family=False, publish=False):
     from .conditions import FAMILY, LOCAL
     if not children(ref.symbol.node, FAMILY if family else LOCAL):
         return True
-    rollback = r.substitution.begin_effects(r,
-        ('applications', 'resolutions', 'obligations', 'selection_trace', 'candidate_rejections'),
-        ('references', 'graph_observer'))
+    previous_observer = r.condition_observer
+    events = []
+    r.condition_observer = lambda *event: events.append(event)
+    rollback = probe_effects(r)
     token = r.substitution.current_token
     environment = {key: replace(value, substituted=value.substituted | {token})
                    for key, value in ref.env.items()}
@@ -153,9 +195,16 @@ def clauses(r, ref, scope, node, *, family=False):
     except SubstitutionFailure:
         result = False
     finally:
+        r.condition_observer = previous_observer
         rollback()
+    if result is True and publish:
+        observer = previous_observer or getattr(r, 'graph_observer', None)
+        if observer is not None:
+            for event in events:
+                observer(*event)
     if result is None:
         obligation = dict(file=str(r.scope_file(scope)), line=node.get('span', {}).get('line', 1),
+                          parameter=ref.symbol.name, member='requires all' if family else 'requires',
                           reason='pending template requirement', declaration=ref.symbol.uid,
                           family=family)
         if obligation not in r.obligations:
@@ -163,9 +212,15 @@ def clauses(r, ref, scope, node, *, family=False):
     return result
 
 
-def application_value(r, ref, scope, node):
+def application_value(r, ref, scope, node, *, bind_defaults=True):
     """Named concept expansion is transparent within the current interface."""
     from .constant_values import constant_ref
+    from .specialization import dependent
+    if bind_defaults and (not ref.symbol.formals or any(formal.uid not in ref.env for formal in ref.symbol.formals)):
+        from .templates import apply
+        return apply(r, ref, [], node, scope, ref.env)
+    if r.concept_expansion.active and any(dependent(argument) for argument in ref.env.values()):
+        return pending(r, scope, node, ref.env)
     key = ('concept', ref.identity())
     with r.concept_expansion.enter(key,
             lambda: r.error('E_CONCEPT_CYCLE', 'cyclic concept '+ref.symbol.name, node, scope, [ref]),
@@ -173,4 +228,5 @@ def application_value(r, ref, scope, node):
         result = evaluate(r, condition_body(ref.symbol.node), ref.symbol.members, ref.env)
         if result is None:
             return pending(r, scope, node, ref.env)
+        emit(r, 'concept_application', node, ref, scope, ref.env)
         return constant_ref(r, result, scope, node, substituted=ref.substituted)

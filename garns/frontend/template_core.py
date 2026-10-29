@@ -18,20 +18,76 @@ def accepts_kind(formal, actual):
     return actual == 'dependent' or actual in domains.get(formal, {formal})
 
 
-def bind_formals(formals, actuals, default_for, bind_one, missing, extra, *, actual_for=None):
+def bind_formals(formals, actuals, default_for, bind_one, missing, extra, *, actual_for=None,
+                 failure_types=(), recover=None, inspect_extra=None):
     """Own positional arity/default scheduling; bind_one updates adapter state."""
-    if len(actuals) > len(formals):
+    excess = len(actuals) > len(formals)
+    if excess and recover is None:
         extra()
-    results = []
+    results, failures = [], []
     for index, formal in enumerate(formals):
-        supplied, syntax = (actual_for(formal, index) if actual_for else
-                            (index < len(actuals), actuals[index] if index < len(actuals) else None))
-        if not supplied:
-            syntax = default_for(formal)
-        if syntax is None:
-            missing(formal)
-        results.append(bind_one(formal, syntax, supplied, index))
+        supplied, syntax = False, None
+        try:
+            supplied, syntax = (actual_for(formal, index) if actual_for else
+                                (index < len(actuals), actuals[index] if index < len(actuals) else None))
+            if not supplied:
+                syntax = default_for(formal)
+            if syntax is None:
+                missing(formal)
+            results.append(bind_one(formal, syntax, supplied, index))
+        except failure_types as error:
+            if recover is None:
+                raise
+            # The adapter verifies permission and installs a dependent binding.
+            # Completing the pass lets independent later errors remain hard.
+            results.append(recover(error, formal, syntax, supplied, index))
+            failures.append(error)
+    if excess and recover is not None:
+        # Excess explicit syntax also has independent validity obligations.
+        if inspect_extra is not None:
+            for index in range(len(formals), len(actuals)):
+                try:
+                    inspect_extra(actuals[index], index)
+                except failure_types as error:
+                    recover(error, None, actuals[index], True, index)
+                    failures.append(error)
+        try:
+            extra()
+        except failure_types as error:
+            failures.append(error)
+    if failures:
+        raise failures[0]
     return tuple(results)
+
+
+def bind_call_arguments(formals, arguments, formal_name, argument_name, error):
+    """Map named/positional call arguments once, without evaluating operands.
+
+    Adapters supply syntax/category details. error(message, argument_or_none)
+    reports in the active semantic context and must raise.
+    """
+    by_name = {formal_name(formal): formal for formal in formals}
+    bound, bindings, positional = set(), [], 0
+    for argument in arguments:
+        name = argument_name(argument)
+        if name is not None:
+            formal = by_name.get(name)
+            if formal is None:
+                error('unknown call argument '+name, argument)
+        else:
+            if positional >= len(formals):
+                error('too many call arguments', argument)
+            formal = formals[positional]
+            positional += 1
+            name = formal_name(formal)
+        if name in bound:
+            error('duplicate call argument '+name, argument)
+        bound.add(name)
+        bindings.append((argument, formal))
+    missing = set(by_name)-bound
+    if missing:
+        error('missing call arguments '+', '.join(sorted(missing)), None)
+    return tuple(bindings)
 
 
 def match_pattern(pattern, actual, captures, describe, equal, variable_allowed=None,

@@ -224,7 +224,18 @@ def pattern_arguments(r, family, syntax, scope, bindings, expected_bindings=None
     def arity(*unused):
         r.error('E_SPECIALIZATION_ARITY', 'specialization pattern must name every family parameter',
                 family.node, scope, [family])
-    return bind_formals(family.formals, syntax, lambda formal: None, resolve, arity, arity)
+    from .creation_arguments import SubstitutionFailure
+    def recover(error, formal, node, supplied, index):
+        if not r.substitution.can_reject(error.dependent):
+            raise error
+        result = Ref(Symbol('<failed pattern>', 'dependent', node or family.node,
+                     r.scope_file(scope), scope), substituted=error.dependent)
+        if formal is not None:
+            context[formal.uid] = result
+        return result
+    return bind_formals(family.formals, syntax, lambda formal: None, resolve, arity, arity,
+        failure_types=(SubstitutionFailure,), recover=recover,
+        inspect_extra=lambda node, index: resolve_type(r, node, scope, bindings, 'argument'))
 
 
 def expected_surface(r, formal, actuals, outer_env):
@@ -280,13 +291,11 @@ def select(r, template, actuals, node, scope):
         from .substitution_context import depends_on
         rollback = r.substitution.begin_effects(r,
             ('applications', 'resolutions', 'obligations', 'selection_trace', 'candidate_rejections'),
-            ('references', 'graph_observer'))
+            ('references', 'graph_observer', 'condition_observer'))
         try:
             from .template_core import bind_formals
             def bind_candidate(formal, supplied, supplied_explicitly, index):
                 nonlocal valid
-                if not valid:
-                    return
                 if supplied_explicitly:
                     actual = supplied
                 else:
@@ -304,6 +313,8 @@ def select(r, template, actuals, node, scope):
                             r.error('E_ARGUMENT_KIND', 'candidate default has the wrong kind for '+formal.name,
                                     supplied, candidate.members, [formal], dependent=default_dependent)
                     valid = False
+                    bindings[formal.uid] = Ref(Symbol('<mismatched argument>', 'dependent', formal.node,
+                        formal.file, formal.scope), substituted=actual.substituted)
                     return
                 if formal.constraint:
                     with r.substitution.interface(dependent=depends_on(
@@ -318,13 +329,26 @@ def select(r, template, actuals, node, scope):
                                     r.error('E_CONSTRAINT', 'candidate default does not satisfy '+formal.name,
                                             supplied, candidate.members, [formal], dependent=default_dependent)
                             valid = False
+                            bindings[formal.uid] = Ref(Symbol('<mismatched argument>', 'dependent', formal.node,
+                                formal.file, formal.scope), substituted=actual.substituted | constraint.substituted)
                             return
                 bindings[formal.uid] = actual
             captured = {uid: replace(refs[value], substituted=refs[value].substituted |
                                     {r.substitution.current_token}) for uid, value in bound_terms.items()}
+            def recover_default(error, formal, syntax, supplied, index):
+                nonlocal valid
+                with r.substitution.interface(dependent=True):
+                    if not r.substitution.can_reject(error.dependent):
+                        raise error
+                valid = False
+                placeholder = Ref(Symbol('<failed default>', 'dependent', syntax or formal.node,
+                                  formal.file, formal.scope), substituted=error.dependent)
+                bindings[formal.uid] = placeholder
+                return placeholder
             bind_formals(candidate.formals, captured, lambda f: f.default,
                 bind_candidate, lambda f: None, lambda: None,
-                actual_for=lambda f, i: (f.uid in captured, captured.get(f.uid)))
+                actual_for=lambda f, i: (f.uid in captured, captured.get(f.uid)),
+                failure_types=(SubstitutionFailure,), recover=recover_default)
             if valid and deferred:
                 with r.substitution.interface(dependent=True):
                     replayed = pattern_arguments(r, family, candidate.pattern_nodes,

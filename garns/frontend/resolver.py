@@ -49,6 +49,7 @@ class Resolver:
         self.alias_expansion = ExpansionGuard()
         self.concept_expansion = ExpansionGuard()
         self.supports_probe = False
+        self.condition_observer = None
         self._bootstrap()
         for path, doc in self.documents.items():
             scope = Scope(self.builtins)
@@ -94,7 +95,7 @@ class Resolver:
         return Path('<input>')
 
     def error(self, code, message, node, scope, related=(), primary=None, *, dependent=None):
-        if code in {'E_NAME', 'E_MEMBER', 'E_VISIBILITY', 'E_ARGUMENT_KIND',
+        if code in {'E_NAME', 'E_MEMBER', 'E_VISIBILITY', 'E_ARITY', 'E_ARGUMENT_KIND',
                     'E_CONSTRAINT', 'E_NO_SPECIALIZATION', 'E_CONSTANT_OPERAND_TYPE',
                     'E_CONSTANT_INVALID_VALUE', 'E_CONSTANT_RUNTIME', 'E_TEMPLATE_REQUIREMENT'}:
             from .creation_arguments import SubstitutionFailure, SubstitutionFailureKind

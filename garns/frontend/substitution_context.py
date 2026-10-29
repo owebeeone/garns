@@ -25,11 +25,12 @@ class SubstitutionContext:
     def pop_candidate(self):
         self.tokens.pop()
 
-    def begin_effects(self, owner, sequences=(), hooks=()):
+    def begin_effects(self, owner, sequences=(), hooks=(), *, collections=()):
         """Adapters name their effect surfaces; the journal owns rollback."""
         self.speculating += 1
         self.push_candidate()
         sequences = [(getattr(owner, name), len(getattr(owner, name))) for name in sequences]
+        stores = [(getattr(owner, name), getattr(owner, name).copy()) for name in collections]
         missing = object()
         saved_hooks = {name: getattr(owner, name, missing) for name in hooks}
         for name in hooks:
@@ -37,6 +38,9 @@ class SubstitutionContext:
         def rollback():
             for sequence, length in sequences:
                 del sequence[length:]
+            for store, snapshot in stores:
+                store.clear()
+                store.update(snapshot)
             for name, value in saved_hooks.items():
                 if value is missing:
                     delattr(owner, name)
