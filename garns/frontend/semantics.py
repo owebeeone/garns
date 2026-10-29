@@ -495,16 +495,55 @@ def call_arguments(r, ref, arguments, scope, env):
     ref = r.dereference(ref, scope, arguments[0] if arguments else ref.symbol.node)
     params = first(ref.symbol.node, 'parameters')
     formals = children(params, 'parameter') if params else []
-    if r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'} and len(arguments) != len(formals):
-        r.error('E_CONSTRAINT', 'call argument count does not match '+ref.symbol.name,
-                ref.symbol.node, scope, [ref], dependent=ref.substituted)
-    for index, argument in enumerate(arguments):
+    if r.supports_probe:
+        from .concepts import operand_type
+        from ..values import EvaluationError
+        for argument in arguments:
+            try:
+                operand_type(r, children(argument)[-1] if argument.get('node') == 'argument' else argument, scope, env)
+            except EvaluationError as error:
+                r.error('E_CONSTANT_'+error.code.value.upper(), error.message,
+                        argument, scope, dependent=error.dependent)
+    checked_probe = r.supports_probe and ref.symbol.kind not in {'builtin_function', 'parameter', 'dependent'}
+    bindings = []
+    if checked_probe:
+        by_name = {spelling(formal): formal for formal in formals}
+        bound = set()
+        positional = 0
+        for argument in arguments:
+            named = first(argument, 'name')
+            if named is not None:
+                name = tokens(named)[0]
+                formal = by_name.get(name)
+                if formal is None:
+                    r.error('E_CONSTRAINT', 'unknown call argument '+name+' for '+ref.symbol.name,
+                            argument, scope, [ref], dependent=ref.substituted)
+            else:
+                if positional >= len(formals):
+                    r.error('E_CONSTRAINT', 'too many call arguments for '+ref.symbol.name,
+                            argument, scope, [ref], dependent=ref.substituted)
+                formal = formals[positional]
+                positional += 1
+                name = spelling(formal)
+            if name in bound:
+                r.error('E_CONSTRAINT', 'duplicate call argument '+name+' for '+ref.symbol.name,
+                        argument, scope, [ref], dependent=ref.substituted)
+            bound.add(name)
+            bindings.append((argument, formal))
+        missing = set(by_name) - bound
+        if missing:
+            r.error('E_CONSTRAINT', 'missing call arguments '+', '.join(sorted(missing))+' for '+ref.symbol.name,
+                    ref.symbol.node, scope, [ref], dependent=ref.substituted)
+    else:
+        bindings = [(argument, formals[index] if index < len(formals) else None)
+                    for index, argument in enumerate(arguments)]
+    for argument, formal in bindings:
         expected = None
-        if index < len(formals):
-            typed = next(n for n in children(formals[index]) if n['node'] in TYPE_NODES)
+        if formal is not None:
+            typed = next(n for n in children(formal) if n['node'] in TYPE_NODES)
             expected = r.declaration_type(ref, typed)
         actual = expression(r, argument, scope, env, expected)
-        if r.supports_probe and expected is not None and actual is not None and not compatible(
+        if checked_probe and expected is not None and actual is not None and not compatible(
                 r, value(r, actual, scope, argument), expected, scope, argument):
             r.error('E_CONSTRAINT', 'call argument has incompatible type for '+ref.symbol.name,
                     argument, scope, [ref, expected, actual],
@@ -709,9 +748,15 @@ def check_symbol(r, ref):
             if closing and 'component' in formal.flags and formal.uid in ref.env:
                 r.attempt(check_symbol, r, ref.env[formal.uid])
         from .concepts import clauses, application_value
-        if symbol.formals or symbol.kind == 'concept':
-            clauses(r, ref, scope, symbol.node, family=True)
-            clauses(r, ref, scope, symbol.node)
+        if symbol.formals or symbol.kind in {'concept', 'module'}:
+            for family in (True, False):
+                outcome = clauses(r, ref, scope, symbol.node, family=family)
+                if symbol.kind == 'module' and not symbol.formals and symbol.family is None and outcome is False:
+                    from .conditions import FAMILY, LOCAL
+                    clause = first(symbol.node, FAMILY if family else LOCAL)
+                    r.error('E_TEMPLATE_REQUIREMENT',
+                            ('family requirement' if family else 'template requirement')+' is false for '+symbol.name,
+                            clause, scope, [symbol], dependent=ref.substituted)
         if symbol.kind == 'concept':
             application_value(r, ref, scope, symbol.node)
             return

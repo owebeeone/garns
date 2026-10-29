@@ -4,12 +4,43 @@ from dataclasses import replace
 from .model import Ref, Symbol, children, first, tokens
 from .conditions import check_clauses, condition_body
 from .creation_arguments import SubstitutionFailure
-from ..values import EvaluationError, EvaluationErrorCode, Value
+from ..values import EvaluationError, EvaluationErrorCode, Value, ValueKind
 from ..values.evaluator import expression_dependence, combine_dependence
 
 
 def pending(r, scope, node, env):
     return Ref(Symbol('<pending condition>', 'dependent', node, r.scope_file(scope), scope), env)
+
+
+def operand_type(r, node, scope, env):
+    """Describe validity without computing primitive expression values."""
+    from .expression_probe import ExpressionType, probe_expression
+    from .semantics import expression, value
+    from .templates import canonical
+    from .specialization import dependent
+    from ..values.evaluator import element_identity
+
+    def resolve(syntax):
+        ref = (r.resolve_type(syntax, scope, env, 'argument')
+               if syntax['node'] == 'type_ref' else expression(r, syntax, scope, env))
+        if ref is None:
+            raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
+                                  'unresolved validity operand', syntax.get('span'))
+        ref = r.dereference(ref, scope, syntax)
+        if ref.symbol.constant is not None:
+            return ExpressionType(element_identity(ref.symbol.constant), ref.substituted)
+        if dependent(ref):
+            return ExpressionType(None, ref.substituted, True)
+        typed = value(r, ref, scope, syntax)
+        typed = canonical(r, typed)
+        causal = ref.substituted | typed.substituted
+        if dependent(typed):
+            return ExpressionType(None, causal, True)
+        primitives = {'Integer': ValueKind.INTEGER, 'Text': ValueKind.STRING,
+                      'Boolean': ValueKind.BOOLEAN}
+        return ExpressionType(primitives.get(typed.symbol.name,
+                              ('entity', typed.identity())), causal)
+    return probe_expression(node, resolve)
 
 
 def evaluate(r, node, scope, env):
@@ -64,11 +95,14 @@ def evaluate(r, node, scope, env):
         r.supports_probe = True
         try:
             with r.substitution.interface(dependent=True):
-                if operand['node'] == 'type_ref':
-                    result = r.resolve_type(operand, scope, probe_env, 'argument')
-                else:
-                    result = expression(r, operand, scope, probe_env)
-                return None if result is not None and dependent(result) else True
+                try:
+                    result = operand_type(r, operand, scope, probe_env)
+                    return None if result.pending else True
+                except EvaluationError as error:
+                    if error.code is EvaluationErrorCode.DEPENDENT:
+                        return None
+                    r.error('E_CONSTANT_'+error.code.value.upper(), error.message,
+                            operand, scope, dependent=error.dependent)
         except SubstitutionFailure:
             return False
         finally:

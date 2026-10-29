@@ -69,3 +69,41 @@ def substitute_tree(node, bindings, describe, rebuild):
         return bindings.get(variable, node)
     return rebuild(node, tuple(substitute_tree(child, bindings, describe, rebuild)
                                for child in children))
+
+
+def syntax_identity(node, formal_names=()):
+    """Position-independent syntax identity, alpha-normalizing reference roots.
+
+    Adapters order formal names by their canonical pattern occurrence. Member
+    names and call argument labels are retained, even when spelled like formals.
+    """
+    formals = {name: index for index, name in enumerate(formal_names)}
+
+    def identity(item, reference=False):
+        if 'token' in item:
+            text = item['text']
+            if reference and text in formals:
+                return ('formal', formals[text])
+            return ('token', item['token'], text)
+        kind = item.get('node')
+        parts = item.get('children', ())
+        if kind in {'identifier', 'path', 'callable_path'}:
+            # Only the lexical root is a binding reference; dotted tails name members.
+            return ('node', kind, tuple(identity(part, index == 0)
+                                         for index, part in enumerate(parts)))
+        if kind == 'type_ref':
+            first_segment = True
+            result = []
+            for part in parts:
+                if part.get('node') == 'type_segment':
+                    result.append(identity(part, first_segment))
+                    first_segment = False
+                else:
+                    result.append(identity(part))
+            return ('node', kind, tuple(result))
+        if reference and kind in {'name', 'type_segment'}:
+            return ('node', kind, tuple(identity(part, index == 0)
+                                         for index, part in enumerate(parts)))
+        return ('node', kind, tuple(identity(part) for part in parts))
+
+    return identity(node)

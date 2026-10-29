@@ -112,3 +112,36 @@ class CandidateConceptTests(unittest.TestCase):
         self.assertEqual(self.errors(result), [])
         self.assertTrue(result.candidate_rejections)
         self.assertIn('Fallback', [item.name for item in result.objects])
+
+    def test_supports_division_checks_validity_without_constant_computation(self):
+        from unittest.mock import patch
+        from garns.frontend.creation_binding import CreationBinder
+        with patch.object(CreationBinder, 'resolve_constant',
+                          side_effect=AssertionError('supports must not compute operand')):
+            result = self.create('module F<type T> requires supports(1 / 0) {} create F<Text> as x')
+        self.assertEqual(self.errors(result), [])
+        result = self.create('module F<type T> requires evaluate(1 / 0) {} create F<Text> as x')
+        self.assertTrue(any('unsupported constant operator /' in message for message in self.errors(result)),
+                        self.errors(result))
+
+    def test_supports_member_division_does_not_compute_operation(self):
+        result = self.create('module P {public alias enabled = (1);} '
+            'module F<module M> requires supports(M.enabled / 0) {} create F<P> as x')
+        self.assertEqual(self.errors(result), [])
+
+    def test_supports_dependent_mixed_kind_uses_active_probe_tokens(self):
+        result = self.create('module P {public alias enabled = (1);} '
+            'module F<module M> {record Fallback {id:Integer}} '
+            'specialize<module M> module F<M> requires supports(M.enabled + "x") {} '
+            'create F<P> as x')
+        self.assertEqual(self.errors(result), [])
+        self.assertTrue(result.candidate_rejections)
+        self.assertIn('Fallback', [item.name for item in result.objects])
+
+    def test_supports_independent_malformed_operands_are_hard(self):
+        for operand in ('1 + "x"', 'not 1', '1 and 2', '1 < "x"'):
+            with self.subTest(operand=operand):
+                result = self.create('module F<type T> {} specialize<type T> module F<T> '
+                    'requires supports('+operand+') {} create F<Text> as x')
+                self.assertTrue(self.errors(result))
+                self.assertFalse(result.candidate_rejections)

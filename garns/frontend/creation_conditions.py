@@ -75,17 +75,45 @@ class CreationConditions:
                 active_environment[0] = self.dependent_environment(previous)
                 try:
                     with probe.substitution():
-                        if operand.get('node') in {'identifier', 'type_ref', 'path', 'callable_path'}:
-                            syntax = operand
-                            if operand.get('node') in {'path', 'callable_path'}:
+                        from .expression_probe import ExpressionType, probe_expression
+                        from ..values import ListValue, ValueKind
+                        from .module_structures import BoundModule
+                        def probe_reference(part):
+                            syntax = self.reference_syntax(part)
+                            if syntax.get('node') in {'path', 'callable_path'}:
                                 syntax = {'node': 'type_ref', 'children': [
                                     {'node': 'type_segment', 'children': [{'token': 'NAME', 'text': name}]}
-                                    for name in tokens(operand) if name != '.']}
-                            result = resolve(syntax)
-                            return None if binder.argument_dependent(result) else True
-                        # Constant operations use the single shared evaluator.
-                        binder.resolve_constant(operand, scope, environment, origin, frame)
-                        return True
+                                    for name in tokens(syntax) if name != '.']}
+                            if syntax.get('node') not in {'identifier', 'type_ref'}:
+                                return NotImplemented
+                            argument = resolve(syntax)
+                            value = argument.value
+                            if isinstance(value, Value):
+                                kind = ('list', value.element_type) if isinstance(value, ListValue) else value.kind
+                            else:
+                                member = value.selected_body if isinstance(value, BoundModule) else value
+                                declared_type = getattr(member, 'declared_type_syntax', None)
+                                if declared_type is not None:
+                                    typed = binder.resolve(declared_type, member.parameter_scope,
+                                        value.environment if isinstance(value, BoundModule) else active_environment[0],
+                                        origin, frame)
+                                    kind = {'Integer': ValueKind.INTEGER, 'Text': ValueKind.STRING,
+                                            'Boolean': ValueKind.BOOLEAN}.get(
+                                        getattr(typed.value, 'constructor', None), ('entity', argument.key))
+                                else:
+                                    kind = ('entity', argument.key)
+                            pending = binder.argument_dependent(argument)
+                            return ExpressionType(None if pending else kind, argument.substituted, pending)
+                        try:
+                            checked = probe_expression(operand, probe_reference)
+                        except EvaluationError as error:
+                            if error.code is EvaluationErrorCode.DEPENDENT:
+                                return None
+                            if error.code is EvaluationErrorCode.UNSUPPORTED:
+                                raise
+                            binder.substitution_failure(SubstitutionFailureKind.INVALID_TYPE,
+                                error.message, origin, dependent=error.dependent)
+                        return None if checked.pending else True
                 except SubstitutionFailure:
                     return False
                 finally:

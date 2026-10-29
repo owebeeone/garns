@@ -106,7 +106,23 @@ def register_specializations(r):
                 if (subsumes(left.patterns, right.patterns) and
                         subsumes(right.patterns, left.patterns)):
                     from .conditions import LOCAL
-                    if children(left.node, LOCAL) or children(right.node, LOCAL):
+                    from .template_core import syntax_identity
+                    def guard_identity(candidate):
+                        by_uid = {formal.uid: formal.name for formal in candidate.formals}
+                        ordered = []
+                        def visit(pattern):
+                            if pattern[0] == 'variable':
+                                if pattern[1] not in ordered:
+                                    ordered.append(pattern[1])
+                            else:
+                                for part in pattern[3]:
+                                    visit(part)
+                        for pattern in candidate.patterns:
+                            visit(pattern)
+                        ordered.extend(uid for uid in by_uid if uid not in ordered)
+                        names = [by_uid[uid] for uid in ordered if uid in by_uid]
+                        return tuple(syntax_identity(clause, names) for clause in children(candidate.node, LOCAL))
+                    if guard_identity(left) != guard_identity(right):
                         continue
                     r.attempt(r.error, 'E_DUPLICATE_SPECIALIZATION',
                               'equivalent specialization patterns for '+family.name,

@@ -54,7 +54,7 @@ class ConceptsTests(unittest.TestCase):
         resolver = self.valid(source)
         chosen = next(iter(resolver.components.values())).symbol
         self.assertEqual(chosen.node['span']['start'], source.index('specialize'))
-        self.assertIn('E_SPECIALIZATION_AMBIGUOUS', self.codes(source.replace('evaluate(false)', 'evaluate(true)')))
+        self.assertIn('E_SPECIALIZATION_AMBIGUOUS', self.codes(source.replace('evaluate(false)', 'evaluate(1 < 2)')))
 
     def test_plan_c5_general_patterns_and_primary_fallback(self):
         prefix = ('module F<value N:Integer> {} '
@@ -110,6 +110,81 @@ class ConceptsTests(unittest.TestCase):
             'module F<value N:Integer> requires evaluate(C<N>) {} export create F<1> as x')
         self.assertEqual(self.codes(source), {'E_TEMPLATE_REQUIREMENT'})
         self.valid(source.replace('evaluate(false)', 'evaluate(true)'))
+
+    def test_nongeneric_module_guards_have_positioned_outcomes_in_both_routes(self):
+        from garns.frontend.module_collector import collect_modules
+        from garns.frontend.module_creation import create_components
+        from garns.frontend.instantiation_context import Severity
+        for role in ('requires', 'requires all'):
+            for flag in ('true', 'false'):
+                source = 'module M '+role+' evaluate('+flag+') {}\nexport create M as x'
+                with self.subTest(role=role, flag=flag):
+                    resolver = self.resolve(source)
+                    path = Path('concepts.garns').resolve()
+                    document = tree_document(parse_text(source, self.parser), source, str(path))
+                    context = create_components(collect_modules({path: document}))
+                    errors = [d for d in context.diagnostics if d.severity is Severity.ERROR]
+                    if flag == 'true':
+                        self.assertEqual(resolver.diagnostics, [])
+                        self.assertEqual(errors, [])
+                    else:
+                        self.assertEqual({d.code for d in resolver.diagnostics}, {'E_TEMPLATE_REQUIREMENT'})
+                        self.assertTrue(all(d.line == 1 and d.column == source.index(role)+1
+                                            for d in resolver.diagnostics))
+                        self.assertTrue(errors)
+                        self.assertTrue(all('requirement is false' in d.message for d in errors))
+                        self.assertTrue(all(d.origin.site.line > 0 and d.origin.site.column > 0 for d in errors))
+
+    def test_supports_named_call_arguments_bind_by_name(self):
+        prefix = ('module A {public predicate Check(x:Integer,y:Text)=true} '
+                  'concept C<module M> = supports(M.Check(')
+        suffix = ')) module F<module M> requires evaluate(C<M>) {} export create F<A> as x'
+        for arguments in ('x=1,y="a"', 'y="a",x=1', '1,y="a"'):
+            with self.subTest(arguments=arguments):
+                self.valid(prefix+arguments+suffix)
+        for arguments in ('wrong=1,y="a"', 'x=1,x=2', '1,x=2', 'x=1', 'y=1,x="a"'):
+            with self.subTest(arguments=arguments):
+                resolver = self.resolve(prefix+arguments+suffix)
+                self.assertEqual({d.code for d in resolver.diagnostics}, {'E_TEMPLATE_REQUIREMENT'})
+                self.assertTrue(all('requirement is false' in d.message for d in resolver.diagnostics))
+        one = ('module A {public predicate Check(x:Integer)=true} '
+               'concept C<module M> = supports(M.Check(')
+        self.valid(one+'x=1'+suffix)
+        self.assertEqual(self.codes(one+'wrong=1'+suffix), {'E_TEMPLATE_REQUIREMENT'})
+
+    def test_guarded_full_duplicates_are_rejected_at_registration(self):
+        source = ('module M<type T> {} '
+            'specialize module M<Text> requires evaluate(true) {} '
+            'specialize module M<Text> requires evaluate(true) {} '
+            'export create M<Integer> as x')
+        resolver = self.resolve(source)
+        self.assertEqual({d.code for d in resolver.diagnostics}, {'E_DUPLICATE_SPECIALIZATION'})
+        duplicate = resolver.diagnostics[0]
+        self.assertEqual(duplicate.column, source.index('specialize', source.index('specialize')+1)+1)
+        distinct = source.replace('evaluate(true)', 'evaluate(1 < 2)', 1)
+        self.valid(distinct)
+        self.assertEqual(self.codes(distinct.replace('M<Integer> as x', 'M<Text> as x')),
+                         {'E_SPECIALIZATION_AMBIGUOUS'})
+
+    def test_guarded_partial_duplicates_are_alpha_and_position_independent(self):
+        for left, right in (
+                ('specialize<value N:Integer> module F<N> requires evaluate(N > 0) {}',
+                 'specialize<value Count:Integer> module F<Count> requires evaluate(Count > 0) {}'),
+                ('specialize<type T> module F<list<T>> requires supports(T.Key) {}',
+                 'specialize<type U> module F<list<U>> requires supports(U.Key) {}')):
+            primary = 'module F<value N:Integer> {}' if 'value N' in left else 'module F<type T> {}'
+            actual = '0' if 'value N' in left else 'Integer'
+            source = primary+'\n'+left+'\n\n'+right+'\nexport create F<'+actual+'> as x'
+            with self.subTest(source=source):
+                self.assertEqual(self.codes(source), {'E_DUPLICATE_SPECIALIZATION'})
+        self.assertEqual(self.codes('module F<type T,type U> {} '
+            'specialize<type T,type U> module F<list<T>,list<U>> requires supports(T.Key) {} '
+            'specialize<type Y,type X> module F<list<X>,list<Y>> requires supports(X.Key) {} '
+            'export create F<Integer,Text> as x'), {'E_DUPLICATE_SPECIALIZATION'})
+        self.valid('module F<type T> {} '
+            'specialize<type T> module F<list<T>> requires supports(T.T) {} '
+            'specialize<type U> module F<list<U>> requires supports(U.U) {} '
+            'export create F<Integer> as x')
 
     def test_cycles_and_closed_errors_are_hard(self):
         self.assertIn('E_CONCEPT_CYCLE', self.codes('concept Loop = evaluate(Loop)'))
