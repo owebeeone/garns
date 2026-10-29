@@ -83,9 +83,22 @@ Exit codes are 0 for complete analysis with no coverage errors, 1 for errors, 2 
 errors and 3 for remaining dependent obligations. Target-selection switches,
 code generation and migration planning are not implemented by this command.
 
-The library exports `make_parser`, `parse_text`, `tree_document` and `ValidationError` from `garns`. It parses complete input, refuses ambiguous forests and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
+The library exports `parse_document`, `make_parser`, `parse_text`, `tree_document`, `ValidationError` and `ParserLimitError` from `garns`. It parses complete input with a strict conflict-free LALR grammar and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
 
-CST JSON uses schema `garns.cst.v1`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
+CST JSON uses schema `garns.cst.v2`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
+
+`parse_document(source, filename, engine="auto")` and the CLI prefer the optional
+Rust extension. If it is absent or incompatible, they use Python/Lark; native
+syntax, depth-budget and internal errors never trigger fallback. Set
+`GARNS_PARSER_ENGINE=python` or `native` to require a backend (default `auto`).
+`make_parser` and `parse_text` explicitly expose Python/Lark's raw new tree.
+Both runtimes use one grammar and return the same CST document contract. See
+[the native build instructions](native/parser/README.md) and
+[the CST v2 contract](dev-docs/LALR-CST-Contract.md).
+
+CST documents support 128 retained node levels, with flat Boolean chains not
+consuming artificial nesting depth. Deeper input produces `E_PARSE_LIMIT` and
+exit status 2; raw `parse_text` has no document-conversion depth check.
 
 The CLI parses each file in a subprocess with a default 30-second wall-clock deadline, including grammar loading. `--timeout` overrides that deadline. There is no file-size cap. Exit status is zero for valid input, one for syntax failure and two for input/worker/budget errors. With `--dump-tree`, stdout contains one JSON document per valid file and status goes to stderr. The in-process library API has no execution deadline or input-size enforcement.
 

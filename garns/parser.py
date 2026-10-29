@@ -210,6 +210,7 @@ def worker(dump_tree: bool) -> int:
             "column": exc.column,
             "offset": exc.offset,
             "code": "E_PARSE_LIMIT" if isinstance(exc, ParserLimitError) else "E_SYNTAX",
+            "exit_status": 2 if isinstance(exc, ParserLimitError) else 1,
         }
     except Exception as exc:
         result = {

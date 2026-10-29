@@ -136,3 +136,27 @@ Method names below belong to `test_concepts_boundaries` (promoted) or
 All minimum behavior rows have executable evidence and accepted Gate B scope.
 The remaining final-phase obligations above stay open until their own results
 and the lane owner's Gate C verdict are recorded.
+
+
+## Gate C native integration candidate
+
+The final candidate uses direct CST v2 from one LALR grammar and optional Rust
+runtime, with Python/Lark fallback only on native unavailability. Gate B's old
+Earley ambiguity behavior is historical; explicit application syntax and the
+new CST are operator-authorized amendments, documented in LALR-CST-Contract.md.
+Current parser fixtures are test_native_reference_shapes_preserve_tokens_and_positions
+and test_explicit_boundary_and_strict_grammar_conflicts, rather than the former
+normalization/ambiguous-forest fixtures named in the historical table above.
+
+Graph tests verify authored syntax and role-specific requirements, direct and
+aliased concept/call links, runtime-body exclusion, read-only views, canonical
+bindings, original nested list-item reference spans and causal receiver tokens.
+PostgreSQL probe goldens remain unchanged. The actual 201-schema corpus syntax
+and complete Python/native document parity checks pass. Compiler and default
+analysis pass on 12/13 applications; TenantMind's independently reproduced
+baseline failure and unrelated TacticalRMM evidence debt remain explicit in
+Concepts-CorpusBaselineFindings.md. This is not a strict full-corpus GO claim.
+
+The Gate C review brief records current source scope, operator amendments and
+verification limits. Final test results and acceptance belong to the forthcoming
+Gate C checkpoint/verdict; none of this paragraph substitutes for that review.
