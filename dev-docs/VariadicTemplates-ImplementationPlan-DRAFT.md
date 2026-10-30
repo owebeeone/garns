@@ -312,6 +312,19 @@ in TEMPLATES.md:
   selected body. The spelling that works is `F[]`. A scalar `module M` actual written
   as bare `F` keeps its existing auto-apply behavior.
 
+Operator decision (31 October 2026): **keep this divergence.**
+- Scalar auto-apply is unchanged, so existing sources need no migration.
+- Packs never auto-apply. Removing auto-apply everywhere, and applying it at capture,
+  were both considered and rejected.
+- Diagnostic: when the mismatch is hard, the `E_ARGUMENT_KIND` message names the
+  family and suggests `F[]`, with a note at the element's capture site.
+- Required tests (section 5.6):
+  - the same family passed directly (`Uses[Store]`, auto-applied) and through a
+    forwarding pack (error suggesting `Store[]`);
+  - `Store[]` passed through the pack, which succeeds;
+  - a deduction candidate consuming `Store` with `module M` (nonviable) next to one
+    consuming it with a family formal (selected).
+
 ### H2. Family formals and variadic families (found in `specialization.match_family`)
 
 `match_family` compares parameter counts. Closing rule: family signatures must
