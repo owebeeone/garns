@@ -1,6 +1,13 @@
 # Variadic templates: closing design and implementation plan
 
-Syntax baseline: the root square-bracket switch is merged. Formal headers and applications use square brackets; the shared CST suffix is bracket_arguments (v3). References to prior application markers are historical. This syntax update does not change the variadic design decisions below.
+Syntax baseline: the root square-bracket switch is merged. Formal headers and applications use square brackets; the shared CST suffix is bracket_arguments (v3). References to prior application markers are historical.
+
+The switch does affect pack design, because indexing and application now share one bracket syntax. This revision covers that in five places:
+- D1 grammar, with a `...[` token;
+- receiver dispatch for `F[]`;
+- receiver dispatch for `...` inside brackets (D3);
+- H3 bracket-step classification;
+- the operator-selected `Pattern...[I]` indexing form (D5).
 
 Status: plan draft, 30 October 2026, written in the `variadic` local lane. Deliverable:
 this document only. No source, grammar, table or test is changed by it, and no
@@ -44,29 +51,58 @@ code that the draft does not mention.
 Grammar changes to `garns/grammar.lark` (one strict LALR grammar shared by Python Lark and
 the native parser via `table.json`):
 
+Baseline: the accepted square-bracket switch (lane merge `16d477f`). Headers and
+applications use `[...]`. Indexing and application share the `bracket_arguments`
+postfix, and receiver resolution decides which applies (TEMPLATES.md,
+LALR-CST-Contract.md). Changes against that grammar:
+
 ```lark
 ELLIPSIS: "..."
-template_parameter: [KW_PUBLIC] parameter_kind name [":" argument_type_expr] ["=" argument_expr]
+PACK_INDEX_OPEN: "...["
+template_parameter: [KW_PUBLIC] parameter_kind name [":" type_expr] ["=" expr]
                   | [KW_PUBLIC] KW_MODULE name _module_parameter_tail
                   | [KW_PUBLIC] ELLIPSIS name                    -> pack_parameter
-type_arguments: APPLY_OPEN [template_argument ("," template_argument)*] ">"
-?template_argument: argument_type_expr
-                  | argument_type_expr ELLIPSIS                  -> pack_expansion
+bracket_arguments: "[" [template_argument ("," template_argument)*] "]"
+?template_argument: type_expr
+                  | type_expr ELLIPSIS                           -> pack_expansion
+postfix_part: "." name | bracket_arguments | PACK_INDEX_OPEN expr "]" -> pack_index
+            | "(" [argument ("," argument)*] ")" | KW_WITHOUT "{" name_list "}"
 ```
 
-- Pack formal: `...Name`. Expansion: `Pattern...`. Whitespace between the token and
-  the name is trivia (`... Args`, `Args ...` parse identically); canonical spelling
-  has no space.
-- `ELLIPSIS` is one terminal. The contextual lexer's longest match makes `Args...`
-  a name followed by `ELLIPSIS`, never a member step `.`. `.*` (`WILDCARD_SUFFIX`)
-  and member access `M.enabled` are unaffected; required tests in 5.1.
-- Empty application `F[]` is admitted for every family. It means "apply with zero
-  explicit actuals": defaults fill fixed formals; a required fixed formal gives `E_ARITY`;
-  a pack binds empty. Bare `F` remains the unapplied family. They are never equal.
-- `public` is parsed on pack formals only so the semantic pass can report
+- **Pack formal** `...Name`, last in a `[...]` header: `module Pairs[...Args];`.
+- **Expansion** `Pattern...`, only as a complete element of `bracket_arguments`.
+  Elsewhere `...` is a parse error: call arguments, list literals, record bodies,
+  expressions. The pattern is the whole argument, so `A | Args...` expands the union
+  pattern `A | Args`.
+- **Pack indexing** `Pattern...[I]` is a postfix step, so it works both in argument
+  lists and in expressions (`evaluate(Args...[0] == 1)`).
+  - `...[` is one terminal. The lexer's longest match picks it over `...` whenever `[`
+    follows immediately. Expansion (`...` followed by `,` or `]`) and indexing therefore
+    never compete in the parser: no shift/reduce conflict and no lexical role trick.
+  - Consequence: no whitespace inside `...[`. `Args... [0]` lexes as an expansion
+    followed by `[` and is a positioned parse error. Canonical and only spelling:
+    `Args...[0]`.
+- **Spacing elsewhere.** Whitespace around `ELLIPSIS` is trivia (`... Args` and
+  `Args ...`). The canonical spelling has no space.
+- **Tokens.** Longest match also keeps `Args...` distinct from a member step `.`.
+  `.*` (`WILDCARD_SUFFIX`) and `M.enabled` are unaffected. `[...Args]` lexes as `[`
+  followed by `...`, never as `...[`.
+- **Empty brackets** `X[]` (the grammar now allows an empty `bracket_arguments`)
+  dispatch on the receiver, like every bracket suffix:
+  - **Family:** empty application. Defaults fill fixed formals; a required fixed formal
+    gives `E_ARITY`; a pack binds empty. Bare `F` remains the unapplied family; `F` and
+    `F[]` are never equal.
+  - **Indexable value:** `E_INDEX_EMPTY`. Indexing needs an index.
+  - **Pending receiver:** pending, rechecked after binding.
+  - The list literal `[]` is an atom, not a suffix, so `Typed[[]]` is still the
+    application of `Typed` to an empty list.
+- **`public`** is parsed on pack formals only so the semantic pass can report
   `E_PACK_PUBLIC` with a position (section 7). Packs are not members.
-- The parenthesization rule for angle comparisons in actuals is unchanged:
-  `C[(N > 0)]`; the same rule applies inside an expansion pattern.
+- **Comparisons** need no grouping inside brackets (`C[N > 0]`), also inside an
+  expansion pattern.
+- **Phase 1 grammar checks:** the strict zero-conflict check confirms both the empty
+  `bracket_arguments` state and the `pack_index` postfix against the existing
+  `list_literal` and index states.
 
 ### D2. One trailing pack, no pack default (draft decision 2)
 
@@ -99,9 +135,15 @@ All of the following are in scope:
 
 Restrictions, each with a defined diagnostic:
 
-- An expansion may appear only inside a template argument list. Expansion in call
-  arguments, list literals, record bodies or expressions gives `E_PACK_EXPANSION_CONTEXT`.
-- A pack name used without `...` gives `E_PACK_UNEXPANDED` (draft rule 6).
+- An expansion may appear only inside a *template* argument list. Outside
+  `bracket_arguments`, `...` is a parse error (D1). Inside brackets the receiver
+  decides:
+  - a family receiver accepts the expansion;
+  - an indexable-value receiver, as in `xs[Args...]`, gives `E_PACK_EXPANSION_CONTEXT`;
+  - a pending receiver, as in `M.Items[Args...]` with `M` unbound, stays pending and is
+    checked after binding.
+- A pack name used without `...`, and not as the receiver of `...[I]`, gives
+  `E_PACK_UNEXPANDED` (draft rule 6).
 - `...` on a pattern with no pack name gives `E_EXPANSION_NOT_PACK`.
 - A pack name already under an inner `...` cannot be expanded again by an outer one
   (`E_PACK_NESTED_EXPANSION`). This is the only nesting rule; it is listed in section 7.
@@ -149,11 +191,11 @@ Worked outcomes (each one becomes a test):
 
 | Candidates | Actual | Result |
 |---|---|---|
-| `<T, Rest...>` vs `<T, U>` | `<A, B>` | `<T, U>` (strictly more specific) |
-| `<T, Rest...>` vs `<Integer, Rest...>` | `<Integer, B>` | `<Integer, Rest...>` |
-| `<Integer, Rest...>` vs `<T, U>` | `<Integer, Text>` | ambiguous (neither subsumes) |
-| `<>` vs `<T, Rest...>` | `<>` | `<>` (the other does not match) |
-| `<T, Label, Rest...>` vs `<T, Rest...>` | `<A, "x">` | `<T, Label, Rest...>` |
+| `[T, Rest...]` vs `[T, U]` | `[A, B]` | `[T, U]` (strictly more specific) |
+| `[T, Rest...]` vs `[Integer, Rest...]` | `[Integer, B]` | `[Integer, Rest...]` |
+| `[Integer, Rest...]` vs `[T, U]` | `[Integer, Text]` | ambiguous (neither subsumes) |
+| `[]` vs `[T, Rest...]` | `[]` | `[]` (the other does not match) |
+| `[T, Label, Rest...]` vs `[T, Rest...]` | `[A, "x"]` | `[T, Label, Rest...]` |
 
 Non-deduced contexts: value-expression positions in patterns keep the existing
 `deferred` replay. A value expression *inside* a sequence's fixed prefix is replayed
@@ -162,21 +204,38 @@ by the same mechanism, once per position. The registration-time duplicate check
 
 ### D5. Pack length and indexed access (draft decision 5)
 
-Both are included. They are builtin variadic templates, so no new grammar is needed
-beyond D1:
+Operator decision (30 October 2026): **indexing syntax `Pattern...[I]`**, with the C++26
+spelling (P2662 `Ts...[N]`), plus two builtins. All three share one implementation
+in the shared core.
 
-- `pack_length[Args...]` is a compile-time IntegerValue. It is usable in
-  `evaluate(...)` guards and value positions.
-- `pack_element[I, Args...]` is the element at zero-based Integer `I`, with its
-  existing classification and identity (a type stays a type, a family stays a family).
-  `I` must be a concrete Integer. A concrete out-of-range index is
-  `E_PACK_INDEX`: hard at an explicit call site, nonviable only inside an immediate
-  substitution context under the existing causal-failure rules. A pending `I` or
-  pending pack stays pending.
-- Both are ordinary names in the builtin scope, so lexical shadowing applies. A user
-  declaration named `pack_length` hides the builtin in its scope; this is not an error.
-- Fold expressions are excluded (section 7). Recursion plus `pack_length` covers the needs
-  stated in the draft and elaboration.
+- **`Pattern...[I]`**: element `I` (zero-based) of the expansion of `Pattern`.
+  - `Args...[0]` indexes a pack directly. `Box[Args]...[0]` indexes an elementwise
+    expansion: it is `Box[` element 0 of `Args` `]`.
+  - The result keeps its existing classification and identity: a type stays a type, a
+    family stays a family.
+  - It consumes the pack. `Args...[0]` is not an unexpanded use, and `Args...[0]...` is
+    `E_EXPANSION_NOT_PACK`, because nothing is left to expand. `...[I]` on a pattern
+    with no pack is also `E_EXPANSION_NOT_PACK`.
+  - With several packs in the pattern, their lengths must match (D3 zip rule) before
+    indexing.
+- **`pack_element[I, ...]`** (builtin) indexes any argument sequence. That includes
+  concatenations that no single pattern can express, such as
+  `pack_element[I, Integer, Rest...]`. For a single pattern,
+  `pack_element[I, X...]` and `X...[I]` are defined to be identical: the same result,
+  diagnostics and pending behavior, checked by a cross-form test.
+- **`pack_length[...]`** (builtin) is a compile-time IntegerValue, usable in
+  `evaluate(...)` guards and value positions, e.g. `pack_length[Args...]`.
+- **Index rules, all three forms:**
+  - `I` must be a compile-time Integer. A non-Integer gives `E_PACK_INDEX`.
+  - A concrete out-of-range index is `E_PACK_INDEX`: hard at an explicit site, nonviable
+    only inside an immediate substitution context under the existing causal-failure
+    rules.
+  - A pending `I` or pending pack stays pending.
+- **Shadowing.** The two builtins are ordinary names in the builtin scope, so a user
+  declaration named `pack_length` hides the builtin in its scope (as `identity` can be
+  hidden today); this is not an error. `...[` is syntax and cannot be shadowed.
+- Fold expressions are excluded (section 7). Recursion, indexing and `pack_length`
+  cover the needs stated in the draft and elaboration.
 
 ### D6. Representation of known, dependent and unknown-length packs (draft decision 6)
 
@@ -269,10 +328,22 @@ concrete dispatch, used identically by both routes:
 | Element syntax | Formation | Result |
 |---|---|---|
 | Union `A \| B`, `optional T`, `optional[T]` | `resolve_type(..., 'argument')` | type entity |
-| Reference spine with only member/application steps | `resolve_reference(..., 'argument')`, dereference aliases | category of the resolved entity: type, constant value, module, bound module, family, component, concept application value, etc. |
-| Reference spine containing a call or index step | none | `E_PACK_ELEMENT_RUNTIME` (no runtime execution) |
+| Reference spine with member and bracket steps only | `resolve_reference(..., 'argument')`, dereference aliases; each bracket step dispatched on its receiver (below) | category of the resolved entity: type, constant value, module, bound module, family, component, concept application value, etc. |
+| Reference spine containing a call step `(...)` | none | `E_PACK_ELEMENT_RUNTIME` (no runtime execution) |
+| `Pattern...[I]` | indexing (D5) | the selected element, with its existing classification |
 | Any other expression (literals, list literals, operators, `supports`/`evaluate`) | `resolve_constant(..., expected=None)` | constant value with its own type |
 | A nested `Pattern...` | expansion (D3) | spliced elements, each already classified |
+
+Bracket steps. Since the square-bracket switch, application and indexing share one
+syntax, so the shape alone no longer separates them. Each bracket step is resolved
+through its receiver, left to right, exactly as the accepted switch does elsewhere:
+
+- **Template family:** an application, classified by its selected result.
+- **Indexable value:** runtime indexing. Compile-time indexing is outside the
+  constant-evaluation whitelist (SquareBracketTemplates-Verdict.md), so the element
+  gives `E_PACK_ELEMENT_RUNTIME`.
+- **Pending receiver:** the element stays pending with its syntax and environment. It is
+  classified once the receiver is bound and is never guessed in the meantime.
 
 The `'argument'` purpose is chosen because it already suppresses the implicit
 default application performed for `'instantiate'`/`'inherit'`/`'type'` (in
@@ -322,7 +393,7 @@ with a budget error. Closing requirement (operator decision, 30 October 2026):
 Pack services apply to modules, worlds, builds, deployments, types, intents,
 records, traits, values, recipes, profiles, general aliases, concepts and
 module-family formal headers, through the shared owners. An unsupported route is an
-acceptance failure, not a skip. Expansion sites include every `type_arguments`
+acceptance failure, not a skip. Expansion sites include every template `bracket_arguments`
 position: references, `create`, `inherits` base specs, alias targets, field types,
 guards and specialization patterns.
 
@@ -332,7 +403,9 @@ New codes, each positioned at the offending token or element, with notes for the
 and the element's origin: `E_PACK_POSITION`, `E_PACK_MULTIPLE`, `E_PACK_DEFAULT`,
 `E_PACK_PUBLIC`, `E_PACK_UNEXPANDED`, `E_EXPANSION_NOT_PACK`, `E_PACK_NESTED_EXPANSION`,
 `E_PACK_EXPANSION_CONTEXT`, `E_PACK_PATTERN`, `E_PACK_LENGTH_MISMATCH`,
-`E_PACK_ELEMENT_RUNTIME`, `E_PACK_ELEMENT_UNTYPED`, `E_PACK_INDEX`.
+`E_PACK_ELEMENT_RUNTIME`, `E_PACK_ELEMENT_UNTYPED`, `E_PACK_INDEX`, and
+`E_INDEX_EMPTY` (empty brackets on an indexable value, D1). Misplaced `...` and a spaced
+`... [` are parse errors with the existing positioned syntax diagnostics.
 
 Reused unchanged: `E_ARITY`, `E_ARGUMENT_KIND`, `E_CONSTRAINT`, `E_CONSTANT_*`,
 `E_FAMILY_SIGNATURE`, `E_NO_SPECIALIZATION` (with retained rejection evidence),
@@ -371,9 +444,11 @@ route may own its own sequence matching, ordering or classification algorithm.
 - Apply the D1 grammar. Regenerate the table with `tools/generate_native_parser.py`
   and rebuild the native wheel.
 - Confirm strict zero conflicts and record the new rule count in LALR-CST-Contract.md.
-- Add CST roles `pack_parameter` and `pack_expansion`, and allow an empty
-  `type_arguments`. Update `reference_spine` consumers so an expansion is never
-  mistaken for a member step.
+- Add CST roles `pack_parameter`, `pack_expansion` and `pack_index`, and allow an empty
+  `bracket_arguments`.
+- Add `ReferenceStep(kind='pack_index')` next to the existing `kind='bracket'` step.
+  Update `reference_spine` consumers so neither an expansion nor a pack index is ever
+  mistaken for a member or bracket step.
 - Add Python/native CST parity tests for every new form.
 
 **Phase 2 — Collection and static validation.**
@@ -406,8 +481,13 @@ route may own its own sequence matching, ordering or classification algorithm.
   `subsumes` and `substitute_environment`, all through the shared core.
 - The same diagnostics and H4 limits as the promoted route.
 
-**Phase 6 — Builtins.**
-- `pack_length` and `pack_element` in both routes' builtin tables (D5).
+**Phase 6 — Indexing and builtins.**
+- One shared indexing operation in the shared core (D5).
+- `Pattern...[I]` resolves through it in both routes.
+- `pack_length` and `pack_element` go into both routes' builtin tables, as thin entry
+  points onto the same operation.
+- Receiver dispatch for empty brackets (`E_INDEX_EMPTY`) and for `...` inside an index
+  bracket (D1/D3).
 
 **Phase 7 — Graph API.**
 - Add the `Pack` view. Make `bindings`/`arguments` pack-aware, and update the
@@ -429,10 +509,19 @@ with matching diagnostics.
 
 ### 5.1 Grammar
 
-- `[]`; `...Args`; `Args...`; `... Args`/`Args ...`; `Args...>`; `M.enabled` next to
-  `Args...`; `.*` imports unaffected; `C[(N > 0)...]`; `Box[Args]...`.
-- Each malformed position (`...` in a call, list or record body; a pack not last; two
-  packs) parses or fails exactly as D1–D3 state.
+- Accepted forms:
+  - `F[]`;
+  - `[...Args]` headers;
+  - `Args...`, `... Args`, `Args ...`, `Args...]`;
+  - `Args...[0]` in an argument list and in an `evaluate(...)` expression;
+  - `Box[Args]...[0]`;
+  - `C[N > 0]` inside an expansion pattern, and `A | Args...`.
+- Unaffected forms: `M.enabled` next to `Args...`, and `.*` imports.
+- `Typed[[]]` and nested list literals `[[1, 2]]` still parse as before.
+- Parse errors: `Args... [0]` (spaced), and `...` in a call, list literal or record
+  body.
+- Parse-time and semantic outcomes: a pack not last and two packs fail exactly as
+  D1–D3 state.
 - Strict conflict-free grammar; byte-identical Python/native CST.
 
 ### 5.2 Expansion
@@ -442,6 +531,13 @@ with matching diagnostics.
 - Concatenation `A..., Integer, B...`.
 - Length mismatch: concrete → hard; pending → pending, then rechecked.
 - Every error from D3's restriction list.
+- Receiver dispatch of a bracket containing `...`:
+  - family receiver → accepted;
+  - indexable value (`xs[Args...]`) → `E_PACK_EXPANSION_CONTEXT`;
+  - pending receiver → pending, then rechecked after binding.
+- `F[]`: on a family, a defaulted, a required (`E_ARITY`) and a variadic family; on an
+  indexable value, `E_INDEX_EMPTY`; with a pending receiver, pending.
+- `F` and `F[]` keep distinct identities.
 
 ### 5.3 Ordering
 
@@ -450,12 +546,20 @@ with matching diagnostics.
 - Repeated pack-variable equality.
 - Duplicate-pattern registration via sequence subsumption.
 
-### 5.4 Builtins
+### 5.4 Indexing and builtins
 
 - `pack_length` in a family guard and a local guard.
-- `pack_element` returning a type, a value, a family and a bound module.
-- Out-of-range index: explicit (hard) and inside an immediate substitution (nonviable).
-- Shadowing by a user declaration.
+- `Args...[I]` and `pack_element[I, Args...]` return the same type, value, family and
+  bound-module elements. Cross-form tests compare result identity, diagnostics and
+  pending state for every index case.
+- `Box[Args]...[0]`, indexing a zipped multi-pack pattern, and length mismatch before
+  indexing.
+- `pack_element[I, Integer, Rest...]` over a concatenation.
+- `Args...[0]...` and `...[0]` on a pattern with no pack: both `E_EXPANSION_NOT_PACK`.
+- Non-Integer index and out-of-range index: explicit (hard) and inside an immediate
+  substitution (nonviable).
+- `Args...[0]` is not an unexpanded use.
+- Builtins shadowed by a user declaration, while `...[` keeps working.
 
 ### 5.5 Representation and graph
 
@@ -487,7 +591,7 @@ with matching diagnostics.
 A fixture equivalent to Elaboration-DRAFT.md's `FieldsFrom`, using only variadic
 features, without `include` or computed names. A `module First` formal consumes
 `Field["id", Integer]` bound-module elements, `First.Name` and `First.Item` resolve,
-and recursion ends at `<>`. This shows that variadics supplies everything elaboration
+and recursion ends at `[]`. This shows that variadics supplies everything elaboration
 consumes from it.
 
 ### 5.9 Regression
@@ -514,10 +618,12 @@ the design authority, with the draft.
 |---|---|---|
 | More than one pack in a primary header | `E_PACK_MULTIPLE` | Positional binding would be ambiguous. |
 | Pack default | `E_PACK_DEFAULT` | An empty pack is already the "nothing supplied" case. |
-| `public ...Args` | `E_PACK_PUBLIC` | Packs are not members; use `pack_element`. |
+| `public ...Args` | `E_PACK_PUBLIC` | Packs are not members; index with `Args...[I]`. |
 | Re-expanding a pack inside an already expanded pattern | `E_PACK_NESTED_EXPANSION` | The meaning (Cartesian or nested) is not first-order. |
 | Elementwise pattern in a specialization pattern | `E_PACK_PATTERN` | Not deducible by first-order matching. |
-| Expansion outside template argument lists | `E_PACK_EXPANSION_CONTEXT` | Packs are compile-time argument sequences only. |
+| Expansion outside bracket arguments (calls, list literals, bodies, expressions) | Parse error | Packs are compile-time argument sequences only. |
+| Expansion inside an index bracket (`xs[Args...]`) | `E_PACK_EXPANSION_CONTEXT` | Only template applications take argument sequences. |
+| Whitespace inside `...[` | Parse error | Keeps expansion and indexing conflict-free (D1). |
 | Fold expressions | No syntax exists (ordinary parse error) | Covered by recursion and `pack_length`. |
 | Runtime variadic functions/predicates; packs in function parameters | No syntax exists | Draft boundary: functions do not gain template headers. |
 | Named template arguments, skip markers | No syntax exists | Draft defaults rule. |
