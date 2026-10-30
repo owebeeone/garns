@@ -113,8 +113,7 @@ def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
     if view.name is None:
         ref = resolve_type(r, view.root, scope, env, purpose)
     else:
-        intrinsic = view.name == 'identity' and steps and steps[0].kind == 'bracket'
-        ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
+        ref = r.lookup(view.name, scope, env, view.root)
     world_access(r, r.dereference(ref, scope, view.root), scope, view.root)
     def omitted(current, following, syntax):
         if (current.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and

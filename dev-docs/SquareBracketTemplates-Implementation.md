@@ -84,21 +84,23 @@ pre-existing evidence mismatches are not silently repaired.
 
 - Historical feasibility observations: SquareBracketTemplates-Probe.md and
   SquareBracketTemplates-ProbeResults.json. These are not current acceptance.
-- Latest completed full unit run: 777 tests, green with one existing Windows
-  privilege skip. A subsequently added optional-union test and causal-index
-  check pass in the focused bracket suite; the final settled full run is due.
-- Six targeted bracket methods cover both engines, comparison arguments,
+- Pre-correction full unit run: 778 tests, green with one existing Windows
+  privilege skip. Independent review nevertheless found three localized defects;
+  see the two verbatim reports and SquareBracketTemplates-RemPlan.md. The
+  correction has 12 focused bracket/migration methods passing; a final full run
+  is due on that corrected tuple.
+- Targeted bracket methods cover both engines, comparison arguments,
   runtime indexing, index errors, local shadowing, neutral CST steps, rejected
   old spelling, and optional unions. A validity check with division by zero
   verifies indexing does not compute operands during supports.
-- Three offline migration methods cover preserved comparisons/strings/comments,
+- Offline migration methods cover preserved comparisons/strings/comments,
   nested applications, dynamic formal headers, and empty fixture fragments.
 - All 201 public files have exactly matching Python/native documents including
   every token and source position: SquareBracketTemplates-CorpusParity.json.
-- Per-application semantic and inventory/selection reports are being collected
-  separately. Baseline debt includes TenantMind's runtime-to-constant failure
-  and TacticalRMM's pre-existing comprehensive evidence mismatch; neither is
-  waived as passing.
+- Per-application semantic and inventory/selection reports show 12 of 13
+  applications passing. TenantMind's pre-existing runtime-to-constant failure
+  remains; TacticalRMM passes the current inventory/selection check. The
+  semantic checks are rerun after the receiver corrections.
 
 Reviewers must attack the actual code, not infer correctness from these counts.
 The acceptance boundary includes no new live-database behavior. After GO/GO and

@@ -123,18 +123,18 @@ def _expression(r, node, scope, env, expected=None):
         if view.name is None:
             ref = expression(r, view.root, scope, env, expected)
         else:
-            intrinsic = view.name == 'identity' and view.steps and view.steps[0].kind == 'bracket'
             enum = enum_expected(r, expected, scope, node)
             if enum and enum.symbol.members and view.name in enum.symbol.members.names:
                 ref = r.member(enum, view.name, scope, view.root)
             else:
-                ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
+                ref = r.lookup(view.name, scope, env, view.root)
             observe_step(ref, view.root)
         from .templates import apply, is_template_family
         for step in view.steps:
             if step.kind == 'member':
                 ref = r.member(ref, step.name, scope, step.syntax)
             elif step.kind == 'bracket':
+                receiver = r.dereference(ref, scope, step.syntax)
                 if is_template_family(r, ref, scope, step.syntax):
                     ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
                                 list(step.arguments), application_node=node)
@@ -142,17 +142,17 @@ def _expression(r, node, scope, env, expected=None):
                     if len(step.arguments) != 1:
                         r.error('E_ARITY', 'indexing expects exactly one index', step.syntax, scope)
                     index_type = expression(r, step.arguments[0], scope, env)
-                    if ref.symbol.kind != 'catalogue' and index_type is not None and not compatible(r,
+                    if receiver.symbol.kind != 'catalogue' and index_type is not None and not compatible(r,
                             value(r, index_type, scope, step.syntax), r.builtins.names['Integer'],
                             scope, step.syntax):
                         r.error('E_INDEX_TYPE', 'index must have Integer type', step.syntax, scope,
-                                dependent=ref.substituted | index_type.substituted)
+                                dependent=ref.substituted | receiver.substituted | index_type.substituted)
                     element = element_type(r, ref, scope, step.syntax)
                     if element is None:
                         r.error('E_INDEX_TYPE', 'index target has no resolved element type',
                                 step.syntax, scope, [ref])
                     ref = Ref(Symbol('<index>', 'value', step.syntax, r.scope_file(scope),
-                                     scope, alias=element), substituted=ref.substituted |
+                                     scope, alias=element), substituted=ref.substituted | receiver.substituted |
                               element.substituted | (index_type.substituted if index_type else frozenset()))
             elif step.kind == 'call':
                 call_arguments(r, ref, list(step.arguments), scope, env)

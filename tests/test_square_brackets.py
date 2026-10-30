@@ -52,6 +52,31 @@ class SquareBracketTests(unittest.TestCase):
             path = Path('brackets.garns').resolve()
             self.assertEqual(Resolver({path:self.document(source, engine)}).run()['diagnostics'], [])
 
+    def test_identity_shadowing_and_builtin_identity_application(self):
+        sources = [
+            'module M {public predicate p(identity:list[Integer]) = identity[0]>0} export create M as x',
+            'module M {public predicate p(identity:list[Integer]) = supports(identity[0]+1)} export create M as x',
+            ('module M {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}'
+             ' public record Link {target:identity[Rows]}} export create M as x'),
+        ]
+        for engine in ('python', 'native'):
+            for source in sources:
+                with self.subTest(engine=engine, source=source):
+                    path = Path('brackets.garns').resolve()
+                    self.assertEqual(Resolver({path:self.document(source, engine)}).run()['diagnostics'], [])
+
+    def test_catalogue_keys_survive_single_and_chained_aliases(self):
+        prefix = ('module A {public record S {id:Text} public resource R of S {'
+                  'identity(id) supplied catalogue by_id {domain(id); value row; '
+                  'membership all; cardinality partial_function}} '
+                  'public alias C=R.by_id; public alias D=C; ')
+        for engine in ('python', 'native'):
+            for receiver in ('R.by_id', 'C', 'D'):
+                source = prefix+'public predicate P()='+receiver+'["x"].id == "x"} export create A as a'
+                with self.subTest(engine=engine, receiver=receiver):
+                    path = Path('brackets.garns').resolve()
+                    self.assertEqual(Resolver({path:self.document(source, engine)}).run()['diagnostics'], [])
+
     def test_syntax_node_does_not_claim_application_or_index(self):
         source = 'module M {predicate p() = F[T](x)}'
         document = self.document(source, 'python')

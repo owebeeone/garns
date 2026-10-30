@@ -16,7 +16,8 @@ KINDS = {'public', 'type', 'intent', 'target', 'policy', 'component', 'value',
 
 
 def migrate_source(source):
-    tokens = [token for token in LEX.finditer(source) if token.group() != '\0']
+    tokens = [token for token in LEX.finditer(source)
+              if token.group() != '\0' and not token.group().startswith('//')]
     edits, angles, delimiters = [], [], []
     for index, token in enumerate(tokens):
         text = token.group()
