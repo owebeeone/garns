@@ -29,7 +29,7 @@ No source, grammar, evaluator or runtime change is authorized by this document.
 ## Reference baseline
 
 TEMPLATES.md describes the current language. Formal headers use `<...>` and
-applications use `::<...>`. Module, type, intent, record, trait, value, alias,
+applications use `[...]`. Module, type, intent, record, trait, value, alias,
 concept and other supported template families share binding/substitution and
 selection owners. Existing kind-specific admission remains applicable.
 
@@ -47,19 +47,19 @@ to expand it. The operator selected heterogeneous packs with kind admission at
 typed unpacking sites; the concrete spelling below is still proposed.
 
 ```garns
-module Arguments<...Args> {}
+module Arguments[...Args] {}
 module Example {}
-create Arguments::<Integer, "name", 42, true, Example> as mixed
-create Arguments::<> as empty
+create Arguments[Integer, "name", 42, true, Example] as mixed
+create Arguments[] as empty
 
-module Forward<...Args> {
-    public alias Result = Arguments::<Args...>;
+module Forward[...Args] {
+    public alias Result = Arguments[Args...];
 }
 ```
 
 An application supplies ordinary arguments. Its trailing pack consumes remaining
 actuals; callers do not wrap them in a runtime list or new pack literal.
-`::<>` is a proposed empty application, valid when the family accepts zero actuals.
+`[]` is a proposed empty application, valid when the family accepts zero actuals.
 The leading ellipsis introduces the pack binder; it does not declare a scalar
 parameter with an inferred kind. No `type...`, `module...` or `value...` forms
 are needed. Ordinary fixed formals retain their existing explicit kinds.
@@ -170,9 +170,9 @@ argument; no tie is broken by candidate order or expected-kind preference.
 ### Family versus explicit empty application
 
 ```garns
-module Arguments<...Args> {}
-module Generic<...Items> {}
-create Arguments::<Generic, Generic::<>> as distinct
+module Arguments[...Args] {}
+module Generic[...Items] {}
+create Arguments[Generic, Generic[]] as distinct
 ```
 
 The first element is an unapplied family; the second is an explicit application
@@ -216,9 +216,9 @@ an unspecified escape hatch. Qualifiers cannot revive duplicate local declaratio
 ## Forwarding and expansion
 
 ```garns
-module Destination<...Args> {}
-module Forward<...Args> {
-    public alias Result = Destination::<Args...>;
+module Destination[...Args] {}
+module Forward[...Args] {
+    public alias Result = Destination[Args...];
 }
 ```
 
@@ -231,7 +231,7 @@ or alter how the remaining syntax parses. Captures are resolved in the pattern's
 lexical environment. Expansion forwards actual bindings, not reparsed spellings.
 
 The minimal proposal allows direct forwarding `Args...`. Whether the first
-version also supports elementwise patterns such as `Box::<Args>...` is an open
+version also supports elementwise patterns such as `Box[Args]...` is an open
 scope choice. Multiple packs in one expansion would require equal lengths and
 positional zip semantics; Cartesian products and nested expansion are not
 implicitly specified. Multiple independent argument-list expansions also need
@@ -240,17 +240,17 @@ an explicit deduction/ordering rule before admission.
 ### Defaults before a trailing pack
 
 ```garns
-module FixedPrefix<type A, type B = Integer, ...Rest> {}
-create FixedPrefix::<Text> as defaulted
-create FixedPrefix::<Text, Boolean> as explicitSecond
-create FixedPrefix::<Text, Boolean, "tail"> as withRemainder
+module FixedPrefix[type A, type B = Integer, ...Rest] {}
+create FixedPrefix[Text] as defaulted
+create FixedPrefix[Text, Boolean] as explicitSecond
+create FixedPrefix[Text, Boolean, "tail"] as withRemainder
 ```
 
 The first binds A=Text, B=Integer and an empty Rest. The second binds B=Boolean
 and still has an empty Rest. The third binds B=Boolean and Rest=("tail").
 With this positional API, B's default is used only when that fixed slot has no
 actual; the pack cannot be nonempty while an earlier missing fixed slot is skipped.
-`FixedPrefix::<Text, "tail">` does not put "tail" into Rest: it fails the type B
+`FixedPrefix[Text, "tail"]` does not put "tail" into Rest: it fails the type B
 admission. A skip/default marker or named template arguments are not added here.
 
 ## Full and partial specialization
@@ -268,7 +268,7 @@ variadic primary, this proposal extends it as follows:
 - Deduced formals declared after `specialize` bind positions within that sequence;
   they do not become extra primary parameter slots.
 
-Thus `Pairs::<T, Label, Rest...>` describes the contents of the single primary
+Thus `Pairs[T, Label, Rest...]` describes the contents of the single primary
 pack Args, not three primary parameters. Patterns cannot absorb missing fixed
 primary slots into the pack. Before implementation, supported-language docs must
 be updated alongside the grammar; this draft does not retroactively claim that
@@ -278,19 +278,19 @@ A specialization nominates the kinds of the arguments it consumes. For example,
 this family consumes repeated type/string pairs:
 
 ```garns
-module Pairs<...Args>;
+module Pairs[...Args];
 
-specialize module Pairs::<> {}
+specialize module Pairs[] {}
 
-specialize<type T, value Label:Text, ...Rest>
-    module Pairs::<T, Label, Rest...>
+specialize[type T, value Label:Text, ...Rest]
+    module Pairs[T, Label, Rest...]
 {
     public alias ItemType = T;
     public alias ItemLabel = Label;
-    public alias Remaining = Pairs::<Rest...>;
+    public alias Remaining = Pairs[Rest...];
 }
 
-create Pairs::<Integer, "id", Text, "title", Boolean, "active"> as pairs
+create Pairs[Integer, "id", Text, "title", Boolean, "active"] as pairs
 ```
 
 The first application consumes Integer/"id"; the next consumes Text/"title";
@@ -420,7 +420,7 @@ encoding or public API signature is frozen by this draft.
   the outer type after a type-pattern mismatch. Duplicate local type/value/module
   declarations and inherited/import ambiguities remain positioned errors.
 - Transparent aliases preserve type/value/module/family/component categories;
-  `Foo::<X>` returns the selected category, not a category guessed from AST shape.
+  `Foo[X]` returns the selected category, not a category guessed from AST shape.
 - Capture an unapplied family and its explicit empty application together; their
   bindings, identity and later admissible consuming formals stay distinct.
 - A failing concrete nested application inside an explicit pack is hard even if
@@ -435,7 +435,7 @@ encoding or public API signature is frozen by this draft.
 - A pattern rejection and selected-body forwarding rejection of the same Text
   element have their different required outcomes. Unsupported intent admission
   is hard, never silently accepted as the base scalar type.
-- Grammar additions: `::<>` where type_arguments currently requires one argument;
+- Grammar additions: `[]` where type_arguments currently requires one argument;
   `Args...` adjacent to ordinary `M.enabled`/`.` tokens, whitespace and closing
   application delimiters. Require strict LALR and exact native/Python CST parity.
 

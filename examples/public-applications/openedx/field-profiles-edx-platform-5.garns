@@ -5,36 +5,36 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_5 {
 
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.
-        TargetRows>, identity::<
-            EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows>> as
+        TargetRows], identity[
+            EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows]] as
             CohortTarget_target_ptrField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-                CourseUserGroupRows>> as CohortTarget_cohortField
+        CourseUserGroupRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+                CourseUserGroupRows]] as CohortTarget_cohortField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner.
-        CourseModeRows>,
-            identity::<
-                EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner.CourseModeRows>> as
+        CourseModeRows],
+            identity[
+                EdxPlatform1Schema.OpenEdxEdxPlatformCommonCourseModesOwner.CourseModeRows]] as
             CourseModeTarget_trackField
-    create F.DjangoFieldContract::<identity::<EdxPlatform5Schema.OpenEdxEdxPlatformLmsCcxOwner.
-        CustomCourseForEdXRows>,
-            identity::<EdxPlatform5Schema.OpenEdxEdxPlatformLmsCcxOwner.CustomCourseForEdXRows>> as
+    create F.DjangoFieldContract[identity[EdxPlatform5Schema.OpenEdxEdxPlatformLmsCcxOwner.
+        CustomCourseForEdXRows],
+            identity[EdxPlatform5Schema.OpenEdxEdxPlatformLmsCcxOwner.CustomCourseForEdXRows]] as
             CcxFieldOverride_ccxField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.
-        CourseEmailRows>,
-            identity::<EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows>> as
+        CourseEmailRows],
+            identity[EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.CourseEmailRows]] as
             targets_courseemailField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.
-        TargetRows>, identity::<
-            EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows>> as
+        TargetRows], identity[
+            EdxPlatform5Schema.OpenEdxEdxPlatformLmsBulkEmailOwner.TargetRows]] as
             targets_targetField
 }

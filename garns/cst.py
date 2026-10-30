@@ -1,4 +1,4 @@
-"""Read-only views of the native deterministic CST (garns.cst.v2).
+"""Read-only views of the native deterministic CST (garns.cst.v3).
 
 These helpers expose authored nodes. They neither execute expressions nor build
 an old-parser compatibility AST. Values and frontend adapters keep their owners.
@@ -116,9 +116,9 @@ class CallArgument:
 def _step(syntax):
     parts = children(syntax)
     texts = [item['text'] for item in syntax.get('children', ()) if 'token' in item]
-    arguments = next((part for part in parts if part['node'] == 'type_arguments'), None)
+    arguments = next((part for part in parts if part['node'] == 'bracket_arguments'), None)
     if arguments is not None:
-        return ReferenceStep('application', syntax, arguments=tuple(children(arguments)))
+        return ReferenceStep('bracket', syntax, arguments=tuple(children(arguments)))
     if texts[:1] == ['.'] and len(parts) == 1 and parts[0]['node'] == 'name':
         return ReferenceStep('member', syntax, name=name(parts[0]))
     if texts[:1] == ['(']:
@@ -311,7 +311,7 @@ def application_target(node):
         return None
     if not view.steps:
         return view.name, ()
-    if len(view.steps) == 1 and view.steps[0].kind == 'application':
+    if len(view.steps) == 1 and view.steps[0].kind == 'bracket':
         return view.name, view.steps[0].arguments
     return None
 

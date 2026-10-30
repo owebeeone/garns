@@ -16,7 +16,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CreditProvider {
         id: StoredMySQLAutoField key
@@ -31,7 +31,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         provider_url: Valid_CreditProvider_provider_url_ConstructorLength default ""
         provider_status_url: Valid_CreditProvider_provider_status_url_ConstructorLength default ""
         provider_description: Text default ""
-        fulfillment_instructions: optional::<Text>
+        fulfillment_instructions: optional[Text]
         eligibility_email_message: Text default ""
         receipt_email_message: Text default ""
         thumbnail_url: Valid_CreditProvider_thumbnail_url_Length default ""
@@ -63,12 +63,12 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_CreditRequirement.next_modified() on create, change
-        course: identity::<OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows> deletion
+        course: identity[OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows] deletion
         cascade inverse credit_requirements
         namespace: Valid_CreditRequirement_namespace_Length
         column_name: Valid_CreditRequirement_column_name_Length
         display_name: Valid_CreditRequirement_display_name_Length default ""
-        criteria: object::<Text, JsonValue>
+        criteria: object[Text, JsonValue]
         active: Boolean default true
         sort_value: StoredMySQLPositiveIntegerField default 0
     }
@@ -89,11 +89,11 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
             djangoDefaultClock.now()
             assigned lifecycle_CreditRequirementStatus.next_modified() on create, change
         username: Valid_CreditRequirementStatus_username_Length
-        requirement: identity::<OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditRequirementRows>
+        requirement: identity[OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditRequirementRows]
         deletion
             cascade inverse statuses
         column_status: Valid_CreditRequirementStatus_column_status_Length
-        reason: object::<Text, JsonValue> default {}
+        reason: object[Text, JsonValue] default {}
     }
     public resource CreditRequirementStatusRows of CreditRequirementStatus {
         identity(id) generated
@@ -112,7 +112,7 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
             djangoDefaultClock.now() assigned
             lifecycle_CreditEligibility.next_modified() on create, change
         username: Valid_CreditEligibility_username_Length
-        course: identity::<OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows> deletion
+        course: identity[OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows] deletion
         cascade inverse eligibilities
         deadline: Instant default
             sourceDefaults_CreditEligibility.default_CreditEligibility_deadline()
@@ -136,11 +136,11 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
             assigned lifecycle_CreditRequest.next_modified() on create, change
         uuid: Valid_CreditRequest_uuid_Length
         username: Valid_CreditRequest_username_Length
-        course: identity::<OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows> deletion
+        course: identity[OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows] deletion
         cascade inverse credit_requests
-        provider: identity::<OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditProviderRows>
+        provider: identity[OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditProviderRows]
         deletion cascade inverse credit_requests
-        parameters: object::<Text, JsonValue>
+        parameters: object[Text, JsonValue]
         column_status: Valid_CreditRequest_column_status_Length default
             sourceDefaults_CreditRequest.default_CreditRequest_column_status()
     }
@@ -161,8 +161,8 @@ export module OpenEdxEdxPlatformOpenedxCoreCredit {
     public record CreditConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CreditConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse creditconfig_set
         enabled: Boolean default false
         cache_ttl: StoredMySQLPositiveIntegerField default 0
@@ -235,13 +235,13 @@ export module OpenEdxEdxPlatformOpenedxCoreDarkLang {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record DarkLangConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_DarkLangConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse darklangconfig_set
         enabled: Boolean default false
         released_languages: Text
@@ -271,24 +271,24 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ProviderFilter {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ProviderFilter.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse providerfilter_set
-        enabled: optional::<Boolean> default null
-        site: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>
+        enabled: optional[Boolean] default null
+        site: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]]
             deletion
         cascade inverse providerfilter_set
-        org: optional::<Valid_ProviderFilter_org_Length>
-        org_course: optional::<Valid_ProviderFilter_org_course_Length>
+        org: optional[Valid_ProviderFilter_org_Length]
+        org_course: optional[Valid_ProviderFilter_org_course_Length]
         course:
-            optional::<identity::<EdxPlatform10Schema.
+            optional[identity[EdxPlatform10Schema.
                 OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
-        CourseOverviewRows>> inverse providerfilter_set
+        CourseOverviewRows]] inverse providerfilter_set
         allow: SourceValidated_ProviderFilter_allow_max_length
         deny: SourceValidated_ProviderFilter_deny_max_length
     }
@@ -310,13 +310,13 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
         posting_restrictions: Valid_DiscussionsConfiguration_posting_restrictions_Length default
         "disabled"
         lti_configuration:
-            optional::<identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        LtiConfigurationRows>>
+            optional[identity[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+        LtiConfigurationRows]]
             deletion detach inverse discussionsconfiguration_set
         enable_in_context: Boolean default true
         enable_graded_units: Boolean default false
         unit_level_visibility: Boolean default true
-        plugin_configuration: object::<Text, JsonValue> default {}
+        plugin_configuration: object[Text, JsonValue] default {}
         provider_type: Valid_DiscussionsConfiguration_provider_type_Length default
             sourceDefaults_DiscussionsConfiguration.default_DiscussionsConfiguration_provider_type()
     }
@@ -340,18 +340,18 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     public record DiscussionTopicLink {
         id: StoredMySQLAutoField key
         context_key: Valid_DiscussionTopicLink_context_key_Length
-        usage_key: optional::<Valid_DiscussionTopicLink_usage_key_Length>
+        usage_key: optional[Valid_DiscussionTopicLink_usage_key_Length]
         title: Valid_DiscussionTopicLink_title_Length
         column_group:
-            optional::<identity::<
+            optional[identity[
                 EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>>
+        CourseUserGroupRows]]
             deletion detach inverse discussiontopiclink_set
         provider_id: Valid_DiscussionTopicLink_provider_id_Length
         external_id: Valid_DiscussionTopicLink_external_id_Length
         enabled_in_context: Boolean default true
-        ordering: optional::<StoredMySQLPositiveIntegerField>
-        column_context: object::<Text, JsonValue> default {}
+        ordering: optional[StoredMySQLPositiveIntegerField]
+        column_context: object[Text, JsonValue] default {}
     }
     public resource DiscussionTopicLinkRows of DiscussionTopicLink {
         identity(id) generated
@@ -370,20 +370,20 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
         context_key: Valid_HistoricalDiscussionsConfiguration_context_key_ConstructorLength
         enabled: Boolean default true
         posting_restrictions: ConstructorLength_1d36524017b63b default "disabled"
-        lti_configuration: optional::<StoredMySQLAutoField>
+        lti_configuration: optional[StoredMySQLAutoField]
         enable_in_context: Boolean default true
         enable_graded_units: Boolean default false
         unit_level_visibility: Boolean default true
-        plugin_configuration: object::<Text, JsonValue> default {}
+        plugin_configuration: object[Text, JsonValue] default {}
         provider_type: ConstructorLength_2ddf47d7d2078c default
             sourceDefaults_HistoricalDiscussionsConfiguration.
         default_HistoricalDiscussionsConfiguration_provider_type()
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional::<ConstructorLength_26079011f4944f>
+        history_change_reason: optional[ConstructorLength_26079011f4944f]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalDiscussionsConfigurationRows of HistoricalDiscussionsConfiguration {
@@ -430,12 +430,12 @@ export module OpenEdxEdxPlatformOpenedxCoreDiscussions {
     public intent SourceValidated_ProviderFilter_validators_org_course: Text requires
         validation_ProviderFilter_validators_org_course.accepts($)
 
-    requires pure function sourceCsvEncode(value: list::<Text>) : Text
+    requires pure function sourceCsvEncode(value: list[Text]) : Text
 
-    public intent SourceValidated_ProviderFilter_allow_max_length: list::<Text> requires
+    public intent SourceValidated_ProviderFilter_allow_max_length: list[Text] requires
         length(sourceCsvEncode($)) <= 63
 
-    public intent SourceValidated_ProviderFilter_deny_max_length: list::<Text> requires
+    public intent SourceValidated_ProviderFilter_deny_max_length: list[Text] requires
         length(sourceCsvEncode($)) <= 63
 
     public intent SourceValidated_DiscussionsConfiguration_posting_restrictions_choices: Text
@@ -462,7 +462,7 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Role {
         id: StoredMySQLAutoField key
@@ -486,8 +486,8 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public record ForumsConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_ForumsConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse forumsconfig_set
         enabled: Boolean default false
         connection_timeout: Float64 default 5.0
@@ -499,10 +499,10 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
     public record CourseDiscussionSettings {
         id: StoredMySQLAutoField key
         course_id: Valid_CourseDiscussionSettings_course_id_Length
-        discussions_id_map: optional::<object::<Text, Text>>
+        discussions_id_map: optional[object[Text, Text]]
         always_divide_inline_discussions: Boolean default false
         reported_content_email_notifications: Boolean default false
-        _divided_discussions: optional::<Text>
+        _divided_discussions: optional[Text]
         division_scheme: Valid_CourseDiscussionSettings_division_scheme_Length default
             sourceDefaults_CourseDiscussionSettings.
         default_CourseDiscussionSettings_division_scheme()
@@ -532,10 +532,10 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
 
     public record Role_users {
         id: StoredMySQLAutoField key
-        role: identity::<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows> deletion
+        role: identity[OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows] deletion
         cascade
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
     }
     public resource Role_usersRows of Role_users {
         identity(id) generated
@@ -544,10 +544,10 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
 
     public record Permission_roles {
         id: StoredMySQLAutoField key
-        permission: identity::<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.
-        PermissionRows>
+        permission: identity[OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.
+        PermissionRows]
             deletion cascade
-        role: identity::<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows> deletion
+        role: identity[OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows] deletion
         cascade
     }
     public resource Permission_rolesRows of Permission_roles {
@@ -563,14 +563,14 @@ export module OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommon {
         $ in {"none", "cohort", "enrollment_track"}
 
     public query Role_users_Navigation(owner:
-        identity::<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows>) {
+        identity[OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows]) {
         from OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.Role_usersRows as edge
         where edge.role == owner
         show member = edge.user
     }
 
     public query Permission_roles_Navigation(owner:
-        identity::<OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.PermissionRows>) {
+        identity[OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.PermissionRows]) {
         from OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.Permission_rolesRows as edge
         where edge.permission == owner
         show member = edge.role
@@ -585,7 +585,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record EmbargoedCourse {
         id: StoredMySQLAutoField key
@@ -601,8 +601,8 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     public record EmbargoedState {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_EmbargoedState.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse embargoedstate_set
         enabled: Boolean default false
         embargoed_countries: Text
@@ -639,10 +639,10 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
         id: StoredMySQLAutoField key
         rule_type: Valid_CountryAccessRule_rule_type_Length default
             sourceDefaults_CountryAccessRule.default_CountryAccessRule_rule_type()
-        restricted_course: identity::<OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
-        RestrictedCourseRows>
+        restricted_course: identity[OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
+        RestrictedCourseRows]
             deletion cascade inverse countryaccessrule_set
-        country: identity::<OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows> deletion
+        country: identity[OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows] deletion
         cascade inverse countryaccessrule_set
     }
     public resource CountryAccessRuleRows of CountryAccessRule {
@@ -659,7 +659,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
         id: StoredMySQLAutoField key
         timestamp: Instant assigned lifecycle_CourseAccessRuleHistory.next_timestamp() on create
         course_key: Valid_CourseAccessRuleHistory_course_key_Length
-        snapshot: optional::<Text>
+        snapshot: optional[Text]
     }
     public resource CourseAccessRuleHistoryRows of CourseAccessRuleHistory {
         identity(id) generated
@@ -669,7 +669,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
 
     public record GlobalRestrictedCountry {
         id: StoredMySQLAutoField key
-        country: identity::<OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows> deletion
+        country: identity[OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows] deletion
         cascade inverse globalrestrictedcountry_set
     }
     public resource GlobalRestrictedCountryRows of GlobalRestrictedCountry {
@@ -680,8 +680,8 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     public record IPFilter {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_IPFilter.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse ipfilter_set
         enabled: Boolean default false
         whitelist: Text
@@ -705,7 +705,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     }
     requires context lifecycle_IPFilter: Lifecycle_IPFilter
 
-    signature Choices_RestrictedCourse_enroll_msg_key { function values() : list::<Text> }
+    signature Choices_RestrictedCourse_enroll_msg_key { function values() : list[Text] }
 
     requires context choices_RestrictedCourse_enroll_msg_key:
         Choices_RestrictedCourse_enroll_msg_key
@@ -713,7 +713,7 @@ export module OpenEdxEdxPlatformOpenedxCoreEmbargo {
     public intent SourceValidated_RestrictedCourse_enroll_msg_key_choices: Text requires $ in
         choices_RestrictedCourse_enroll_msg_key.values()
 
-    signature Choices_RestrictedCourse_access_msg_key { function values() : list::<Text> }
+    signature Choices_RestrictedCourse_access_msg_key { function values() : list[Text] }
 
     requires context choices_RestrictedCourse_access_msg_key:
         Choices_RestrictedCourse_access_msg_key

@@ -59,20 +59,7 @@ class SafetyTests(unittest.TestCase):
         self.assertTrue(results[0]['message'].startswith('invalid syntax at '))
 
     def test_malformed_locations_match_full_document_entrypoints(self):
-        code = r'''import json
-from garns.parser import parse_document
-sources=['module M {','module M {} ?', 'module M { alias A="caf\u00e9 \U0001f60a" }\r\n?',
-         'module M { alias A="unterminated', 'module M { /* unfinished',
-         'alias A=F::<Integer;', 'module M { alias A=1 + }',
-         'concept C=evaluate(true and )', 'module M {\r\n\t?\r\n}']
-results=[]
-for source in sources:
- pair=[]
- for engine in ('native','python'):
-  try: parse_document(source,engine=engine);pair.append('accepted')
-  except Exception as e:pair.append([type(e).__name__,str(e),e.offset,e.line,e.column])
- results.append(pair)
-print(json.dumps(results))'''
+        code = 'import json\nfrom garns.parser import parse_document\nsources=[\'module M {\',\'module M {} ?\', \'module M { alias A="caf\\u00e9 \\U0001f60a" }\\r\\n?\',\n         \'module M { alias A="unterminated\', \'module M { /* unfinished\',\n         \'alias A=F[Integer;\', \'module M { alias A=1 + }\',\n         \'concept C=evaluate(true and )\', \'module M {\\r\\n\\t?\\r\\n}\']\nresults=[]\nfor source in sources:\n pair=[]\n for engine in (\'native\',\'python\'):\n  try: parse_document(source,engine=engine);pair.append(\'accepted\')\n  except Exception as e:pair.append([type(e).__name__,str(e),e.offset,e.line,e.column])\n results.append(pair)\nprint(json.dumps(results))'
         result=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True,
                               timeout=15,cwd=ROOT)
         self.assertEqual(result.returncode,0,result.stderr)

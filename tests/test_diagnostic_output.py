@@ -103,7 +103,7 @@ class DiagnosticOutputTests(unittest.TestCase):
     def test_strict_completion_has_a_machine_error_without_changing_report(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "generic.garns"
-            path.write_text("module Generic<module P> {public type Item=P.Future}")
+            path.write_text('module Generic[module P] {public type Item=P.Future}')
             command = self.command(
                 "check",
                 path,
@@ -121,7 +121,7 @@ class DiagnosticOutputTests(unittest.TestCase):
             "parse", path, "--dump-tree", "--diagnostic-format=jsonl"
         )
         self.assertEqual(command.returncode, 0, command.stderr)
-        self.assertEqual(json.loads(command.stdout)["schema"], "garns.cst.v2")
+        self.assertEqual(json.loads(command.stdout)["schema"], "garns.cst.v3")
         self.assertEqual(command.stderr, "")
 
     def test_usage_limits_and_missing_files_obey_machine_format(self):

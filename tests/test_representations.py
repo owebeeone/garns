@@ -55,7 +55,7 @@ class RepresentationTests(unittest.TestCase):
             'for D.Instant=', 'for D.Small='), 'E_REPRESENTATION_RANGE')
 
     def test_specialized_support_backend_tag(self):
-        base = ('module D {public primitive Instant {epoch unix; unit microsecond; precision exact; minimum -100; maximum 100} public record Tag {backend_name:Text default "storage"}} module F<type T>; specialize module F::<D.Instant> {public type Logical=D.Instant public type Carrier=D.Instant public type Backend=D.Tag} create F::<D.Instant> as chosen ')
+        base = ('module D {public primitive Instant {epoch unix; unit microsecond; precision exact; minimum -100; maximum 100} public record Tag {backend_name:Text default "storage"}} module F[type T]; specialize module F[D.Instant] {public type Logical=D.Instant public type Carrier=D.Instant public type Backend=D.Tag} create F[D.Instant] as chosen ')
         self.accepted(base+'representation_catalogue C {backend storage {'
                       'default representation for D.Instant=chosen}}')
         self.rejected(base+'representation_catalogue C {backend wrong {'

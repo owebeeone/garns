@@ -12,7 +12,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record BlockStructureModel {
         id: StoredMySQLAutoField key
@@ -23,8 +23,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentBlockStructure {
             djangoDefaultClock.now() assigned
             lifecycle_BlockStructureModel.next_modified() on create, change
         data_usage_key: Valid_BlockStructureModel_data_usage_key_Length
-        data_version: optional::<Valid_BlockStructureModel_data_version_Length>
-        data_edit_timestamp: optional::<Instant>
+        data_version: optional[Valid_BlockStructureModel_data_version_Length]
+        data_edit_timestamp: optional[Instant]
         transformers_schema_version: Valid_BlockStructureModel_transformers_schema_version_Length
         block_structure_schema_version:
         Valid_BlockStructureModel_block_structure_schema_version_Length
@@ -66,7 +66,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CourseOverview {
         created: Instant default djangoDefaultClock.now()
@@ -77,54 +77,54 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: Valid_CourseOverview_id_Length key
         _location: Valid_CourseOverview__location_Length
         org: Text default "outdated_entry"
-        display_name: optional::<Text>
+        display_name: optional[Text]
         display_number_with_default: Text
         display_org_with_default: Text
-        column_start: optional::<Instant>
-        column_end: optional::<Instant>
-        start_date: optional::<Instant>
-        end_date: optional::<Instant>
-        advertised_start: optional::<Text>
-        announcement: optional::<Instant>
+        column_start: optional[Instant]
+        column_end: optional[Instant]
+        start_date: optional[Instant]
+        end_date: optional[Instant]
+        advertised_start: optional[Text]
+        announcement: optional[Instant]
         banner_image_url: Text
         course_image_url: Text
-        social_sharing_url: optional::<Text>
-        end_of_course_survey_url: optional::<Text>
-        certificates_display_behavior: optional::<Text>
+        social_sharing_url: optional[Text]
+        end_of_course_survey_url: optional[Text]
+        certificates_display_behavior: optional[Text]
         certificates_show_before_end: Boolean default false
         cert_html_view_enabled: Boolean default false
         has_any_active_web_certificate: Boolean default false
         cert_name_short: Text
         cert_name_long: Text
-        certificate_available_date: optional::<Instant> default null
-        lowest_passing_grade: optional::<ExactNumber>
-        days_early_for_beta: optional::<Float64>
+        certificate_available_date: optional[Instant] default null
+        lowest_passing_grade: optional[ExactNumber]
+        days_early_for_beta: optional[Float64]
         mobile_available: Boolean default false
         visible_to_staff_only: Boolean default false
         _pre_requisite_courses_json: Text
-        enrollment_start: optional::<Instant>
-        enrollment_end: optional::<Instant>
-        enrollment_domain: optional::<Text>
+        enrollment_start: optional[Instant]
+        enrollment_end: optional[Instant]
+        enrollment_domain: optional[Text]
         invitation_only: Boolean default false
-        max_student_enrollments_allowed: optional::<StoredMySQLIntegerField>
-        catalog_visibility: optional::<Text>
-        short_description: optional::<Text>
-        course_video_url: optional::<Text>
-        effort: optional::<Text>
+        max_student_enrollments_allowed: optional[StoredMySQLIntegerField]
+        catalog_visibility: optional[Text]
+        short_description: optional[Text]
+        course_video_url: optional[Text]
+        effort: optional[Text]
         self_paced: Boolean default false
-        marketing_url: optional::<Text>
+        marketing_url: optional[Text]
         eligible_for_financial_aid: Boolean default true
-        has_highlights: optional::<Boolean> default null
+        has_highlights: optional[Boolean] default null
         enable_proctored_exams: Boolean default false
-        proctoring_provider: optional::<Text>
-        proctoring_escalation_email: optional::<Text>
+        proctoring_provider: optional[Text]
+        proctoring_escalation_email: optional[Text]
         allow_proctoring_opt_out: Boolean default false
         entrance_exam_enabled: Boolean default false
         entrance_exam_id: Valid_CourseOverview_entrance_exam_id_Length
         entrance_exam_minimum_score_pct: Float64 default 0.65
         force_on_flexible_peer_openassessments: Boolean default false
-        external_id: optional::<Valid_CourseOverview_external_id_Length>
-        language: optional::<Text>
+        external_id: optional[Valid_CourseOverview_external_id_Length]
+        language: optional[Text]
     }
     public resource CourseOverviewRows of CourseOverview {
         identity(id) supplied
@@ -139,14 +139,14 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: StoredMySQLAutoField key
         tab_id: Valid_CourseOverviewTab_tab_id_Length
         course_overview:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
-        CourseOverviewRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        CourseOverviewRows]
             deletion cascade inverse tab_set
-        column_type: optional::<Valid_CourseOverviewTab_column_type_Length>
-        column_name: optional::<Text>
+        column_type: optional[Valid_CourseOverviewTab_column_type_Length]
+        column_name: optional[Text]
         course_staff_only: Boolean default false
-        url_slug: optional::<Text>
-        link: optional::<Text>
+        url_slug: optional[Text]
+        link: optional[Text]
         is_hidden: Boolean default false
     }
     public resource CourseOverviewTabRows of CourseOverviewTab {
@@ -164,8 +164,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
             djangoDefaultClock.now() assigned
             lifecycle_CourseOverviewImageSet.next_modified() on create, change
         course_overview:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
-        CourseOverviewRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
+        CourseOverviewRows]
             deletion cascade inverse image_set
         small_url: Text default ""
         large_url: Text default ""
@@ -179,8 +179,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseOverviewImageConfig.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse courseoverviewimageconfig_set
         enabled: Boolean default false
         small_width: StoredMySQLIntegerField default 375
@@ -196,8 +196,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SimulateCoursePublishConfig.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse simulatecoursepublishconfig_set
         enabled: Boolean default false
         arguments: Text default ""
@@ -215,61 +215,61 @@ export module OpenEdxEdxPlatformOpenedxCoreContentCourseOverviews {
         id: Valid_HistoricalCourseOverview_id_ConstructorLength
         _location: Valid_HistoricalCourseOverview__location_ConstructorLength
         org: Text default "outdated_entry"
-        display_name: optional::<Text>
+        display_name: optional[Text]
         display_number_with_default: Text
         display_org_with_default: Text
-        column_start: optional::<Instant>
-        column_end: optional::<Instant>
-        start_date: optional::<Instant>
-        end_date: optional::<Instant>
-        advertised_start: optional::<Text>
-        announcement: optional::<Instant>
+        column_start: optional[Instant]
+        column_end: optional[Instant]
+        start_date: optional[Instant]
+        end_date: optional[Instant]
+        advertised_start: optional[Text]
+        announcement: optional[Instant]
         banner_image_url: Text
         course_image_url: Text
-        social_sharing_url: optional::<Text>
-        end_of_course_survey_url: optional::<Text>
-        certificates_display_behavior: optional::<Text>
+        social_sharing_url: optional[Text]
+        end_of_course_survey_url: optional[Text]
+        certificates_display_behavior: optional[Text]
         certificates_show_before_end: Boolean default false
         cert_html_view_enabled: Boolean default false
         has_any_active_web_certificate: Boolean default false
         cert_name_short: Text
         cert_name_long: Text
-        certificate_available_date: optional::<Instant> default null
-        lowest_passing_grade: optional::<ExactNumber>
-        days_early_for_beta: optional::<Float64>
+        certificate_available_date: optional[Instant] default null
+        lowest_passing_grade: optional[ExactNumber]
+        days_early_for_beta: optional[Float64]
         mobile_available: Boolean default false
         visible_to_staff_only: Boolean default false
         _pre_requisite_courses_json: Text
-        enrollment_start: optional::<Instant>
-        enrollment_end: optional::<Instant>
-        enrollment_domain: optional::<Text>
+        enrollment_start: optional[Instant]
+        enrollment_end: optional[Instant]
+        enrollment_domain: optional[Text]
         invitation_only: Boolean default false
-        max_student_enrollments_allowed: optional::<StoredMySQLIntegerField>
-        catalog_visibility: optional::<Text>
-        short_description: optional::<Text>
-        course_video_url: optional::<Text>
-        effort: optional::<Text>
+        max_student_enrollments_allowed: optional[StoredMySQLIntegerField]
+        catalog_visibility: optional[Text]
+        short_description: optional[Text]
+        course_video_url: optional[Text]
+        effort: optional[Text]
         self_paced: Boolean default false
-        marketing_url: optional::<Text>
+        marketing_url: optional[Text]
         eligible_for_financial_aid: Boolean default true
-        has_highlights: optional::<Boolean> default null
+        has_highlights: optional[Boolean] default null
         enable_proctored_exams: Boolean default false
-        proctoring_provider: optional::<Text>
-        proctoring_escalation_email: optional::<Text>
+        proctoring_provider: optional[Text]
+        proctoring_escalation_email: optional[Text]
         allow_proctoring_opt_out: Boolean default false
         entrance_exam_enabled: Boolean default false
         entrance_exam_id: Valid_HistoricalCourseOverview_entrance_exam_id_ConstructorLength
         entrance_exam_minimum_score_pct: Float64 default 0.65
         force_on_flexible_peer_openassessments: Boolean default false
-        external_id: optional::<Valid_HistoricalCourseOverview_external_id_ConstructorLength>
-        language: optional::<Text>
+        external_id: optional[Valid_HistoricalCourseOverview_external_id_ConstructorLength]
+        language: optional[Text]
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional::<Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength>
+        optional[Valid_HistoricalCourseOverview_history_change_reason_ConstructorLength]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalCourseOverviewRows of HistoricalCourseOverview {
@@ -362,7 +362,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record LearningContext {
         created: Instant default djangoDefaultClock.now()
@@ -389,13 +389,13 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_CourseContext.next_modified() on create, change
         learning_context:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        LearningContextRows> key
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningContextRows] key
             deletion cascade inverse course_context
         course_visibility: Valid_CourseContext_course_visibility_Length
-        days_early_for_beta: optional::<StoredMySQLIntegerField>
+        days_early_for_beta: optional[StoredMySQLIntegerField]
         self_paced: Boolean default false
-        entrance_exam_id: optional::<Valid_CourseContext_entrance_exam_id_Length>
+        entrance_exam_id: optional[Valid_CourseContext_entrance_exam_id_Length]
     }
     public resource CourseContextRows of CourseContext {
         identity(learning_context) supplied
@@ -412,8 +412,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
             lifecycle_LearningSequence.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         learning_context:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        LearningContextRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningContextRows]
             deletion cascade inverse sequences
         usage_key: Valid_LearningSequence_usage_key_Length
         title: Valid_LearningSequence_title_Length
@@ -449,8 +449,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
             assigned lifecycle_CourseSection.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         course_context:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseContextRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseContextRows]
             deletion cascade inverse sections
         usage_key: Valid_CourseSection_usage_key_Length
         title: Valid_CourseSection_title_Length
@@ -466,12 +466,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record SectionPartitionGroup {
         id: StoredMySQLAutoField key
         user_partition_group:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        UserPartitionGroupRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        UserPartitionGroupRows]
             deletion cascade inverse sectionpartitiongroup_set
         course_section:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseSectionRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionRows]
             deletion cascade inverse sectionpartitiongroup_set
     }
     public resource SectionPartitionGroupRows of SectionPartitionGroup {
@@ -490,15 +490,15 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
             lifecycle_CourseSectionSequence.next_modified() on create, change
         id: StoredMySQLBigAutoField key
         course_context:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseContextRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseContextRows]
             deletion cascade inverse section_sequences
-        section: identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseSectionRows>
+        section: identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionRows]
             deletion cascade inverse coursesectionsequence_set
         sequence:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        LearningSequenceRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningSequenceRows]
             deletion cascade inverse coursesectionsequence_set
         inaccessible_after_due: Boolean default false
         ordering: StoredMySQLPositiveIntegerField
@@ -511,12 +511,12 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record SectionSequencePartitionGroup {
         id: StoredMySQLAutoField key
         user_partition_group:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        UserPartitionGroupRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        UserPartitionGroupRows]
             deletion cascade inverse sectionsequencepartitiongroup_set
         course_section_sequence:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseSectionSequenceRows> deletion cascade inverse sectionsequencepartitiongroup_set
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionSequenceRows] deletion cascade inverse sectionsequencepartitiongroup_set
     }
     public resource SectionSequencePartitionGroupRows of SectionSequencePartitionGroup {
         identity(id) generated
@@ -532,8 +532,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
             djangoDefaultClock.now() assigned
             lifecycle_CourseSequenceExam.next_modified() on create, change
         course_section_sequence:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseSectionSequenceRows> deletion cascade inverse exam
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionSequenceRows] deletion cascade inverse exam
         is_practice_exam: Boolean default false
         is_proctored_enabled: Boolean default false
         is_time_limited: Boolean default false
@@ -546,8 +546,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record PublishReport {
         id: StoredMySQLAutoField key
         learning_context:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        LearningContextRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        LearningContextRows]
             deletion cascade inverse publish_report
         num_errors: StoredMySQLPositiveIntegerField
         num_sections: StoredMySQLPositiveIntegerField
@@ -561,10 +561,10 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     public record ContentError {
         id: StoredMySQLBigAutoField key
         publish_report:
-            identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        PublishReportRows>
+            identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        PublishReportRows]
             deletion cascade inverse content_errors
-        usage_key: optional::<Valid_ContentError_usage_key_Length>
+        usage_key: optional[Valid_ContentError_usage_key_Length]
         message: Text
     }
     public resource ContentErrorRows of ContentError {
@@ -608,7 +608,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     }
     requires context lifecycle_CourseSequenceExam: Lifecycle_CourseSequenceExam
 
-    signature Choices_CourseContext_course_visibility { function values() : list::<Text> }
+    signature Choices_CourseContext_course_visibility { function values() : list[Text] }
 
     requires context choices_CourseContext_course_visibility:
         Choices_CourseContext_course_visibility
@@ -617,7 +617,7 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
         choices_CourseContext_course_visibility.values()
 
     public query CourseSection_new_user_partition_groups_Navigation(owner:
-        identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.CourseSectionRows>)
+        identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.CourseSectionRows])
         {
         from OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         SectionPartitionGroupRows as edge
@@ -626,8 +626,8 @@ export module OpenEdxEdxPlatformOpenedxCoreContentLearningSequences {
     }
 
     public query CourseSectionSequence_new_user_partition_groups_Navigation(owner:
-        identity::<OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
-        CourseSectionSequenceRows>) {
+        identity[OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
+        CourseSectionSequenceRows]) {
         from OpenEdxEdxPlatformOpenedxCoreContentLearningSequencesOwner.
         SectionSequencePartitionGroupRows as edge
         where edge.course_section_sequence == owner

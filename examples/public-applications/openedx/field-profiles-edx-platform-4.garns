@@ -6,19 +6,19 @@ module FieldProfiles_edx_platform_4 {
 
 
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxOrganizations0Schema.
+        F.DjangoFieldContract[optional[identity[EdxOrganizations0Schema.
             OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>>,
-            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-                OrganizationRows>>> as ProviderConfig_organizationField
+        OrganizationRows]],
+            optional[identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows]]] as ProviderConfig_organizationField
 
 
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform4Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform4Schema.
             OpenEdxEdxPlatformCommonThirdPartyAuthOwner.
-        SAMLConfigurationRows>>,
-        optional::<identity::<EdxPlatform4Schema.OpenEdxEdxPlatformCommonThirdPartyAuthOwner.
-        SAMLConfigurationRows>>> as SAMLProviderConfig_saml_configurationField
+        SAMLConfigurationRows]],
+        optional[identity[EdxPlatform4Schema.OpenEdxEdxPlatformCommonThirdPartyAuthOwner.
+        SAMLConfigurationRows]]] as SAMLProviderConfig_saml_configurationField
 
 
 

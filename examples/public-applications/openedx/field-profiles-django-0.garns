@@ -4,42 +4,42 @@ import "documents.garns" as Documents
 module FieldProfiles_django_0 {
 
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as LogEntry_userField
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+        identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]] as LogEntry_userField
     create
-        F.DjangoFieldContract::<optional::<identity::<Django0Schema.
+        F.DjangoFieldContract[optional[identity[Django0Schema.
             OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>>,
-            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
-                ContentTypeRows>>> as LogEntry_content_typeField
-    create F.DjangoFieldContract::<identity::<
+        ContentTypeRows]],
+            optional[identity[Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
+                ContentTypeRows]]] as LogEntry_content_typeField
+    create F.DjangoFieldContract[identity[
         Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>,
-            identity::<
-                Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>> as
+        ContentTypeRows],
+            identity[
+                Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows]] as
             Permission_content_typeField
 
 
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>,
-        identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>> as Redirect_siteField
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows],
+        identity[
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]] as Redirect_siteField
 
 
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>,
-        identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>> as
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows],
+        identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows]] as
             permissions_groupField
-    create F.DjangoFieldContract::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
-        PermissionRows>, identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.PermissionRows>>
+    create F.DjangoFieldContract[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
+        PermissionRows], identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.PermissionRows]]
             as permissions_permissionField
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as groups_userField
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+        identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]] as groups_userField
 }

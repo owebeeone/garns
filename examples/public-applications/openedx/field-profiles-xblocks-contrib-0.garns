@@ -3,133 +3,133 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_xblocks_contrib_0 {
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblockPdfPdfOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        JsonValue] as xblock_tagsField
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribAnnotatableAnnotatableOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribAnnotatableAnnotatableOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField2
+        OpenEdxDocuments.JsonValue] as xblock_tagsField2
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribDiscussionDiscussionOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField3
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_tagsField3
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribDiscussionDiscussionOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField2
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField2
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribHtmlHtmlOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField3
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField3
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribHtmlHtmlOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField4
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_tagsField4
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribLegacyUtilsXmlUtilsOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField4
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField4
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribLtiLtiOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_custom_parametersField
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        JsonValue] as xblock_custom_parametersField
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribLtiLtiOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField5
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField5
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribPollPollOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField6
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField6
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribPollPollOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField5
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_tagsField5
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField7
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField7
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField6
+        OpenEdxDocuments.JsonValue] as xblock_tagsField6
     create
-        F.XBlockFieldContract::<optional::<XblocksContrib0Schema.
-            OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.Instant>,
+        F.XBlockFieldContract[optional[XblocksContrib0Schema.
+            OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.Instant],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_dueField
+        OpenEdxDocuments.JsonValue] as xblock_dueField
     create
-        F.XBlockFieldContract::<optional::<XblocksContrib0Schema.
-            OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.Duration>,
+        F.XBlockFieldContract[optional[XblocksContrib0Schema.
+            OpenEdxXblocksContribXblocksContribProblemCapaBlockOwner.Duration],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_graceperiodField
+        OpenEdxDocuments.JsonValue] as xblock_graceperiodField
     create
-        F.XBlockFieldContract::<XblocksContrib0Schema.
+        F.XBlockFieldContract[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribVideoVideoOwner.Duration, Documents.
         OpenEdxDocuments.
-        JsonValue> as xblock_saved_video_positionField
+        JsonValue] as xblock_saved_video_positionField
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribVideoVideoOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_html5_sourcesField
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribVideoVideoOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_transcriptsField
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_transcriptsField
     create
-        F.XBlockFieldContract::<optional::<XblocksContrib0Schema.
-            OpenEdxXblocksContribXblocksContribVideoVideoOwner.Instant>,
+        F.XBlockFieldContract[optional[XblocksContrib0Schema.
+            OpenEdxXblocksContribXblocksContribVideoVideoOwner.Instant],
         Documents.
         OpenEdxDocuments.
-        JsonValue> as xblock_bumper_last_view_dateField
+        JsonValue] as xblock_bumper_last_view_dateField
     create
-        F.XBlockFieldContract::<XblocksContrib0Schema.
+        F.XBlockFieldContract[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner.Duration, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_saved_video_positionField2
+        OpenEdxDocuments.JsonValue] as xblock_saved_video_positionField2
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_html5_sourcesField2
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_html5_sourcesField2
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_transcriptsField2
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_transcriptsField2
     create
-        F.XBlockFieldContract::<optional::<XblocksContrib0Schema.
-            OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner.Instant>,
+        F.XBlockFieldContract[optional[XblocksContrib0Schema.
+            OpenEdxXblocksContribXblocksContribVideoVideoXfieldsOwner.Instant],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_bumper_last_view_dateField2
-    create F.XBlockFieldContract::<optional::<object::<Text, XblocksContrib0Schema.
+        OpenEdxDocuments.JsonValue] as xblock_bumper_last_view_dateField2
+    create F.XBlockFieldContract[optional[object[Text, XblocksContrib0Schema.
         OpenEdxXblocksContribXblocksContribWordCloudWordCloudOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField8
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField8
     create
-        F.XBlockFieldContract::<optional::<list::<XblocksContrib0Schema.
+        F.XBlockFieldContract[optional[list[XblocksContrib0Schema.
             OpenEdxXblocksContribXblocksContribWordCloudWordCloudOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField7
+        OpenEdxDocuments.JsonValue] as xblock_tagsField7
 }

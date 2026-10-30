@@ -1,7 +1,7 @@
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
 import "schema-core.garns" as CorePackage
 
-export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
+export module OsfAddonWiki[component Core: CorePackage.OsfCore] {
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.
     requires value now: T.Timestamp
     requires context identities: T.ObjectIdentifiers
@@ -15,8 +15,8 @@ export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
     }
     requires context validation: ApplicationValidation
     public signature RelationsHost {
-        function generic_WikiPage_guids(owner: identity::<WikiPageRows>): set::<identity::<
-            Core.GuidRows>>
+        function generic_WikiPage_guids(owner: identity[WikiPageRows]): set[identity[
+            Core.GuidRows]]
     }
     requires context relations: RelationsHost
     // addons/wiki/models.py:479 model
@@ -25,8 +25,8 @@ export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional::<T.Timestamp>
-        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
+        deleted: optional[T.Timestamp]
+        identity owner: optional[identity[Core.AbstractNodeRows]] { inverse
             addons_wiki_node_settings deletion cascade }
         is_publicly_editable: Boolean default false
         id: T.Signed32
@@ -40,15 +40,15 @@ export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
     public record WikiPage {
         created: T.Timestamp assigned now on create
         modified: T.Timestamp assigned now on create, update
-        content_type_pk: optional::<T.NonNegative32>
+        content_type_pk: optional[T.NonNegative32]
         // Input validation when invoked: validate_page_name.
         page_name: T.BoundedText200
-        identity user: optional::<identity::<
-            Core.OSFUserRows>> { inverse wikipage_set deletion cascade
+        identity user: optional[identity[
+            Core.OSFUserRows]] { inverse wikipage_set deletion cascade
             }
-        identity node: optional::<identity::<
-            Core.AbstractNodeRows>> { inverse wikis deletion cascade }
-        deleted: optional::<T.Timestamp>
+        identity node: optional[identity[
+            Core.AbstractNodeRows]] { inverse wikis deletion cascade }
+        deleted: optional[T.Timestamp]
         id: T.Signed32
     }
     public resource WikiPageRows of WikiPage {
@@ -59,10 +59,10 @@ export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
         created: T.Timestamp assigned now on create
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
-        identity user: optional::<identity::<Core.OSFUserRows>> { inverse wikiversion_set deletion
+        identity user: optional[identity[Core.OSFUserRows]] { inverse wikiversion_set deletion
             cascade }
-        identity wiki_page: optional::<identity::<
-            WikiPageRows>> { inverse versions deletion cascade }
+        identity wiki_page: optional[identity[
+            WikiPageRows]] { inverse versions deletion cascade }
         content: Text default ""
         identifier: T.Signed32 default 1
         id: T.Signed32
@@ -71,7 +71,7 @@ export module OsfAddonWiki<component Core: CorePackage.OsfCore> {
         identity(id) generated
         unique(_id)
     }
-    public query WikiPage_guids(owner: identity::<WikiPageRows>) {
+    public query WikiPage_guids(owner: identity[WikiPageRows]) {
         show relations.generic_WikiPage_guids(owner)
     }
 }

@@ -68,47 +68,47 @@ export module OsfStructures {
     // website/search/elastic_search.py:360 derived-document-shape
     public record SerializeNodeObject360 {
         id: Text optional
-        contributors: list::<SerializeNodeObject364> optional
+        contributors: list[SerializeNodeObject364] optional
         title: Text optional
         normalized_title: Text optional
         category: Text optional
         public: Boolean optional
-        tags: list::<Text> optional
+        tags: list[Text] optional
         description: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
         is_registration: Boolean optional
         is_pending_registration: Boolean optional
         is_retracted: Boolean optional
         is_pending_retraction: Boolean optional
         embargo_end_date: Text | Boolean optional
         is_pending_embargo: Boolean optional
-        registered_date: optional::<T.Timestamp> optional
-        wikis: object::<Text, Text> optional
-        parent_id: optional::<Text> optional
+        registered_date: optional[T.Timestamp] optional
+        wikis: object[Text, Text] optional
+        parent_id: optional[Text] optional
         date_created: T.Timestamp optional
         license: SearchLicenseProjection optional
-        affiliated_institutions: list::<Text> optional
+        affiliated_institutions: list[Text] optional
         boost: Integer optional
         extra_search_terms: Text optional
     }
     // website/search/elastic_search.py:364 derived-document-shape
     public record SerializeNodeObject364 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:402 derived-document-shape
     public record SerializePreprintObject402 {
         id: Text optional
-        contributors: list::<SerializePreprintObject405> optional
+        contributors: list[SerializePreprintObject405] optional
         title: Text optional
         normalized_title: Text optional
         category: Text optional
         public: Boolean optional
         published: Boolean optional
         is_retracted: Boolean optional
-        tags: list::<Text> optional
+        tags: list[Text] optional
         description: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
         date_created: T.Timestamp optional
         license: SearchLicenseProjection optional
         boost: Integer optional
@@ -117,17 +117,17 @@ export module OsfStructures {
     // website/search/elastic_search.py:405 derived-document-shape
     public record SerializePreprintObject405 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:431 derived-document-shape
     public record SerializeGroupObject431 {
         id: Text optional
-        members: list::<SerializeGroupObject434> optional
-        managers: list::<SerializeGroupObject441> optional
+        members: list[SerializeGroupObject434] optional
+        managers: list[SerializeGroupObject441] optional
         title: Text optional
         normalized_title: Text optional
         category: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
         date_created: T.Timestamp optional
         boost: Integer optional
         extra_search_terms: Text optional
@@ -135,24 +135,24 @@ export module OsfStructures {
     // website/search/elastic_search.py:434 derived-document-shape
     public record SerializeGroupObject434 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:441 derived-document-shape
     public record SerializeGroupObject441 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:534 derived-document-shape
     public record SerializeCollectionSubmissionContributorObject534 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:550 derived-document-shape
     public record SerializeCollectionSubmissionObject550 {
         id: Text optional
         abstract: Text optional
-        contributors: list::<SerializeCollectionSubmissionContributorObject534> optional
-        provider: optional::<Text> optional
+        contributors: list[SerializeCollectionSubmissionContributorObject534] optional
+        provider: optional[Text] optional
         modified: T.Timestamp optional
         created: T.Timestamp optional
         collectedType: Text optional
@@ -165,20 +165,20 @@ export module OsfStructures {
         disease: Text optional
         dataType: Text optional
         gradeLevels: Text optional
-        subjects: list::<Text> optional
+        subjects: list[Text] optional
         title: Text optional
-        url: optional::<Text> optional
-        tags: list::<Text> optional
+        url: optional[Text] optional
+        tags: list[Text] optional
         category: Text optional
     }
     // website/search/elastic_search.py:593 derived-document-shape
     public record SerializeContributorsObject593 {
-        contributors: list::<SerializeContributorsObject595> optional
+        contributors: list[SerializeContributorsObject595] optional
     }
     // website/search/elastic_search.py:595 derived-document-shape
     public record SerializeContributorsObject595 {
         fullname: Text optional
-        url: optional::<Text> optional
+        url: optional[Text] optional
     }
     // website/search/elastic_search.py:641 derived-document-shape
     public record UpdateUserObject641 {
@@ -189,25 +189,25 @@ export module OsfStructures {
         names: SearchUserNames optional
         job: Text optional
         job_title: Text optional
-        all_jobs: list::<Text> optional
+        all_jobs: list[Text] optional
         school: Text optional
-        all_schools: list::<Text> optional
+        all_schools: list[Text] optional
         category: Text optional
         degree: Text optional
-        social: object::<Text, Text | list::<Text>> optional
+        social: object[Text, Text | list[Text]] optional
         boost: Integer optional
     }
     // website/search/elastic_search.py:690 derived-document-shape
     public record UpdateFileObject690 {
         id: Text optional
-        deep_url: optional::<Text> optional
-        guid_url: optional::<Text> optional
-        tags: list::<Text> optional
+        deep_url: optional[Text] optional
+        guid_url: optional[Text] optional
+        tags: list[Text] optional
         name: Text optional
         category: Text optional
-        node_url: optional::<Text> optional
-        node_title: optional::<Text> optional
-        parent_id: optional::<Text> optional
+        node_url: optional[Text] optional
+        node_title: optional[Text] optional
+        parent_id: optional[Text] optional
         is_registration: Boolean optional
         is_retracted: Boolean optional
         extra_search_terms: Text optional
@@ -215,22 +215,22 @@ export module OsfStructures {
     // website/search/elastic_search.py:721 derived-document-shape
     public record UpdateInstitutionObject721 {
         id: Text optional
-        url: optional::<Text> optional
-        logo_path: optional::<Text> optional
+        url: optional[Text] optional
+        logo_path: optional[Text] optional
         category: Text optional
         name: Text optional
     }
     // website/search/elastic_search.py:877 derived-document-shape
     public record SerializeGuidMetadataObject877 {
-        title: optional::<Text> optional
-        description: optional::<Text> optional
-        language: optional::<Text> optional
-        resource_type_general: optional::<Text> optional
-        funder_name: list::<Text> optional
-        funder_identifier: list::<Text> optional
-        award_number: list::<Text> optional
-        award_uri: list::<Text> optional
-        award_title: list::<Text> optional
+        title: optional[Text] optional
+        description: optional[Text] optional
+        language: optional[Text] optional
+        resource_type_general: optional[Text] optional
+        funder_name: list[Text] optional
+        funder_identifier: list[Text] optional
+        award_number: list[Text] optional
+        award_uri: list[Text] optional
+        award_title: list[Text] optional
     }
     // api/base/schemas/employment-schema.json:1 validated-document-shape
     public record ProfileEmployment {
@@ -288,27 +288,27 @@ export module OsfStructures {
     public record ProfileSocial {
         researcherId: Text optional
         baiduScholar: Text optional
-        twitter: list::<Text> optional
+        twitter: list[Text] optional
         ssrn: Text optional
         impactStory: Text optional
         researchGate: Text optional
-        github: list::<Text> optional
+        github: list[Text] optional
         scholar: Text optional
-        profileWebsites: list::<Text> optional
-        linkedIn: list::<Text> optional
+        profileWebsites: list[Text] optional
+        linkedIn: list[Text] optional
         academiaProfileID: Text optional
         academiaInstitution: Text optional
     }
     // Input check only; the source validation call site determines enforcement.
-    public predicate ProfileSocial_twitter_json_schema_maxItems(value: list::<Text>) = length(value)
+    public predicate ProfileSocial_twitter_json_schema_maxItems(value: list[Text]) = length(value)
         <= 1
     // Input check only; the source validation call site determines enforcement.
-    public predicate ProfileSocial_github_json_schema_maxItems(value: list::<
-        Text>) = length(value) <=
+    public predicate ProfileSocial_github_json_schema_maxItems(value: list[
+        Text]) = length(value) <=
         1
     // Input check only; the source validation call site determines enforcement.
-    public predicate ProfileSocial_linkedIn_json_schema_maxItems(value: list::<
-        Text>) = length(value)
+    public predicate ProfileSocial_linkedIn_json_schema_maxItems(value: list[
+        Text]) = length(value)
         <= 1
     // osf/models/metadata.py:1 validated-document-shape
     public record FundingSource {
@@ -329,16 +329,16 @@ export module OsfStructures {
         referrer_id: Text
         token: Text
         expires: T.Timestamp
-        email: optional::<Text>
-        claimer_email: optional::<Text> optional
-        last_sent: optional::<T.Timestamp> optional
+        email: optional[Text]
+        claimer_email: optional[Text] optional
+        last_sent: optional[T.Timestamp] optional
     }
     // osf/models/user.py:1340 known-document-facet
     public record EmailVerificationRecord {
         email: Text
         confirmed: Boolean
         expiration: T.Timestamp
-        external_identity: optional::<T.JsonValue>
+        external_identity: optional[T.JsonValue]
     }
     // osf/models/user.py:254 known-document-facet
     public record VerificationToken {
@@ -348,15 +348,15 @@ export module OsfStructures {
     // osf/models/user.py:287 known-document-facet
     public record ExternalIdentityToken {
         access_token: Text
-        refresh_token: optional::<Text> optional
+        refresh_token: optional[Text] optional
     }
     // osf/models/licenses.py:16 derived-document-shape
     public record SearchLicenseProjection {
         id: Text optional
         name: Text optional
         text: Text optional
-        year: optional::<Text> optional
-        copyright_holders: list::<Text | null> optional
+        year: optional[Text] optional
+        copyright_holders: list[Text | null] optional
     }
     // website/search/elastic_search.py:629 derived-document-shape
     public record SearchUserNames {
@@ -376,23 +376,23 @@ export module OsfStructures {
     }
     public signature KnownDocumentHost {
         function decode_FileVersion_location(raw: T.RichJson):
-            optional::<DefaultFolderStorageLocation>
-        function decode_FileVersion_metadata(raw: T.RichJson): optional::<ObservedFileMetadata>
+            optional[DefaultFolderStorageLocation]
+        function decode_FileVersion_metadata(raw: T.RichJson): optional[ObservedFileMetadata]
         function decode_Registration_registration_responses(raw: T.RichJson):
-            optional::<RegistrationFileReference>
-        function decode_OSFUser_jobs(raw: T.RichJson): optional::<list::<ProfileEmployment>>
-        function decode_OSFUser_schools(raw: T.RichJson): optional::<list::<ProfileEducation>>
-        function decode_OSFUser_social(raw: T.RichJson): optional::<ProfileSocial>
+            optional[RegistrationFileReference]
+        function decode_OSFUser_jobs(raw: T.RichJson): optional[list[ProfileEmployment]]
+        function decode_OSFUser_schools(raw: T.RichJson): optional[list[ProfileEducation]]
+        function decode_OSFUser_social(raw: T.RichJson): optional[ProfileSocial]
         function decode_GuidMetadataRecord_funding_info(raw: T.RichJson):
-            optional::<list::<FundingSource>>
-        function decode_OSFUser_unclaimed_records(raw: T.RichJson): optional::<object::<Text,
-            UnclaimedContributorRecord>>
-        function decode_OSFUser_email_verifications(raw: T.RichJson): optional::<object::<Text,
-            EmailVerificationRecord>>
+            optional[list[FundingSource]]
+        function decode_OSFUser_unclaimed_records(raw: T.RichJson): optional[object[Text,
+            UnclaimedContributorRecord]]
+        function decode_OSFUser_email_verifications(raw: T.RichJson): optional[object[Text,
+            EmailVerificationRecord]]
         function decode_OSFUser_verification_key_v2(raw: T.RichJson):
-            optional::<optional::<VerificationToken>>
-        function decode_OSFUser_external_identity_tokens(raw: T.RichJson): optional::<object::<Text,
-            object::<Text, ExternalIdentityToken>>>
+            optional[optional[VerificationToken]]
+        function decode_OSFUser_external_identity_tokens(raw: T.RichJson): optional[object[Text,
+            object[Text, ExternalIdentityToken]]]
     }
     requires context documents: KnownDocumentHost
     public query decode_FileVersion_location(raw: T.RichJson) {

@@ -1,6 +1,6 @@
 import "values.garns" as V
 
-export module KoboStructuredValues<module S: V.KoboValues.Surface> {
+export module KoboStructuredValues[module S: V.KoboValues.Surface] {
     public record BillingDates {
         f_start: S.Timestamp
         f_end: S.Timestamp
@@ -47,37 +47,37 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
         f_username: Text
     }
     public record ExportTaskOptions {
-        f_group_sep: optional::<Text>
-        f_multiple_select: optional::<Text>
-        f_lang: optional::<Text>
-        f_fields: optional::<list::<Text>>
-        f_xls_types_as_text: optional::<Boolean>
-        f_include_media_url: optional::<Boolean>
-        f_tag_cols_for_header: optional::<list::<Text>>
-        f_fields_from_all_versions: optional::<Boolean>
-        f_type: optional::<Text>
-        f_hierarchy_in_labels: optional::<Boolean>
-        f_flatten: optional::<Boolean>
-        f_source: optional::<Text>
-        f_query: optional::<object::<Text, S.JsonValue>>
-        f_submission_ids: optional::<list::<Integer>>
-        f_processing_time_seconds: optional::<Float64>
+        f_group_sep: optional[Text]
+        f_multiple_select: optional[Text]
+        f_lang: optional[Text]
+        f_fields: optional[list[Text]]
+        f_xls_types_as_text: optional[Boolean]
+        f_include_media_url: optional[Boolean]
+        f_tag_cols_for_header: optional[list[Text]]
+        f_fields_from_all_versions: optional[Boolean]
+        f_type: optional[Text]
+        f_hierarchy_in_labels: optional[Boolean]
+        f_flatten: optional[Boolean]
+        f_source: optional[Text]
+        f_query: optional[object[Text, S.JsonValue]]
+        f_submission_ids: optional[list[Integer]]
+        f_processing_time_seconds: optional[Float64]
     }
     public record ImportTaskOptions {
-        f_destination: optional::<Text>
-        f_url: optional::<Text>
-        f_filename: optional::<Text>
-        f_single_xls_url: optional::<Text>
-        f_base64Encoded: optional::<Text>
-        f_library: optional::<Boolean>
-        f_desired_type: optional::<Text>
-        f_ip_address: optional::<Text>
-        f_source: optional::<Text>
-        f_processing_time_seconds: optional::<Float64>
+        f_destination: optional[Text]
+        f_url: optional[Text]
+        f_filename: optional[Text]
+        f_single_xls_url: optional[Text]
+        f_base64Encoded: optional[Text]
+        f_library: optional[Boolean]
+        f_desired_type: optional[Text]
+        f_ip_address: optional[Text]
+        f_source: optional[Text]
+        f_processing_time_seconds: optional[Float64]
     }
     public record ImportResultAsset {
         f_uid: Text
-        f_summary: optional::<S.JsonValue>
+        f_summary: optional[S.JsonValue]
         f_kind: Text
         f_owner__username: Text
     }
@@ -85,30 +85,30 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
         f_asset_uid: Text
         f_asset_id: Integer
         f_latest_version_uid: Text
-        f_ip_address: optional::<Text>
-        f_source: optional::<Text>
+        f_ip_address: optional[Text]
+        f_source: optional[Text]
         f_old_name: Text
         f_new_name: Text
         f_project_owner: Text
     }
     public record ImportExportMessages {
-        f_error_type: optional::<Text>
-        f_error: optional::<Text>
-        f_created: optional::<list::<ImportResultAsset>>
-        f_updated: optional::<list::<ImportResultAsset>>
-        f_audit_logs: optional::<list::<ImportAuditMessage>>
+        f_error_type: optional[Text]
+        f_error: optional[Text]
+        f_created: optional[list[ImportResultAsset]]
+        f_updated: optional[list[ImportResultAsset]]
+        f_audit_logs: optional[list[ImportAuditMessage]]
     }
     public record QualitativeAnswer {
         f_uuid: Text
-        f_value: optional::<Integer | Text | list::<Text>>
-        f_verified: optional::<Boolean>
+        f_value: optional[Integer | Text | list[Text]]
+        f_verified: optional[Boolean]
     }
     public record AutomaticQualitativeAnswer {
         f_uuid: Text
-        f_value: optional::<Integer | Text | list::<Text>>
-        f_verified: optional::<Boolean>
+        f_value: optional[Integer | Text | list[Text]]
+        f_verified: optional[Boolean]
         f_status: Text
-        f_error: optional::<Text>
+        f_error: optional[Text]
     }
     public record SubsequenceDependency {
         f__uuid: Text
@@ -120,12 +120,12 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
     public record RecoveryAuthenticatorData {
         f_seed: Text
         f_used_mask: Integer
-        f_migrated_codes: optional::<list::<Text>>
-        f_viewed_at: optional::<Float64>
+        f_migrated_codes: optional[list[Text]]
+        f_viewed_at: optional[Float64]
     }
     public record WebAuthnAuthenticatorData {
         f_name: Text
-        f_credential: object::<Text, S.JsonValue>
+        f_credential: object[Text, S.JsonValue]
     }
     public record ReportJson1 {
         f_id: Integer
@@ -140,11 +140,11 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
         rule: f_role == "owner" or f_role == "admin" or f_role == "member"
     }
     public record ReportJson3 {
-        f_data: optional::<S.JsonValue>
-        f_date_removed: optional::<Text>
+        f_data: optional[S.JsonValue]
+        f_date_removed: optional[Text]
         f_validated_password: Boolean
-        f_password_date_changed: optional::<Text>
-        f_date_removal_requested: optional::<Text>
+        f_password_date_changed: optional[Text]
+        f_date_removal_requested: optional[Text]
     }
     public record ReportJson4 {
         f_total_nlp_usage: ReportJson5
@@ -173,98 +173,98 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
         f_llm_requests: ReportJson16
     }
     public record ReportJson8 {
-        f_effective_limit: optional::<ExactNumber>
-        f_balance_value: optional::<ExactNumber>
+        f_effective_limit: optional[ExactNumber]
+        f_balance_value: optional[ExactNumber]
         f_balance_percent: ExactNumber
         f_exceeded: Boolean
     }
     public record ReportJson9 {
         f_effective_limit: ExactNumber
         f_balance_value: ExactNumber
-        f_balance_percent: optional::<ExactNumber>
+        f_balance_percent: optional[ExactNumber]
         f_exceeded: Boolean
     }
     public record ReportJson10 {
-        f_effective_limit: optional::<ExactNumber>
-        f_balance_value: optional::<ExactNumber>
+        f_effective_limit: optional[ExactNumber]
+        f_balance_value: optional[ExactNumber]
         f_balance_percent: ExactNumber
         f_exceeded: Boolean
     }
     public record ReportJson11 {
         f_effective_limit: ExactNumber
         f_balance_value: ExactNumber
-        f_balance_percent: optional::<ExactNumber>
+        f_balance_percent: optional[ExactNumber]
         f_exceeded: Boolean
     }
     public record ReportJson12 {
-        f_effective_limit: optional::<ExactNumber>
-        f_balance_value: optional::<ExactNumber>
+        f_effective_limit: optional[ExactNumber]
+        f_balance_value: optional[ExactNumber]
         f_balance_percent: ExactNumber
         f_exceeded: Boolean
     }
     public record ReportJson13 {
         f_effective_limit: ExactNumber
         f_balance_value: ExactNumber
-        f_balance_percent: optional::<ExactNumber>
+        f_balance_percent: optional[ExactNumber]
         f_exceeded: Boolean
     }
     public record ReportJson14 {
-        f_effective_limit: optional::<ExactNumber>
-        f_balance_value: optional::<ExactNumber>
+        f_effective_limit: optional[ExactNumber]
+        f_balance_value: optional[ExactNumber]
         f_balance_percent: ExactNumber
         f_exceeded: Boolean
     }
     public record ReportJson15 {
         f_effective_limit: ExactNumber
         f_balance_value: ExactNumber
-        f_balance_percent: optional::<ExactNumber>
+        f_balance_percent: optional[ExactNumber]
         f_exceeded: Boolean
     }
     public record ReportJson16 {
-        f_effective_limit: optional::<ExactNumber>
-        f_balance_value: optional::<ExactNumber>
+        f_effective_limit: optional[ExactNumber]
+        f_balance_value: optional[ExactNumber]
         f_balance_percent: ExactNumber
         f_exceeded: Boolean
     }
     public record ReportJson17 {
         f_effective_limit: ExactNumber
         f_balance_value: ExactNumber
-        f_balance_percent: optional::<ExactNumber>
+        f_balance_percent: optional[ExactNumber]
         f_exceeded: Boolean
     }
     public record ReportJson18 {
-        f_items: list::<ReportJson19>
+        f_items: list[ReportJson19]
         f_schedule: ExactNumber
         f_djstripe_created: S.Timestamp
         f_djstripe_updated: S.Timestamp
         f_id: Text
-        f_livemode: optional::<Boolean>
-        f_created: optional::<S.Timestamp>
-        f_metadata: optional::<S.JsonValue>
-        f_description: optional::<Text>
-        f_application_fee_percent: optional::<ExactNumber>
-        f_billing_cycle_anchor: optional::<S.Timestamp>
-        f_billing_thresholds: optional::<S.JsonValue>
-        f_cancel_at: optional::<S.Timestamp>
+        f_livemode: optional[Boolean]
+        f_created: optional[S.Timestamp]
+        f_metadata: optional[S.JsonValue]
+        f_description: optional[Text]
+        f_application_fee_percent: optional[ExactNumber]
+        f_billing_cycle_anchor: optional[S.Timestamp]
+        f_billing_thresholds: optional[S.JsonValue]
+        f_cancel_at: optional[S.Timestamp]
         f_cancel_at_period_end: Boolean
-        f_canceled_at: optional::<S.Timestamp>
+        f_canceled_at: optional[S.Timestamp]
         f_collection_method: Text
         f_current_period_start: S.Timestamp
         f_current_period_end: S.Timestamp
-        f_days_until_due: optional::<Integer>
-        f_discount: optional::<S.JsonValue>
-        f_ended_at: optional::<S.Timestamp>
-        f_next_pending_invoice_item_invoice: optional::<S.Timestamp>
-        f_pause_collection: optional::<S.JsonValue>
-        f_pending_invoice_item_interval: optional::<S.JsonValue>
-        f_pending_update: optional::<S.JsonValue>
+        f_days_until_due: optional[Integer]
+        f_discount: optional[S.JsonValue]
+        f_ended_at: optional[S.Timestamp]
+        f_next_pending_invoice_item_invoice: optional[S.Timestamp]
+        f_pause_collection: optional[S.JsonValue]
+        f_pending_invoice_item_interval: optional[S.JsonValue]
+        f_pending_update: optional[S.JsonValue]
         f_proration_behavior: Text
-        f_proration_date: optional::<S.Timestamp>
-        f_quantity: optional::<Integer>
-        f_start_date: optional::<S.Timestamp>
+        f_proration_date: optional[S.Timestamp]
+        f_quantity: optional[Integer]
+        f_start_date: optional[S.Timestamp]
         f_status: Text
-        f_trial_end: optional::<S.Timestamp>
-        f_trial_start: optional::<S.Timestamp>
+        f_trial_end: optional[S.Timestamp]
+        f_trial_start: optional[S.Timestamp]
         f_djstripe_owner_account: ExactNumber
         f_customer: Text
         f_default_payment_method: ExactNumber
@@ -272,37 +272,37 @@ export module KoboStructuredValues<module S: V.KoboValues.Surface> {
         f_latest_invoice: ExactNumber
         f_pending_setup_intent: ExactNumber
         f_plan: ExactNumber
-        f_default_tax_rates: list::<ReportJson22>
+        f_default_tax_rates: list[ReportJson22]
     }
     public record ReportJson19 {
         f_id: Text
         f_price: ReportJson20
-        f_quantity: optional::<Integer>
+        f_quantity: optional[Integer]
     }
     public record ReportJson20 {
         f_id: Text
         f_nickname: Text
         f_currency: Text
         f_type: Text
-        f_recurring: optional::<S.JsonValue>
-        f_unit_amount: optional::<Integer>
-        f_human_readable_price: optional::<Text>
-        f_metadata: optional::<S.JsonValue>
+        f_recurring: optional[S.JsonValue]
+        f_unit_amount: optional[Integer]
+        f_human_readable_price: optional[Text]
+        f_metadata: optional[S.JsonValue]
         f_active: Boolean
         f_product: ReportJson21
-        f_transform_quantity: optional::<S.JsonValue>
+        f_transform_quantity: optional[S.JsonValue]
     }
     public record ReportJson21 {
         f_id: Text
         f_name: Text
-        f_description: optional::<Text>
+        f_description: optional[Text]
         f_type: Text
-        f_metadata: optional::<S.JsonValue>
+        f_metadata: optional[S.JsonValue]
     }
     public record ReportJson22 {
         f_id: Text
         f_djstripe_id: Integer
-        f_description: optional::<Text>
+        f_description: optional[Text]
         f_display_name: Text
         f_inclusive: Boolean
         f_jurisdiction: Text

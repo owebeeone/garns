@@ -43,7 +43,7 @@ class ParserLimitError(ValidationError):
     """Syntax recognized, but the retained CST exceeds its document budget."""
 
 
-CST_SCHEMA = "garns.cst.v2"
+CST_SCHEMA = "garns.cst.v3"
 MAX_CST_DEPTH = 128
 
 

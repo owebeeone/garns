@@ -1,10 +1,10 @@
 // Effective Company alternatives: current metadata with one shipped migration applied.
 import "postgres.garns" as SQL select { OutreachPostgres }
 
-export module OutreachAuthorityMigrationState<component Current: OutreachPostgres> {
+export module OutreachAuthorityMigrationState[component Current: OutreachPostgres] {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
     record CompanyAuthorityOverlayRow {
@@ -44,15 +44,15 @@ export module OutreachAuthorityMigrationState<component Current: OutreachPostgre
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
         function onUpdateCompanyAuthorityOverlayUpdatedAt(
-            row: identity::<CompanyAuthorityOverlay>, explicitlyAssigned: Boolean) : Unit
+            row: identity[CompanyAuthorityOverlay], explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }
 
-export module OutreachRelevanceMigrationState<component Current: OutreachPostgres> {
+export module OutreachRelevanceMigrationState[component Current: OutreachPostgres] {
     type Timestamp = Current.Timestamp
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
     record CompanyRelevanceOverlayRow {
@@ -92,7 +92,7 @@ export module OutreachRelevanceMigrationState<component Current: OutreachPostgre
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
         function onUpdateCompanyRelevanceOverlayUpdatedAt(
-            row: identity::<CompanyRelevanceOverlay>, explicitlyAssigned: Boolean) : Unit
+            row: identity[CompanyRelevanceOverlay], explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }

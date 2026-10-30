@@ -128,8 +128,8 @@ slot instead of fabricating a special rule for it.
 
 ## 5. Implement parameterized aliases
 
-Support `alias Name<parameters> = target`, ordinary application, and the selected
-`specialize alias` / `specialize<parameters> alias` forms. Retain existing
+Support `alias Name[parameters] = target`, ordinary application, and the selected
+`specialize alias` / `specialize[parameters] alias` forms. Retain existing
 `alias target as name`. Resolve any GARNS entity target using the shared machinery.
 Preserve target kind, identity, bindings and definition-versus-instance status.
 Retain alias provenance for diagnostics; detect direct/indirect expansion cycles.

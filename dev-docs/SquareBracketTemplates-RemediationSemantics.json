@@ -1,0 +1,139 @@
+[
+  {
+    "application": "kobo",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "tacticalrmm",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "kuberiva-oms",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "cape",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "oms-adapter-jira",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "b2b-outreach",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "tenantmind",
+    "returncode": 1,
+    "diagnostics": [
+      {
+        "code": "E_CONSTANT_RUNTIME",
+        "message": "argument is not a compile-time value",
+        "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+        "line": 208,
+        "column": 41,
+        "related": [
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 206,
+            "column": 1,
+            "declaration": "TenantMindRouting"
+          },
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 208,
+            "column": 12,
+            "declaration": "Tenant"
+          },
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 210,
+            "column": 1,
+            "declaration": "TenantMindSourceWorld"
+          },
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 212,
+            "column": 12,
+            "declaration": "Data"
+          },
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 214,
+            "column": 8,
+            "declaration": "TenantMindSource"
+          },
+          {
+            "file": "D:\\projects\\limbo\\garns-wz\\garns\\examples\\public-applications\\tenantmind\\persistence.garns",
+            "line": 216,
+            "column": 1,
+            "declaration": "TenantMindChatBsonStorage"
+          }
+        ]
+      }
+    ],
+    "complete": false,
+    "detail": null
+  },
+  {
+    "application": "openedx",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "osf",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "veo312",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "plane",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "documenso",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  },
+  {
+    "application": "t2",
+    "returncode": 0,
+    "diagnostics": [],
+    "complete": true,
+    "detail": null
+  }
+]

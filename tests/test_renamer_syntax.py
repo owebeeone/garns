@@ -42,8 +42,8 @@ class RenamerSyntaxTests(unittest.TestCase):
         self.parse(self.proposal.replace('object none', 'object "field:new-id"')
                    .replace('= none', '= "company_id"'))
 
-    def test_renamer_has_no_template_parameters_or_type_arguments_in_paths(self):
-        for source in [self.proposal.replace('renamer Names', 'renamer Names<type T>'),
+    def test_renamer_has_no_template_parameters_or_bracket_arguments_in_paths(self):
+        for source in [self.proposal.replace('renamer Names', 'renamer Names[type T]'),
                        self.proposal.replace('.data.Companies {', '.data<Text>.Companies {')]:
             with self.subTest(source=source[:100]), self.assertRaises(ValidationError):
                 self.parse(source)
@@ -61,9 +61,9 @@ class RenamerSyntaxTests(unittest.TestCase):
         self.parse(imp)  # Existing file-scope ordinary imports remain valid.
         self.parse('deployment Main {'+imp+' import \"other.garns\" as Other}')
         for source in ['module M {'+imp+'}', 'world W {'+imp+'}',
-                       'build B {'+imp+'}', 'deployment Generic<type Id> {'+imp+'}',
-                       'specialize module M<Text> {'+imp+'}',
-                       'specialize world W<Text> {'+imp+'}',
+                       'build B {'+imp+'}', 'deployment Generic[type Id] {'+imp+'}',
+                       'specialize module M[Text] {'+imp+'}',
+                       'specialize world W[Text] {'+imp+'}',
                        'module Outer {deployment Main {'+imp+'}}',
                        'deployment Main {module Nested {'+imp+'}}']:
             with self.subTest(source=source), self.assertRaises(ValidationError):
@@ -92,7 +92,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.parse('renamer Names {}')
         with self.assertRaises(ValidationError):
-            self.parse('renamer Names<type T> {proposal "output.garns"}')
+            self.parse('renamer Names[type T] {proposal "output.garns"}')
 
     def test_proposal_destination_is_not_followed_as_an_input(self):
         from garns.frontend.loader import load
@@ -134,8 +134,8 @@ class RenamerSyntaxTests(unittest.TestCase):
                 self.parse(source)
 
     def test_generic_deployments_without_renamer_keep_their_old_syntax(self):
-        self.parse('deployment Generic<type Id> {create App::<Id> as app world app}')
-        self.parse('create Generic::<Text> as mainDeployment')
+        self.parse('deployment Generic[type Id] {create App[Id] as app world app}')
+        self.parse('create Generic[Text] as mainDeployment')
 
     def test_standalone_renamer_requires_deployment_context(self):
         path = Path('/virtual/names.garns').resolve()
@@ -221,7 +221,7 @@ class RenamerSyntaxTests(unittest.TestCase):
         self.assertTrue(r.run()['complete'])
 
     def test_selected_bound_world_keeps_its_arguments_and_instance_identity(self):
-        r = self.linked({'data.garns': 'world App<type Id> {public record Row {id:Id}} export create App::<Text> as app',
+        r = self.linked({'data.garns': 'world App[type Id] {public record Row {id:Id}} export create App[Text] as app',
                          'main.garns': 'deployment mainDeployment {'
                                        'import "data.garns" as P select {app} world app}'})
         report = analyze(r.documents, Path('/virtual/main.garns').resolve())

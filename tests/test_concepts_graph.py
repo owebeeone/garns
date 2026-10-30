@@ -35,9 +35,7 @@ class ConceptsGraphTests(unittest.TestCase):
         return [node for node in walk(expression) if isinstance(node, ConceptApplicationExpression)]
 
     def test_native_field_type_and_resource_extent_views_use_authored_roles(self):
-        definitions = ('module Host {public type Count = Integer '
-            'public record Row {Id:Count labels:list::<Text>} '
-            'public resource Rows of Row {identity(Id) supplied}}')
+        definitions = ('module Host {public type Count = Integer public record Row {Id:Count labels:list[Text]} public resource Rows of Row {identity(Id) supplied}}')
         graph, document = self.graph(self.source(definitions))
         world = graph.world('App')
         rows, = world.resources()
@@ -99,9 +97,8 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertEqual(Legacy().template_requirements, ())
 
     def test_concept_declaration_generic_and_bound_condition_values(self):
-        graph, _ = self.graph(self.source('module Host {public concept Positive<value N:Integer> = evaluate(N > 0) '
-            'public module F<value N:Integer> requires evaluate(Positive::<N>) {}}',
-            'public create Host as h public create h.F::<2> as f'))
+        graph, _ = self.graph(self.source('module Host {public concept Positive[value N:Integer] = evaluate(N > 0) public module F[value N:Integer] requires evaluate(Positive[N]) {}}',
+            'public create Host as h public create h.F[2] as f'))
         world = graph.world('App')
         declaration = next(item for item in world.declarations() if item.name == 'Positive')
         self.assertIsInstance(declaration, Concept)
@@ -129,8 +126,7 @@ class ConceptsGraphTests(unittest.TestCase):
                           resolver.collection_cache, resolver.components), state)
 
     def test_selected_specialization_keeps_primary_family_environment(self):
-        source = self.source('module F<value N:Integer> requires all evaluate(N >= 0) requires evaluate(N > 0) {} '
-            'specialize<value K:Integer> module F::<K> requires evaluate(K == 0) {}', 'public create F::<0> as zero')
+        source = self.source('module F[value N:Integer] requires all evaluate(N >= 0) requires evaluate(N > 0) {} specialize[value K:Integer] module F[K] requires evaluate(K == 0) {}', 'public create F[0] as zero')
         graph, _ = self.graph(source)
         selected = graph.world('App').find(('zero',))
         requirements = selected.template_requirements
@@ -146,16 +142,13 @@ class ConceptsGraphTests(unittest.TestCase):
             requirements[0].origin['line'] = 20
 
     def test_full_partial_and_false_concept_results_are_exposed_without_retry(self):
-        definitions = ('concept C<type T> = evaluate(true) '
-            'specialize concept C::<Text> = evaluate(false) '
-            'specialize<type T> concept C::<list::<T>> = evaluate(true) '
-            'module F<type T> requires supports(C::<T>) {}')
+        definitions = ('concept C[type T] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type T] concept C[list[T]] = evaluate(true) module F[type T] requires supports(C[T]) {}')
         graph, _ = self.graph(self.source(definitions,
-            'public create F::<Integer> as primary public create F::<Text> as exact public create F::<list::<Integer>> as partial'))
+            'public create F[Integer] as primary public create F[Text] as exact public create F[list[Integer]] as partial'))
         world = graph.world('App')
         for name, result, start in (('primary', True, definitions.index('concept C')),
                 ('exact', False, definitions.index('specialize concept')),
-                ('partial', True, definitions.index('specialize<'))):
+                ('partial', True, definitions.index('specialize['))):
             with self.subTest(name=name):
                 requirement, = world.find((name,)).template_requirements
                 application, = self.applications(requirement.expression)
@@ -167,11 +160,8 @@ class ConceptsGraphTests(unittest.TestCase):
                     self.assertIn(('T', 'Integer'), [(formal.name, actual.name) for formal, actual in application.concept.bindings])
 
     def test_captured_default_and_transparent_alias_applications_share_identity(self):
-        definitions = ('module Outer<value Limit:Integer> {'
-            'public concept Check<value N:Integer=Limit> = evaluate(N == Limit) '
-            'public alias Alias<value N:Integer=Limit> = Check::<N>; '
-            'public module F<value N:Integer=Limit> requires evaluate(Check) and evaluate(Alias::<N>) {}}')
-        graph, _ = self.graph(self.source(definitions, 'public create Outer::<3> as outer public create outer.F as f'))
+        definitions = ('module Outer[value Limit:Integer] {public concept Check[value N:Integer=Limit] = evaluate(N == Limit) public alias Alias[value N:Integer=Limit] = Check[N]; public module F[value N:Integer=Limit] requires evaluate(Check) and evaluate(Alias[N]) {}}')
+        graph, _ = self.graph(self.source(definitions, 'public create Outer[3] as outer public create outer.F as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         applications = self.applications(requirement.expression)
         self.assertEqual(len(applications), 2)
@@ -184,9 +174,8 @@ class ConceptsGraphTests(unittest.TestCase):
                          {'Limit': IntegerValue(3), 'N': IntegerValue(3)})
 
     def test_leaf_references_and_short_circuit_preserve_authored_unvisited_ast(self):
-        definitions = ('concept Gate<value Flag:Boolean> = evaluate(Flag) or evaluate(Missing) '
-            'module F<value Flag:Boolean> requires evaluate(Gate::<Flag>) {}')
-        graph, _ = self.graph(self.source(definitions, 'public create F::<true> as f'))
+        definitions = ('concept Gate[value Flag:Boolean] = evaluate(Flag) or evaluate(Missing) module F[value Flag:Boolean] requires evaluate(Gate[Flag]) {}')
+        graph, _ = self.graph(self.source(definitions, 'public create F[true] as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         application, = self.applications(requirement.expression)
         condition = application.concept.condition
@@ -200,9 +189,8 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertIn('Missing', str(condition.syntax))
 
     def test_native_forwarded_list_item_links_its_original_leaf_and_bound_identity(self):
-        definitions = ('concept C<value Items:list::<Integer> > = evaluate(true) '
-            'module F<value N:Integer> requires evaluate(C::<[N]>) {}')
-        source = self.source(definitions, 'public create F::<2> as f')
+        definitions = ('concept C[value Items:list[Integer] ] = evaluate(true) module F[value N:Integer] requires evaluate(C[[N]]) {}')
+        source = self.source(definitions, 'public create F[2] as f')
         graph, document = self.graph(source)
         selected = graph.world('App').find(('f',))
         bound = {formal.name: actual for formal, actual in selected.bindings}['N']
@@ -218,24 +206,22 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertEqual(document, original)
 
     def test_public_value_formal_dereference_preserves_dependent_rejection_evidence(self):
-        for condition, independent in (('supports(Need::<M.enabled>)', 'supports(Need::<1>)'),
+        for condition, independent in (('supports(Need[M.enabled])', 'supports(Need[1])'),
                                        ('supports(M.enabled+"x")', 'supports(1+"x")')):
-            definitions = ('module Flags<public value enabled:Integer> {} module Need<value V:Text> {} '
-                'module F<module M> {} specialize<module M> module F::<M> requires '+condition+' {}')
-            source = self.source(definitions, 'public create F::<Flags::<1>> as f')
+            definitions = ('module Flags[public value enabled:Integer] {} module Need[value V:Text] {} module F[module M] {} specialize[module M] module F[M] requires '+condition+' {}')
+            source = self.source(definitions, 'public create F[Flags[1]] as f')
             with self.subTest(condition=condition):
                 graph, _ = self.graph(source)
                 selected = graph.world('App').find(('f',))
-                self.assertEqual(selected.origin['start'], definitions.index('module F<'))
+                self.assertEqual(selected.origin['start'], definitions.index('module F['))
                 self.assertTrue(graph._resolver.candidate_rejections)
                 self.assertEqual(selected.template_requirements, ())
                 with self.assertRaisesRegex(ValueError, 'E_CONSTANT_OPERAND_TYPE'):
                     self.graph(source.replace(condition, independent))
 
     def test_failed_support_operand_does_not_receive_fake_targets(self):
-        definitions = ('concept Gate<module M> = supports(M.Missing) or evaluate(true) '
-            'module Empty {} module F<module M> requires evaluate(Gate::<M>) {}')
-        graph, _ = self.graph(self.source(definitions, 'public create F::<Empty> as f'))
+        definitions = ('concept Gate[module M] = supports(M.Missing) or evaluate(true) module Empty {} module F[module M] requires evaluate(Gate[M]) {}')
+        graph, _ = self.graph(self.source(definitions, 'public create F[Empty] as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         application, = self.applications(requirement.expression)
         condition = application.concept.condition
@@ -245,10 +231,8 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertIn('Missing', str(operand.syntax))
 
     def test_runtime_call_within_supports_has_callee_without_runtime_use_edge(self):
-        definitions = ('module P {public predicate Check(x:Integer)=true} '
-            'concept Has<module M> = supports(M.Check(x=1)) '
-            'module F<module M> requires evaluate(Has::<M>) {}')
-        graph, _ = self.graph(self.source(definitions, 'public create F::<P> as f'))
+        definitions = ('module P {public predicate Check(x:Integer)=true} concept Has[module M] = supports(M.Check(x=1)) module F[module M] requires evaluate(Has[M]) {}')
+        graph, _ = self.graph(self.source(definitions, 'public create F[P] as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         application, = self.applications(requirement.expression)
         resolver = graph._resolver
@@ -265,10 +249,7 @@ class ConceptsGraphTests(unittest.TestCase):
                           for origin, edges in resolver.references.edges.items()}, before)
 
     def test_template_headers_do_not_enter_runtime_type_predicate_or_callable_body(self):
-        definitions = ('module Host {'
-            'public type Positive<value N:Integer> requires evaluate(N > 0) = Integer requires $ >= 0 '
-            'public recipe read Run<value N:Integer> requires evaluate(N > 0) {} '
-            'public predicate Existing(x:Integer)=x >= 0}')
+        definitions = ('module Host {public type Positive[value N:Integer] requires evaluate(N > 0) = Integer requires $ >= 0 public recipe read Run[value N:Integer] requires evaluate(N > 0) {} public predicate Existing(x:Integer)=x >= 0}')
         graph, document = self.graph(self.source(definitions))
         world = graph.world('App')
         typed = world.find(('h', 'Positive'))
@@ -291,10 +272,7 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertEqual(document, snapshot)
 
     def test_runtime_type_and_intent_predicates_keep_own_generic_and_bound_formals(self):
-        definitions = ('module Host {'
-            'public type Positive<value N:Integer> requires evaluate(N > 0) = Integer requires $ >= N '
-            'public intent Sized<value N:Integer> requires evaluate(N > 0) : Integer requires $ >= N '
-            'public alias BoundType=Positive::<3>; public alias BoundIntent=Sized::<4>;}')
+        definitions = ('module Host {public type Positive[value N:Integer] requires evaluate(N > 0) = Integer requires $ >= N public intent Sized[value N:Integer] requires evaluate(N > 0) : Integer requires $ >= N public alias BoundType=Positive[3]; public alias BoundIntent=Sized[4];}')
         graph, document = self.graph(self.source(definitions))
         world = graph.world('App')
         declarations = {item.name: item for item in world.declarations()}
@@ -322,12 +300,8 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertTrue(graph._resolver.report()['complete'])
 
     def test_generic_views_keep_captured_scope_without_mutating_complete_analysis(self):
-        definitions = ('module Host<value Limit:Integer> {'
-            'public concept Generic<module M> = supports(M.Key) '
-            'public type Positive<value N:Integer> requires evaluate(N > Limit) = Integer requires $ >= 0 '
-            'public recipe read Run<value N:Integer> requires evaluate(N > Limit) {} '
-            'public alias Deferred<value N:Integer> = Generic::<Host::<Limit>>;}')
-        graph, document = self.graph(self.source(definitions, 'public create Host::<7> as h'))
+        definitions = ('module Host[value Limit:Integer] {public concept Generic[module M] = supports(M.Key) public type Positive[value N:Integer] requires evaluate(N > Limit) = Integer requires $ >= 0 public recipe read Run[value N:Integer] requires evaluate(N > Limit) {} public alias Deferred[value N:Integer] = Generic[Host[Limit]];}')
+        graph, document = self.graph(self.source(definitions, 'public create Host[7] as h'))
         world = graph.world('App')
         resolver = graph._resolver
         declarations = {item.name: item for item in world.declarations()}
@@ -356,8 +330,7 @@ class ConceptsGraphTests(unittest.TestCase):
         self.assertTrue(resolver.report()['complete'])
 
     def test_default_visitor_distinguishes_concept_application_from_runtime_call(self):
-        graph, _ = self.graph(self.source('concept Yes<value N:Integer=1> = evaluate(N > 0) '
-            'module F<value N:Integer> requires evaluate(Yes::<N>) {}', 'public create F::<1> as f'))
+        graph, _ = self.graph(self.source('concept Yes[value N:Integer=1] = evaluate(N > 0) module F[value N:Integer] requires evaluate(Yes[N]) {}', 'public create F[1] as f'))
         requirement, = graph.world('App').find(('f',)).template_requirements
         visited = []
         class OldVisitor(ExpressionVisitor):

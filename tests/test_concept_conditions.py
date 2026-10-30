@@ -57,7 +57,7 @@ class ConceptConditionsTests(unittest.TestCase):
     def test_supports_preserves_unevaluated_call_and_application(self):
         probes = []
         for expression, expected in [("supports(factory(unknown))", "call"),
-                                     ("supports(Store::<list::<Text>>)", "application")]:
+                                     ('supports(Store[list[Text]])', "bracket")]:
             with self.subTest(expression=expression):
                 result = self.evaluate(expression, supports=lambda node: probes.append(node) or True)
                 self.assertEqual(result, BooleanValue(True))
@@ -89,8 +89,8 @@ class ConceptConditionsTests(unittest.TestCase):
     def test_boolean_composition_shortcircuits_all_resolver_callbacks(self):
         for expression in ["evaluate(true) or supports(missing)",
                            "evaluate(false) and evaluate(missing)",
-                           "evaluate(true) or evaluate(Other::<Text>)",
-                           "supports(missing) and evaluate(Other::<Text>)"]:
+                           'evaluate(true) or evaluate(Other[Text])',
+                           'supports(missing) and evaluate(Other[Text])']:
             with self.subTest(expression=expression):
                 result = self.evaluate(expression, supports=lambda node: False)
                 self.assertEqual(result, BooleanValue(" or " in expression))
@@ -101,15 +101,15 @@ class ConceptConditionsTests(unittest.TestCase):
         def application(node):
             calls.append(node)
             return BooleanValue(False)
-        self.assertEqual(self.evaluate("evaluate(Eligible::<list::<Text>>)", application=application), BooleanValue(False))
+        self.assertEqual(self.evaluate('evaluate(Eligible[list[Text]])', application=application), BooleanValue(False))
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0]["node"], "path")
-        self.assertEqual(reference_spine(calls[0]).steps[-1].kind, "application")
+        self.assertEqual(reference_spine(calls[0]).steps[-1].kind, "bracket")
         self.assertEqual(self.evaluate("evaluate(M.enabled)", application=application), BooleanValue(False))
         self.assertEqual(calls[-1]["node"], "path")
 
     def test_family_and_local_checks_are_scheduled_independently(self):
-        syntax = self.declaration("module F<type T> requires all evaluate(true) requires evaluate(false) {}")
+        syntax = self.declaration('module F[type T] requires all evaluate(true) requires evaluate(false) {}')
         seen = []
         def evaluate(node):
             seen.append(node)
@@ -133,13 +133,13 @@ class ConceptConditionsTests(unittest.TestCase):
                     validate_clauses(syntax, specialization=False, error=fail_clause)
                 self.assertEqual(raised.exception.node["node"], role)
                 self.assertEqual(raised.exception.node["span"]["line"], 2)
-        syntax = self.declaration("specialize module F::<Text> requires all evaluate(true) {}")
+        syntax = self.declaration('specialize module F[Text] requires all evaluate(true) {}')
         with self.assertRaisesRegex(ClauseError, "only on a primary") as raised:
             validate_clauses(syntax, specialization=True, error=fail_clause)
         self.assertEqual(raised.exception.node["node"], FAMILY)
         validate_clauses(self.declaration("module F requires all evaluate(true) requires evaluate(true) {}"),
                          specialization=False, error=fail_clause)
-        validate_clauses(self.declaration("specialize module F::<Text> requires evaluate(true) {}"),
+        validate_clauses(self.declaration('specialize module F[Text] requires evaluate(true) {}'),
                          specialization=True, error=fail_clause)
 
 

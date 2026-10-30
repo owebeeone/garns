@@ -11,13 +11,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record AbstractApplication {
         id: Integer key
         client_id: Valid_AbstractApplication_client_id_Length default
             sourceDefaults_AbstractApplication.default_AbstractApplication_client_id()
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_abstractapplication
         redirect_uris: Text
@@ -48,7 +48,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
         id: StoredMySQLBigAutoField key
         client_id: Valid_Application_client_id_Length default sourceDefaults_Application.
         default_Application_client_id()
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_application
         redirect_uris: Text
@@ -81,8 +81,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractGrant {
         id: Integer key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse
         oauth2_provider_abstractgrant
         code: Valid_AbstractGrant_code_Length
@@ -105,8 +105,8 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record Grant {
         id: StoredMySQLBigAutoField key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse oauth2_provider_grant
         code: Valid_Grant_code_Length
         application: Integer deletion cascade inverse grant_set
@@ -131,13 +131,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractAccessToken {
         id: Integer key
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_abstractaccesstoken
-        source_refresh_token: optional::<Integer> deletion detach inverse refreshed_access_token
+        source_refresh_token: optional[Integer] deletion detach inverse refreshed_access_token
         token: Valid_AbstractAccessToken_token_Length
-        id_token: optional::<Integer> deletion cascade inverse access_token
-        application: optional::<Integer> deletion cascade inverse abstractaccesstoken_set
+        id_token: optional[Integer] deletion cascade inverse access_token
+        application: optional[Integer] deletion cascade inverse abstractaccesstoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AbstractAccessToken.next_created() on create
@@ -147,13 +147,13 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AccessToken {
         id: StoredMySQLBigAutoField key
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_accesstoken
-        source_refresh_token: optional::<Integer> deletion detach inverse refreshed_access_token
+        source_refresh_token: optional[Integer] deletion detach inverse refreshed_access_token
         token: Valid_AccessToken_token_Length
-        id_token: optional::<Integer> deletion cascade inverse access_token
-        application: optional::<Integer> deletion cascade inverse accesstoken_set
+        id_token: optional[Integer] deletion cascade inverse access_token
+        application: optional[Integer] deletion cascade inverse accesstoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AccessToken.next_created() on create
@@ -169,31 +169,31 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractRefreshToken {
         id: Integer key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse
         oauth2_provider_abstractrefreshtoken
         token: Valid_AbstractRefreshToken_token_Length
         application: Integer deletion cascade inverse abstractrefreshtoken_set
-        access_token: optional::<Integer> deletion detach inverse refresh_token
+        access_token: optional[Integer] deletion detach inverse refresh_token
         created: Instant assigned lifecycle_AbstractRefreshToken.next_created() on create
         updated: Instant assigned lifecycle_AbstractRefreshToken.next_updated() on create, change
-        revoked: optional::<Instant>
+        revoked: optional[Instant]
     }
     public intent Valid_AbstractRefreshToken_token_Length: Text requires length($) <= 255
 
     public record RefreshToken {
         id: StoredMySQLBigAutoField key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse
         oauth2_provider_refreshtoken
         token: Valid_RefreshToken_token_Length
         application: Integer deletion cascade inverse refreshtoken_set
-        access_token: optional::<Integer> deletion detach inverse refresh_token
+        access_token: optional[Integer] deletion detach inverse refresh_token
         created: Instant assigned lifecycle_RefreshToken.next_created() on create
         updated: Instant assigned lifecycle_RefreshToken.next_updated() on create, change
-        revoked: optional::<Instant>
+        revoked: optional[Instant]
     }
     public resource RefreshTokenRows of RefreshToken {
         identity(id) generated
@@ -204,11 +204,11 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record AbstractIDToken {
         id: Integer key
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_abstractidtoken
         jti: Text default uuidModuleFactory.next()
-        application: optional::<Integer> deletion cascade inverse abstractidtoken_set
+        application: optional[Integer] deletion cascade inverse abstractidtoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_AbstractIDToken.next_created() on create
@@ -217,11 +217,11 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
 
     public record IDToken {
         id: StoredMySQLBigAutoField key
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse oauth2_provider_idtoken
         jti: Text default uuidModuleFactory.next()
-        application: optional::<Integer> deletion cascade inverse idtoken_set
+        application: optional[Integer] deletion cascade inverse idtoken_set
         expires: Instant
         scope: Text
         created: Instant assigned lifecycle_IDToken.next_created() on create
@@ -302,14 +302,14 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_AbstractApplication_algorithm_choices: Text requires $ in {"",
         "RS256", "HS256"}
 
-    signature Choices_Application_client_type { function values() : list::<Text> }
+    signature Choices_Application_client_type { function values() : list[Text] }
 
     requires context choices_Application_client_type: Choices_Application_client_type
 
     public intent SourceValidated_Application_client_type_choices: Text requires $ in
         choices_Application_client_type.values()
 
-    signature Choices_Application_authorization_grant_type { function values() : list::<Text> }
+    signature Choices_Application_authorization_grant_type { function values() : list[Text] }
 
     requires context choices_Application_authorization_grant_type:
         Choices_Application_authorization_grant_type
@@ -317,7 +317,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_Application_authorization_grant_type_choices: Text requires $
         in choices_Application_authorization_grant_type.values()
 
-    signature Choices_Application_algorithm { function values() : list::<Text> }
+    signature Choices_Application_algorithm { function values() : list[Text] }
 
     requires context choices_Application_algorithm: Choices_Application_algorithm
 
@@ -327,7 +327,7 @@ export module OpenEdxDjangoOauthToolkitOauth2Provider {
     public intent SourceValidated_AbstractGrant_code_challenge_method_choices: Text requires $
         in {"plain", "S256"}
 
-    signature Choices_Grant_code_challenge_method { function values() : list::<Text> }
+    signature Choices_Grant_code_challenge_method { function values() : list[Text] }
 
     requires context choices_Grant_code_challenge_method: Choices_Grant_code_challenge_method
 

@@ -1,0 +1,1213 @@
+{
+  "files": 201,
+  "errors": [],
+  "timings": [
+    {
+      "file": "examples/public-applications/b2b-outreach/assemblies.garns",
+      "bytes": 4743,
+      "python_seconds": 0.20164389998535626,
+      "native_seconds": 0.036534099985146895
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/contracts.garns",
+      "bytes": 2024,
+      "python_seconds": 0.27549610001733527,
+      "native_seconds": 0.0022019000025466084
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/legacy-mongo.garns",
+      "bytes": 12913,
+      "python_seconds": 0.21543940002447926,
+      "native_seconds": 0.009247700014384463
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/main.garns",
+      "bytes": 286,
+      "python_seconds": 0.19110389999696054,
+      "native_seconds": 0.0017607999907340854
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/migration-overlays.garns",
+      "bytes": 4348,
+      "python_seconds": 0.1838290000159759,
+      "native_seconds": 0.0028282999992370605
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/migration-profiles.garns",
+      "bytes": 15765,
+      "python_seconds": 0.26970090001123026,
+      "native_seconds": 0.012305099982768297
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/migrations.garns",
+      "bytes": 7570,
+      "python_seconds": 0.18357920000562444,
+      "native_seconds": 0.004858399974182248
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/payload-crawl.garns",
+      "bytes": 5920,
+      "python_seconds": 0.21413330000359565,
+      "native_seconds": 0.002585600013844669
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/payload-extraction.garns",
+      "bytes": 4177,
+      "python_seconds": 0.1739428000000771,
+      "native_seconds": 0.0024773000041022897
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/payload-jobs.garns",
+      "bytes": 35656,
+      "python_seconds": 0.27772809998714365,
+      "native_seconds": 0.013804799993522465
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/payload-providers.garns",
+      "bytes": 12555,
+      "python_seconds": 0.2252742999990005,
+      "native_seconds": 0.009999699977925047
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/payload-shapes.garns",
+      "bytes": 8851,
+      "python_seconds": 0.20707519998541102,
+      "native_seconds": 0.005624299985356629
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/postgres.garns",
+      "bytes": 23461,
+      "python_seconds": 0.2582025000010617,
+      "native_seconds": 0.015291200019419193
+    },
+    {
+      "file": "examples/public-applications/b2b-outreach/storage-shapes.garns",
+      "bytes": 18130,
+      "python_seconds": 0.2709725000022445,
+      "native_seconds": 0.013135100016370416
+    },
+    {
+      "file": "examples/public-applications/cape/analysis.garns",
+      "bytes": 3020,
+      "python_seconds": 0.18983219997608103,
+      "native_seconds": 0.004910099989501759
+    },
+    {
+      "file": "examples/public-applications/cape/application.garns",
+      "bytes": 6105,
+      "python_seconds": 0.22171739998157136,
+      "native_seconds": 0.004593899997416884
+    },
+    {
+      "file": "examples/public-applications/cape/documents.garns",
+      "bytes": 34972,
+      "python_seconds": 0.2925571000087075,
+      "native_seconds": 0.023623299988685176
+    },
+    {
+      "file": "examples/public-applications/cape/main.garns",
+      "bytes": 275,
+      "python_seconds": 0.2116948000038974,
+      "native_seconds": 0.0037326000165194273
+    },
+    {
+      "file": "examples/public-applications/cape/persistence.garns",
+      "bytes": 27755,
+      "python_seconds": 0.29564689999097027,
+      "native_seconds": 0.019952399976318702
+    },
+    {
+      "file": "examples/public-applications/documenso/main.garns",
+      "bytes": 282,
+      "python_seconds": 0.20318169999518432,
+      "native_seconds": 0.0037490999966394156
+    },
+    {
+      "file": "examples/public-applications/documenso/persisted-audit.garns",
+      "bytes": 1952,
+      "python_seconds": 0.17928329997812398,
+      "native_seconds": 0.002084899984765798
+    },
+    {
+      "file": "examples/public-applications/documenso/persisted-contract-values.garns",
+      "bytes": 13360,
+      "python_seconds": 0.28327670000726357,
+      "native_seconds": 0.00859640000271611
+    },
+    {
+      "file": "examples/public-applications/documenso/persisted-schema.garns",
+      "bytes": 64465,
+      "python_seconds": 0.49327410000842065,
+      "native_seconds": 0.049954400019487366
+    },
+    {
+      "file": "examples/public-applications/documenso/persisted-shapes.garns",
+      "bytes": 50560,
+      "python_seconds": 0.32896939999773167,
+      "native_seconds": 0.03294969999114983
+    },
+    {
+      "file": "examples/public-applications/documenso/persisted-values.garns",
+      "bytes": 7234,
+      "python_seconds": 0.24786740000126883,
+      "native_seconds": 0.008334500016644597
+    },
+    {
+      "file": "examples/public-applications/kobo/billing.garns",
+      "bytes": 113061,
+      "python_seconds": 0.7546886999916751,
+      "native_seconds": 0.08980919999885373
+    },
+    {
+      "file": "examples/public-applications/kobo/choice_domains.garns",
+      "bytes": 67909,
+      "python_seconds": 0.5332840000046417,
+      "native_seconds": 0.05268890000297688
+    },
+    {
+      "file": "examples/public-applications/kobo/documents.garns",
+      "bytes": 2276,
+      "python_seconds": 0.2282333000039216,
+      "native_seconds": 0.00782569998409599
+    },
+    {
+      "file": "examples/public-applications/kobo/enums.garns",
+      "bytes": 21132,
+      "python_seconds": 0.2769075999967754,
+      "native_seconds": 0.00923490000423044
+    },
+    {
+      "file": "examples/public-applications/kobo/main.garns",
+      "bytes": 348,
+      "python_seconds": 0.18082350000622682,
+      "native_seconds": 0.0020853000169154257
+    },
+    {
+      "file": "examples/public-applications/kobo/public_documents.garns",
+      "bytes": 21009,
+      "python_seconds": 0.29967190002207644,
+      "native_seconds": 0.017212899983860552
+    },
+    {
+      "file": "examples/public-applications/kobo/relational.garns",
+      "bytes": 135458,
+      "python_seconds": 0.8600548000249546,
+      "native_seconds": 0.09886870000627823
+    },
+    {
+      "file": "examples/public-applications/kobo/reports.garns",
+      "bytes": 1319,
+      "python_seconds": 0.20851810000021942,
+      "native_seconds": 0.018404000002192333
+    },
+    {
+      "file": "examples/public-applications/kobo/schema_documents.garns",
+      "bytes": 18203,
+      "python_seconds": 0.3084577999834437,
+      "native_seconds": 0.014268400002038106
+    },
+    {
+      "file": "examples/public-applications/kobo/structured_values.garns",
+      "bytes": 10279,
+      "python_seconds": 0.2624606000026688,
+      "native_seconds": 0.01448559999698773
+    },
+    {
+      "file": "examples/public-applications/kobo/values.garns",
+      "bytes": 12886,
+      "python_seconds": 0.2009820000093896,
+      "native_seconds": 0.00859929999569431
+    },
+    {
+      "file": "examples/public-applications/kobo/worlds.garns",
+      "bytes": 3418,
+      "python_seconds": 0.23659240000415593,
+      "native_seconds": 0.003942099981941283
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/carriers.garns",
+      "bytes": 1728,
+      "python_seconds": 0.19094599998788908,
+      "native_seconds": 0.0017321000050287694
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/deployment.garns",
+      "bytes": 752,
+      "python_seconds": 0.1724679000035394,
+      "native_seconds": 0.000958800024818629
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/documents.garns",
+      "bytes": 19022,
+      "python_seconds": 0.236694700026419,
+      "native_seconds": 0.01123340000049211
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/main.garns",
+      "bytes": 511,
+      "python_seconds": 0.24249390000477433,
+      "native_seconds": 0.0026140999980270863
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/providers.garns",
+      "bytes": 2329,
+      "python_seconds": 0.2080028000054881,
+      "native_seconds": 0.0022905000078026205
+    },
+    {
+      "file": "examples/public-applications/kuberiva-oms/relational.garns",
+      "bytes": 85352,
+      "python_seconds": 0.6881627000111621,
+      "native_seconds": 0.05997659999411553
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/documents.garns",
+      "bytes": 2624,
+      "python_seconds": 0.19324549997691065,
+      "native_seconds": 0.011305799998808652
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/main.garns",
+      "bytes": 277,
+      "python_seconds": 0.23827970001730137,
+      "native_seconds": 0.0009561000042594969
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/mappings.garns",
+      "bytes": 3408,
+      "python_seconds": 0.24509510002098978,
+      "native_seconds": 0.003669800003990531
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/program.garns",
+      "bytes": 651,
+      "python_seconds": 0.27268549997825176,
+      "native_seconds": 0.001185900007840246
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/providers.garns",
+      "bytes": 3524,
+      "python_seconds": 0.22034159998293035,
+      "native_seconds": 0.0030710999853909016
+    },
+    {
+      "file": "examples/public-applications/oms-adapter-jira/wire.garns",
+      "bytes": 3669,
+      "python_seconds": 0.23966230000951327,
+      "native_seconds": 0.002868600015062839
+    },
+    {
+      "file": "examples/public-applications/openedx/catalogue.garns",
+      "bytes": 36394,
+      "python_seconds": 0.1944906999997329,
+      "native_seconds": 0.009377700014738366
+    },
+    {
+      "file": "examples/public-applications/openedx/documents.garns",
+      "bytes": 6161,
+      "python_seconds": 0.3212958999793045,
+      "native_seconds": 0.011147399985929951
+    },
+    {
+      "file": "examples/public-applications/openedx/field-contracts.garns",
+      "bytes": 3105,
+      "python_seconds": 0.21298480001860298,
+      "native_seconds": 0.0023991999914869666
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-0.garns",
+      "bytes": 1957,
+      "python_seconds": 0.22508899998501875,
+      "native_seconds": 0.00170980000984855
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-celery-results-0.garns",
+      "bytes": 201,
+      "python_seconds": 0.19702870000037365,
+      "native_seconds": 0.0005300000193528831
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-config-models-0.garns",
+      "bytes": 197,
+      "python_seconds": 0.22005910001462325,
+      "native_seconds": 0.0005960000271443278
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-model-utils-0.garns",
+      "bytes": 980,
+      "python_seconds": 0.20704840001417324,
+      "native_seconds": 0.0007577000069431961
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-oauth-toolkit-0.garns",
+      "bytes": 198,
+      "python_seconds": 0.21994149999227375,
+      "native_seconds": 0.0004023000074084848
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-user-tasks-0.garns",
+      "bytes": 1380,
+      "python_seconds": 0.19641780000529252,
+      "native_seconds": 0.0008276999869849533
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-django-waffle-0.garns",
+      "bytes": 688,
+      "python_seconds": 0.2334454999945592,
+      "native_seconds": 0.0008127999899443239
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-completion-0.garns",
+      "bytes": 608,
+      "python_seconds": 0.17586580000352114,
+      "native_seconds": 0.0007038000039756298
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-enterprise-0.garns",
+      "bytes": 1283,
+      "python_seconds": 0.225876899989089,
+      "native_seconds": 0.0010184999846387655
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-enterprise-1.garns",
+      "bytes": 10558,
+      "python_seconds": 0.20456749998265877,
+      "native_seconds": 0.004696999996667728
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-enterprise-2.garns",
+      "bytes": 2665,
+      "python_seconds": 0.24703920001047663,
+      "native_seconds": 0.0018065999902319163
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-enterprise-3.garns",
+      "bytes": 2993,
+      "python_seconds": 0.21203379999496974,
+      "native_seconds": 0.00308470000163652
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-enterprise-4.garns",
+      "bytes": 1994,
+      "python_seconds": 0.21546030000899918,
+      "native_seconds": 0.0018145999929402024
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-milestones-0.garns",
+      "bytes": 1198,
+      "python_seconds": 0.2452622999844607,
+      "native_seconds": 0.0011753999860957265
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-organizations-0.garns",
+      "bytes": 994,
+      "python_seconds": 0.24430970000685193,
+      "native_seconds": 0.0010277999972458929
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-0.garns",
+      "bytes": 7557,
+      "python_seconds": 0.27052970000659116,
+      "native_seconds": 0.004260400019120425
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-1.garns",
+      "bytes": 2846,
+      "python_seconds": 0.24589580000611022,
+      "native_seconds": 0.0020508000161498785
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-10.garns",
+      "bytes": 5938,
+      "python_seconds": 0.24688130000140518,
+      "native_seconds": 0.0028286000015214086
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-11.garns",
+      "bytes": 4710,
+      "python_seconds": 0.21216600001207553,
+      "native_seconds": 0.0025858000153675675
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-12.garns",
+      "bytes": 4655,
+      "python_seconds": 0.25817539999843575,
+      "native_seconds": 0.0029042000242043287
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-13.garns",
+      "bytes": 5523,
+      "python_seconds": 0.20685770001728088,
+      "native_seconds": 0.004093800002010539
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-14.garns",
+      "bytes": 1519,
+      "python_seconds": 0.2467995000188239,
+      "native_seconds": 0.0012781000114046037
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-15.garns",
+      "bytes": 3721,
+      "python_seconds": 0.20680030001676641,
+      "native_seconds": 0.002237400010926649
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-16.garns",
+      "bytes": 3134,
+      "python_seconds": 0.25262230000225827,
+      "native_seconds": 0.002667299995664507
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-17.garns",
+      "bytes": 5774,
+      "python_seconds": 0.21258940000552684,
+      "native_seconds": 0.0038979999953880906
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-18.garns",
+      "bytes": 4316,
+      "python_seconds": 0.24680820002686232,
+      "native_seconds": 0.002531500009354204
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-2.garns",
+      "bytes": 1861,
+      "python_seconds": 0.191846900008386,
+      "native_seconds": 0.001222899998538196
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-3.garns",
+      "bytes": 2104,
+      "python_seconds": 0.2582096999976784,
+      "native_seconds": 0.0012218999909237027
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-4.garns",
+      "bytes": 924,
+      "python_seconds": 0.2404714000003878,
+      "native_seconds": 0.0010199999960605055
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-5.garns",
+      "bytes": 1960,
+      "python_seconds": 0.33810300001641735,
+      "native_seconds": 0.0015832000062800944
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-6.garns",
+      "bytes": 2839,
+      "python_seconds": 0.21571830002358183,
+      "native_seconds": 0.0015574999852105975
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-7.garns",
+      "bytes": 2676,
+      "python_seconds": 0.21706699999049306,
+      "native_seconds": 0.0017957999953068793
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-8.garns",
+      "bytes": 6924,
+      "python_seconds": 0.24560199998086318,
+      "native_seconds": 0.0030989999941084534
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-platform-9.garns",
+      "bytes": 3908,
+      "python_seconds": 0.20151019998593256,
+      "native_seconds": 0.002144800004316494
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-proctoring-0.garns",
+      "bytes": 1651,
+      "python_seconds": 0.23624299999210052,
+      "native_seconds": 0.0014661999884992838
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-rbac-0.garns",
+      "bytes": 500,
+      "python_seconds": 0.20038690001820214,
+      "native_seconds": 0.0006870000215712935
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-submissions-0.garns",
+      "bytes": 3032,
+      "python_seconds": 0.22889779999968596,
+      "native_seconds": 0.0015360999968834221
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-edx-when-0.garns",
+      "bytes": 945,
+      "python_seconds": 0.22041099998750724,
+      "native_seconds": 0.0014955000078771263
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-lti-consumer-xblock-0.garns",
+      "bytes": 1800,
+      "python_seconds": 0.23716439999407157,
+      "native_seconds": 0.0013630999892484397
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-openedx-authz-0.garns",
+      "bytes": 3787,
+      "python_seconds": 0.21170559999882244,
+      "native_seconds": 0.0020978000247851014
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-openedx-core-0.garns",
+      "bytes": 9495,
+      "python_seconds": 0.3160046999983024,
+      "native_seconds": 0.005564500024775043
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-openedx-core-1.garns",
+      "bytes": 5985,
+      "python_seconds": 0.22343549999641255,
+      "native_seconds": 0.0030715999891981483
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-openedx-django-wiki-0.garns",
+      "bytes": 7914,
+      "python_seconds": 0.24377960001584142,
+      "native_seconds": 0.004279999993741512
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-ora2-0.garns",
+      "bytes": 6209,
+      "python_seconds": 0.23176160000730306,
+      "native_seconds": 0.0038038999773561954
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-ora2-1.garns",
+      "bytes": 866,
+      "python_seconds": 0.2605893999862019,
+      "native_seconds": 0.0012732000031974167
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-pylti1p3-0.garns",
+      "bytes": 479,
+      "python_seconds": 0.23883159999968484,
+      "native_seconds": 0.0008271000115200877
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-social-auth-app-django-0.garns",
+      "bytes": 559,
+      "python_seconds": 0.24999599999864586,
+      "native_seconds": 0.0007942999945953488
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-xblock-0.garns",
+      "bytes": 334,
+      "python_seconds": 0.21607350002159365,
+      "native_seconds": 0.0006916999991517514
+    },
+    {
+      "file": "examples/public-applications/openedx/field-profiles-xblocks-contrib-0.garns",
+      "bytes": 6440,
+      "python_seconds": 0.28485180001007393,
+      "native_seconds": 0.005353199987439439
+    },
+    {
+      "file": "examples/public-applications/openedx/forum-shapes.garns",
+      "bytes": 5833,
+      "python_seconds": 0.24167139999917708,
+      "native_seconds": 0.00708789998316206
+    },
+    {
+      "file": "examples/public-applications/openedx/learning.garns",
+      "bytes": 4892,
+      "python_seconds": 0.3404512999986764,
+      "native_seconds": 0.0058794000069610775
+    },
+    {
+      "file": "examples/public-applications/openedx/main.garns",
+      "bytes": 348,
+      "python_seconds": 0.23579659999813884,
+      "native_seconds": 0.0014086999872233719
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-celery-failures.garns",
+      "bytes": 1817,
+      "python_seconds": 0.23283220001030713,
+      "native_seconds": 0.002472199994372204
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-0.garns",
+      "bytes": 13287,
+      "python_seconds": 0.32014229998458177,
+      "native_seconds": 0.007439399982104078
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-celery-results-0.garns",
+      "bytes": 4709,
+      "python_seconds": 0.22783720001461916,
+      "native_seconds": 0.015417199989315122
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-config-models-0.garns",
+      "bytes": 1105,
+      "python_seconds": 0.23701450001681224,
+      "native_seconds": 0.0016087999974843115
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-model-utils-0.garns",
+      "bytes": 2363,
+      "python_seconds": 0.2386836000077892,
+      "native_seconds": 0.0023006999981589615
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-oauth-toolkit-0.garns",
+      "bytes": 16134,
+      "python_seconds": 0.37275080001563765,
+      "native_seconds": 0.010505600017495453
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-user-tasks-0.garns",
+      "bytes": 4838,
+      "python_seconds": 0.23296829999890178,
+      "native_seconds": 0.005169699987163767
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-django-waffle-0.garns",
+      "bytes": 7605,
+      "python_seconds": 0.3193205999850761,
+      "native_seconds": 0.007198499981313944
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-completion-0.garns",
+      "bytes": 2612,
+      "python_seconds": 0.2566289000096731,
+      "native_seconds": 0.0027222000062465668
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-enterprise-0.garns",
+      "bytes": 10143,
+      "python_seconds": 0.3072933999937959,
+      "native_seconds": 0.006672499992419034
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-enterprise-1.garns",
+      "bytes": 120174,
+      "python_seconds": 0.6544289000157733,
+      "native_seconds": 0.06656360000488348
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-enterprise-2.garns",
+      "bytes": 37232,
+      "python_seconds": 0.3254548000113573,
+      "native_seconds": 0.03096570001798682
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-enterprise-3.garns",
+      "bytes": 38939,
+      "python_seconds": 0.4080764999962412,
+      "native_seconds": 0.030274499993538484
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-enterprise-4.garns",
+      "bytes": 26388,
+      "python_seconds": 0.37239110001246445,
+      "native_seconds": 0.017365300009259954
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-milestones-0.garns",
+      "bytes": 6898,
+      "python_seconds": 0.2534960999910254,
+      "native_seconds": 0.006709399982355535
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-organizations-0.garns",
+      "bytes": 6843,
+      "python_seconds": 0.3364943000196945,
+      "native_seconds": 0.006076699995901436
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-0.garns",
+      "bytes": 34335,
+      "python_seconds": 0.35171260000788607,
+      "native_seconds": 0.027567899989662692
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-1.garns",
+      "bytes": 30803,
+      "python_seconds": 0.4444272000109777,
+      "native_seconds": 0.023569000011775643
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-10.garns",
+      "bytes": 29174,
+      "python_seconds": 0.2810633000044618,
+      "native_seconds": 0.022712600009981543
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-11.garns",
+      "bytes": 35330,
+      "python_seconds": 0.34436690001166426,
+      "native_seconds": 0.022135699982754886
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-12.garns",
+      "bytes": 32968,
+      "python_seconds": 0.3579640000243671,
+      "native_seconds": 0.023773199995048344
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-13.garns",
+      "bytes": 36397,
+      "python_seconds": 0.312910800013924,
+      "native_seconds": 0.03315380000276491
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-14.garns",
+      "bytes": 36598,
+      "python_seconds": 0.355506099993363,
+      "native_seconds": 0.02831789999618195
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-15.garns",
+      "bytes": 13322,
+      "python_seconds": 0.24011240000254475,
+      "native_seconds": 0.013553799974033609
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-16.garns",
+      "bytes": 21730,
+      "python_seconds": 0.3182779000198934,
+      "native_seconds": 0.01706819998798892
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-17.garns",
+      "bytes": 19263,
+      "python_seconds": 0.28551210000296123,
+      "native_seconds": 0.03548429999500513
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-18.garns",
+      "bytes": 11403,
+      "python_seconds": 0.2512728000001516,
+      "native_seconds": 0.009386599995195866
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-2.garns",
+      "bytes": 15793,
+      "python_seconds": 0.28751620001276024,
+      "native_seconds": 0.007660300005227327
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-3.garns",
+      "bytes": 25289,
+      "python_seconds": 0.2938887999916915,
+      "native_seconds": 0.025957300007576123
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-4.garns",
+      "bytes": 26696,
+      "python_seconds": 0.35020780001650564,
+      "native_seconds": 0.019853900012094527
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-5.garns",
+      "bytes": 10120,
+      "python_seconds": 0.23503129999153316,
+      "native_seconds": 0.0086689000017941
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-6.garns",
+      "bytes": 40194,
+      "python_seconds": 0.40329409998958,
+      "native_seconds": 0.02779780002310872
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-7.garns",
+      "bytes": 34850,
+      "python_seconds": 0.33304510000743903,
+      "native_seconds": 0.025803199998335913
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-8.garns",
+      "bytes": 41655,
+      "python_seconds": 0.3864982999803033,
+      "native_seconds": 0.027507099992362782
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-platform-9.garns",
+      "bytes": 44970,
+      "python_seconds": 0.40549910001573153,
+      "native_seconds": 0.028937600000062957
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-proctoring-0.garns",
+      "bytes": 20073,
+      "python_seconds": 0.27655499998945743,
+      "native_seconds": 0.01604699998279102
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-rbac-0.garns",
+      "bytes": 2139,
+      "python_seconds": 0.2899106999975629,
+      "native_seconds": 0.003335799992782995
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-submissions-0.garns",
+      "bytes": 9637,
+      "python_seconds": 0.24076590000186116,
+      "native_seconds": 0.006934200006071478
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-edx-when-0.garns",
+      "bytes": 4369,
+      "python_seconds": 0.2790501000126824,
+      "native_seconds": 0.004482599993934855
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-forum.garns",
+      "bytes": 17384,
+      "python_seconds": 0.30659200000809506,
+      "native_seconds": 0.01817789999768138
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-lti-consumer-xblock-0.garns",
+      "bytes": 14216,
+      "python_seconds": 0.3067596000037156,
+      "native_seconds": 0.011070299980929121
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-openedx-authz-0.garns",
+      "bytes": 26121,
+      "python_seconds": 0.3034763999748975,
+      "native_seconds": 0.019323599990457296
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-openedx-core-0.garns",
+      "bytes": 46632,
+      "python_seconds": 0.3969204000022728,
+      "native_seconds": 0.028263899992452934
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-openedx-core-1.garns",
+      "bytes": 25950,
+      "python_seconds": 0.3258141000114847,
+      "native_seconds": 0.017557500017574057
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-openedx-django-wiki-0.garns",
+      "bytes": 21222,
+      "python_seconds": 0.2740297999989707,
+      "native_seconds": 0.017641899990849197
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-ora2-0.garns",
+      "bytes": 31998,
+      "python_seconds": 0.36662649997742847,
+      "native_seconds": 0.02125059999525547
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-ora2-1.garns",
+      "bytes": 5397,
+      "python_seconds": 0.21722560000489466,
+      "native_seconds": 0.007002199999988079
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-pylti1p3-0.garns",
+      "bytes": 3707,
+      "python_seconds": 0.2670057000068482,
+      "native_seconds": 0.003235199983464554
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-social-auth-app-django-0.garns",
+      "bytes": 5895,
+      "python_seconds": 0.2557686000072863,
+      "native_seconds": 0.004600900021614507
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-sorl-thumbnail-0.garns",
+      "bytes": 802,
+      "python_seconds": 0.26353319999179803,
+      "native_seconds": 0.0013041000056546181
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-xblock-0.garns",
+      "bytes": 651,
+      "python_seconds": 0.21578530000988394,
+      "native_seconds": 0.0008970999915618449
+    },
+    {
+      "file": "examples/public-applications/openedx/schema-xblocks-contrib-0.garns",
+      "bytes": 19131,
+      "python_seconds": 0.3353056000196375,
+      "native_seconds": 0.015683500008890405
+    },
+    {
+      "file": "examples/public-applications/osf/application.garns",
+      "bytes": 3032,
+      "python_seconds": 0.24517549999291077,
+      "native_seconds": 0.004776099987793714
+    },
+    {
+      "file": "examples/public-applications/osf/main.garns",
+      "bytes": 272,
+      "python_seconds": 0.2428146000020206,
+      "native_seconds": 0.0007216999947559088
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonbitbucket.garns",
+      "bytes": 2186,
+      "python_seconds": 0.21516540000448003,
+      "native_seconds": 0.0015051000227686018
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonboa.garns",
+      "bytes": 2077,
+      "python_seconds": 0.26468049999675713,
+      "native_seconds": 0.002019300009123981
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonbox.garns",
+      "bytes": 2150,
+      "python_seconds": 0.23700679998728447,
+      "native_seconds": 0.00186089999624528
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addondataverse.garns",
+      "bytes": 2273,
+      "python_seconds": 0.22643179999431595,
+      "native_seconds": 0.0017649999936111271
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addondropbox.garns",
+      "bytes": 2113,
+      "python_seconds": 0.21910679998109117,
+      "native_seconds": 0.0022713000071235
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonfigshare.garns",
+      "bytes": 2201,
+      "python_seconds": 0.2598698000074364,
+      "native_seconds": 0.0024698000052012503
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonforward.garns",
+      "bytes": 1685,
+      "python_seconds": 0.2634572999959346,
+      "native_seconds": 0.001527199987322092
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addongithub.garns",
+      "bytes": 2268,
+      "python_seconds": 0.2259831999836024,
+      "native_seconds": 0.0018355999782215804
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addongitlab.garns",
+      "bytes": 2227,
+      "python_seconds": 0.25642570000491105,
+      "native_seconds": 0.002209199999924749
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addongoogledrive.garns",
+      "bytes": 2191,
+      "python_seconds": 0.22106549999443814,
+      "native_seconds": 0.002369199995882809
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonmendeley.garns",
+      "bytes": 2129,
+      "python_seconds": 0.2858182000054512,
+      "native_seconds": 0.001996399980271235
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addononedrive.garns",
+      "bytes": 2198,
+      "python_seconds": 0.2186529999889899,
+      "native_seconds": 0.0021410000044852495
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonosfstorage.garns",
+      "bytes": 2274,
+      "python_seconds": 0.2803303000109736,
+      "native_seconds": 0.005539600009797141
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonowncloud.garns",
+      "bytes": 2129,
+      "python_seconds": 0.30634359997930005,
+      "native_seconds": 0.0019857999868690968
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addons3.garns",
+      "bytes": 2291,
+      "python_seconds": 0.2859016000002157,
+      "native_seconds": 0.001968900003703311
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addontwofactor.garns",
+      "bytes": 1204,
+      "python_seconds": 0.27937229999224655,
+      "native_seconds": 0.0014993999793659896
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonwiki.garns",
+      "bytes": 3338,
+      "python_seconds": 0.27748540000175126,
+      "native_seconds": 0.0033876999805215746
+    },
+    {
+      "file": "examples/public-applications/osf/schema-addonzotero.garns",
+      "bytes": 2138,
+      "python_seconds": 0.2275253999978304,
+      "native_seconds": 0.002111900015734136
+    },
+    {
+      "file": "examples/public-applications/osf/schema-core-navigation.garns",
+      "bytes": 93681,
+      "python_seconds": 0.6768594000022858,
+      "native_seconds": 0.0808176000136882
+    },
+    {
+      "file": "examples/public-applications/osf/schema-core.garns",
+      "bytes": 262623,
+      "python_seconds": 1.546607700001914,
+      "native_seconds": 0.18428590000257827
+    },
+    {
+      "file": "examples/public-applications/osf/schema-domains.garns",
+      "bytes": 15272,
+      "python_seconds": 0.3103263999801129,
+      "native_seconds": 0.034864199988078326
+    },
+    {
+      "file": "examples/public-applications/osf/schema-metrics.garns",
+      "bytes": 14129,
+      "python_seconds": 0.3026038999960292,
+      "native_seconds": 0.008276700013084337
+    },
+    {
+      "file": "examples/public-applications/osf/schema-structures.garns",
+      "bytes": 19686,
+      "python_seconds": 0.2882056000235025,
+      "native_seconds": 0.01343809999525547
+    },
+    {
+      "file": "examples/public-applications/osf/schema-types.garns",
+      "bytes": 6195,
+      "python_seconds": 0.2623449999955483,
+      "native_seconds": 0.00791319998097606
+    },
+    {
+      "file": "examples/public-applications/plane/complete.garns",
+      "bytes": 451,
+      "python_seconds": 0.23388499999418855,
+      "native_seconds": 0.0014670999953523278
+    },
+    {
+      "file": "examples/public-applications/plane/framework.garns",
+      "bytes": 3975,
+      "python_seconds": 0.20997880000504665,
+      "native_seconds": 0.0026649000064935535
+    },
+    {
+      "file": "examples/public-applications/plane/main.garns",
+      "bytes": 284,
+      "python_seconds": 0.19822920000297017,
+      "native_seconds": 0.0008011999889276922
+    },
+    {
+      "file": "examples/public-applications/plane/persistence.garns",
+      "bytes": 172097,
+      "python_seconds": 1.1821290000225417,
+      "native_seconds": 0.11425129999406636
+    },
+    {
+      "file": "examples/public-applications/plane/persistence_shapes.garns",
+      "bytes": 17237,
+      "python_seconds": 0.3116050000244286,
+      "native_seconds": 0.028300900012254715
+    },
+    {
+      "file": "examples/public-applications/plane/persistence_types.garns",
+      "bytes": 1109,
+      "python_seconds": 0.26537869998719543,
+      "native_seconds": 0.0033445000008214265
+    },
+    {
+      "file": "examples/public-applications/plane/scheduler.garns",
+      "bytes": 8150,
+      "python_seconds": 0.2657935000024736,
+      "native_seconds": 0.006427100015571341
+    },
+    {
+      "file": "examples/public-applications/t2/main.garns",
+      "bytes": 281,
+      "python_seconds": 0.24680419999640435,
+      "native_seconds": 0.0016827000072225928
+    },
+    {
+      "file": "examples/public-applications/t2/persistence.garns",
+      "bytes": 11747,
+      "python_seconds": 0.26007530000060797,
+      "native_seconds": 0.008505300007527694
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/application.garns",
+      "bytes": 655,
+      "python_seconds": 0.26558619999559596,
+      "native_seconds": 0.0022025000071153045
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/documents.garns",
+      "bytes": 68141,
+      "python_seconds": 0.5977420000126585,
+      "native_seconds": 0.04754759999923408
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/fleet.garns",
+      "bytes": 1509,
+      "python_seconds": 0.19972890001372434,
+      "native_seconds": 0.008353800018085167
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/main.garns",
+      "bytes": 287,
+      "python_seconds": 0.26256229999125935,
+      "native_seconds": 0.0005031999899074435
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/mesh-providers.garns",
+      "bytes": 7994,
+      "python_seconds": 0.24734989998978563,
+      "native_seconds": 0.00601079998887144
+    },
+    {
+      "file": "examples/public-applications/tacticalrmm/persistence.garns",
+      "bytes": 154305,
+      "python_seconds": 0.8550232000125106,
+      "native_seconds": 0.11067819999880157
+    },
+    {
+      "file": "examples/public-applications/tenantmind/main.garns",
+      "bytes": 278,
+      "python_seconds": 0.3292943999986164,
+      "native_seconds": 0.015453600004548207
+    },
+    {
+      "file": "examples/public-applications/tenantmind/persistence.garns",
+      "bytes": 8499,
+      "python_seconds": 0.24932740000076592,
+      "native_seconds": 0.007794000004651025
+    },
+    {
+      "file": "examples/public-applications/veo312/main.garns",
+      "bytes": 257,
+      "python_seconds": 0.30562520000967197,
+      "native_seconds": 0.001913299987791106
+    },
+    {
+      "file": "examples/public-applications/veo312/persistence.garns",
+      "bytes": 9532,
+      "python_seconds": 0.2657079999917187,
+      "native_seconds": 0.007148000004235655
+    }
+  ],
+  "timing_note": "Verification ran concurrently with other suites; not an isolated benchmark."
+}

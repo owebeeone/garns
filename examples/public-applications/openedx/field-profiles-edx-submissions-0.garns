@@ -2,61 +2,61 @@ import "schema-edx-submissions-0.garns" as EdxSubmissions0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_submissions_0 {
-    create F.DjangoFieldContract::<Text, Text> as StudentItem_student_idField
+    create F.DjangoFieldContract[Text, Text] as StudentItem_student_idField
     create
-        F.DjangoFieldContract::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.Instant,
+        F.DjangoFieldContract[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.Instant,
         EdxSubmissions0Schema.
-        OpenEdxEdxSubmissionsSubmissionsOwner.Instant> as TeamSubmission_createdField
+        OpenEdxEdxSubmissionsSubmissionsOwner.Instant] as TeamSubmission_createdField
     create
-        F.DjangoFieldContract::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.Instant,
+        F.DjangoFieldContract[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.Instant,
         EdxSubmissions0Schema.
-        OpenEdxEdxSubmissionsSubmissionsOwner.Instant> as TeamSubmission_modifiedField
+        OpenEdxEdxSubmissionsSubmissionsOwner.Instant] as TeamSubmission_modifiedField
 
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-        StudentItemRows>,
-            identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows>>
+        StudentItemRows],
+            identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows]]
             as Submission_student_itemField
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.JsonValue,
-        Text> as Submission_answerField
+        Text] as Submission_answerField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxSubmissions0Schema.
+        F.DjangoFieldContract[optional[identity[EdxSubmissions0Schema.
             OpenEdxEdxSubmissionsSubmissionsOwner.
-        TeamSubmissionRows>>,
-            optional::<identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-                TeamSubmissionRows>>> as Submission_team_submissionField
+        TeamSubmissionRows]],
+            optional[identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
+                TeamSubmissionRows]]] as Submission_team_submissionField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxSubmissions0Schema.
+        F.DjangoFieldContract[optional[identity[EdxSubmissions0Schema.
             OpenEdxEdxSubmissionsSubmissionsOwner.
-        SubmissionRows>>,
-            optional::<identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-                SubmissionRows>>> as Score_submissionField
+        SubmissionRows]],
+            optional[identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
+                SubmissionRows]]] as Score_submissionField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-        StudentItemRows>,
-            identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows>>
+        StudentItemRows],
+            identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows]]
             as ScoreSummary_student_itemField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-            ScoreRows>,
-        identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows>> as
+            ScoreRows],
+        identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows]] as
             ScoreSummary_highestField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-        SubmissionRows>,
-            identity::<
-                EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows>> as
+        SubmissionRows],
+            identity[
+                EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows]] as
             ExternalGraderDetail_submissionField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxSubmissions0Schema.
+        F.DjangoFieldContract[optional[identity[EdxSubmissions0Schema.
             OpenEdxEdxSubmissionsSubmissionsOwner.
-        ExternalGraderDetailRows>>,
-            optional::<identity::<EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
-        ExternalGraderDetailRows>>> as SubmissionFile_external_graderField
+        ExternalGraderDetailRows]],
+            optional[identity[EdxSubmissions0Schema.OpenEdxEdxSubmissionsSubmissionsOwner.
+        ExternalGraderDetailRows]]] as SubmissionFile_external_graderField
 }

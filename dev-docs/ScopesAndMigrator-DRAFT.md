@@ -76,7 +76,7 @@ A resource may carry `target_name` with a library module supplying its requested
 base name. For example, proposed syntax:
 
 ```garns
-module AccountStore<value TableName: Text> {
+module AccountStore[value TableName: Text] {
     public record AccountRow {
         Id: Integer
     }
@@ -106,17 +106,17 @@ an enclosing Naming module is optional. For example, proposed `naming.garns`:
 export module prefix {}
 export module postfix {}
 
-export module Name<public value Name: Text> {}
+export module Name[public value Name: Text] {}
 
-export module Tag<
+export module Tag[
     public value Name: Text,
     public module Position = prefix
-> {}
+] {}
 
-export module Schema<
+export module Schema[
     public value Name: Text,
     public module Position = prefix
-> {}
+] {}
 ```
 
 `export` makes the declarations available across the file boundary. The public

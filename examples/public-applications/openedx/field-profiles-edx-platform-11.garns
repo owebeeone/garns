@@ -8,92 +8,92 @@ import "documents.garns" as Documents
 module FieldProfiles_edx_platform_11 {
 
     create
-        F.DjangoFieldContract::<identity::<EdxOrganizations0Schema.
+        F.DjangoFieldContract[identity[EdxOrganizations0Schema.
             OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>,
-            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-                OrganizationRows>> as ContentLibrary_orgField
+        OrganizationRows],
+            identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows]] as ContentLibrary_orgField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.
-        ContentLibraryRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.
-                ContentLibraryRows>> as ContentLibraryPermission_libraryField
+        ContentLibraryRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentLibrariesOwner.
+                ContentLibraryRows]] as ContentLibraryPermission_libraryField
     create
-        F.DjangoFieldContract::<optional::<identity::<
+        F.DjangoFieldContract[optional[identity[
             Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.
-        GroupRows>>,
-            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>>> as
+        GroupRows]],
+            optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows]]] as
             ContentLibraryPermission_groupField
 
 
-    create F.DjangoFieldContract::<Text, Text> as StagedContent_olxField
+    create F.DjangoFieldContract[Text, Text] as StagedContent_olxField
 
-    create F.DjangoFieldContract::<optional::<object::<Text, EdxPlatform11Schema.
-        OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.JsonValue>>, optional::<Text>> as
+    create F.DjangoFieldContract[optional[object[Text, EdxPlatform11Schema.
+        OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.JsonValue]], optional[Text]] as
             StagedContent_tagsField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
-        StagedContentRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
-                StagedContentRows>> as StagedContentFile_for_contentField
+        StagedContentRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreContentStagingOwner.
+                StagedContentRows]] as StagedContentFile_for_contentField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        TaxonomyRows>,
-            identity::<
-                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>> as
+        TaxonomyRows],
+            identity[
+                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows]] as
             TaxonomyOrg_taxonomyField
 
-    create F.DjangoFieldContract::<Integer, Integer> as ChordCounter_countField
+    create F.DjangoFieldContract[Integer, Integer] as ChordCounter_countField
 
     create
-        F.DjangoFieldContract::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.
+        F.DjangoFieldContract[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.
             Instant, EdxPlatform11Schema.
-        OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.Instant> as CourseAppStatus_createdField
+        OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.Instant] as CourseAppStatus_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.
+        F.DjangoFieldContract[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.
             Instant, EdxPlatform11Schema.
-        OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.Instant> as CourseAppStatus_modifiedField
+        OpenEdxEdxPlatformOpenedxCoreCourseAppsOwner.Instant] as CourseAppStatus_modifiedField
 
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-                CourseUserGroupRows>> as CohortMembership_course_user_groupField
+        CourseUserGroupRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+                CourseUserGroupRows]] as CohortMembership_course_user_groupField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-                CourseUserGroupRows>> as CourseUserGroupPartitionGroup_course_user_groupField
+        CourseUserGroupRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+                CourseUserGroupRows]] as CourseUserGroupPartitionGroup_course_user_groupField
 
     create
-        F.DjangoFieldContract::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.
+        F.DjangoFieldContract[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.
             Instant, EdxPlatform11Schema.
-        OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.Instant> as
+        OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.Instant] as
             CourseLiveConfiguration_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.
+        F.DjangoFieldContract[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.
             Instant, EdxPlatform11Schema.
-        OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.Instant> as
+        OpenEdxEdxPlatformOpenedxCoreCourseLiveOwner.Instant] as
             CourseLiveConfiguration_modifiedField
     create
-        F.DjangoFieldContract::<optional::<identity::<LtiConsumerXblock0Schema.
+        F.DjangoFieldContract[optional[identity[LtiConsumerXblock0Schema.
             OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        LtiConfigurationRows>>,
-            optional::<identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-                LtiConfigurationRows>>> as CourseLiveConfiguration_lti_configurationField
+        LtiConfigurationRows]],
+            optional[identity[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+                LtiConfigurationRows]]] as CourseLiveConfiguration_lti_configurationField
 
 
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>,
-            identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-                CourseUserGroupRows>> as users_courseusergroupField
+        CourseUserGroupRows],
+            identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+                CourseUserGroupRows]] as users_courseusergroupField
 
 
 }

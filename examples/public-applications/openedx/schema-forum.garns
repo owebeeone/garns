@@ -9,13 +9,13 @@ export module OpenEdxForum {
         4294967295
 
 public primitive Instant { epoch unix unit microsecond zone utc }
-public type JsonValue = null | Boolean | ExactNumber | Text | list::<JsonValue> | object::<Text,
-        JsonValue>
+public type JsonValue = null | Boolean | ExactNumber | Text | list[JsonValue] | object[Text,
+        JsonValue]
 signature Lifecycle { function now() : Instant }
 requires context lifecycle: Lifecycle
 public record ForumUser {
 id: StoredMySQLAutoField key
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse forum deletion cascade
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse forum deletion cascade
 default_sort_key: Bound_ForumUser_default_sort_key default "date"
 }
 public resource ForumUserRows of ForumUser {
@@ -31,8 +31,8 @@ inactive_flags: StoredMySQLIntegerField default 0
 threads: StoredMySQLIntegerField default 0
 responses: StoredMySQLIntegerField default 0
 replies: StoredMySQLIntegerField default 0
-last_activity_at: optional::<Instant> default null
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse course_stats deletion
+last_activity_at: optional[Instant] default null
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse course_stats deletion
     cascade
 }
 public resource CourseStatRows of CourseStat {
@@ -41,17 +41,17 @@ unique(user, course_id)
 }
 public intent Bound_CourseStat_course_id: Text requires length($) <= 255
 public record Content {
-author: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse content_set deletion
+author: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse content_set deletion
     cascade
-author_username: optional::<Bound_Content_author_username>
-retired_username: optional::<Bound_Content_retired_username>
+author_username: optional[Bound_Content_author_username]
+retired_username: optional[Bound_Content_retired_username]
 course_id: Bound_Content_course_id
 body: Text
 visible: Boolean default true
 endorsed: Boolean default false
 anonymous: Boolean default false
 anonymous_to_peers: Boolean default false
-group_id: optional::<StoredMySQLPositiveIntegerField>
+group_id: optional[StoredMySQLPositiveIntegerField]
 created_at: Instant assigned lifecycle.now() on create
 updated_at: Instant assigned lifecycle.now() on create, change
 }
@@ -61,17 +61,17 @@ public intent Bound_Content_course_id: Text requires length($) <= 255
 public intent Bound_Content_group_id: Integer requires $ >= 0
 public record CommentThread {
 id: StoredMySQLAutoField key
-author: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse commentthread_set
+author: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse commentthread_set
     deletion cascade
-author_username: optional::<Bound_CommentThread_author_username>
-retired_username: optional::<Bound_CommentThread_retired_username>
+author_username: optional[Bound_CommentThread_author_username]
+retired_username: optional[Bound_CommentThread_retired_username]
 course_id: Bound_CommentThread_course_id
 body: Text
 visible: Boolean default true
 endorsed: Boolean default false
 anonymous: Boolean default false
 anonymous_to_peers: Boolean default false
-group_id: optional::<StoredMySQLPositiveIntegerField>
+group_id: optional[StoredMySQLPositiveIntegerField]
 created_at: Instant assigned lifecycle.now() on create
 updated_at: Instant assigned lifecycle.now() on create, change
 title: Bound_CommentThread_title
@@ -79,12 +79,12 @@ thread_type: Bound_CommentThread_thread_type default "discussion"
 column_context: Bound_CommentThread_context default "course"
 closed: Boolean default false
 pinned: Boolean default false
-last_activity_at: optional::<Instant>
-close_reason_code: optional::<Bound_CommentThread_close_reason_code>
-closed_by: optional::<identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> inverse
+last_activity_at: optional[Instant]
+close_reason_code: optional[Bound_CommentThread_close_reason_code]
+closed_by: optional[identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows]] inverse
     threads_closed deletion
         detach
-commentable_id: optional::<Bound_CommentThread_commentable_id> default null
+commentable_id: optional[Bound_CommentThread_commentable_id] default null
 }
 public resource CommentThreadRows of CommentThread {
 identity(id) generated
@@ -102,24 +102,24 @@ public intent Validated_CommentThread_thread_type: Text requires $ in {"question
 public intent Validated_CommentThread_context: Text requires $ in {"course", "standalone"}
 public record Comment {
 id: StoredMySQLAutoField key
-author: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse comment_set deletion
+author: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse comment_set deletion
     cascade
-author_username: optional::<Bound_Comment_author_username>
-retired_username: optional::<Bound_Comment_retired_username>
+author_username: optional[Bound_Comment_author_username]
+retired_username: optional[Bound_Comment_retired_username]
 course_id: Bound_Comment_course_id
 body: Text
 visible: Boolean default true
 endorsed: Boolean default false
 anonymous: Boolean default false
 anonymous_to_peers: Boolean default false
-group_id: optional::<StoredMySQLPositiveIntegerField>
+group_id: optional[StoredMySQLPositiveIntegerField]
 created_at: Instant assigned lifecycle.now() on create
 updated_at: Instant assigned lifecycle.now() on create, change
 endorsement: JsonValue default {}
-sort_key: optional::<Bound_Comment_sort_key>
+sort_key: optional[Bound_Comment_sort_key]
 child_count: StoredMySQLPositiveIntegerField default 0
-comment_thread: identity::<OpenEdxForumOwner.CommentThreadRows> inverse comment_set deletion cascade
-parent: optional::<identity::<OpenEdxForumOwner.CommentRows>> inverse comment_set deletion cascade
+comment_thread: identity[OpenEdxForumOwner.CommentThreadRows] inverse comment_set deletion cascade
+parent: optional[identity[OpenEdxForumOwner.CommentRows]] inverse comment_set deletion cascade
 depth: StoredMySQLPositiveIntegerField default 0
 }
 public resource CommentRows of Comment {
@@ -134,12 +134,12 @@ public intent Bound_Comment_child_count: Integer requires $ >= 0
 public intent Bound_Comment_depth: Integer requires $ >= 0
 public record EditHistory {
 id: StoredMySQLAutoField key
-reason_code: optional::<Bound_EditHistory_reason_code>
+reason_code: optional[Bound_EditHistory_reason_code]
 original_body: Text
-editor: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse edithistory_set
+editor: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse edithistory_set
     deletion cascade
 created_at: Instant assigned lifecycle.now() on create
-content_type: identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows> inverse
+content_type: identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows] inverse
     edithistory_set deletion
         cascade
 content_object_id: StoredMySQLPositiveIntegerField
@@ -154,11 +154,11 @@ public intent Validated_EditHistory_reason_code: Text requires $ in {"grammar-sp
         "post-type-change", "contains-pii", "violates-guidelines"}
 public record AbuseFlagger {
 id: StoredMySQLAutoField key
-content_type: identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows> inverse
+content_type: identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows] inverse
     abuseflagger_set deletion
         cascade
 content_object_id: StoredMySQLPositiveIntegerField
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse abuseflagger_set
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse abuseflagger_set
     deletion cascade
 flagged_at: Instant default lifecycle.now()
 }
@@ -169,11 +169,11 @@ unique(user, content_type, content_object_id)
 public intent Bound_AbuseFlagger_content_object_id: Integer requires $ >= 0
 public record HistoricalAbuseFlagger {
 id: StoredMySQLAutoField key
-content_type: identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows> inverse
+content_type: identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows] inverse
     historicalabuseflagger_set
         deletion cascade
 content_object_id: StoredMySQLPositiveIntegerField
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse
     historicalabuseflagger_set deletion cascade
 flagged_at: Instant default lifecycle.now()
 }
@@ -185,7 +185,7 @@ public intent Bound_HistoricalAbuseFlagger_content_object_id: Integer requires $
 public record ReadState {
 id: StoredMySQLAutoField key
 course_id: Bound_ReadState_course_id
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse read_states deletion
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse read_states deletion
     cascade
 }
 public resource ReadStateRows of ReadState {
@@ -195,8 +195,8 @@ unique(course_id, user)
 public intent Bound_ReadState_course_id: Text requires length($) <= 255
 public record LastReadTime {
 id: StoredMySQLAutoField key
-read_state: identity::<OpenEdxForumOwner.ReadStateRows> inverse last_read_times deletion cascade
-comment_thread: identity::<OpenEdxForumOwner.CommentThreadRows> inverse lastreadtime_set deletion
+read_state: identity[OpenEdxForumOwner.ReadStateRows] inverse last_read_times deletion cascade
+comment_thread: identity[OpenEdxForumOwner.CommentThreadRows] inverse lastreadtime_set deletion
         cascade
 timestamp: Instant
 }
@@ -206,9 +206,9 @@ unique(read_state, comment_thread)
 }
 public record UserVote {
 id: StoredMySQLAutoField key
-user: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse uservote_set deletion
+user: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse uservote_set deletion
     cascade
-content_type: identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows> inverse
+content_type: identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows] inverse
     uservote_set deletion
         cascade
 content_object_id: StoredMySQLPositiveIntegerField
@@ -222,9 +222,9 @@ public intent Bound_UserVote_content_object_id: Integer requires $ >= 0
 public intent Validated_UserVote_vote: Integer requires $ in {-1, 1}
 public record Subscription {
 id: StoredMySQLAutoField key
-subscriber: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows> inverse subscription_set
+subscriber: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows] inverse subscription_set
     deletion cascade
-source_content_type: identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>
+source_content_type: identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows]
     inverse subscription_set
         deletion cascade
 source_object_id: StoredMySQLPositiveIntegerField
@@ -238,11 +238,11 @@ unique(subscriber, source_content_type, source_object_id)
 public intent Bound_Subscription_source_object_id: Integer requires $ >= 0
 public record MongoContent {
 id: StoredMySQLAutoField key
-content_type: optional::<identity::<
-    Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>>
+content_type: optional[identity[
+    Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows]]
     inverse mongocontent_set
         deletion cascade
-content_object_id: optional::<StoredMySQLPositiveIntegerField>
+content_object_id: optional[StoredMySQLPositiveIntegerField]
 mongo_id: Bound_MongoContent_mongo_id
 }
 public resource MongoContentRows of MongoContent {
@@ -251,94 +251,94 @@ unique(mongo_id)
 }
 public intent Bound_MongoContent_content_object_id: Integer requires $ >= 0
 public intent Bound_MongoContent_mongo_id: Text requires length($) <= 50
-create F.DjangoFieldContract::<Integer, Integer> as ForumUser_idField
-create F.DjangoFieldContract::<identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        Integer> as ForumUser_userField
-create F.DjangoFieldContract::<Bound_ForumUser_default_sort_key, Text> as
+create F.DjangoFieldContract[Integer, Integer] as ForumUser_idField
+create F.DjangoFieldContract[identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+        Integer] as ForumUser_userField
+create F.DjangoFieldContract[Bound_ForumUser_default_sort_key, Text] as
     ForumUser_default_sort_keyField
-create F.DjangoFieldContract::<Bound_CourseStat_course_id, Text> as CourseStat_course_idField
-create F.DjangoFieldContract::<optional::<Instant>, optional::<Instant>> as
+create F.DjangoFieldContract[Bound_CourseStat_course_id, Text] as CourseStat_course_idField
+create F.DjangoFieldContract[optional[Instant], optional[Instant]] as
     CourseStat_last_activity_atField
-create F.DjangoFieldContract::<optional::<Bound_Content_author_username>,
-        optional::<Text>> as Content_author_usernameField
-create F.DjangoFieldContract::<optional::<Bound_Content_retired_username>,
-        optional::<Text>> as Content_retired_usernameField
-create F.DjangoFieldContract::<Bound_Content_course_id, Text> as Content_course_idField
-create F.DjangoFieldContract::<Text, Text> as Content_bodyField
-create F.DjangoFieldContract::<Boolean, Boolean> as Content_visibleField
-create F.DjangoFieldContract::<optional::<Bound_Content_group_id>,
-        optional::<Bound_Content_group_id>> as Content_group_idField
-create F.DjangoFieldContract::<Instant, Instant> as Content_created_atField
-create F.DjangoFieldContract::<optional::<Bound_CommentThread_author_username>,
-        optional::<Text>> as CommentThread_author_usernameField
-create F.DjangoFieldContract::<optional::<Bound_CommentThread_retired_username>,
-        optional::<Text>> as CommentThread_retired_usernameField
-create F.DjangoFieldContract::<Bound_CommentThread_course_id, Text> as CommentThread_course_idField
-create F.DjangoFieldContract::<optional::<Bound_CommentThread_group_id>,
-        optional::<Bound_CommentThread_group_id>> as CommentThread_group_idField
-create F.DjangoFieldContract::<Bound_CommentThread_title, Text> as CommentThread_titleField
-create F.DjangoFieldContract::<Bound_CommentThread_thread_type, Text> as
+create F.DjangoFieldContract[optional[Bound_Content_author_username],
+        optional[Text]] as Content_author_usernameField
+create F.DjangoFieldContract[optional[Bound_Content_retired_username],
+        optional[Text]] as Content_retired_usernameField
+create F.DjangoFieldContract[Bound_Content_course_id, Text] as Content_course_idField
+create F.DjangoFieldContract[Text, Text] as Content_bodyField
+create F.DjangoFieldContract[Boolean, Boolean] as Content_visibleField
+create F.DjangoFieldContract[optional[Bound_Content_group_id],
+        optional[Bound_Content_group_id]] as Content_group_idField
+create F.DjangoFieldContract[Instant, Instant] as Content_created_atField
+create F.DjangoFieldContract[optional[Bound_CommentThread_author_username],
+        optional[Text]] as CommentThread_author_usernameField
+create F.DjangoFieldContract[optional[Bound_CommentThread_retired_username],
+        optional[Text]] as CommentThread_retired_usernameField
+create F.DjangoFieldContract[Bound_CommentThread_course_id, Text] as CommentThread_course_idField
+create F.DjangoFieldContract[optional[Bound_CommentThread_group_id],
+        optional[Bound_CommentThread_group_id]] as CommentThread_group_idField
+create F.DjangoFieldContract[Bound_CommentThread_title, Text] as CommentThread_titleField
+create F.DjangoFieldContract[Bound_CommentThread_thread_type, Text] as
     CommentThread_thread_typeField
-create F.DjangoFieldContract::<Bound_CommentThread_context, Text> as CommentThread_contextField
-create F.DjangoFieldContract::<optional::<Bound_CommentThread_close_reason_code>,
-        optional::<Bound_CommentThread_close_reason_code>> as CommentThread_close_reason_codeField
-create F.DjangoFieldContract::<optional::<identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.
-        UserRows>>, optional::<Integer>> as CommentThread_closed_byField
-create F.DjangoFieldContract::<optional::<Bound_CommentThread_commentable_id>,
-        optional::<Text>> as CommentThread_commentable_idField
-create F.DjangoFieldContract::<optional::<Bound_Comment_author_username>,
-        optional::<Text>> as Comment_author_usernameField
-create F.DjangoFieldContract::<optional::<Bound_Comment_retired_username>,
-        optional::<Text>> as Comment_retired_usernameField
-create F.DjangoFieldContract::<Bound_Comment_course_id, Text> as Comment_course_idField
-create F.DjangoFieldContract::<optional::<Bound_Comment_group_id>,
-        optional::<Bound_Comment_group_id>> as Comment_group_idField
-create F.DjangoFieldContract::<JsonValue, JsonValue> as Comment_endorsementField
-create F.DjangoFieldContract::<optional::<Bound_Comment_sort_key>,
-        optional::<Text>> as Comment_sort_keyField
-create F.DjangoFieldContract::<Bound_Comment_child_count,
-        Bound_Comment_child_count> as Comment_child_countField
-create F.DjangoFieldContract::<identity::<OpenEdxForumOwner.CommentThreadRows>,
-        Integer> as Comment_comment_threadField
-create F.DjangoFieldContract::<optional::<identity::<OpenEdxForumOwner.
-        CommentRows>>, optional::<Integer>> as Comment_parentField
-create F.DjangoFieldContract::<Bound_Comment_depth, Bound_Comment_depth> as Comment_depthField
-create F.DjangoFieldContract::<optional::<Bound_EditHistory_reason_code>,
-        optional::<Text>> as EditHistory_reason_codeField
-create F.DjangoFieldContract::<identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>, Integer> as EditHistory_content_typeField
-create F.DjangoFieldContract::<Bound_EditHistory_content_object_id,
-        Bound_EditHistory_content_object_id> as EditHistory_content_object_idField
-create F.DjangoFieldContract::<Bound_AbuseFlagger_content_object_id,
-        Bound_AbuseFlagger_content_object_id> as AbuseFlagger_content_object_idField
-create F.DjangoFieldContract::<Bound_HistoricalAbuseFlagger_content_object_id,
-        Bound_HistoricalAbuseFlagger_content_object_id> as
+create F.DjangoFieldContract[Bound_CommentThread_context, Text] as CommentThread_contextField
+create F.DjangoFieldContract[optional[Bound_CommentThread_close_reason_code],
+        optional[Bound_CommentThread_close_reason_code]] as CommentThread_close_reason_codeField
+create F.DjangoFieldContract[optional[identity[Django.OpenEdxDjangoDjangoContribAuthOwner.
+        UserRows]], optional[Integer]] as CommentThread_closed_byField
+create F.DjangoFieldContract[optional[Bound_CommentThread_commentable_id],
+        optional[Text]] as CommentThread_commentable_idField
+create F.DjangoFieldContract[optional[Bound_Comment_author_username],
+        optional[Text]] as Comment_author_usernameField
+create F.DjangoFieldContract[optional[Bound_Comment_retired_username],
+        optional[Text]] as Comment_retired_usernameField
+create F.DjangoFieldContract[Bound_Comment_course_id, Text] as Comment_course_idField
+create F.DjangoFieldContract[optional[Bound_Comment_group_id],
+        optional[Bound_Comment_group_id]] as Comment_group_idField
+create F.DjangoFieldContract[JsonValue, JsonValue] as Comment_endorsementField
+create F.DjangoFieldContract[optional[Bound_Comment_sort_key],
+        optional[Text]] as Comment_sort_keyField
+create F.DjangoFieldContract[Bound_Comment_child_count,
+        Bound_Comment_child_count] as Comment_child_countField
+create F.DjangoFieldContract[identity[OpenEdxForumOwner.CommentThreadRows],
+        Integer] as Comment_comment_threadField
+create F.DjangoFieldContract[optional[identity[OpenEdxForumOwner.
+        CommentRows]], optional[Integer]] as Comment_parentField
+create F.DjangoFieldContract[Bound_Comment_depth, Bound_Comment_depth] as Comment_depthField
+create F.DjangoFieldContract[optional[Bound_EditHistory_reason_code],
+        optional[Text]] as EditHistory_reason_codeField
+create F.DjangoFieldContract[identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.
+        ContentTypeRows], Integer] as EditHistory_content_typeField
+create F.DjangoFieldContract[Bound_EditHistory_content_object_id,
+        Bound_EditHistory_content_object_id] as EditHistory_content_object_idField
+create F.DjangoFieldContract[Bound_AbuseFlagger_content_object_id,
+        Bound_AbuseFlagger_content_object_id] as AbuseFlagger_content_object_idField
+create F.DjangoFieldContract[Bound_HistoricalAbuseFlagger_content_object_id,
+        Bound_HistoricalAbuseFlagger_content_object_id] as
             HistoricalAbuseFlagger_content_object_idField
-create F.DjangoFieldContract::<Bound_ReadState_course_id, Text> as ReadState_course_idField
-create F.DjangoFieldContract::<identity::<OpenEdxForumOwner.ReadStateRows>,
-        Integer> as LastReadTime_read_stateField
-create F.DjangoFieldContract::<Bound_UserVote_content_object_id,
-        Bound_UserVote_content_object_id> as UserVote_content_object_idField
-create F.DjangoFieldContract::<Bound_Subscription_source_object_id,
-        Bound_Subscription_source_object_id> as Subscription_source_object_idField
-create F.DjangoFieldContract::<optional::<identity::<
+create F.DjangoFieldContract[Bound_ReadState_course_id, Text] as ReadState_course_idField
+create F.DjangoFieldContract[identity[OpenEdxForumOwner.ReadStateRows],
+        Integer] as LastReadTime_read_stateField
+create F.DjangoFieldContract[Bound_UserVote_content_object_id,
+        Bound_UserVote_content_object_id] as UserVote_content_object_idField
+create F.DjangoFieldContract[Bound_Subscription_source_object_id,
+        Bound_Subscription_source_object_id] as Subscription_source_object_idField
+create F.DjangoFieldContract[optional[identity[
     Django.OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>>, optional::<Integer>> as MongoContent_content_typeField
-create F.DjangoFieldContract::<optional::<Bound_MongoContent_content_object_id>,
-        optional::<Bound_MongoContent_content_object_id>> as MongoContent_content_object_idField
-create F.DjangoFieldContract::<Bound_MongoContent_mongo_id, Text> as MongoContent_mongo_idField
+        ContentTypeRows]], optional[Integer]] as MongoContent_content_typeField
+create F.DjangoFieldContract[optional[Bound_MongoContent_content_object_id],
+        optional[Bound_MongoContent_content_object_id]] as MongoContent_content_object_idField
+create F.DjangoFieldContract[Bound_MongoContent_mongo_id, Text] as MongoContent_mongo_idField
 public record GenericContentKey { content_type:
-    identity::<Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>;
+    identity[Django.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows];
         object_id: Integer }
 public record ProviderFailure { exception: Text; message: Text }
 public signature GenericContent {
-function resolve(key: GenericContentKey) : optional::<JsonValue> throws ProviderFailure
+function resolve(key: GenericContentKey) : optional[JsonValue] throws ProviderFailure
 function assign(key: GenericContentKey, value: JsonValue) : null throws ProviderFailure
 }
 requires context genericContent: GenericContent
 public signature ContentLifecycle {
-function author_username(author: identity::<Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-    retired: optional::<Text>)
+function author_username(author: identity[Django.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+    retired: optional[Text])
         : Text throws ProviderFailure
 }
 requires context contentLifecycle: ContentLifecycle

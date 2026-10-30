@@ -1,7 +1,7 @@
 import "relational.garns" as R
 
 // Optional billing integration shares the selected core resource owner and scalar family.
-export module KoboBilling<public component Core: R.KoboRelational> {
+export module KoboBilling[public component Core: R.KoboRelational] {
     public signature SourceLifecycle {
         function currentTimeOnSave(): Core.S.Timestamp
         function generateApiKeyId(): Text
@@ -20,26 +20,26 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_AccountId key
         f_id: Core.S.djstripe_Account_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_business_profile: optional::<Core.S.JsonValue>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_business_profile: optional[Core.S.JsonValue]
         f_business_type: Text default ""
         f_charges_enabled: Boolean
         f_country: Text
-        f_company: optional::<Core.S.JsonValue>
+        f_company: optional[Core.S.JsonValue]
         f_default_currency: Text
         f_details_submitted: Boolean
         f_email: Text
-        f_individual: optional::<Core.S.JsonValue>
-        f_payouts_enabled: optional::<Boolean>
+        f_individual: optional[Core.S.JsonValue]
+        f_payouts_enabled: optional[Boolean]
         f_product_description: Text default ""
-        f_requirements: optional::<Core.S.JsonValue>
-        f_settings: optional::<Core.S.JsonValue>
+        f_requirements: optional[Core.S.JsonValue]
+        f_settings: optional[Core.S.JsonValue]
         f_type: Text
-        f_tos_acceptance: optional::<Core.S.JsonValue>
+        f_tos_acceptance: optional[Core.S.JsonValue]
         rule: length(f_id) <= 255
         rule: length(f_business_type) <= 255
         rule: length(f_country) <= 2
@@ -62,11 +62,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_djstripe_id: Core.S.djstripe_APIKeyId key
         f_id: Text
             default lifecycle.generateApiKeyId()
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
         f_livemode: Boolean
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_type: Text
         f_name: Text
         f_secret: Text
@@ -95,11 +95,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Integer key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -133,7 +133,7 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record DjstripeDjstripeUpcomingInvoiceTotalTaxAmount {
         f_id: Core.S.djstripe_DjstripeUpcomingInvoiceTotalTaxAmountId key
-        f_invoice: identity::<DjstripeUpcomingInvoiceRows> deletion cascade
+        f_invoice: identity[DjstripeUpcomingInvoiceRows] deletion cascade
         f_amount: Integer
         f_inclusive: Boolean
         f_tax_rate: Core.S.djstripe_TaxRate_idKey
@@ -153,20 +153,20 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CouponId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_applies_to: optional::<Core.S.JsonValue>
-        f_amount_off: optional::<ExactNumber>
-        f_currency: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_applies_to: optional[Core.S.JsonValue]
+        f_amount_off: optional[ExactNumber]
+        f_currency: optional[Text]
         f_duration: Text default "once"
-        f_duration_in_months: optional::<Integer>
-        f_max_redemptions: optional::<Integer>
+        f_duration_in_months: optional[Integer]
+        f_max_redemptions: optional[Integer]
         f_name: Text default ""
-        f_percent_off: optional::<ExactNumber>
-        f_redeem_by: optional::<Core.S.Timestamp>
+        f_percent_off: optional[ExactNumber]
+        f_redeem_by: optional[Core.S.Timestamp]
         f_times_redeemed: Integer default 0
         rule: length(f_id) <= 500
         rule: f_currency == null or length(f_currency) <= 3
@@ -194,11 +194,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PromotionCodeId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -214,21 +214,21 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_DiscountId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_checkout_session: optional::<Core.S.djstripe_Session_idKey>
-        f_coupon: optional::<Core.S.JsonValue>
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
-        f_end: optional::<Core.S.Timestamp>
-        f_invoice: optional::<Core.S.djstripe_Invoice_idKey>
-        f_invoice_item: optional::<identity::<DjstripeInvoiceOrLineItemRows>>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_checkout_session: optional[Core.S.djstripe_Session_idKey]
+        f_coupon: optional[Core.S.JsonValue]
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
+        f_end: optional[Core.S.Timestamp]
+        f_invoice: optional[Core.S.djstripe_Invoice_idKey]
+        f_invoice_item: optional[identity[DjstripeInvoiceOrLineItemRows]]
             inverse discount_set deletion cascade
         f_promotion_code: Text
-        f_start: optional::<Core.S.Timestamp>
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
+        f_start: optional[Core.S.Timestamp]
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
         rule: length(f_id) <= 255
         rule: length(f_promotion_code) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
@@ -245,62 +245,62 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Integer key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_account_country: Text default ""
         f_account_name: Text
         f_amount_due: ExactNumber
-        f_amount_paid: optional::<ExactNumber>
-        f_amount_remaining: optional::<ExactNumber>
-        f_application_fee_amount: optional::<ExactNumber>
+        f_amount_paid: optional[ExactNumber]
+        f_amount_remaining: optional[ExactNumber]
+        f_application_fee_amount: optional[ExactNumber]
         f_attempt_count: Integer
         f_attempted: Boolean default false
-        f_auto_advance: optional::<Boolean>
+        f_auto_advance: optional[Boolean]
         f_billing_reason: Text default ""
-        f_charge: optional::<identity::<
-            DjstripeChargeRows>> inverse latest_baseinvoice deletion cascade
-        f_collection_method: optional::<Text>
+        f_charge: optional[identity[
+            DjstripeChargeRows]] inverse latest_baseinvoice deletion cascade
+        f_collection_method: optional[Text]
         f_currency: Text
         f_customer: Core.S.djstripe_Customer_idKey
-        f_customer_address: optional::<Core.S.JsonValue>
+        f_customer_address: optional[Core.S.JsonValue]
         f_customer_email: Text
         f_customer_name: Text
         f_customer_phone: Text
-        f_customer_shipping: optional::<Core.S.JsonValue>
+        f_customer_shipping: optional[Core.S.JsonValue]
         f_customer_tax_exempt: Text default ""
-        f_default_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
-        f_discount: optional::<Core.S.JsonValue>
-        f_discounts: optional::<Core.S.JsonValue>
-        f_due_date: optional::<Core.S.Timestamp>
-        f_ending_balance: optional::<Integer>
+        f_default_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
+        f_discount: optional[Core.S.JsonValue]
+        f_discounts: optional[Core.S.JsonValue]
+        f_due_date: optional[Core.S.Timestamp]
+        f_ending_balance: optional[Integer]
         f_footer: Text
         f_hosted_invoice_url: Text default ""
         f_invoice_pdf: Text default ""
-        f_next_payment_attempt: optional::<Core.S.Timestamp>
+        f_next_payment_attempt: optional[Core.S.Timestamp]
         f_number: Text default ""
         f_paid: Boolean default false
-        f_payment_intent: optional::<identity::<DjstripePaymentIntentRows>>
+        f_payment_intent: optional[identity[DjstripePaymentIntentRows]]
             inverse baseinvoice deletion cascade
         f_period_end: Core.S.Timestamp
         f_period_start: Core.S.Timestamp
-        f_post_payment_credit_notes_amount: optional::<Integer>
-        f_pre_payment_credit_notes_amount: optional::<Integer>
-        f_receipt_number: optional::<Text>
+        f_post_payment_credit_notes_amount: optional[Integer]
+        f_pre_payment_credit_notes_amount: optional[Integer]
+        f_receipt_number: optional[Text]
         f_starting_balance: Integer
         f_statement_descriptor: Text default ""
         f_status: Text default ""
-        f_status_transitions: optional::<Core.S.JsonValue>
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
-        f_subscription_proration_date: optional::<Core.S.Timestamp>
+        f_status_transitions: optional[Core.S.JsonValue]
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
+        f_subscription_proration_date: optional[Core.S.Timestamp]
         f_subtotal: ExactNumber
-        f_tax: optional::<ExactNumber>
-        f_tax_percent: optional::<ExactNumber>
-        f_threshold_reason: optional::<Core.S.JsonValue>
+        f_tax: optional[ExactNumber]
+        f_tax_percent: optional[ExactNumber]
+        f_threshold_reason: optional[Core.S.JsonValue]
         f_total: ExactNumber
-        f_webhooks_delivered_at: optional::<Core.S.Timestamp>
+        f_webhooks_delivered_at: optional[Core.S.Timestamp]
         rule: length(f_id) <= 255
         rule: length(f_account_country) <= 2
         rule: length(f_account_name) <= 5000
@@ -345,62 +345,62 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_InvoiceId key
         f_id: Core.S.djstripe_Invoice_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_account_country: Text default ""
         f_account_name: Text
         f_amount_due: ExactNumber
-        f_amount_paid: optional::<ExactNumber>
-        f_amount_remaining: optional::<ExactNumber>
-        f_application_fee_amount: optional::<ExactNumber>
+        f_amount_paid: optional[ExactNumber]
+        f_amount_remaining: optional[ExactNumber]
+        f_application_fee_amount: optional[ExactNumber]
         f_attempt_count: Integer
         f_attempted: Boolean default false
-        f_auto_advance: optional::<Boolean>
+        f_auto_advance: optional[Boolean]
         f_billing_reason: Text default ""
-        f_charge: optional::<identity::<DjstripeChargeRows>> inverse latest_invoice deletion cascade
-        f_collection_method: optional::<Text>
+        f_charge: optional[identity[DjstripeChargeRows]] inverse latest_invoice deletion cascade
+        f_collection_method: optional[Text]
         f_currency: Text
         f_customer: Core.S.djstripe_Customer_idKey
-        f_customer_address: optional::<Core.S.JsonValue>
+        f_customer_address: optional[Core.S.JsonValue]
         f_customer_email: Text
         f_customer_name: Text
         f_customer_phone: Text
-        f_customer_shipping: optional::<Core.S.JsonValue>
+        f_customer_shipping: optional[Core.S.JsonValue]
         f_customer_tax_exempt: Text default ""
-        f_default_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
-        f_discount: optional::<Core.S.JsonValue>
-        f_discounts: optional::<Core.S.JsonValue>
-        f_due_date: optional::<Core.S.Timestamp>
-        f_ending_balance: optional::<Integer>
+        f_default_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
+        f_discount: optional[Core.S.JsonValue]
+        f_discounts: optional[Core.S.JsonValue]
+        f_due_date: optional[Core.S.Timestamp]
+        f_ending_balance: optional[Integer]
         f_footer: Text
         f_hosted_invoice_url: Text default ""
         f_invoice_pdf: Text default ""
-        f_next_payment_attempt: optional::<Core.S.Timestamp>
+        f_next_payment_attempt: optional[Core.S.Timestamp]
         f_number: Text default ""
         f_paid: Boolean default false
-        f_payment_intent: optional::<identity::<DjstripePaymentIntentRows>>
+        f_payment_intent: optional[identity[DjstripePaymentIntentRows]]
             inverse invoice deletion cascade
         f_period_end: Core.S.Timestamp
         f_period_start: Core.S.Timestamp
-        f_post_payment_credit_notes_amount: optional::<Integer>
-        f_pre_payment_credit_notes_amount: optional::<Integer>
-        f_receipt_number: optional::<Text>
+        f_post_payment_credit_notes_amount: optional[Integer]
+        f_pre_payment_credit_notes_amount: optional[Integer]
+        f_receipt_number: optional[Text]
         f_starting_balance: Integer
         f_statement_descriptor: Text default ""
         f_status: Text default ""
-        f_status_transitions: optional::<Core.S.JsonValue>
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
-        f_subscription_proration_date: optional::<Core.S.Timestamp>
+        f_status_transitions: optional[Core.S.JsonValue]
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
+        f_subscription_proration_date: optional[Core.S.Timestamp]
         f_subtotal: ExactNumber
-        f_tax: optional::<ExactNumber>
-        f_tax_percent: optional::<ExactNumber>
-        f_threshold_reason: optional::<Core.S.JsonValue>
+        f_tax: optional[ExactNumber]
+        f_tax_percent: optional[ExactNumber]
+        f_threshold_reason: optional[Core.S.JsonValue]
         f_total: ExactNumber
-        f_webhooks_delivered_at: optional::<Core.S.Timestamp>
-        f_default_source: optional::<identity::<DjstripeDjstripePaymentMethodRows>>
+        f_webhooks_delivered_at: optional[Core.S.Timestamp]
+        f_default_source: optional[identity[DjstripeDjstripePaymentMethodRows]]
             inverse invoices deletion detach
         rule: length(f_id) <= 255
         rule: length(f_account_country) <= 2
@@ -452,63 +452,63 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UpcomingInvoiceId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_account_country: Text default ""
         f_account_name: Text
         f_amount_due: ExactNumber
-        f_amount_paid: optional::<ExactNumber>
-        f_amount_remaining: optional::<ExactNumber>
-        f_application_fee_amount: optional::<ExactNumber>
+        f_amount_paid: optional[ExactNumber]
+        f_amount_remaining: optional[ExactNumber]
+        f_application_fee_amount: optional[ExactNumber]
         f_attempt_count: Integer
         f_attempted: Boolean default false
-        f_auto_advance: optional::<Boolean>
+        f_auto_advance: optional[Boolean]
         f_billing_reason: Text default ""
-        f_charge: optional::<identity::<DjstripeChargeRows>>
+        f_charge: optional[identity[DjstripeChargeRows]]
             inverse latest_upcominginvoice deletion cascade
-        f_collection_method: optional::<Text>
+        f_collection_method: optional[Text]
         f_currency: Text
         f_customer: Core.S.djstripe_Customer_idKey
-        f_customer_address: optional::<Core.S.JsonValue>
+        f_customer_address: optional[Core.S.JsonValue]
         f_customer_email: Text
         f_customer_name: Text
         f_customer_phone: Text
-        f_customer_shipping: optional::<Core.S.JsonValue>
+        f_customer_shipping: optional[Core.S.JsonValue]
         f_customer_tax_exempt: Text default ""
-        f_default_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
-        f_discount: optional::<Core.S.JsonValue>
-        f_discounts: optional::<Core.S.JsonValue>
-        f_due_date: optional::<Core.S.Timestamp>
-        f_ending_balance: optional::<Integer>
+        f_default_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
+        f_discount: optional[Core.S.JsonValue]
+        f_discounts: optional[Core.S.JsonValue]
+        f_due_date: optional[Core.S.Timestamp]
+        f_ending_balance: optional[Integer]
         f_footer: Text
         f_hosted_invoice_url: Text default ""
         f_invoice_pdf: Text default ""
-        f_next_payment_attempt: optional::<Core.S.Timestamp>
+        f_next_payment_attempt: optional[Core.S.Timestamp]
         f_number: Text default ""
         f_paid: Boolean default false
-        f_payment_intent: optional::<identity::<DjstripePaymentIntentRows>>
+        f_payment_intent: optional[identity[DjstripePaymentIntentRows]]
             inverse upcominginvoice deletion cascade
         f_period_end: Core.S.Timestamp
         f_period_start: Core.S.Timestamp
-        f_post_payment_credit_notes_amount: optional::<Integer>
-        f_pre_payment_credit_notes_amount: optional::<Integer>
-        f_receipt_number: optional::<Text>
+        f_post_payment_credit_notes_amount: optional[Integer]
+        f_pre_payment_credit_notes_amount: optional[Integer]
+        f_receipt_number: optional[Text]
         f_starting_balance: Integer
         f_statement_descriptor: Text default ""
         f_status: Text default ""
-        f_status_transitions: optional::<Core.S.JsonValue>
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
-        f_subscription_proration_date: optional::<Core.S.Timestamp>
+        f_status_transitions: optional[Core.S.JsonValue]
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
+        f_subscription_proration_date: optional[Core.S.Timestamp]
         f_subtotal: ExactNumber
-        f_tax: optional::<ExactNumber>
-        f_tax_percent: optional::<ExactNumber>
-        f_threshold_reason: optional::<Core.S.JsonValue>
+        f_tax: optional[ExactNumber]
+        f_tax_percent: optional[ExactNumber]
+        f_threshold_reason: optional[Core.S.JsonValue]
         f_total: ExactNumber
-        f_webhooks_delivered_at: optional::<Core.S.Timestamp>
-        f_default_source: optional::<identity::<DjstripeDjstripePaymentMethodRows>>
+        f_webhooks_delivered_at: optional[Core.S.Timestamp]
+        f_default_source: optional[identity[DjstripeDjstripePaymentMethodRows]]
             inverse upcoming_invoices deletion detach
         rule: length(f_id) <= 255
         rule: length(f_account_country) <= 2
@@ -560,28 +560,28 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_InvoiceItemId key
         f_id: Core.S.djstripe_InvoiceItem_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: ExactNumber
         f_currency: Text
         f_customer: Core.S.djstripe_Customer_idKey
         f_date: Core.S.Timestamp
         f_discountable: Boolean default false
-        f_discounts: optional::<Core.S.JsonValue>
-        f_invoice: optional::<Core.S.djstripe_Invoice_idKey>
+        f_discounts: optional[Core.S.JsonValue]
+        f_invoice: optional[Core.S.djstripe_Invoice_idKey]
         f_period: Core.S.JsonValue
         f_period_end: Core.S.Timestamp
         f_period_start: Core.S.Timestamp
-        f_plan: optional::<identity::<DjstripePlanRows>> inverse invoiceitem_set deletion detach
-        f_price: optional::<identity::<DjstripePriceRows>> inverse invoiceitems deletion detach
+        f_plan: optional[identity[DjstripePlanRows]] inverse invoiceitem_set deletion detach
+        f_price: optional[identity[DjstripePriceRows]] inverse invoiceitems deletion detach
         f_proration: Boolean default false
-        f_quantity: optional::<Integer>
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
-        f_unit_amount: optional::<Integer>
-        f_unit_amount_decimal: optional::<ExactNumber>
+        f_quantity: optional[Integer]
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
+        f_unit_amount: optional[Integer]
+        f_unit_amount_decimal: optional[ExactNumber]
         rule: length(f_id) <= 255
         rule: length(f_currency) <= 3
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
@@ -601,31 +601,31 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_LineItemId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
         f_amount_excluding_tax: Integer
         f_currency: Text
-        f_discount_amounts: optional::<Core.S.JsonValue>
+        f_discount_amounts: optional[Core.S.JsonValue]
         f_discountable: Boolean default false
-        f_discounts: optional::<Core.S.JsonValue>
-        f_invoice_item: optional::<Core.S.djstripe_InvoiceItem_idKey>
+        f_discounts: optional[Core.S.JsonValue]
+        f_invoice_item: optional[Core.S.djstripe_InvoiceItem_idKey]
         f_period: Core.S.JsonValue
         f_period_end: Core.S.Timestamp
         f_period_start: Core.S.Timestamp
         f_price: Core.S.JsonValue
         f_proration: Boolean default false
         f_proration_details: Core.S.JsonValue
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
-        f_subscription_item: optional::<Core.S.djstripe_SubscriptionItem_idKey>
-        f_tax_amounts: optional::<Core.S.JsonValue>
-        f_tax_rates: optional::<Core.S.JsonValue>
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
+        f_subscription_item: optional[Core.S.djstripe_SubscriptionItem_idKey]
+        f_tax_amounts: optional[Core.S.JsonValue]
+        f_tax_rates: optional[Core.S.JsonValue]
         f_type: Text
-        f_unit_amount_excluding_tax: optional::<ExactNumber>
-        f_quantity: optional::<Integer>
+        f_unit_amount_excluding_tax: optional[ExactNumber]
+        f_quantity: optional[Integer]
         rule: length(f_id) <= 255
         rule: length(f_currency) <= 3
         rule: length(f_type) <= 255
@@ -656,25 +656,25 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PlanId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_active: Boolean
         f_aggregate_usage: Text default ""
-        f_amount: optional::<ExactNumber>
-        f_amount_decimal: optional::<ExactNumber>
+        f_amount: optional[ExactNumber]
+        f_amount_decimal: optional[ExactNumber]
         f_billing_scheme: Text default ""
         f_currency: Text
         f_interval: Text
-        f_interval_count: optional::<Integer>
+        f_interval_count: optional[Integer]
         f_nickname: Text default ""
-        f_product: optional::<Core.S.djstripe_Product_idKey>
-        f_tiers: optional::<Core.S.JsonValue>
-        f_tiers_mode: optional::<Text>
-        f_transform_usage: optional::<Core.S.JsonValue>
-        f_trial_period_days: optional::<Integer>
+        f_product: optional[Core.S.djstripe_Product_idKey]
+        f_tiers: optional[Core.S.JsonValue]
+        f_tiers_mode: optional[Text]
+        f_transform_usage: optional[Core.S.JsonValue]
+        f_trial_period_days: optional[Integer]
         f_usage_type: Text default "licensed"
         rule: length(f_id) <= 255
         rule: length(f_aggregate_usage) <= 255
@@ -702,43 +702,43 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionId key
         f_id: Core.S.djstripe_Subscription_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_application_fee_percent: optional::<ExactNumber>
-        f_billing_cycle_anchor: optional::<Core.S.Timestamp>
-        f_billing_thresholds: optional::<Core.S.JsonValue>
-        f_cancel_at: optional::<Core.S.Timestamp>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_application_fee_percent: optional[ExactNumber]
+        f_billing_cycle_anchor: optional[Core.S.Timestamp]
+        f_billing_thresholds: optional[Core.S.JsonValue]
+        f_cancel_at: optional[Core.S.Timestamp]
         f_cancel_at_period_end: Boolean default false
-        f_canceled_at: optional::<Core.S.Timestamp>
+        f_canceled_at: optional[Core.S.Timestamp]
         f_collection_method: Text
         f_current_period_end: Core.S.Timestamp
         f_current_period_start: Core.S.Timestamp
         f_customer: Core.S.djstripe_Customer_idKey
-        f_days_until_due: optional::<Integer>
-        f_default_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
-        f_default_source: optional::<identity::<DjstripeDjstripePaymentMethodRows>>
+        f_days_until_due: optional[Integer]
+        f_default_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
+        f_default_source: optional[identity[DjstripeDjstripePaymentMethodRows]]
             inverse subscriptions deletion detach
-        f_discount: optional::<Core.S.JsonValue>
-        f_ended_at: optional::<Core.S.Timestamp>
-        f_latest_invoice: optional::<Core.S.djstripe_Invoice_idKey>
-        f_next_pending_invoice_item_invoice: optional::<Core.S.Timestamp>
-        f_pause_collection: optional::<Core.S.JsonValue>
-        f_pending_invoice_item_interval: optional::<Core.S.JsonValue>
-        f_pending_setup_intent: optional::<Core.S.djstripe_SetupIntent_idKey>
-        f_pending_update: optional::<Core.S.JsonValue>
-        f_plan: optional::<identity::<DjstripePlanRows>> inverse subscriptions deletion cascade
+        f_discount: optional[Core.S.JsonValue]
+        f_ended_at: optional[Core.S.Timestamp]
+        f_latest_invoice: optional[Core.S.djstripe_Invoice_idKey]
+        f_next_pending_invoice_item_invoice: optional[Core.S.Timestamp]
+        f_pause_collection: optional[Core.S.JsonValue]
+        f_pending_invoice_item_interval: optional[Core.S.JsonValue]
+        f_pending_setup_intent: optional[Core.S.djstripe_SetupIntent_idKey]
+        f_pending_update: optional[Core.S.JsonValue]
+        f_plan: optional[identity[DjstripePlanRows]] inverse subscriptions deletion cascade
         f_proration_behavior: Text default "create_prorations"
-        f_proration_date: optional::<Core.S.Timestamp>
-        f_quantity: optional::<Integer>
-        f_schedule: optional::<identity::<DjstripeSubscriptionScheduleRows>>
+        f_proration_date: optional[Core.S.Timestamp]
+        f_quantity: optional[Integer]
+        f_schedule: optional[identity[DjstripeSubscriptionScheduleRows]]
             inverse subscriptions deletion cascade
-        f_start_date: optional::<Core.S.Timestamp>
+        f_start_date: optional[Core.S.Timestamp]
         f_status: Text
-        f_trial_end: optional::<Core.S.Timestamp>
-        f_trial_start: optional::<Core.S.Timestamp>
+        f_trial_end: optional[Core.S.Timestamp]
+        f_trial_start: optional[Core.S.Timestamp]
         rule: length(f_id) <= 255
         rule: length(f_collection_method) <= 255
         rule: length(f_proration_behavior) <= 255
@@ -760,18 +760,18 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionItemId key
         f_id: Core.S.djstripe_SubscriptionItem_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_billing_thresholds: optional::<Core.S.JsonValue>
-        f_plan: identity::<DjstripePlanRows> inverse subscription_items deletion cascade
-        f_price: optional::<identity::<
-            DjstripePriceRows>> inverse subscription_items deletion cascade
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_billing_thresholds: optional[Core.S.JsonValue]
+        f_plan: identity[DjstripePlanRows] inverse subscription_items deletion cascade
+        f_price: optional[identity[
+            DjstripePriceRows]] inverse subscription_items deletion cascade
         f_proration_behavior: Text default "create_prorations"
-        f_proration_date: optional::<Core.S.Timestamp>
-        f_quantity: optional::<Integer>
+        f_proration_date: optional[Core.S.Timestamp]
+        f_quantity: optional[Integer]
         f_subscription: Core.S.djstripe_Subscription_idKey
         rule: length(f_id) <= 255
         rule: length(f_proration_behavior) <= 255
@@ -791,23 +791,23 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SubscriptionScheduleId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_canceled_at: optional::<Core.S.Timestamp>
-        f_completed_at: optional::<Core.S.Timestamp>
-        f_current_phase: optional::<Core.S.JsonValue>
-        f_customer: identity::<DjstripeCustomerRows> inverse schedules deletion cascade
-        f_default_settings: optional::<Core.S.JsonValue>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_canceled_at: optional[Core.S.Timestamp]
+        f_completed_at: optional[Core.S.Timestamp]
+        f_current_phase: optional[Core.S.JsonValue]
+        f_customer: identity[DjstripeCustomerRows] inverse schedules deletion cascade
+        f_default_settings: optional[Core.S.JsonValue]
         f_end_behavior: Text
-        f_phases: optional::<Core.S.JsonValue>
-        f_released_at: optional::<Core.S.Timestamp>
-        f_released_subscription: optional::<identity::<DjstripeSubscriptionRows>>
+        f_phases: optional[Core.S.JsonValue]
+        f_released_at: optional[Core.S.Timestamp]
+        f_released_subscription: optional[identity[DjstripeSubscriptionRows]]
             inverse released_schedules deletion detach
         f_status: Text
-        f_subscription: optional::<identity::<DjstripeSubscriptionRows>>
+        f_subscription: optional[identity[DjstripeSubscriptionRows]]
             inverse subscriptions deletion detach
         rule: length(f_id) <= 255
         rule: length(f_end_behavior) <= 255
@@ -826,18 +826,18 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ShippingRateId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_active: Boolean default true
         f_display_name: Text default ""
         f_fixed_amount: Core.S.JsonValue
         f_type: Text default "fixed_amount"
-        f_delivery_estimate: optional::<Core.S.JsonValue>
+        f_delivery_estimate: optional[Core.S.JsonValue]
         f_tax_behavior: Text
-        f_tax_code: optional::<Core.S.djstripe_TaxCode_idKey>
+        f_tax_code: optional[Core.S.djstripe_TaxCode_idKey]
         rule: length(f_id) <= 255
         rule: length(f_display_name) <= 50
         rule: length(f_type) <= 255
@@ -856,11 +856,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxCodeId key
         f_id: Core.S.djstripe_TaxCode_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_name: Text
         rule: length(f_id) <= 255
         rule: length(f_name) <= 128
@@ -878,13 +878,13 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxIdId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_country: Text
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
         f_type: Text
         f_value: Text
         rule: length(f_id) <= 255
@@ -905,11 +905,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TaxRateId key
         f_id: Core.S.djstripe_TaxRate_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_active: Boolean default true
         f_country: Text default ""
         f_display_name: Text default ""
@@ -938,14 +938,14 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UsageRecordId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_quantity: Integer
         f_subscription_item: Core.S.djstripe_SubscriptionItem_idKey
-        f_timestamp: optional::<Core.S.Timestamp>
+        f_timestamp: optional[Core.S.Timestamp]
         f_action: Text default "increment"
         rule: length(f_id) <= 255
         rule: f_quantity >= 0
@@ -965,15 +965,15 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_UsageRecordSummaryId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_invoice: optional::<Core.S.djstripe_Invoice_idKey>
-        f_period: optional::<Core.S.JsonValue>
-        f_period_end: optional::<Core.S.Timestamp>
-        f_period_start: optional::<Core.S.Timestamp>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_invoice: optional[Core.S.djstripe_Invoice_idKey]
+        f_period: optional[Core.S.JsonValue]
+        f_period_end: optional[Core.S.Timestamp]
+        f_period_start: optional[Core.S.Timestamp]
         f_total_usage: Integer
         f_subscription_item: Core.S.djstripe_SubscriptionItem_idKey
         rule: length(f_id) <= 255
@@ -993,37 +993,37 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SessionId key
         f_id: Core.S.djstripe_Session_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_amount_total: optional::<Integer>
-        f_amount_subtotal: optional::<Integer>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_amount_total: optional[Integer]
+        f_amount_subtotal: optional[Integer]
         f_billing_address_collection: Text
         f_cancel_url: Text
         f_client_reference_id: Text
-        f_currency: optional::<Text>
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
+        f_currency: optional[Text]
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
         f_customer_email: Text
-        f_display_items: optional::<Core.S.JsonValue>
-        f_line_items: optional::<Core.S.JsonValue>
+        f_display_items: optional[Core.S.JsonValue]
+        f_line_items: optional[Core.S.JsonValue]
         f_locale: Text
         f_mode: Text
-        f_payment_intent: optional::<Core.S.djstripe_PaymentIntent_idKey>
+        f_payment_intent: optional[Core.S.djstripe_PaymentIntent_idKey]
         f_payment_method_types: Core.S.JsonValue
-        f_payment_status: optional::<Text>
-        f_setup_intent: optional::<Core.S.djstripe_SetupIntent_idKey>
-        f_shipping_address_collection: optional::<Core.S.JsonValue>
-        f_shipping_cost: optional::<Core.S.JsonValue>
-        f_shipping_details: optional::<Core.S.JsonValue>
-        f_shipping_options: optional::<Core.S.JsonValue>
-        f_status: optional::<Text>
+        f_payment_status: optional[Text]
+        f_setup_intent: optional[Core.S.djstripe_SetupIntent_idKey]
+        f_shipping_address_collection: optional[Core.S.JsonValue]
+        f_shipping_cost: optional[Core.S.JsonValue]
+        f_shipping_details: optional[Core.S.JsonValue]
+        f_shipping_options: optional[Core.S.JsonValue]
+        f_status: optional[Text]
         f_submit_type: Text
-        f_subscription: optional::<Core.S.djstripe_Subscription_idKey>
+        f_subscription: optional[Core.S.djstripe_Subscription_idKey]
         f_success_url: Text
-        f_total_details: optional::<Core.S.JsonValue>
-        f_url: optional::<Text>
+        f_total_details: optional[Core.S.JsonValue]
+        f_url: optional[Text]
         rule: length(f_id) <= 255
         rule: length(f_billing_address_collection) <= 255
         rule: length(f_cancel_url) <= 5000
@@ -1055,11 +1055,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ApplicationFeeId key
         f_id: Core.S.djstripe_ApplicationFee_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_account: Core.S.djstripe_Account_idKey
         f_amount: Integer
         f_amount_refunded: Integer
@@ -1085,11 +1085,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ApplicationFeeRefundId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
         f_balance_transaction: Core.S.djstripe_BalanceTransaction_idKey
         f_currency: Text
@@ -1130,19 +1130,19 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TransferId key
         f_id: Core.S.djstripe_Transfer_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: ExactNumber
-        f_amount_reversed: optional::<ExactNumber>
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_amount_reversed: optional[ExactNumber]
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_currency: Text
-        f_destination: optional::<Text>
-        f_destination_payment: optional::<Text>
+        f_destination: optional[Text]
+        f_destination_payment: optional[Text]
         f_reversed: Boolean default false
-        f_source_transaction: optional::<Text>
+        f_source_transaction: optional[Text]
         f_source_type: Text
         f_transfer_group: Text default ""
         rule: length(f_id) <= 255
@@ -1166,13 +1166,13 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_TransferReversalId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_currency: Text
         f_transfer: Core.S.djstripe_Transfer_idKey
         rule: length(f_id) <= 255
@@ -1192,15 +1192,15 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_BalanceTransactionId key
         f_id: Core.S.djstripe_BalanceTransaction_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
         f_available_on: Core.S.Timestamp
         f_currency: Text
-        f_exchange_rate: optional::<ExactNumber>
+        f_exchange_rate: optional[ExactNumber]
         f_fee: Integer
         f_fee_details: Core.S.JsonValue
         f_net: Integer
@@ -1231,49 +1231,49 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ChargeId key
         f_id: Core.S.djstripe_Charge_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: ExactNumber
-        f_amount_captured: optional::<ExactNumber>
+        f_amount_captured: optional[ExactNumber]
         f_amount_refunded: ExactNumber
         f_application: Text
-        f_application_fee: optional::<Core.S.djstripe_ApplicationFee_idKey>
-        f_application_fee_amount: optional::<ExactNumber>
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
-        f_billing_details: optional::<Core.S.JsonValue>
+        f_application_fee: optional[Core.S.djstripe_ApplicationFee_idKey]
+        f_application_fee_amount: optional[ExactNumber]
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
+        f_billing_details: optional[Core.S.JsonValue]
         f_calculated_statement_descriptor: Text default ""
         f_captured: Boolean default false
         f_currency: Text
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
-        f_dispute: optional::<Core.S.djstripe_Dispute_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
+        f_dispute: optional[Core.S.djstripe_Dispute_idKey]
         f_disputed: Boolean default false
         f_failure_code: Text default ""
         f_failure_message: Text default ""
-        f_fraud_details: optional::<Core.S.JsonValue>
-        f_invoice: optional::<Core.S.djstripe_Invoice_idKey>
-        f_on_behalf_of: optional::<Core.S.djstripe_Account_idKey>
-        f_outcome: optional::<Core.S.JsonValue>
+        f_fraud_details: optional[Core.S.JsonValue]
+        f_invoice: optional[Core.S.djstripe_Invoice_idKey]
+        f_on_behalf_of: optional[Core.S.djstripe_Account_idKey]
+        f_outcome: optional[Core.S.JsonValue]
         f_paid: Boolean default false
-        f_payment_intent: optional::<Core.S.djstripe_PaymentIntent_idKey>
-        f_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
-        f_payment_method_details: optional::<Core.S.JsonValue>
+        f_payment_intent: optional[Core.S.djstripe_PaymentIntent_idKey]
+        f_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
+        f_payment_method_details: optional[Core.S.JsonValue]
         f_receipt_email: Text default ""
         f_receipt_number: Text default ""
         f_receipt_url: Text default ""
         f_refunded: Boolean default false
-        f_shipping: optional::<Core.S.JsonValue>
-        f_source: optional::<identity::<DjstripeDjstripePaymentMethodRows>>
+        f_shipping: optional[Core.S.JsonValue]
+        f_source: optional[identity[DjstripeDjstripePaymentMethodRows]]
             inverse charges deletion detach
-        f_source_transfer: optional::<Core.S.djstripe_Transfer_idKey>
-        f_statement_descriptor: optional::<Text>
-        f_statement_descriptor_suffix: optional::<Text>
+        f_source_transfer: optional[Core.S.djstripe_Transfer_idKey]
+        f_statement_descriptor: optional[Text]
+        f_statement_descriptor_suffix: optional[Text]
         f_status: Text
-        f_transfer: optional::<Core.S.djstripe_Transfer_idKey>
-        f_transfer_data: optional::<Core.S.JsonValue>
-        f_transfer_group: optional::<Text>
+        f_transfer: optional[Core.S.djstripe_Transfer_idKey]
+        f_transfer_data: optional[Core.S.JsonValue]
+        f_transfer_group: optional[Text]
         rule: length(f_id) <= 255
         rule: length(f_application) <= 255
         rule: length(f_calculated_statement_descriptor) <= 22
@@ -1301,18 +1301,18 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_MandateId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_customer_acceptance: Core.S.JsonValue
         f_payment_method: Core.S.djstripe_PaymentMethod_idKey
         f_payment_method_details: Core.S.JsonValue
         f_status: Text
         f_type: Text
-        f_multi_use: optional::<Core.S.JsonValue>
-        f_single_use: optional::<Core.S.JsonValue>
+        f_multi_use: optional[Core.S.JsonValue]
+        f_single_use: optional[Core.S.JsonValue]
         rule: length(f_id) <= 255
         rule: length(f_status) <= 255
         rule: length(f_type) <= 255
@@ -1330,21 +1330,21 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ProductId key
         f_id: Core.S.djstripe_Product_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_name: Text
         f_type: Text
-        f_active: optional::<Boolean>
-        f_attributes: optional::<Core.S.JsonValue>
+        f_active: optional[Boolean]
+        f_attributes: optional[Core.S.JsonValue]
         f_caption: Text default ""
-        f_deactivate_on: optional::<Core.S.JsonValue>
-        f_images: optional::<Core.S.JsonValue>
-        f_package_dimensions: optional::<Core.S.JsonValue>
-        f_shippable: optional::<Boolean>
-        f_url: optional::<Text>
+        f_deactivate_on: optional[Core.S.JsonValue]
+        f_images: optional[Core.S.JsonValue]
+        f_package_dimensions: optional[Core.S.JsonValue]
+        f_shippable: optional[Boolean]
+        f_url: optional[Text]
         f_statement_descriptor: Text default ""
         f_unit_label: Text default ""
         rule: length(f_id) <= 255
@@ -1368,34 +1368,34 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CustomerId key
         f_id: Core.S.djstripe_Customer_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_address: optional::<Core.S.JsonValue>
-        f_balance: optional::<Integer> default 0
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_address: optional[Core.S.JsonValue]
+        f_balance: optional[Integer] default 0
         f_currency: Text default ""
-        f_default_source: optional::<identity::<DjstripeDjstripePaymentMethodRows>>
+        f_default_source: optional[identity[DjstripeDjstripePaymentMethodRows]]
             inverse customers deletion detach
-        f_delinquent: optional::<Boolean> default false
-        f_deleted: optional::<Boolean> default false
-        f_coupon: optional::<identity::<DjstripeCouponRows>> inverse customer_set deletion detach
-        f_coupon_start: optional::<Core.S.Timestamp>
-        f_coupon_end: optional::<Core.S.Timestamp>
-        f_discount: optional::<Core.S.JsonValue>
+        f_delinquent: optional[Boolean] default false
+        f_deleted: optional[Boolean] default false
+        f_coupon: optional[identity[DjstripeCouponRows]] inverse customer_set deletion detach
+        f_coupon_start: optional[Core.S.Timestamp]
+        f_coupon_end: optional[Core.S.Timestamp]
+        f_discount: optional[Core.S.JsonValue]
         f_email: Text default ""
         f_invoice_prefix: Text default ""
-        f_invoice_settings: optional::<Core.S.JsonValue>
-        f_default_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
+        f_invoice_settings: optional[Core.S.JsonValue]
+        f_default_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
         f_name: Text default ""
         f_phone: Text default ""
-        f_preferred_locales: optional::<Core.S.JsonValue>
-        f_shipping: optional::<Core.S.JsonValue>
+        f_preferred_locales: optional[Core.S.JsonValue]
+        f_shipping: optional[Core.S.JsonValue]
         f_tax_exempt: Text default ""
-        f_subscriber: optional::<identity::<Core.KpiOrganizationRows>>
+        f_subscriber: optional[identity[Core.KpiOrganizationRows]]
             inverse djstripe_customers deletion detach
-        f_date_purged: optional::<Core.S.Timestamp>
+        f_date_purged: optional[Core.S.Timestamp]
         rule: length(f_id) <= 255
         rule: length(f_currency) <= 3
         rule: length(f_email) <= 5000
@@ -1419,20 +1419,20 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_DisputeId key
         f_id: Core.S.djstripe_Dispute_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_balance_transactions: Core.S.JsonValue default []
-        f_charge: optional::<Core.S.djstripe_Charge_idKey>
+        f_charge: optional[Core.S.djstripe_Charge_idKey]
         f_currency: Text
         f_evidence: Core.S.JsonValue
         f_evidence_details: Core.S.JsonValue
         f_is_charge_refundable: Boolean
-        f_payment_intent: optional::<Core.S.djstripe_PaymentIntent_idKey>
+        f_payment_intent: optional[Core.S.djstripe_PaymentIntent_idKey]
         f_reason: Text
         f_status: Text
         rule: length(f_id) <= 255
@@ -1454,11 +1454,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_EventId key
         f_id: Core.S.djstripe_Event_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_api_version: Text
         f_data: Core.S.JsonValue
         f_request_id: Text default ""
@@ -1482,11 +1482,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FileId key
         f_id: Core.S.djstripe_File_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_filename: Text
         f_purpose: Text
         f_size: Integer
@@ -1512,12 +1512,12 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FileLinkId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_expires_at: optional::<Core.S.Timestamp>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_expires_at: optional[Core.S.Timestamp]
         f_file: Core.S.djstripe_File_idKey
         f_url: Text
         rule: length(f_id) <= 255
@@ -1536,32 +1536,32 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PaymentIntentId key
         f_id: Core.S.djstripe_PaymentIntent_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
         f_description: Text default ""
         f_amount: Integer
         f_amount_capturable: Integer
         f_amount_received: Integer
-        f_canceled_at: optional::<Core.S.Timestamp> default null
+        f_canceled_at: optional[Core.S.Timestamp] default null
         f_cancellation_reason: Text
         f_capture_method: Text
         f_client_secret: Text
         f_confirmation_method: Text
         f_currency: Text
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
-        f_last_payment_error: optional::<Core.S.JsonValue>
-        f_next_action: optional::<Core.S.JsonValue>
-        f_on_behalf_of: optional::<Core.S.djstripe_Account_idKey>
-        f_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
+        f_last_payment_error: optional[Core.S.JsonValue]
+        f_next_action: optional[Core.S.JsonValue]
+        f_on_behalf_of: optional[Core.S.djstripe_Account_idKey]
+        f_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
         f_payment_method_types: Core.S.JsonValue
         f_receipt_email: Text
-        f_setup_future_usage: optional::<Text>
-        f_shipping: optional::<Core.S.JsonValue>
+        f_setup_future_usage: optional[Text]
+        f_shipping: optional[Core.S.JsonValue]
         f_statement_descriptor: Text
         f_status: Text
-        f_transfer_data: optional::<Core.S.JsonValue>
+        f_transfer_data: optional[Core.S.JsonValue]
         f_transfer_group: Text
         rule: length(f_id) <= 255
         rule: length(f_description) <= 1000
@@ -1593,19 +1593,19 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SetupIntentId key
         f_id: Core.S.djstripe_SetupIntent_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_application: Text
         f_cancellation_reason: Text
         f_client_secret: Text
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
-        f_last_setup_error: optional::<Core.S.JsonValue>
-        f_next_action: optional::<Core.S.JsonValue>
-        f_on_behalf_of: optional::<Core.S.djstripe_Account_idKey>
-        f_payment_method: optional::<Core.S.djstripe_PaymentMethod_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
+        f_last_setup_error: optional[Core.S.JsonValue]
+        f_next_action: optional[Core.S.JsonValue]
+        f_on_behalf_of: optional[Core.S.djstripe_Account_idKey]
+        f_payment_method: optional[Core.S.djstripe_PaymentMethod_idKey]
         f_payment_method_types: Core.S.JsonValue
         f_status: Text
         f_usage: Text default "off_session"
@@ -1629,23 +1629,23 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PayoutId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: ExactNumber
         f_arrival_date: Core.S.Timestamp
         f_automatic: Boolean
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_currency: Text
-        f_destination: optional::<Core.S.djstripe_BankAccount_idKey>
-        f_failure_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_destination: optional[Core.S.djstripe_BankAccount_idKey]
+        f_failure_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_failure_code: Text default ""
         f_failure_message: Text default ""
         f_method: Text
-        f_original_payout: optional::<identity::<DjstripePayoutRows>> inverse payout deletion detach
-        f_reversed_by: optional::<identity::<DjstripePayoutRows>>
+        f_original_payout: optional[identity[DjstripePayoutRows]] inverse payout deletion detach
+        f_reversed_by: optional[identity[DjstripePayoutRows]]
             inverse reversed_payout deletion detach
         f_source_type: Text
         f_statement_descriptor: Text default ""
@@ -1675,24 +1675,24 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PriceId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_active: Boolean
         f_currency: Text
         f_nickname: Text
         f_product: Core.S.djstripe_Product_idKey
-        f_recurring: optional::<Core.S.JsonValue> default null
+        f_recurring: optional[Core.S.JsonValue] default null
         f_type: Text
-        f_unit_amount: optional::<Integer>
-        f_unit_amount_decimal: optional::<ExactNumber>
+        f_unit_amount: optional[Integer]
+        f_unit_amount_decimal: optional[ExactNumber]
         f_billing_scheme: Text
-        f_lookup_key: optional::<Text>
-        f_tiers: optional::<Core.S.JsonValue>
-        f_tiers_mode: optional::<Text>
-        f_transform_quantity: optional::<Core.S.JsonValue>
+        f_lookup_key: optional[Text]
+        f_tiers: optional[Core.S.JsonValue]
+        f_tiers_mode: optional[Text]
+        f_transform_quantity: optional[Core.S.JsonValue]
         rule: length(f_id) <= 255
         rule: length(f_currency) <= 3
         rule: length(f_nickname) <= 250
@@ -1716,16 +1716,16 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_RefundId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_amount: Integer
-        f_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_charge: Core.S.djstripe_Charge_idKey
         f_currency: Text
-        f_failure_balance_transaction: optional::<Core.S.djstripe_BalanceTransaction_idKey>
+        f_failure_balance_transaction: optional[Core.S.djstripe_BalanceTransaction_idKey]
         f_failure_reason: Text default ""
         f_reason: Text default ""
         f_receipt_number: Text default ""
@@ -1751,11 +1751,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_FeatureId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1771,11 +1771,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ActiveEntitlementId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1791,15 +1791,15 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_VerificationSessionId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_last_error: optional::<Core.S.JsonValue>
-        f_last_verification_report: optional::<Core.S.djstripe_VerificationReport_idKey>
-        f_redaction: optional::<Core.S.JsonValue>
-        f_verified_outputs: optional::<Core.S.JsonValue>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_last_error: optional[Core.S.JsonValue]
+        f_last_verification_report: optional[Core.S.djstripe_VerificationReport_idKey]
+        f_redaction: optional[Core.S.JsonValue]
+        f_verified_outputs: optional[Core.S.JsonValue]
         f_status: Text
         f_type: Text
         rule: length(f_id) <= 255
@@ -1819,15 +1819,15 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_VerificationReportId key
         f_id: Core.S.djstripe_VerificationReport_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_document: optional::<Core.S.JsonValue>
-        f_id_number: optional::<Core.S.JsonValue>
-        f_options: optional::<Core.S.JsonValue>
-        f_selfie: optional::<Core.S.JsonValue>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_document: optional[Core.S.JsonValue]
+        f_id_number: optional[Core.S.JsonValue]
+        f_options: optional[Core.S.JsonValue]
+        f_selfie: optional[Core.S.JsonValue]
         f_type: Text
         rule: length(f_id) <= 255
         rule: length(f_type) <= 255
@@ -1845,11 +1845,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingAuthorizationId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1865,11 +1865,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingCardId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1885,11 +1885,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingCardholderId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1905,11 +1905,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingDisputeId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1925,11 +1925,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_IssuingTransactionId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -1954,19 +1954,19 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_BankAccountId key
         f_id: Core.S.djstripe_BankAccount_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_account: optional::<Core.S.djstripe_Account_idKey>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_account: optional[Core.S.djstripe_Account_idKey]
         f_account_holder_name: Text
         f_account_holder_type: Text
         f_bank_name: Text
         f_country: Text
         f_currency: Text
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
-        f_default_for_currency: optional::<Boolean>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
+        f_default_for_currency: optional[Boolean]
         f_fingerprint: Text
         f_last4: Text
         f_routing_number: Text
@@ -1995,12 +1995,12 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_CardId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_account: optional::<Core.S.djstripe_Account_idKey>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_account: optional[Core.S.djstripe_Account_idKey]
         f_address_city: Text default ""
         f_address_country: Text default ""
         f_address_line1: Text default ""
@@ -2011,9 +2011,9 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_address_zip_check: Text default ""
         f_brand: Text
         f_country: Text default ""
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
         f_cvc_check: Text default ""
-        f_default_for_currency: optional::<Boolean>
+        f_default_for_currency: optional[Boolean]
         f_dynamic_last4: Text default ""
         f_exp_month: Integer
         f_exp_year: Integer
@@ -2056,12 +2056,12 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SourceId key
         f_id: Core.S.djstripe_Source_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
-        f_amount: optional::<ExactNumber>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
+        f_amount: optional[ExactNumber]
         f_client_secret: Text
         f_currency: Text default ""
         f_flow: Text
@@ -2070,11 +2070,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_status: Text
         f_type: Text
         f_usage: Text
-        f_code_verification: optional::<Core.S.JsonValue>
-        f_receiver: optional::<Core.S.JsonValue>
-        f_redirect: optional::<Core.S.JsonValue>
+        f_code_verification: optional[Core.S.JsonValue]
+        f_receiver: optional[Core.S.JsonValue]
+        f_redirect: optional[Core.S.JsonValue]
         f_source_data: Core.S.JsonValue
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
         rule: length(f_id) <= 255
         rule: length(f_client_secret) <= 255
         rule: length(f_currency) <= 3
@@ -2097,16 +2097,16 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_SourceTransactionId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_ach_credit_transfer: Core.S.JsonValue
-        f_amount: optional::<ExactNumber>
+        f_amount: optional[ExactNumber]
         f_currency: Text
-        f_customer_data: optional::<Core.S.JsonValue>
-        f_source: optional::<Core.S.djstripe_Source_idKey>
+        f_customer_data: optional[Core.S.JsonValue]
+        f_source: optional[Core.S.djstripe_Source_idKey]
         f_status: Text
         rule: length(f_id) <= 255
         rule: length(f_currency) <= 3
@@ -2125,44 +2125,44 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_PaymentMethodId key
         f_id: Core.S.djstripe_PaymentMethod_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_billing_details: Core.S.JsonValue
-        f_customer: optional::<Core.S.djstripe_Customer_idKey>
+        f_customer: optional[Core.S.djstripe_Customer_idKey]
         f_type: Text
-        f_acss_debit: optional::<Core.S.JsonValue>
-        f_affirm: optional::<Core.S.JsonValue>
-        f_afterpay_clearpay: optional::<Core.S.JsonValue>
-        f_alipay: optional::<Core.S.JsonValue>
-        f_au_becs_debit: optional::<Core.S.JsonValue>
-        f_bacs_debit: optional::<Core.S.JsonValue>
-        f_bancontact: optional::<Core.S.JsonValue>
-        f_blik: optional::<Core.S.JsonValue>
-        f_boleto: optional::<Core.S.JsonValue>
-        f_card: optional::<Core.S.JsonValue>
-        f_card_present: optional::<Core.S.JsonValue>
-        f_customer_balance: optional::<Core.S.JsonValue>
-        f_eps: optional::<Core.S.JsonValue>
-        f_fpx: optional::<Core.S.JsonValue>
-        f_giropay: optional::<Core.S.JsonValue>
-        f_grabpay: optional::<Core.S.JsonValue>
-        f_ideal: optional::<Core.S.JsonValue>
-        f_interac_present: optional::<Core.S.JsonValue>
-        f_klarna: optional::<Core.S.JsonValue>
-        f_konbini: optional::<Core.S.JsonValue>
-        f_link: optional::<Core.S.JsonValue>
-        f_oxxo: optional::<Core.S.JsonValue>
-        f_p24: optional::<Core.S.JsonValue>
-        f_paynow: optional::<Core.S.JsonValue>
-        f_pix: optional::<Core.S.JsonValue>
-        f_promptpay: optional::<Core.S.JsonValue>
-        f_sepa_debit: optional::<Core.S.JsonValue>
-        f_sofort: optional::<Core.S.JsonValue>
-        f_us_bank_account: optional::<Core.S.JsonValue>
-        f_wechat_pay: optional::<Core.S.JsonValue>
+        f_acss_debit: optional[Core.S.JsonValue]
+        f_affirm: optional[Core.S.JsonValue]
+        f_afterpay_clearpay: optional[Core.S.JsonValue]
+        f_alipay: optional[Core.S.JsonValue]
+        f_au_becs_debit: optional[Core.S.JsonValue]
+        f_bacs_debit: optional[Core.S.JsonValue]
+        f_bancontact: optional[Core.S.JsonValue]
+        f_blik: optional[Core.S.JsonValue]
+        f_boleto: optional[Core.S.JsonValue]
+        f_card: optional[Core.S.JsonValue]
+        f_card_present: optional[Core.S.JsonValue]
+        f_customer_balance: optional[Core.S.JsonValue]
+        f_eps: optional[Core.S.JsonValue]
+        f_fpx: optional[Core.S.JsonValue]
+        f_giropay: optional[Core.S.JsonValue]
+        f_grabpay: optional[Core.S.JsonValue]
+        f_ideal: optional[Core.S.JsonValue]
+        f_interac_present: optional[Core.S.JsonValue]
+        f_klarna: optional[Core.S.JsonValue]
+        f_konbini: optional[Core.S.JsonValue]
+        f_link: optional[Core.S.JsonValue]
+        f_oxxo: optional[Core.S.JsonValue]
+        f_p24: optional[Core.S.JsonValue]
+        f_paynow: optional[Core.S.JsonValue]
+        f_pix: optional[Core.S.JsonValue]
+        f_promptpay: optional[Core.S.JsonValue]
+        f_sepa_debit: optional[Core.S.JsonValue]
+        f_sofort: optional[Core.S.JsonValue]
+        f_us_bank_account: optional[Core.S.JsonValue]
+        f_wechat_pay: optional[Core.S.JsonValue]
         rule: length(f_id) <= 255
         rule: length(f_type) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
@@ -2179,11 +2179,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_EarlyFraudWarningId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -2199,11 +2199,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ReviewId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         rule: length(f_id) <= 255
         rule: f_djstripe_id >= -9223372036854775808 and f_djstripe_id <= 9223372036854775807
     }
@@ -2219,14 +2219,14 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_ScheduledQueryRunId key
         f_id: Text
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_data_load_time: Core.S.Timestamp
-        f_error: optional::<Core.S.JsonValue>
-        f_file: optional::<Core.S.djstripe_File_idKey>
+        f_error: optional[Core.S.JsonValue]
+        f_file: optional[Core.S.djstripe_File_idKey]
         f_result_available_until: Core.S.Timestamp
         f_sql: Text
         f_status: Text
@@ -2249,11 +2249,11 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_stripe_data: Core.S.JsonValue default {}
         f_djstripe_id: Core.S.djstripe_WebhookEndpointId key
         f_id: Core.S.djstripe_WebhookEndpoint_idKey
-        f_djstripe_owner_account: optional::<Core.S.djstripe_Account_idKey>
-        f_livemode: optional::<Boolean> default null
-        f_created: optional::<Core.S.Timestamp>
-        f_metadata: optional::<Core.S.JsonValue>
-        f_description: optional::<Text>
+        f_djstripe_owner_account: optional[Core.S.djstripe_Account_idKey]
+        f_livemode: optional[Boolean] default null
+        f_created: optional[Core.S.Timestamp]
+        f_metadata: optional[Core.S.JsonValue]
+        f_description: optional[Text]
         f_api_version: Text
         f_enabled_events: Core.S.JsonValue
         f_secret: Text
@@ -2290,15 +2290,15 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         f_processed: Boolean default false
         f_exception: Text
         f_traceback: Text
-        f_event: optional::<Core.S.djstripe_Event_idKey>
+        f_event: optional[Core.S.djstripe_Event_idKey]
         f_djstripe_version: Text
             default lifecycle.djstripeVersion()
         f_created: Core.S.Timestamp
             assigned lifecycle.currentTimeOnSave() on create
         f_updated: Core.S.Timestamp
             assigned lifecycle.currentTimeOnSave() on create, sourceUpdateIncludes_updated
-        f_stripe_trigger_account: optional::<Core.S.djstripe_Account_idKey>
-        f_webhook_endpoint: optional::<Core.S.djstripe_WebhookEndpoint_idKey>
+        f_stripe_trigger_account: optional[Core.S.djstripe_Account_idKey]
+        f_webhook_endpoint: optional[Core.S.djstripe_WebhookEndpoint_idKey]
         rule: length(f_exception) <= 128
         rule: length(f_djstripe_version) <= 32
         rule: f_id >= -9223372036854775808 and f_id <= 9223372036854775807
@@ -2312,13 +2312,13 @@ export module KoboBilling<public component Core: R.KoboRelational> {
             assigned lifecycle.planAddOnUid(f_id, "addon_") on create
             default ""
         f_created: Core.S.Timestamp
-        f_organization: optional::<identity::<Core.KpiOrganizationRows>>
+        f_organization: optional[identity[Core.KpiOrganizationRows]]
             inverse planaddon_set deletion detach
         f_usage_limits: Core.S.JsonValue
             default lifecycle.defaultAddOnLimits()
         f_limits_remaining: Core.S.JsonValue
             default lifecycle.defaultAddOnLimits()
-        f_product: optional::<Core.S.djstripe_Product_idKey>
+        f_product: optional[Core.S.djstripe_Product_idKey]
         f_charge: Core.S.djstripe_Charge_idKey
         rule: length(f_id) <= 27
     }
@@ -2328,7 +2328,7 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record KpiExceededLimitCounter {
         f_id: Core.S.kpi_ExceededLimitCounterId key
-        f_user: identity::<Core.KpiUserRows> inverse exceeded_limit_counters deletion cascade
+        f_user: identity[Core.KpiUserRows] inverse exceeded_limit_counters deletion cascade
         f_days: Integer default 0
         f_limit_type: Text
         f_date_created: Core.S.Timestamp
@@ -2345,8 +2345,8 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record DjstripeInvoice_default_tax_rates {
         f_id: Core.S.djstripe_Invoice_default_tax_ratesId key
-        f_invoice: identity::<DjstripeInvoiceRows> deletion cascade
-        f_taxrate: identity::<DjstripeTaxRateRows> deletion cascade
+        f_invoice: identity[DjstripeInvoiceRows] deletion cascade
+        f_taxrate: identity[DjstripeTaxRateRows] deletion cascade
         rule: f_id >= -2147483648 and f_id <= 2147483647
     }
     public resource DjstripeInvoice_default_tax_ratesRows of DjstripeInvoice_default_tax_rates {
@@ -2355,8 +2355,8 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record DjstripeInvoiceItem_tax_rates {
         f_id: Core.S.djstripe_InvoiceItem_tax_ratesId key
-        f_invoiceitem: identity::<DjstripeInvoiceItemRows> deletion cascade
-        f_taxrate: identity::<DjstripeTaxRateRows> deletion cascade
+        f_invoiceitem: identity[DjstripeInvoiceItemRows] deletion cascade
+        f_taxrate: identity[DjstripeTaxRateRows] deletion cascade
         rule: f_id >= -2147483648 and f_id <= 2147483647
     }
     public resource DjstripeInvoiceItem_tax_ratesRows of DjstripeInvoiceItem_tax_rates {
@@ -2365,8 +2365,8 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record DjstripeSubscription_default_tax_rates {
         f_id: Core.S.djstripe_Subscription_default_tax_ratesId key
-        f_subscription: identity::<DjstripeSubscriptionRows> deletion cascade
-        f_taxrate: identity::<DjstripeTaxRateRows> deletion cascade
+        f_subscription: identity[DjstripeSubscriptionRows] deletion cascade
+        f_taxrate: identity[DjstripeTaxRateRows] deletion cascade
         rule: f_id >= -2147483648 and f_id <= 2147483647
     }
     public resource DjstripeSubscription_default_tax_ratesRows
@@ -2376,8 +2376,8 @@ export module KoboBilling<public component Core: R.KoboRelational> {
     }
     public record DjstripeSubscriptionItem_tax_rates {
         f_id: Core.S.djstripe_SubscriptionItem_tax_ratesId key
-        f_subscriptionitem: identity::<DjstripeSubscriptionItemRows> deletion cascade
-        f_taxrate: identity::<DjstripeTaxRateRows> deletion cascade
+        f_subscriptionitem: identity[DjstripeSubscriptionItemRows] deletion cascade
+        f_taxrate: identity[DjstripeTaxRateRows] deletion cascade
         rule: f_id >= -2147483648 and f_id <= 2147483647
     }
     public resource DjstripeSubscriptionItem_tax_ratesRows of DjstripeSubscriptionItem_tax_rates {
@@ -2385,28 +2385,28 @@ export module KoboBilling<public component Core: R.KoboRelational> {
         unique (f_subscriptionitem, f_taxrate)
     }
 
-    query loadDjstripeInvoice_default_tax_rates(owner: identity::<DjstripeInvoiceRows>) {
+    query loadDjstripeInvoice_default_tax_rates(owner: identity[DjstripeInvoiceRows]) {
         select {
             from DjstripeInvoice_default_tax_ratesRows as link
             where link.f_invoice == owner
             show target=link.f_taxrate
         }
     }
-    query loadDjstripeInvoiceItem_tax_rates(owner: identity::<DjstripeInvoiceItemRows>) {
+    query loadDjstripeInvoiceItem_tax_rates(owner: identity[DjstripeInvoiceItemRows]) {
         select {
             from DjstripeInvoiceItem_tax_ratesRows as link
             where link.f_invoiceitem == owner
             show target=link.f_taxrate
         }
     }
-    query loadDjstripeSubscription_default_tax_rates(owner: identity::<DjstripeSubscriptionRows>) {
+    query loadDjstripeSubscription_default_tax_rates(owner: identity[DjstripeSubscriptionRows]) {
         select {
             from DjstripeSubscription_default_tax_ratesRows as link
             where link.f_subscription == owner
             show target=link.f_taxrate
         }
     }
-    query loadDjstripeSubscriptionItem_tax_rates(owner: identity::<DjstripeSubscriptionItemRows>) {
+    query loadDjstripeSubscriptionItem_tax_rates(owner: identity[DjstripeSubscriptionItemRows]) {
         select {
             from DjstripeSubscriptionItem_tax_ratesRows as link
             where link.f_subscriptionitem == owner

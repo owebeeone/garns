@@ -49,8 +49,8 @@ They add no storage configuration or claim of executable backend support.
 Templated consumers are bound explicitly at file scope:
 
 ```garns
-create ApplicationBuild::<Text> as mainBuild
-create ApplicationDeployment::<Text> as mainDeployment
+create ApplicationBuild[Text] as mainBuild
+create ApplicationDeployment[Text] as mainDeployment
 ```
 
 The complete [templated fixture](tests/analysis_fixtures/main.garns) forwards this
@@ -85,7 +85,7 @@ code generation and migration planning are not implemented by this command.
 
 The library exports `parse_document`, `make_parser`, `parse_text`, `tree_document`, `ValidationError` and `ParserLimitError` from `garns`. It parses complete input with a strict conflict-free LALR grammar and preserves grammar tokens, documentation comments and source locations in a concrete syntax tree. Ordinary comments and whitespace are ignored by the grammar; the CST is not a lossless formatter representation. `garns/grammar.lark` is the canonical grammar source for this development baseline.
 
-CST JSON uses schema `garns.cst.v2`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
+CST JSON uses schema `garns.cst.v3`. Spans are half-open Python Unicode character offsets, with one-based line/column positions; offsets are not UTF-8 byte offsets. Source digests hash the original UTF-8 bytes. CRLF input is preserved by the CLI. Numeric spellings remain tokens rather than being converted through floating point.
 
 `parse_document(source, filename, engine="auto")` and the CLI prefer the optional
 Rust extension. If it is absent or incompatible, they use Python/Lark; native
@@ -94,7 +94,7 @@ syntax, depth-budget and internal errors never trigger fallback. Set
 `make_parser` and `parse_text` explicitly expose Python/Lark's raw new tree.
 Both runtimes use one grammar and return the same CST document contract. See
 [the native build instructions](native/parser/README.md) and
-[the CST v2 contract](dev-docs/LALR-CST-Contract.md).
+[the CST v3 contract](dev-docs/LALR-CST-Contract.md).
 
 CST documents support 128 retained node levels, with flat Boolean chains not
 consuming artificial nesting depth. Deeper input produces `E_PARSE_LIMIT` and
@@ -169,7 +169,7 @@ remain unmapped until reviewed. Package-only imports do not activate renamers.
 Naming validation does not certify a physical schema or database baseline.
 
 [Named ordinary inheritance](dev-docs/NamedInheritancePaths.md) uses
-`inherits Base::<Arguments> as name`. At concrete instantiation, inherited branches
+`inherits Base[Arguments] as name`. At concrete instantiation, inherited branches
 that contribute storage require names. The aliases work in normal member lookup
 and renamer paths, preserve inherited identity, and add no allocation. Type-only
 inheritance can remain unnamed.
@@ -183,4 +183,4 @@ execute the same bounded physical contract against those databases.
 
 See [frontend structure](FRONTEND_STRUCTURE.md) for the stages, source ownership and the distinction between a declaration, a template binding environment and a selected instance. [Promotion evidence](FRONTEND_PROMOTION.md) records inherited-module tests and current limits. The public application corpus remains separately authored work; syntax acceptance does not prove semantic completeness.
 
-Validation expressions on `type` and `intent` declarations use `$` for the input being checked, for example `intent BoundedText<value N: Integer>: Text requires length($) <= N`. The `value` keyword in a template parameter declaration is unchanged; ordinary explicitly declared names such as `predicate P(value: Text) = length(value) > 0` remain valid. Replace an old implicit `value` in a validation expression with `$`.
+Validation expressions on `type` and `intent` declarations use `$` for the input being checked, for example `intent BoundedText[value N: Integer]: Text requires length($) <= N`. The `value` keyword in a template parameter declaration is unchanged; ordinary explicitly declared names such as `predicate P(value: Text) = length(value) > 0` remain valid. Replace an old implicit `value` in a validation expression with `$`.

@@ -18,29 +18,22 @@ class BundleTests(unittest.TestCase):
         cls.parser = fixtures.syntax.make_parser()
 
     def declarations(self):
-        return ('module Catalogue {public record Shape {id:Text} public resource Item '
-                'of Shape {identity(id) supplied}} '
-                'module Ports {public extern resource Bridge {identity Text}} '
-                'module External {public signature SlotShape {key:Text} '
-                'public extern resource Slot conforms SlotShape {identity Text}} '
-                'module Bundle<public component Catalogue:Catalogue.Surface,'
-                'public target SlotTarget:External.SlotShape,public component Ports:Ports.Surface> {} '
-                'module Consumer<module Dependencies:Bundle.Surface> {} ')
+        return ('module Catalogue {public record Shape {id:Text} public resource Item of Shape {identity(id) supplied}} module Ports {public extern resource Bridge {identity Text}} module External {public signature SlotShape {key:Text} public extern resource Slot conforms SlotShape {identity Text}} module Bundle[public component Catalogue:Catalogue.Surface,public target SlotTarget:External.SlotShape,public component Ports:Ports.Surface] {} module Consumer[module Dependencies:Bundle.Surface] {} ')
 
     def test_empty_module_is_valid_for_empty_required_surface(self):
-        self.accepted('module EmptySurface {} module Empty {} module Receiver<module D:EmptySurface.Surface> {} create Receiver::<Empty> as valid')
+        self.accepted('module EmptySurface {} module Empty {} module Receiver[module D:EmptySurface.Surface] {} create Receiver[Empty] as valid')
 
     def test_missing_and_wrong_kind_bundle_are_rejected_at_surface(self):
-        self.rejected(self.declarations()+'module Empty {} create Consumer::<Empty> as bad',
+        self.rejected(self.declarations()+'module Empty {} create Consumer[Empty] as bad',
                       'E_CONSTRAINT')
         self.rejected(self.declarations()+
-                      'module Wrong<public type Catalogue,public target SlotTarget,public module Ports> {} create Wrong::<Text,External.Slot,Ports> as wrong create Consumer::<wrong> as bad', 'E_CONSTRAINT')
+                      'module Wrong[public type Catalogue,public target SlotTarget,public module Ports] {} create Wrong[Text,External.Slot,Ports] as wrong create Consumer[wrong] as bad', 'E_CONSTRAINT')
         self.rejected(self.declarations()+
-                      'create Bundle::<Catalogue,Text,Ports> as bad', 'E_ARGUMENT_KIND')
+                      'create Bundle[Catalogue,Text,Ports] as bad', 'E_ARGUMENT_KIND')
 
     def test_bundle_forwarding_preserves_selected_catalogue_slot_and_bridge(self):
         source = self.declarations() + (
-            'module Legacy<component R:Catalogue.Surface,target C:External.SlotShape,component P:Ports.Surface> {public type ItemId=identity::<R.Item> public type SlotShapeId=identity::<C> public type BridgeId=identity::<P.Bridge>} module Bundled<module Dependencies:Bundle.Surface> {public type ItemId=identity::<Dependencies.Catalogue.Item> public type SlotShapeId=identity::<Dependencies.SlotTarget> public type BridgeId=identity::<Dependencies.Ports.Bridge>} module Forward<module Dependencies:Bundle.Surface> {create Bundled::<Dependencies> as inner} create Catalogue as refs create Ports as providers create Bundle::<refs,External.Slot,providers> as dependencies create Legacy::<refs,External.Slot,providers> as old create Forward::<dependencies> as forwarded export refs,providers,dependencies,old,forwarded')
+            'module Legacy[component R:Catalogue.Surface,target C:External.SlotShape,component P:Ports.Surface] {public type ItemId=identity[R.Item] public type SlotShapeId=identity[C] public type BridgeId=identity[P.Bridge]} module Bundled[module Dependencies:Bundle.Surface] {public type ItemId=identity[Dependencies.Catalogue.Item] public type SlotShapeId=identity[Dependencies.SlotTarget] public type BridgeId=identity[Dependencies.Ports.Bridge]} module Forward[module Dependencies:Bundle.Surface] {create Bundled[Dependencies] as inner} create Catalogue as refs create Ports as providers create Bundle[refs,External.Slot,providers] as dependencies create Legacy[refs,External.Slot,providers] as old create Forward[dependencies] as forwarded export refs,providers,dependencies,old,forwarded')
         resolver, _ = self.accepted(source)
         exports = next(iter(resolver.exports.values()))
         scope = next(iter(resolver.files.values()))
@@ -61,30 +54,29 @@ class BundleTests(unittest.TestCase):
 
     def test_exact_bundle_surface_rejects_different_selected_instances(self):
         source = self.declarations() + (
-            'create Catalogue as one create Catalogue as two create Ports as providers create Bundle::<one,External.Slot,providers> as expected create Bundle::<two,External.Slot,providers> as other module Need<module D:Bundle::<one,External.Slot,providers>.Surface> {} ')
-        self.accepted(source+'create Need::<expected> as good')
-        self.rejected(source+'create Need::<other> as wrong', 'E_CONSTRAINT')
+            'create Catalogue as one create Catalogue as two create Ports as providers create Bundle[one,External.Slot,providers] as expected create Bundle[two,External.Slot,providers] as other module Need[module D:Bundle[one,External.Slot,providers].Surface] {} ')
+        self.accepted(source+'create Need[expected] as good')
+        self.rejected(source+'create Need[other] as wrong', 'E_CONSTRAINT')
 
     def test_surface_formals_apply_dependent_constraints_in_order(self):
-        common = ('module Data {public record S {id:Text} public resource R of S {identity(id) supplied}} create Data as one create Data as two module Bundle<public component Domain:Data.Surface,public target Selected:Domain.R> {} module Other<public component Domain:Data.Surface,public target Selected> {} module Need<module D:Bundle.Surface> {} ')
-        self.accepted(common+'create Other::<one,one.R> as alternative create Need::<alternative> as good')
-        self.rejected(common+'create Other::<one,two.R> as alternative create Need::<alternative> as wrong', 'E_CONSTRAINT')
+        common = ('module Data {public record S {id:Text} public resource R of S {identity(id) supplied}} create Data as one create Data as two module Bundle[public component Domain:Data.Surface,public target Selected:Domain.R] {} module Other[public component Domain:Data.Surface,public target Selected] {} module Need[module D:Bundle.Surface] {} ')
+        self.accepted(common+'create Other[one,one.R] as alternative create Need[alternative] as good')
+        self.rejected(common+'create Other[one,two.R] as alternative create Need[alternative] as wrong', 'E_CONSTRAINT')
 
     def test_surface_keeps_family_and_selected_module_distinct(self):
-        common = ('module F<type T> {} module Plain {} create Plain as selected module Bundle<public module Factory<type Value>> {} module Carrier<public module Factory<type Other>> {} module SelectedCarrier<public component Factory> {} module Need<module D:Bundle.Surface> {} ')
-        self.accepted(common+'create Carrier::<F> as correct create Need::<correct> as good')
-        self.rejected(common+'create SelectedCarrier::<selected> as wrong create Need::<wrong> as bad', 'E_FAMILY_ARGUMENT_KIND')
-        self.rejected(common+'module WrongArity<type T,type U> {} module Other<public module Factory<type X,type Y>> {} create Other::<WrongArity> as wrong create Need::<wrong> as bad', 'E_FAMILY_SIGNATURE')
+        common = ('module F[type T] {} module Plain {} create Plain as selected module Bundle[public module Factory[type Value]] {} module Carrier[public module Factory[type Other]] {} module SelectedCarrier[public component Factory] {} module Need[module D:Bundle.Surface] {} ')
+        self.accepted(common+'create Carrier[F] as correct create Need[correct] as good')
+        self.rejected(common+'create SelectedCarrier[selected] as wrong create Need[wrong] as bad', 'E_FAMILY_ARGUMENT_KIND')
+        self.rejected(common+'module WrongArity[type T,type U] {} module Other[public module Factory[type X,type Y]] {} create Other[WrongArity] as wrong create Need[wrong] as bad', 'E_FAMILY_SIGNATURE')
 
     def test_missing_member_primary_blames_concrete_aliased_argument_through_forwarder(self):
         sources = {
             'contract.garns': 'export module Required {\n    public type Needed=Text\n}',
             'bad.garns': 'export module Wrong {}',
             'aliases.garns': 'import "bad.garns" as original select {export Wrong as Alias}',
-            'receiver.garns': ('import "contract.garns" as contract select {Required}\n'
-                               'export module Receiver<module Dependencies:Required.Surface> {}'),
-            'forward.garns': ('import "receiver.garns" as consumer select {Receiver}\nexport module Forward<module D> {\n    create Receiver::<D> as used\n}'),
-            'app.garns': ('import "aliases.garns" as aliases select {Alias}\nimport "forward.garns" as forwarding select {Forward}\ncreate Forward::<Alias> as broken')}
+            'receiver.garns': ('import "contract.garns" as contract select {Required}\nexport module Receiver[module Dependencies:Required.Surface] {}'),
+            'forward.garns': ('import "receiver.garns" as consumer select {Receiver}\nexport module Forward[module D] {\n    create Receiver[D] as used\n}'),
+            'app.garns': ('import "aliases.garns" as aliases select {Alias}\nimport "forward.garns" as forwarding select {Forward}\ncreate Forward[Alias] as broken')}
         diagnostics = self.rejected(sources, 'E_CONSTRAINT', 'does not provide required member Needed')
         self.assertEqual(len(diagnostics), 1, diagnostics)
         diagnostic = diagnostics[0]
@@ -102,21 +94,21 @@ class BundleTests(unittest.TestCase):
             self.assertTrue(any(n['declaration'] == declaration and n['file'] == file and
                                 n['line'] == line for n in related), (declaration, related))
         self.assertTrue(any(n['declaration'] == 'argument Receiver.Dependencies' and
-                            n['column'] == sources['forward.garns'].splitlines()[2].index('::<D>') + 4
+                            n['column'] == sources['forward.garns'].splitlines()[2].index('[D]') + 2
                             for n in related), related)
         # A valid generic forwarding declaration is not blamed before it is concretely bound.
         self.accepted({k:v for k,v in sources.items() if k != 'app.garns'})
         self.accepted({**sources, 'bad.garns': 'export module Wrong {public type Needed=Text}'})
         repeated = {**sources, 'app.garns': sources['app.garns'] +
-                    '\ncreate Forward::<Alias> as another'}
+                    '\ncreate Forward[Alias] as another'}
         errors = self.rejected(repeated, 'E_CONSTRAINT')
         self.assertEqual([(d['file'], d['line'], d['column']) for d in errors],
                          [(str(Path('/virtual/app.garns').resolve()), line, text.index('Alias') + 1)
                           for line, text in enumerate(repeated['app.garns'].splitlines(), 1)
-                          if text.startswith('create Forward::<')])
+                          if text.startswith('create Forward[')])
 
     def test_private_definition_does_not_satisfy_required_public_member(self):
-        sources = ('module Required {public type Needed=Text} module Wrong {private type Needed=Text} module Consumer<module D:Required.Surface> {} create Consumer::<Wrong> as bad')
+        sources = ('module Required {public type Needed=Text} module Wrong {private type Needed=Text} module Consumer[module D:Required.Surface] {} create Consumer[Wrong] as bad')
         diagnostics = self.rejected(sources, 'E_CONSTRAINT', 'does not provide required member Needed')
-        self.assertEqual(diagnostics[0]['column'], sources.index('Consumer::<Wrong>')+12)
+        self.assertEqual(diagnostics[0]['column'], sources.index('Consumer[Wrong]')+len('Consumer[')+1)
 

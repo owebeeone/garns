@@ -168,28 +168,28 @@ Every new syntax form here is proposed. The example illustrates dependency use,
 not an extension of the variadic specification.
 
 ```garns
-module Field<public value Name:Text, type T> {
+module Field[public value Name:Text, type T] {
     public type Item = T
 }
 
-module FieldsFrom<...Specs>;
+module FieldsFrom[...Specs];
 
-specialize module FieldsFrom::<> {
+specialize module FieldsFrom[] {
     public record Row {}
 }
 
-specialize<module First, ...Rest> module FieldsFrom::<First, Rest...> {
+specialize[module First, ...Rest] module FieldsFrom[First, Rest...] {
     public record Row {
-        include FieldsFrom::<Rest...>.Row
+        include FieldsFrom[Rest...].Row
         [First.Name]: First.Item
     }
 }
 
 module Demo {
-    public alias Row = FieldsFrom::<
-        Field::<"id", Integer>,
-        Field::<"label", Text>
-    >.Row;
+    public alias Row = FieldsFrom[
+        Field["id", Integer],
+        Field["label", Text]
+    ].Row;
 
     public predicate Valid(x:Row) = x.["id"] > 0
 }

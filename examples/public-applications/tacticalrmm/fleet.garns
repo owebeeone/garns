@@ -2,7 +2,7 @@ import "persistence.garns" as Canonical
 
 export module TacticalFleet inherits Canonical.TacticalPersistence as persistence {
     // Live agent count traverses the same site/client path as the Django property.
-    query client_agents(client: identity::<Client>) {
+    query client_agents(client: identity[Client]) {
         select {
             from Agent as agent
             where agent.site.client == client
@@ -10,7 +10,7 @@ export module TacticalFleet inherits Canonical.TacticalPersistence as persistenc
             order agent.hostname ascending
         }
     }
-    query task_results(task: identity::<AutomatedTask>) {
+    query task_results(task: identity[AutomatedTask]) {
         select {
             from TaskResult as result
             where result.task == task

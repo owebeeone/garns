@@ -12,12 +12,12 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ProviderConfig {
         change_date: Instant assigned lifecycle_ProviderConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse providerconfig_set
         enabled: Boolean default false
         icon_class: Valid_ProviderConfig_icon_class_Length default "fa-sign-in"
@@ -26,10 +26,10 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         slug: Valid_ProviderConfig_slug_Length default "default"
         secondary: Boolean default false
         organization:
-            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>>
+            optional[identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        OrganizationRows]]
             deletion cascade inverse providerconfig_set
-        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] default
             sourceDefaults_ProviderConfig.default_ProviderConfig_site() deletion cascade inverse
         providerconfigs
         skip_hinted_login_dialog: Boolean default false
@@ -37,27 +37,27 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         skip_email_verification: Boolean default false
         send_welcome_email: Boolean default false
         visible: Boolean default false
-        max_session_length: optional::<StoredMySQLPositiveIntegerField> default null
+        max_session_length: optional[StoredMySQLPositiveIntegerField] default null
         send_to_registration_first: Boolean default false
         sync_learner_profile_data: Boolean default false
         enable_sso_id_verification: Boolean default false
         disable_for_enterprise_sso: Boolean default false
-        was_valid_at: optional::<Instant>
+        was_valid_at: optional[Instant]
     }
     public intent Valid_ProviderConfig_icon_class_Length: Text requires length($) <= 50
     public intent Valid_ProviderConfig_column_name_Length: Text requires length($) <= 50
     public intent Valid_ProviderConfig_slug_Length: Text requires length($) <= 30
     signature SourceDefaults_ProviderConfig {
         function default_ProviderConfig_site() :
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]
     }
     requires context sourceDefaults_ProviderConfig: SourceDefaults_ProviderConfig
 
     public record OAuth2ProviderConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_OAuth2ProviderConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse oauth2providerconfig_set
         enabled: Boolean default false
         icon_class: Valid_OAuth2ProviderConfig_icon_class_Length default "fa-sign-in"
@@ -66,10 +66,10 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         slug: Valid_OAuth2ProviderConfig_slug_Length default "default"
         secondary: Boolean default false
         organization:
-            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>>
+            optional[identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        OrganizationRows]]
             deletion cascade inverse oauth2providerconfig_set
-        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] default
             sourceDefaults_OAuth2ProviderConfig.default_OAuth2ProviderConfig_site() deletion cascade
         inverse oauth2providerconfigs
         skip_hinted_login_dialog: Boolean default false
@@ -77,12 +77,12 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         skip_email_verification: Boolean default false
         send_welcome_email: Boolean default false
         visible: Boolean default false
-        max_session_length: optional::<StoredMySQLPositiveIntegerField> default null
+        max_session_length: optional[StoredMySQLPositiveIntegerField] default null
         send_to_registration_first: Boolean default false
         sync_learner_profile_data: Boolean default false
         enable_sso_id_verification: Boolean default false
         disable_for_enterprise_sso: Boolean default false
-        was_valid_at: optional::<Instant>
+        was_valid_at: optional[Instant]
         backend_name: Valid_OAuth2ProviderConfig_backend_name_Length
         column_key: Text
         secret: Text
@@ -97,18 +97,18 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public intent Valid_OAuth2ProviderConfig_backend_name_Length: Text requires length($) <= 50
     signature SourceDefaults_OAuth2ProviderConfig {
         function default_OAuth2ProviderConfig_site() :
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]
     }
     requires context sourceDefaults_OAuth2ProviderConfig: SourceDefaults_OAuth2ProviderConfig
 
     public record SAMLConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SAMLConfiguration.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse samlconfiguration_set
         enabled: Boolean default false
-        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] default
             sourceDefaults_SAMLConfiguration.default_SAMLConfiguration_site() deletion cascade
         inverse samlconfigurations
         slug: Valid_SAMLConfiguration_slug_Length default "default"
@@ -132,15 +132,15 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public intent Valid_SAMLConfiguration_entity_id_Length: Text requires length($) <= 255
     signature SourceDefaults_SAMLConfiguration {
         function default_SAMLConfiguration_site() :
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]
     }
     requires context sourceDefaults_SAMLConfiguration: SourceDefaults_SAMLConfiguration
 
     public record SAMLProviderConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_SAMLProviderConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse samlproviderconfig_set
         enabled: Boolean default false
         icon_class: Valid_SAMLProviderConfig_icon_class_Length default "fa-sign-in"
@@ -149,10 +149,10 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         slug: Valid_SAMLProviderConfig_slug_Length default "default"
         secondary: Boolean default false
         organization:
-            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>>
+            optional[identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        OrganizationRows]]
             deletion cascade inverse samlproviderconfig_set
-        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] default
             sourceDefaults_SAMLProviderConfig.default_SAMLProviderConfig_site() deletion cascade
         inverse samlproviderconfigs
         skip_hinted_login_dialog: Boolean default true
@@ -160,12 +160,12 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         skip_email_verification: Boolean default true
         send_welcome_email: Boolean default false
         visible: Boolean default false
-        max_session_length: optional::<StoredMySQLPositiveIntegerField> default null
+        max_session_length: optional[StoredMySQLPositiveIntegerField] default null
         send_to_registration_first: Boolean default true
         sync_learner_profile_data: Boolean default false
         enable_sso_id_verification: Boolean default false
         disable_for_enterprise_sso: Boolean default false
-        was_valid_at: optional::<Instant>
+        was_valid_at: optional[Instant]
         display_name: Valid_SAMLProviderConfig_display_name_Length
         backend_name: Valid_SAMLProviderConfig_backend_name_Length default "tpa-saml"
         entity_id: Valid_SAMLProviderConfig_entity_id_Length
@@ -190,8 +190,8 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         other_settings: Text
         archived: Boolean default false
         saml_configuration:
-            optional::<identity::<OpenEdxEdxPlatformCommonThirdPartyAuthOwner.
-        SAMLConfigurationRows>>
+            optional[identity[OpenEdxEdxPlatformCommonThirdPartyAuthOwner.
+        SAMLConfigurationRows]]
             deletion detach inverse samlproviderconfig_set
     }
     public resource SAMLProviderConfigRows of SAMLProviderConfig {
@@ -227,14 +227,14 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public intent Valid_SAMLProviderConfig_country_Length: Text requires length($) <= 128
     signature SourceDefaults_SAMLProviderConfig {
         function default_SAMLProviderConfig_site() :
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]
     }
     requires context sourceDefaults_SAMLProviderConfig: SourceDefaults_SAMLProviderConfig
 
     public record SAMLProviderData {
         id: StoredMySQLAutoField key
         fetched_at: Instant
-        expires_at: optional::<Instant>
+        expires_at: optional[Instant]
         entity_id: Valid_SAMLProviderData_entity_id_Length
         sso_url: Valid_SAMLProviderData_sso_url_ConstructorLength
         public_key: Text
@@ -247,17 +247,17 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public record LTIProviderConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_LTIProviderConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse ltiproviderconfig_set
         enabled: Boolean default false
         column_name: Valid_LTIProviderConfig_column_name_Length
         slug: Valid_LTIProviderConfig_slug_Length default "default"
         organization:
-            optional::<identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-        OrganizationRows>>
+            optional[identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+        OrganizationRows]]
             deletion cascade inverse ltiproviderconfig_set
-        site: identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> default
+        site: identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] default
             sourceDefaults_LTIProviderConfig.default_LTIProviderConfig_site() deletion cascade
         inverse ltiproviderconfigs
         skip_hinted_login_dialog: Boolean default false
@@ -265,12 +265,12 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         skip_email_verification: Boolean default false
         send_welcome_email: Boolean default false
         visible: Boolean default false
-        max_session_length: optional::<StoredMySQLPositiveIntegerField> default null
+        max_session_length: optional[StoredMySQLPositiveIntegerField] default null
         send_to_registration_first: Boolean default false
         sync_learner_profile_data: Boolean default false
         enable_sso_id_verification: Boolean default false
         disable_for_enterprise_sso: Boolean default false
-        was_valid_at: optional::<Instant>
+        was_valid_at: optional[Instant]
         lti_consumer_key: Valid_LTIProviderConfig_lti_consumer_key_Length
         lti_hostname: Valid_LTIProviderConfig_lti_hostname_Length default "localhost"
         lti_consumer_secret: Valid_LTIProviderConfig_lti_consumer_secret_Length default
@@ -289,7 +289,7 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
         255
     signature SourceDefaults_LTIProviderConfig {
         function default_LTIProviderConfig_site() :
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]
         function default_LTIProviderConfig_lti_consumer_secret() : Text
     }
     requires context sourceDefaults_LTIProviderConfig: SourceDefaults_LTIProviderConfig
@@ -297,8 +297,8 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     public record AppleMigrationUserIdInfo {
         id: StoredMySQLAutoField key
         old_apple_id: Valid_AppleMigrationUserIdInfo_old_apple_id_Length
-        transfer_id: optional::<Valid_AppleMigrationUserIdInfo_transfer_id_Length>
-        new_apple_id: optional::<Valid_AppleMigrationUserIdInfo_new_apple_id_Length>
+        transfer_id: optional[Valid_AppleMigrationUserIdInfo_transfer_id_Length]
+        new_apple_id: optional[Valid_AppleMigrationUserIdInfo_new_apple_id_Length]
     }
     public resource AppleMigrationUserIdInfoRows of AppleMigrationUserIdInfo {
         identity(id) generated
@@ -334,7 +334,7 @@ export module OpenEdxEdxPlatformCommonThirdPartyAuth {
     }
     requires context lifecycle_LTIProviderConfig: Lifecycle_LTIProviderConfig
 
-    signature Choices_SAMLProviderConfig_identity_provider_type { function values() : list::<Text>
+    signature Choices_SAMLProviderConfig_identity_provider_type { function values() : list[Text]
         }
 
     requires context choices_SAMLProviderConfig_identity_provider_type:
@@ -364,13 +364,13 @@ export module OpenEdxEdxPlatformCommonUtil {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record RateLimitConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_RateLimitConfiguration.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse ratelimitconfiguration_set
         enabled: Boolean default false
     }
@@ -391,13 +391,13 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record XBlockConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_XBlockConfiguration.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse xblockconfiguration_set
         enabled: Boolean default false
         column_name: Valid_XBlockConfiguration_column_name_Length
@@ -412,8 +412,8 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_XBlockStudioConfigurationFlag.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse xblockstudioconfigurationflag_set
         enabled: Boolean default false
     }
@@ -425,8 +425,8 @@ export module OpenEdxEdxPlatformCommonXblockDjango {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_XBlockStudioConfiguration.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse xblockstudioconfiguration_set
         enabled: Boolean default false
         column_name: Valid_XBlockStudioConfiguration_column_name_Length
@@ -477,13 +477,13 @@ export module OpenEdxEdxPlatformLmsBranding {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record BrandingInfoConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BrandingInfoConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse brandinginfoconfig_set
         enabled: Boolean default false
         configuration: Text
@@ -495,8 +495,8 @@ export module OpenEdxEdxPlatformLmsBranding {
     public record BrandingApiConfig {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BrandingApiConfig.next_change_date() on create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse brandingapiconfig_set
         enabled: Boolean default false
     }

@@ -85,9 +85,9 @@ module PersistedSchema {
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
         lastSignedIn: V.Instant default clocks.databaseTransactionTime()
-        roles: list::<V.Role> default [V.Role.USER]
+        roles: list[V.Role] default [V.Role.USER]
         identityProvider: V.IdentityProvider default V.IdentityProvider.DOCUMENSO
-        avatarImageId: optional identity::<AvatarImageRows> inverse user deletion detach
+        avatarImageId: optional identity[AvatarImageRows] inverse user deletion detach
         disabled: Boolean default false
         twoFactorSecret: optional Text
         twoFactorEnabled: Boolean default false
@@ -102,7 +102,7 @@ module PersistedSchema {
     public record TeamProfile {
         id: V.TeamProfileId key default prismaCuidDefaults.newTeamProfileId()
         enabled: Boolean default false
-        teamId: identity::<TeamRows> inverse profile deletion cascade
+        teamId: identity[TeamRows] inverse profile deletion cascade
         bio: optional Text
     }
     public resource TeamProfileRows of TeamProfile {
@@ -113,7 +113,7 @@ module PersistedSchema {
     public record UserSecurityAuditLog {
         id: V.UserSecurityAuditLogId key default
         postgresSequenceDefaults.nextUserSecurityAuditLogId()
-        userId: identity::<UserRows> inverse securityAuditLogs deletion cascade
+        userId: identity[UserRows] inverse securityAuditLogs deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         type: V.UserSecurityAuditLogType
         userAgent: optional Text
@@ -129,7 +129,7 @@ module PersistedSchema {
         token: Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
         expiry: V.Instant
-        userId: identity::<UserRows> inverse passwordResetTokens deletion cascade
+        userId: identity[UserRows] inverse passwordResetTokens deletion cascade
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource PasswordResetTokenRows of PasswordResetToken {
@@ -139,7 +139,7 @@ module PersistedSchema {
 
     public record Passkey {
         id: V.PasskeyId key default prismaCuidDefaults.newPasskeyId()
-        userId: identity::<UserRows> inverse passkeys deletion cascade
+        userId: identity[UserRows] inverse passkeys deletion cascade
         name: Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime()
@@ -149,7 +149,7 @@ module PersistedSchema {
         counter: Integer
         credentialDeviceType: Text
         credentialBackedUp: Boolean
-        transports: list::<Text>
+        transports: list[Text]
         rule { counter >= -9223372036854775808 and counter <= 9223372036854775807 }
     }
     public resource PasskeyRows of Passkey {
@@ -178,7 +178,7 @@ module PersistedSchema {
         expires: V.Instant
         createdAt: V.Instant default clocks.databaseTransactionTime()
         metadata: V.NullableJsonColumn default V.SqlNull.SQL_NULL
-        userId: identity::<UserRows> inverse verificationTokens deletion cascade
+        userId: identity[UserRows] inverse verificationTokens deletion cascade
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource VerificationTokenRows of VerificationToken {
@@ -190,15 +190,15 @@ module PersistedSchema {
     public record Webhook {
         id: V.WebhookId key default prismaCuidDefaults.newWebhookId()
         webhookUrl: Text
-        eventTriggers: list::<V.WebhookTriggerEvents>
+        eventTriggers: list[V.WebhookTriggerEvents]
         secret: optional Text
         enabled: Boolean default true
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime() assigned
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
-        userId: identity::<UserRows> inverse webhooks deletion cascade
-        teamId: identity::<TeamRows> inverse webhooks deletion cascade
+        userId: identity[UserRows] inverse webhooks deletion cascade
+        teamId: identity[TeamRows] inverse webhooks deletion cascade
     }
     public resource WebhookRows of Webhook {
         identity (id) generated
@@ -214,7 +214,7 @@ module PersistedSchema {
         responseHeaders: V.NullableJsonColumn default V.SqlNull.SQL_NULL
         responseBody: V.NullableJsonColumn default V.SqlNull.SQL_NULL
         createdAt: V.Instant default clocks.databaseTransactionTime()
-        webhookId: identity::<WebhookRows> inverse webhookCalls deletion cascade
+        webhookId: identity[WebhookRows] inverse webhookCalls deletion cascade
         rule { responseCode >= -2147483648 and responseCode <= 2147483647 }
     }
     public resource WebhookCallRows of WebhookCall {
@@ -229,8 +229,8 @@ module PersistedSchema {
         expires: optional V.Instant
         createdAt: V.Instant default clocks.databaseTransactionTime()
         lastUsedAt: optional V.Instant
-        userId: optional identity::<UserRows> inverse apiTokens deletion cascade
-        teamId: identity::<TeamRows> inverse apiTokens deletion cascade
+        userId: optional identity[UserRows] inverse apiTokens deletion cascade
+        teamId: identity[TeamRows] inverse apiTokens deletion cascade
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource ApiTokenRows of ApiToken {
@@ -250,7 +250,7 @@ module PersistedSchema {
             updatedAtWriteCases.currentWrite()) on create, update
         cancelAtPeriodEnd: Boolean default false
         customerId: Text
-        organisationId: identity::<OrganisationRows> inverse subscription deletion cascade
+        organisationId: identity[OrganisationRows] inverse subscription deletion cascade
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource SubscriptionRows of Subscription {
@@ -278,8 +278,8 @@ module PersistedSchema {
         emailQuota: optional Integer
         apiRateLimits: V.JsonValue
         apiQuota: optional Integer
-        emailTransportId: optional identity::<
-            EmailTransportRows> inverse subscriptionClaims deletion
+        emailTransportId: optional identity[
+            EmailTransportRows] inverse subscriptionClaims deletion
         detach
         rule { teamCount >= -2147483648 and teamCount <= 2147483647 }
         rule { memberCount >= -2147483648 and memberCount <= 2147483647 }
@@ -312,8 +312,8 @@ module PersistedSchema {
         emailQuota: optional Integer
         apiRateLimits: V.JsonValue
         apiQuota: optional Integer
-        emailTransportId: optional identity::<
-            EmailTransportRows> inverse organisationClaims deletion
+        emailTransportId: optional identity[
+            EmailTransportRows] inverse organisationClaims deletion
         detach
         rule { teamCount >= -2147483648 and teamCount <= 2147483647 }
         rule { memberCount >= -2147483648 and memberCount <= 2147483647 }
@@ -334,7 +334,7 @@ module PersistedSchema {
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
-        organisationId: identity::<OrganisationRows> inverse monthlyStats deletion cascade
+        organisationId: identity[OrganisationRows] inverse monthlyStats deletion cascade
         period: Text
         documentCount: Integer default 0
         emailCount: Integer default 0
@@ -353,7 +353,7 @@ module PersistedSchema {
     public record Account {
         id: V.AccountId key default prismaCuidDefaults.newAccountId()
         createdAt: V.Instant default clocks.databaseTransactionTime()
-        userId: identity::<UserRows> inverse accounts deletion cascade
+        userId: identity[UserRows] inverse accounts deletion cascade
         type: Text
         provider: Text
         providerAccountId: Text
@@ -380,7 +380,7 @@ module PersistedSchema {
     public record Session {
         id: V.SessionId key default prismaCuidDefaults.newSessionId()
         sessionToken: Text
-        userId: identity::<UserRows> inverse sessions deletion cascade
+        userId: identity[UserRows] inverse sessions deletion cascade
         ipAddress: optional Text
         userAgent: optional Text
         expiresAt: V.Instant
@@ -409,10 +409,10 @@ module PersistedSchema {
     public record Folder {
         id: V.FolderId key default prismaCuidDefaults.newFolderId()
         name: Text
-        userId: identity::<UserRows> inverse folders deletion cascade
-        teamId: identity::<TeamRows> inverse folders deletion cascade
+        userId: identity[UserRows] inverse folders deletion cascade
+        teamId: identity[TeamRows] inverse folders deletion cascade
         pinned: Boolean default false
-        parentId: optional identity::<FolderRows> inverse subfolders deletion cascade
+        parentId: optional identity[FolderRows] inverse subfolders deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant default clocks.databaseTransactionTime() assigned
         prismaUpdatedAtPolicy.resolve(
@@ -449,10 +449,10 @@ module PersistedSchema {
         publicTitle: Text default ""
         publicDescription: Text default ""
         templateId: optional Integer
-        userId: identity::<UserRows> inverse envelopes deletion cascade
-        teamId: identity::<TeamRows> inverse envelopes deletion cascade
-        folderId: optional identity::<FolderRows> inverse envelopes deletion detach
-        documentMetaId: identity::<DocumentMetaRows> inverse envelope deletion restrict
+        userId: identity[UserRows] inverse envelopes deletion cascade
+        teamId: identity[TeamRows] inverse envelopes deletion cascade
+        folderId: optional identity[FolderRows] inverse envelopes deletion detach
+        documentMetaId: identity[DocumentMetaRows] inverse envelope deletion restrict
         rule { internalVersion >= -2147483648 and internalVersion <= 2147483647 }
         rule { templateId == null or (templateId >= -2147483648 and templateId <= 2147483647) }
     }
@@ -466,8 +466,8 @@ module PersistedSchema {
         id: V.EnvelopeItemId key
         title: Text
         order: Integer
-        documentDataId: identity::<DocumentDataRows> inverse envelopeItem deletion cascade
-        envelopeId: identity::<EnvelopeRows> inverse envelopeItems deletion cascade
+        documentDataId: identity[DocumentDataRows] inverse envelopeItem deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse envelopeItems deletion cascade
         rule { order >= -2147483648 and order <= 2147483647 }
     }
     public resource EnvelopeItemRows of EnvelopeItem {
@@ -477,7 +477,7 @@ module PersistedSchema {
 
     public record DocumentAuditLog {
         id: V.DocumentAuditLogId key default prismaCuidDefaults.newDocumentAuditLogId()
-        envelopeId: optional identity::<EnvelopeRows> inverse auditLogs deletion detach
+        envelopeId: optional identity[EnvelopeRows] inverse auditLogs deletion detach
         createdAt: V.Instant default clocks.databaseTransactionTime()
         type: Text
         data: V.JsonValue
@@ -535,7 +535,7 @@ module PersistedSchema {
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
-        envelopeId: identity::<EnvelopeRows> inverse envelopeAttachments deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse envelopeAttachments deletion cascade
     }
     public resource EnvelopeAttachmentRows of EnvelopeAttachment {
         identity (id) generated
@@ -543,7 +543,7 @@ module PersistedSchema {
 
     public record Recipient {
         id: V.RecipientId key default postgresSequenceDefaults.nextRecipientId()
-        envelopeId: identity::<EnvelopeRows> inverse recipients deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse recipients deletion cascade
         email: Text
         name: Text default ""
         token: Text
@@ -577,9 +577,9 @@ module PersistedSchema {
     public record Field {
         id: V.FieldId key default postgresSequenceDefaults.nextFieldId()
         secondaryId: Text default prismaCuidDefaults.newFieldSecondaryId()
-        envelopeId: identity::<EnvelopeRows> inverse fields deletion cascade
-        envelopeItemId: identity::<EnvelopeItemRows> inverse field deletion cascade
-        recipientId: identity::<RecipientRows> inverse fields deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse fields deletion cascade
+        envelopeItemId: identity[EnvelopeItemRows] inverse field deletion cascade
+        recipientId: identity[RecipientRows] inverse fields deletion cascade
         type: V.FieldType
         page: Integer
         positionX: ExactNumber default 0
@@ -612,8 +612,8 @@ module PersistedSchema {
     public record Signature {
         id: V.SignatureId key default postgresSequenceDefaults.nextSignatureId()
         created: V.Instant default clocks.databaseTransactionTime()
-        recipientId: identity::<RecipientRows> inverse signatures deletion cascade
-        fieldId: identity::<FieldRows> inverse signature deletion cascade
+        recipientId: identity[RecipientRows] inverse signatures deletion cascade
+        fieldId: identity[FieldRows] inverse signature deletion cascade
         signatureImageAsBase64: optional Text
         typedSignature: optional Text
         rule { id >= -2147483648 and id <= 2147483647 }
@@ -635,7 +635,7 @@ module PersistedSchema {
         signAlgoParams: optional Text
         serviceTokenCiphertext: optional Bytes
         serviceTokenExpiresAt: optional V.Instant
-        recipientId: identity::<RecipientRows> inverse cscCredential deletion cascade
+        recipientId: identity[RecipientRows] inverse cscCredential deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
@@ -655,7 +655,7 @@ module PersistedSchema {
         encryptedSad: optional Bytes
         sadExpiresAt: optional V.Instant
         createdAt: V.Instant default clocks.databaseTransactionTime()
-        recipientId: identity::<RecipientRows> inverse cscSession deletion cascade
+        recipientId: identity[RecipientRows] inverse cscSession deletion cascade
     }
     public resource CscSessionRows of CscSession {
         identity (id) generated
@@ -666,7 +666,7 @@ module PersistedSchema {
         id: V.DocumentShareLinkId key default postgresSequenceDefaults.nextDocumentShareLinkId()
         email: Text
         slug: Text
-        envelopeId: identity::<EnvelopeRows> inverse shareLinks deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse shareLinks deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
@@ -688,15 +688,15 @@ module PersistedSchema {
         type: V.OrganisationType
         name: Text
         url: Text
-        avatarImageId: optional identity::<AvatarImageRows> inverse organisation deletion detach
+        avatarImageId: optional identity[AvatarImageRows] inverse organisation deletion detach
         customerId: optional Text
-        organisationClaimId: identity::<
-            OrganisationClaimRows> inverse organisation deletion restrict
-        ownerUserId: identity::<UserRows> inverse ownedOrganisations deletion cascade
-        organisationGlobalSettingsId: identity::<
-            OrganisationGlobalSettingsRows> inverse organisation
+        organisationClaimId: identity[
+            OrganisationClaimRows] inverse organisation deletion restrict
+        ownerUserId: identity[UserRows] inverse ownedOrganisations deletion cascade
+        organisationGlobalSettingsId: identity[
+            OrganisationGlobalSettingsRows] inverse organisation
         deletion restrict
-        organisationAuthenticationPortalId: identity::<OrganisationAuthenticationPortalRows> inverse
+        organisationAuthenticationPortalId: identity[OrganisationAuthenticationPortalRows] inverse
         organisation deletion restrict
     }
     public resource OrganisationRows of Organisation {
@@ -714,8 +714,8 @@ module PersistedSchema {
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
-        userId: identity::<UserRows> inverse organisationMember deletion cascade
-        organisationId: identity::<OrganisationRows> inverse members deletion cascade
+        userId: identity[UserRows] inverse organisationMember deletion cascade
+        organisationId: identity[OrganisationRows] inverse members deletion cascade
     }
     public resource OrganisationMemberRows of OrganisationMember {
         identity (id) supplied
@@ -728,7 +728,7 @@ module PersistedSchema {
         email: Text
         token: Text
         status: V.OrganisationMemberInviteStatus default V.OrganisationMemberInviteStatus.PENDING
-        organisationId: identity::<OrganisationRows> inverse invites deletion cascade
+        organisationId: identity[OrganisationRows] inverse invites deletion cascade
         organisationRole: V.OrganisationMemberRole
     }
     public resource OrganisationMemberInviteRows of OrganisationMemberInvite {
@@ -741,7 +741,7 @@ module PersistedSchema {
         name: optional Text
         type: V.OrganisationGroupType
         organisationRole: V.OrganisationMemberRole
-        organisationId: identity::<OrganisationRows> inverse groups deletion cascade
+        organisationId: identity[OrganisationRows] inverse groups deletion cascade
     }
     public resource OrganisationGroupRows of OrganisationGroup {
         identity (id) supplied
@@ -749,8 +749,8 @@ module PersistedSchema {
 
     public record OrganisationGroupMember {
         id: V.OrganisationGroupMemberId key
-        groupId: identity::<OrganisationGroupRows> inverse organisationGroupMembers deletion cascade
-        organisationMemberId: identity::<OrganisationMemberRows> inverse organisationGroupMembers
+        groupId: identity[OrganisationGroupRows] inverse organisationGroupMembers deletion cascade
+        organisationMemberId: identity[OrganisationMemberRows] inverse organisationGroupMembers
         deletion cascade
     }
     public resource OrganisationGroupMemberRows of OrganisationGroupMember {
@@ -760,9 +760,9 @@ module PersistedSchema {
 
     public record TeamGroup {
         id: V.TeamGroupId key
-        organisationGroupId: identity::<OrganisationGroupRows> inverse teamGroups deletion cascade
+        organisationGroupId: identity[OrganisationGroupRows] inverse teamGroups deletion cascade
         teamRole: V.TeamMemberRole
-        teamId: identity::<TeamRows> inverse teamGroups deletion cascade
+        teamId: identity[TeamRows] inverse teamGroups deletion cascade
     }
     public resource TeamGroupRows of TeamGroup {
         identity (id) supplied
@@ -783,7 +783,7 @@ module PersistedSchema {
         uploadSignatureEnabled: Boolean default true
         drawSignatureEnabled: Boolean default true
         defaultRecipients: V.NullableJsonColumn default V.SqlNull.SQL_NULL
-        emailId: optional identity::<OrganisationEmailRows> inverse organisationGlobalSettings
+        emailId: optional identity[OrganisationEmailRows] inverse organisationGlobalSettings
         deletion detach
         emailReplyTo: optional Text
         emailDocumentSettings: V.JsonValue
@@ -815,8 +815,8 @@ module PersistedSchema {
         uploadSignatureEnabled: optional Boolean
         drawSignatureEnabled: optional Boolean
         defaultRecipients: V.NullableJsonColumn default V.SqlNull.SQL_NULL
-        emailId: optional identity::<
-            OrganisationEmailRows> inverse teamGlobalSettings deletion detach
+        emailId: optional identity[
+            OrganisationEmailRows] inverse teamGlobalSettings deletion detach
         emailReplyTo: optional Text
         emailDocumentSettings: V.NullableJsonColumn default V.SqlNull.SQL_NULL
         brandingEnabled: optional Boolean
@@ -838,9 +838,9 @@ module PersistedSchema {
         name: Text
         url: Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
-        avatarImageId: optional identity::<AvatarImageRows> inverse team deletion detach
-        organisationId: identity::<OrganisationRows> inverse teams deletion cascade
-        teamGlobalSettingsId: identity::<TeamGlobalSettingsRows> inverse team deletion cascade
+        avatarImageId: optional identity[AvatarImageRows] inverse team deletion detach
+        organisationId: identity[OrganisationRows] inverse teams deletion cascade
+        teamGlobalSettingsId: identity[TeamGlobalSettingsRows] inverse team deletion cascade
         rule { id >= -2147483648 and id <= 2147483647 }
     }
     public resource TeamRows of Team {
@@ -850,7 +850,7 @@ module PersistedSchema {
     }
 
     public record TeamEmail {
-        teamId: identity::<TeamRows> key inverse teamEmail deletion cascade
+        teamId: identity[TeamRows] key inverse teamEmail deletion cascade
         createdAt: V.Instant default clocks.databaseTransactionTime()
         name: Text
         email: Text
@@ -862,7 +862,7 @@ module PersistedSchema {
     }
 
     public record TeamEmailVerification {
-        teamId: identity::<TeamRows> key inverse emailVerification deletion cascade
+        teamId: identity[TeamRows] key inverse emailVerification deletion cascade
         name: Text
         email: Text
         token: Text
@@ -878,7 +878,7 @@ module PersistedSchema {
 
     public record TemplateDirectLink {
         id: V.TemplateDirectLinkId key default prismaCuidDefaults.newTemplateDirectLinkId()
-        envelopeId: identity::<EnvelopeRows> inverse directLink deletion cascade
+        envelopeId: identity[EnvelopeRows] inverse directLink deletion cascade
         token: Text
         createdAt: V.Instant default clocks.databaseTransactionTime()
         enabled: Boolean
@@ -897,7 +897,7 @@ module PersistedSchema {
         id: V.SiteSettingsId key
         enabled: Boolean default false
         data: V.JsonValue
-        lastModifiedByUserId: optional identity::<UserRows> inverse siteSettings deletion detach
+        lastModifiedByUserId: optional identity[UserRows] inverse siteSettings deletion detach
         lastModifiedAt: V.Instant default clocks.databaseTransactionTime()
     }
     public resource SiteSettingsRows of SiteSettings {
@@ -938,7 +938,7 @@ module PersistedSchema {
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
         completedAt: optional V.Instant
-        jobId: identity::<BackgroundJobRows> inverse tasks deletion cascade
+        jobId: identity[BackgroundJobRows] inverse tasks deletion cascade
         rule { retried >= -2147483648 and retried <= 2147483647 }
         rule { maxRetries >= -2147483648 and maxRetries <= 2147483647 }
     }
@@ -966,7 +966,7 @@ module PersistedSchema {
         publicKey: Text
         privateKey: Text
         lastVerifiedAt: optional V.Instant
-        organisationId: identity::<OrganisationRows> inverse emailDomains deletion cascade
+        organisationId: identity[OrganisationRows] inverse emailDomains deletion cascade
     }
     public resource EmailDomainRows of EmailDomain {
         identity (id) supplied
@@ -982,8 +982,8 @@ module PersistedSchema {
             updatedAtWriteCases.currentWrite()) on create, update
         email: Text
         emailName: Text
-        emailDomainId: identity::<EmailDomainRows> inverse emails deletion cascade
-        organisationId: identity::<OrganisationRows> inverse organisationEmails deletion cascade
+        emailDomainId: identity[EmailDomainRows] inverse emails deletion cascade
+        organisationId: identity[OrganisationRows] inverse organisationEmails deletion cascade
     }
     public resource OrganisationEmailRows of OrganisationEmail {
         identity (id) supplied
@@ -1014,7 +1014,7 @@ module PersistedSchema {
         wellKnownUrl: Text default ""
         defaultOrganisationRole: V.OrganisationMemberRole default V.OrganisationMemberRole.MEMBER
         autoProvisionUsers: Boolean default true
-        allowedDomains: list::<Text> default []
+        allowedDomains: list[Text] default []
         allowPersonalOrganisations: Boolean default false
     }
     public resource OrganisationAuthenticationPortalRows of OrganisationAuthenticationPortal {
@@ -1036,7 +1036,7 @@ module PersistedSchema {
         updatedAt: V.Instant assigned
         prismaUpdatedAtPolicy.resolve(
             updatedAtWriteCases.currentWrite()) on create, update
-        organisationId: identity::<OrganisationRows> inverse embedSignatures deletion cascade
+        organisationId: identity[OrganisationRows] inverse embedSignatures deletion cascade
         recipientId: Integer
         signature: Text
         rule { recipientId >= -2147483648 and recipientId <= 2147483647 }
@@ -1058,450 +1058,450 @@ module PersistedSchema {
     }
 
     public record LoadedUser {
-        row: identity::<UserRows> key
-        accounts: list::<identity::<AccountRows>>
-        sessions: list::<identity::<SessionRows>>
-        passwordResetTokens: list::<identity::<PasswordResetTokenRows>>
-        ownedOrganisations: list::<identity::<OrganisationRows>>
-        organisationMember: list::<identity::<OrganisationMemberRows>>
-        folders: list::<identity::<FolderRows>>
-        envelopes: list::<identity::<EnvelopeRows>>
-        verificationTokens: list::<identity::<VerificationTokenRows>>
-        apiTokens: list::<identity::<ApiTokenRows>>
-        securityAuditLogs: list::<identity::<UserSecurityAuditLogRows>>
-        webhooks: list::<identity::<WebhookRows>>
-        siteSettings: list::<identity::<SiteSettingsRows>>
-        passkeys: list::<identity::<PasskeyRows>>
-        avatarImage: optional identity::<AvatarImageRows>
+        row: identity[UserRows] key
+        accounts: list[identity[AccountRows]]
+        sessions: list[identity[SessionRows]]
+        passwordResetTokens: list[identity[PasswordResetTokenRows]]
+        ownedOrganisations: list[identity[OrganisationRows]]
+        organisationMember: list[identity[OrganisationMemberRows]]
+        folders: list[identity[FolderRows]]
+        envelopes: list[identity[EnvelopeRows]]
+        verificationTokens: list[identity[VerificationTokenRows]]
+        apiTokens: list[identity[ApiTokenRows]]
+        securityAuditLogs: list[identity[UserSecurityAuditLogRows]]
+        webhooks: list[identity[WebhookRows]]
+        siteSettings: list[identity[SiteSettingsRows]]
+        passkeys: list[identity[PasskeyRows]]
+        avatarImage: optional identity[AvatarImageRows]
     }
     public source LoadedUserViews of LoadedUser { key (row) }
 
     public record LoadedTeamProfile {
-        row: identity::<TeamProfileRows> key
-        team: optional identity::<TeamRows>
+        row: identity[TeamProfileRows] key
+        team: optional identity[TeamRows]
     }
     public source LoadedTeamProfileViews of LoadedTeamProfile { key (row) }
 
     public record LoadedUserSecurityAuditLog {
-        row: identity::<UserSecurityAuditLogRows> key
-        user: identity::<UserRows>
+        row: identity[UserSecurityAuditLogRows] key
+        user: identity[UserRows]
     }
     public source LoadedUserSecurityAuditLogViews of LoadedUserSecurityAuditLog { key (row) }
 
     public record LoadedPasswordResetToken {
-        row: identity::<PasswordResetTokenRows> key
-        user: identity::<UserRows>
+        row: identity[PasswordResetTokenRows] key
+        user: identity[UserRows]
     }
     public source LoadedPasswordResetTokenViews of LoadedPasswordResetToken { key (row) }
 
     public record LoadedPasskey {
-        row: identity::<PasskeyRows> key
-        user: identity::<UserRows>
+        row: identity[PasskeyRows] key
+        user: identity[UserRows]
     }
     public source LoadedPasskeyViews of LoadedPasskey { key (row) }
 
     public record LoadedVerificationToken {
-        row: identity::<VerificationTokenRows> key
-        user: identity::<UserRows>
+        row: identity[VerificationTokenRows] key
+        user: identity[UserRows]
     }
     public source LoadedVerificationTokenViews of LoadedVerificationToken { key (row) }
 
     public record LoadedWebhook {
-        row: identity::<WebhookRows> key
-        user: identity::<UserRows>
-        team: identity::<TeamRows>
-        webhookCalls: list::<identity::<WebhookCallRows>>
+        row: identity[WebhookRows] key
+        user: identity[UserRows]
+        team: identity[TeamRows]
+        webhookCalls: list[identity[WebhookCallRows]]
     }
     public source LoadedWebhookViews of LoadedWebhook { key (row) }
 
     public record LoadedWebhookCall {
-        row: identity::<WebhookCallRows> key
-        webhook: identity::<WebhookRows>
+        row: identity[WebhookCallRows] key
+        webhook: identity[WebhookRows]
     }
     public source LoadedWebhookCallViews of LoadedWebhookCall { key (row) }
 
     public record LoadedApiToken {
-        row: identity::<ApiTokenRows> key
-        user: optional identity::<UserRows>
-        team: identity::<TeamRows>
+        row: identity[ApiTokenRows] key
+        user: optional identity[UserRows]
+        team: identity[TeamRows]
     }
     public source LoadedApiTokenViews of LoadedApiToken { key (row) }
 
     public record LoadedSubscription {
-        row: identity::<SubscriptionRows> key
-        organisation: identity::<OrganisationRows>
+        row: identity[SubscriptionRows] key
+        organisation: identity[OrganisationRows]
     }
     public source LoadedSubscriptionViews of LoadedSubscription { key (row) }
 
     public record LoadedSubscriptionClaim {
-        row: identity::<SubscriptionClaimRows> key
-        emailTransport: optional identity::<EmailTransportRows>
+        row: identity[SubscriptionClaimRows] key
+        emailTransport: optional identity[EmailTransportRows]
     }
     public source LoadedSubscriptionClaimViews of LoadedSubscriptionClaim { key (row) }
 
     public record LoadedOrganisationClaim {
-        row: identity::<OrganisationClaimRows> key
-        organisation: optional identity::<OrganisationRows>
-        emailTransport: optional identity::<EmailTransportRows>
+        row: identity[OrganisationClaimRows] key
+        organisation: optional identity[OrganisationRows]
+        emailTransport: optional identity[EmailTransportRows]
     }
     public source LoadedOrganisationClaimViews of LoadedOrganisationClaim { key (row) }
 
     public record LoadedOrganisationMonthlyStat {
-        row: identity::<OrganisationMonthlyStatRows> key
-        organisation: identity::<OrganisationRows>
+        row: identity[OrganisationMonthlyStatRows] key
+        organisation: identity[OrganisationRows]
     }
     public source LoadedOrganisationMonthlyStatViews of LoadedOrganisationMonthlyStat { key (row) }
 
     public record LoadedAccount {
-        row: identity::<AccountRows> key
-        user: identity::<UserRows>
+        row: identity[AccountRows] key
+        user: identity[UserRows]
     }
     public source LoadedAccountViews of LoadedAccount { key (row) }
 
     public record LoadedSession {
-        row: identity::<SessionRows> key
-        user: optional identity::<UserRows>
+        row: identity[SessionRows] key
+        user: optional identity[UserRows]
     }
     public source LoadedSessionViews of LoadedSession { key (row) }
 
     public record LoadedFolder {
-        row: identity::<FolderRows> key
-        user: identity::<UserRows>
-        team: identity::<TeamRows>
-        parent: optional identity::<FolderRows>
-        envelopes: list::<identity::<EnvelopeRows>>
-        subfolders: list::<identity::<FolderRows>>
+        row: identity[FolderRows] key
+        user: identity[UserRows]
+        team: identity[TeamRows]
+        parent: optional identity[FolderRows]
+        envelopes: list[identity[EnvelopeRows]]
+        subfolders: list[identity[FolderRows]]
     }
     public source LoadedFolderViews of LoadedFolder { key (row) }
 
     public record LoadedEnvelope {
-        row: identity::<EnvelopeRows> key
-        envelopeItems: list::<identity::<EnvelopeItemRows>>
-        recipients: list::<identity::<RecipientRows>>
-        fields: list::<identity::<FieldRows>>
-        shareLinks: list::<identity::<DocumentShareLinkRows>>
-        auditLogs: list::<identity::<DocumentAuditLogRows>>
-        directLink: optional identity::<TemplateDirectLinkRows>
-        user: identity::<UserRows>
-        team: identity::<TeamRows>
-        folder: optional identity::<FolderRows>
-        documentMeta: identity::<DocumentMetaRows>
-        envelopeAttachments: list::<identity::<EnvelopeAttachmentRows>>
+        row: identity[EnvelopeRows] key
+        envelopeItems: list[identity[EnvelopeItemRows]]
+        recipients: list[identity[RecipientRows]]
+        fields: list[identity[FieldRows]]
+        shareLinks: list[identity[DocumentShareLinkRows]]
+        auditLogs: list[identity[DocumentAuditLogRows]]
+        directLink: optional identity[TemplateDirectLinkRows]
+        user: identity[UserRows]
+        team: identity[TeamRows]
+        folder: optional identity[FolderRows]
+        documentMeta: identity[DocumentMetaRows]
+        envelopeAttachments: list[identity[EnvelopeAttachmentRows]]
     }
     public source LoadedEnvelopeViews of LoadedEnvelope { key (row) }
 
     public record LoadedEnvelopeItem {
-        row: identity::<EnvelopeItemRows> key
-        documentData: identity::<DocumentDataRows>
-        envelope: identity::<EnvelopeRows>
-        field: list::<identity::<FieldRows>>
+        row: identity[EnvelopeItemRows] key
+        documentData: identity[DocumentDataRows]
+        envelope: identity[EnvelopeRows]
+        field: list[identity[FieldRows]]
     }
     public source LoadedEnvelopeItemViews of LoadedEnvelopeItem { key (row) }
 
     public record LoadedDocumentAuditLog {
-        row: identity::<DocumentAuditLogRows> key
-        envelope: optional identity::<EnvelopeRows>
+        row: identity[DocumentAuditLogRows] key
+        envelope: optional identity[EnvelopeRows]
     }
     public source LoadedDocumentAuditLogViews of LoadedDocumentAuditLog { key (row) }
 
     public record LoadedDocumentData {
-        row: identity::<DocumentDataRows> key
-        envelopeItem: optional identity::<EnvelopeItemRows>
+        row: identity[DocumentDataRows] key
+        envelopeItem: optional identity[EnvelopeItemRows]
     }
     public source LoadedDocumentDataViews of LoadedDocumentData { key (row) }
 
     public record LoadedDocumentMeta {
-        row: identity::<DocumentMetaRows> key
-        envelope: optional identity::<EnvelopeRows>
+        row: identity[DocumentMetaRows] key
+        envelope: optional identity[EnvelopeRows]
     }
     public source LoadedDocumentMetaViews of LoadedDocumentMeta { key (row) }
 
     public record LoadedEnvelopeAttachment {
-        row: identity::<EnvelopeAttachmentRows> key
-        envelope: identity::<EnvelopeRows>
+        row: identity[EnvelopeAttachmentRows] key
+        envelope: identity[EnvelopeRows]
     }
     public source LoadedEnvelopeAttachmentViews of LoadedEnvelopeAttachment { key (row) }
 
     public record LoadedRecipient {
-        row: identity::<RecipientRows> key
-        envelope: identity::<EnvelopeRows>
-        fields: list::<identity::<FieldRows>>
-        signatures: list::<identity::<SignatureRows>>
-        cscCredential: optional identity::<CscCredentialRows>
-        cscSession: optional identity::<CscSessionRows>
+        row: identity[RecipientRows] key
+        envelope: identity[EnvelopeRows]
+        fields: list[identity[FieldRows]]
+        signatures: list[identity[SignatureRows]]
+        cscCredential: optional identity[CscCredentialRows]
+        cscSession: optional identity[CscSessionRows]
     }
     public source LoadedRecipientViews of LoadedRecipient { key (row) }
 
     public record LoadedField {
-        row: identity::<FieldRows> key
-        envelopeItem: identity::<EnvelopeItemRows>
-        envelope: identity::<EnvelopeRows>
-        recipient: identity::<RecipientRows>
-        signature: optional identity::<SignatureRows>
+        row: identity[FieldRows] key
+        envelopeItem: identity[EnvelopeItemRows]
+        envelope: identity[EnvelopeRows]
+        recipient: identity[RecipientRows]
+        signature: optional identity[SignatureRows]
     }
     public source LoadedFieldViews of LoadedField { key (row) }
 
     public record LoadedSignature {
-        row: identity::<SignatureRows> key
-        recipient: identity::<RecipientRows>
-        field: identity::<FieldRows>
+        row: identity[SignatureRows] key
+        recipient: identity[RecipientRows]
+        field: identity[FieldRows]
     }
     public source LoadedSignatureViews of LoadedSignature { key (row) }
 
     public record LoadedCscCredential {
-        row: identity::<CscCredentialRows> key
-        recipient: identity::<RecipientRows>
+        row: identity[CscCredentialRows] key
+        recipient: identity[RecipientRows]
     }
     public source LoadedCscCredentialViews of LoadedCscCredential { key (row) }
 
     public record LoadedCscSession {
-        row: identity::<CscSessionRows> key
-        recipient: identity::<RecipientRows>
+        row: identity[CscSessionRows] key
+        recipient: identity[RecipientRows]
     }
     public source LoadedCscSessionViews of LoadedCscSession { key (row) }
 
     public record LoadedDocumentShareLink {
-        row: identity::<DocumentShareLinkRows> key
-        envelope: identity::<EnvelopeRows>
+        row: identity[DocumentShareLinkRows] key
+        envelope: identity[EnvelopeRows]
     }
     public source LoadedDocumentShareLinkViews of LoadedDocumentShareLink { key (row) }
 
     public record LoadedOrganisation {
-        row: identity::<OrganisationRows> key
-        subscription: optional identity::<SubscriptionRows>
-        organisationClaim: identity::<OrganisationClaimRows>
-        members: list::<identity::<OrganisationMemberRows>>
-        invites: list::<identity::<OrganisationMemberInviteRows>>
-        groups: list::<identity::<OrganisationGroupRows>>
-        teams: list::<identity::<TeamRows>>
-        emailDomains: list::<identity::<EmailDomainRows>>
-        organisationEmails: list::<identity::<OrganisationEmailRows>>
-        monthlyStats: list::<identity::<OrganisationMonthlyStatRows>>
-        embedSignatures: list::<identity::<EmbedSignatureRows>>
-        avatarImage: optional identity::<AvatarImageRows>
-        owner: identity::<UserRows>
-        organisationGlobalSettings: identity::<OrganisationGlobalSettingsRows>
-        organisationAuthenticationPortal: identity::<OrganisationAuthenticationPortalRows>
+        row: identity[OrganisationRows] key
+        subscription: optional identity[SubscriptionRows]
+        organisationClaim: identity[OrganisationClaimRows]
+        members: list[identity[OrganisationMemberRows]]
+        invites: list[identity[OrganisationMemberInviteRows]]
+        groups: list[identity[OrganisationGroupRows]]
+        teams: list[identity[TeamRows]]
+        emailDomains: list[identity[EmailDomainRows]]
+        organisationEmails: list[identity[OrganisationEmailRows]]
+        monthlyStats: list[identity[OrganisationMonthlyStatRows]]
+        embedSignatures: list[identity[EmbedSignatureRows]]
+        avatarImage: optional identity[AvatarImageRows]
+        owner: identity[UserRows]
+        organisationGlobalSettings: identity[OrganisationGlobalSettingsRows]
+        organisationAuthenticationPortal: identity[OrganisationAuthenticationPortalRows]
     }
     public source LoadedOrganisationViews of LoadedOrganisation { key (row) }
 
     public record LoadedOrganisationMember {
-        row: identity::<OrganisationMemberRows> key
-        user: identity::<UserRows>
-        organisation: identity::<OrganisationRows>
-        organisationGroupMembers: list::<identity::<OrganisationGroupMemberRows>>
+        row: identity[OrganisationMemberRows] key
+        user: identity[UserRows]
+        organisation: identity[OrganisationRows]
+        organisationGroupMembers: list[identity[OrganisationGroupMemberRows]]
     }
     public source LoadedOrganisationMemberViews of LoadedOrganisationMember { key (row) }
 
     public record LoadedOrganisationMemberInvite {
-        row: identity::<OrganisationMemberInviteRows> key
-        organisation: identity::<OrganisationRows>
+        row: identity[OrganisationMemberInviteRows] key
+        organisation: identity[OrganisationRows]
     }
     public source LoadedOrganisationMemberInviteViews of LoadedOrganisationMemberInvite { key (row)
         }
 
     public record LoadedOrganisationGroup {
-        row: identity::<OrganisationGroupRows> key
-        organisation: identity::<OrganisationRows>
-        organisationGroupMembers: list::<identity::<OrganisationGroupMemberRows>>
-        teamGroups: list::<identity::<TeamGroupRows>>
+        row: identity[OrganisationGroupRows] key
+        organisation: identity[OrganisationRows]
+        organisationGroupMembers: list[identity[OrganisationGroupMemberRows]]
+        teamGroups: list[identity[TeamGroupRows]]
     }
     public source LoadedOrganisationGroupViews of LoadedOrganisationGroup { key (row) }
 
     public record LoadedOrganisationGroupMember {
-        row: identity::<OrganisationGroupMemberRows> key
-        group: identity::<OrganisationGroupRows>
-        organisationMember: identity::<OrganisationMemberRows>
+        row: identity[OrganisationGroupMemberRows] key
+        group: identity[OrganisationGroupRows]
+        organisationMember: identity[OrganisationMemberRows]
     }
     public source LoadedOrganisationGroupMemberViews of LoadedOrganisationGroupMember { key (row) }
 
     public record LoadedTeamGroup {
-        row: identity::<TeamGroupRows> key
-        organisationGroup: identity::<OrganisationGroupRows>
-        team: identity::<TeamRows>
+        row: identity[TeamGroupRows] key
+        organisationGroup: identity[OrganisationGroupRows]
+        team: identity[TeamRows]
     }
     public source LoadedTeamGroupViews of LoadedTeamGroup { key (row) }
 
     public record LoadedOrganisationGlobalSettings {
-        row: identity::<OrganisationGlobalSettingsRows> key
-        organisation: optional identity::<OrganisationRows>
-        email: optional identity::<OrganisationEmailRows>
+        row: identity[OrganisationGlobalSettingsRows] key
+        organisation: optional identity[OrganisationRows]
+        email: optional identity[OrganisationEmailRows]
     }
     public source LoadedOrganisationGlobalSettingsViews of LoadedOrganisationGlobalSettings { key
         (row) }
 
     public record LoadedTeamGlobalSettings {
-        row: identity::<TeamGlobalSettingsRows> key
-        team: optional identity::<TeamRows>
-        email: optional identity::<OrganisationEmailRows>
+        row: identity[TeamGlobalSettingsRows] key
+        team: optional identity[TeamRows]
+        email: optional identity[OrganisationEmailRows]
     }
     public source LoadedTeamGlobalSettingsViews of LoadedTeamGlobalSettings { key (row) }
 
     public record LoadedTeam {
-        row: identity::<TeamRows> key
-        teamEmail: optional identity::<TeamEmailRows>
-        emailVerification: optional identity::<TeamEmailVerificationRows>
-        avatarImage: optional identity::<AvatarImageRows>
-        profile: optional identity::<TeamProfileRows>
-        envelopes: list::<identity::<EnvelopeRows>>
-        folders: list::<identity::<FolderRows>>
-        apiTokens: list::<identity::<ApiTokenRows>>
-        webhooks: list::<identity::<WebhookRows>>
-        teamGroups: list::<identity::<TeamGroupRows>>
-        organisation: identity::<OrganisationRows>
-        teamGlobalSettings: identity::<TeamGlobalSettingsRows>
+        row: identity[TeamRows] key
+        teamEmail: optional identity[TeamEmailRows]
+        emailVerification: optional identity[TeamEmailVerificationRows]
+        avatarImage: optional identity[AvatarImageRows]
+        profile: optional identity[TeamProfileRows]
+        envelopes: list[identity[EnvelopeRows]]
+        folders: list[identity[FolderRows]]
+        apiTokens: list[identity[ApiTokenRows]]
+        webhooks: list[identity[WebhookRows]]
+        teamGroups: list[identity[TeamGroupRows]]
+        organisation: identity[OrganisationRows]
+        teamGlobalSettings: identity[TeamGlobalSettingsRows]
     }
     public source LoadedTeamViews of LoadedTeam { key (row) }
 
     public record LoadedTeamEmail {
-        row: identity::<TeamEmailRows> key
-        team: identity::<TeamRows>
+        row: identity[TeamEmailRows] key
+        team: identity[TeamRows]
     }
     public source LoadedTeamEmailViews of LoadedTeamEmail { key (row) }
 
     public record LoadedTeamEmailVerification {
-        row: identity::<TeamEmailVerificationRows> key
-        team: identity::<TeamRows>
+        row: identity[TeamEmailVerificationRows] key
+        team: identity[TeamRows]
     }
     public source LoadedTeamEmailVerificationViews of LoadedTeamEmailVerification { key (row) }
 
     public record LoadedTemplateDirectLink {
-        row: identity::<TemplateDirectLinkRows> key
-        envelope: identity::<EnvelopeRows>
+        row: identity[TemplateDirectLinkRows] key
+        envelope: identity[EnvelopeRows]
     }
     public source LoadedTemplateDirectLinkViews of LoadedTemplateDirectLink { key (row) }
 
     public record LoadedSiteSettings {
-        row: identity::<SiteSettingsRows> key
-        lastModifiedByUser: optional identity::<UserRows>
+        row: identity[SiteSettingsRows] key
+        lastModifiedByUser: optional identity[UserRows]
     }
     public source LoadedSiteSettingsViews of LoadedSiteSettings { key (row) }
 
     public record LoadedBackgroundJob {
-        row: identity::<BackgroundJobRows> key
-        tasks: list::<identity::<BackgroundJobTaskRows>>
+        row: identity[BackgroundJobRows] key
+        tasks: list[identity[BackgroundJobTaskRows]]
     }
     public source LoadedBackgroundJobViews of LoadedBackgroundJob { key (row) }
 
     public record LoadedBackgroundJobTask {
-        row: identity::<BackgroundJobTaskRows> key
-        backgroundJob: identity::<BackgroundJobRows>
+        row: identity[BackgroundJobTaskRows] key
+        backgroundJob: identity[BackgroundJobRows]
     }
     public source LoadedBackgroundJobTaskViews of LoadedBackgroundJobTask { key (row) }
 
     public record LoadedAvatarImage {
-        row: identity::<AvatarImageRows> key
-        team: list::<identity::<TeamRows>>
-        user: list::<identity::<UserRows>>
-        organisation: list::<identity::<OrganisationRows>>
+        row: identity[AvatarImageRows] key
+        team: list[identity[TeamRows]]
+        user: list[identity[UserRows]]
+        organisation: list[identity[OrganisationRows]]
     }
     public source LoadedAvatarImageViews of LoadedAvatarImage { key (row) }
 
     public record LoadedEmailDomain {
-        row: identity::<EmailDomainRows> key
-        organisation: identity::<OrganisationRows>
-        emails: list::<identity::<OrganisationEmailRows>>
+        row: identity[EmailDomainRows] key
+        organisation: identity[OrganisationRows]
+        emails: list[identity[OrganisationEmailRows]]
     }
     public source LoadedEmailDomainViews of LoadedEmailDomain { key (row) }
 
     public record LoadedOrganisationEmail {
-        row: identity::<OrganisationEmailRows> key
-        emailDomain: identity::<EmailDomainRows>
-        organisation: identity::<OrganisationRows>
-        organisationGlobalSettings: list::<identity::<OrganisationGlobalSettingsRows>>
-        teamGlobalSettings: list::<identity::<TeamGlobalSettingsRows>>
+        row: identity[OrganisationEmailRows] key
+        emailDomain: identity[EmailDomainRows]
+        organisation: identity[OrganisationRows]
+        organisationGlobalSettings: list[identity[OrganisationGlobalSettingsRows]]
+        teamGlobalSettings: list[identity[TeamGlobalSettingsRows]]
     }
     public source LoadedOrganisationEmailViews of LoadedOrganisationEmail { key (row) }
 
     public record LoadedEmailTransport {
-        row: identity::<EmailTransportRows> key
-        subscriptionClaims: list::<identity::<SubscriptionClaimRows>>
-        organisationClaims: list::<identity::<OrganisationClaimRows>>
+        row: identity[EmailTransportRows] key
+        subscriptionClaims: list[identity[SubscriptionClaimRows]]
+        organisationClaims: list[identity[OrganisationClaimRows]]
     }
     public source LoadedEmailTransportViews of LoadedEmailTransport { key (row) }
 
     public record LoadedOrganisationAuthenticationPortal {
-        row: identity::<OrganisationAuthenticationPortalRows> key
-        organisation: optional identity::<OrganisationRows>
+        row: identity[OrganisationAuthenticationPortalRows] key
+        organisation: optional identity[OrganisationRows]
     }
     public source LoadedOrganisationAuthenticationPortalViews of
         LoadedOrganisationAuthenticationPortal { key (row) }
 
     public record LoadedEmbedSignature {
-        row: identity::<EmbedSignatureRows> key
-        organisation: identity::<OrganisationRows>
+        row: identity[EmbedSignatureRows] key
+        organisation: identity[OrganisationRows]
     }
     public source LoadedEmbedSignatureViews of LoadedEmbedSignature { key (row) }
 
     public record DecodedVerificationToken {
-        row: identity::<VerificationTokenRows>
+        row: identity[VerificationTokenRows]
         metadata: optional C.OrganisationAccountLinkMetadata
     }
 
     public record DecodedWebhookCall {
-        row: identity::<WebhookCallRows>
+        row: identity[WebhookCallRows]
         requestBody: C.WebhookPayload
-        responseHeaders: optional object::<Text, Text>
+        responseHeaders: optional object[Text, Text]
     }
 
     public record DecodedSubscriptionClaim {
-        row: identity::<SubscriptionClaimRows>
+        row: identity[SubscriptionClaimRows]
         flags: H.ClaimFlags
-        documentRateLimits: list::<H.RateLimitEntry>
-        emailRateLimits: list::<H.RateLimitEntry>
-        apiRateLimits: list::<H.RateLimitEntry>
+        documentRateLimits: list[H.RateLimitEntry]
+        emailRateLimits: list[H.RateLimitEntry]
+        apiRateLimits: list[H.RateLimitEntry]
     }
 
     public record DecodedOrganisationClaim {
-        row: identity::<OrganisationClaimRows>
+        row: identity[OrganisationClaimRows]
         flags: H.ClaimFlags
-        documentRateLimits: list::<H.RateLimitEntry>
-        emailRateLimits: list::<H.RateLimitEntry>
-        apiRateLimits: list::<H.RateLimitEntry>
+        documentRateLimits: list[H.RateLimitEntry]
+        emailRateLimits: list[H.RateLimitEntry]
+        apiRateLimits: list[H.RateLimitEntry]
     }
 
     public record DecodedEnvelope {
-        row: identity::<EnvelopeRows>
+        row: identity[EnvelopeRows]
         signatureLevel: H.SignatureLevel
         authOptions: optional H.DocumentAuthOptions
         formValues: optional H.DocumentFormValues
     }
 
     public record DecodedDocumentAuditLog {
-        row: identity::<DocumentAuditLogRows>
+        row: identity[DocumentAuditLogRows]
         data: H.DocumentAuditPayload
     }
 
     public record DecodedDocumentMeta {
-        row: identity::<DocumentMetaRows>
+        row: identity[DocumentMetaRows]
         emailSettings: optional H.DocumentEmailSettings
         envelopeExpirationPeriod: optional H.ExpirationPeriod
         reminderSettings: optional H.ReminderSettings
     }
 
     public record DecodedEnvelopeAttachment {
-        row: identity::<EnvelopeAttachmentRows>
+        row: identity[EnvelopeAttachmentRows]
         type: H.EnvelopeAttachmentType
     }
 
     public record DecodedRecipient {
-        row: identity::<RecipientRows>
+        row: identity[RecipientRows]
         authOptions: optional H.RecipientAuthOptions
     }
 
     public record DecodedField {
-        row: identity::<FieldRows>
+        row: identity[FieldRows]
         fieldMeta: optional H.FieldMeta
     }
 
     public record DecodedCscSession {
-        row: identity::<CscSessionRows>
-        itemsJson: list::<H.CscSessionItem>
+        row: identity[CscSessionRows]
+        itemsJson: list[H.CscSessionItem]
     }
 
     public record DecodedOrganisationGlobalSettings {
-        row: identity::<OrganisationGlobalSettingsRows>
-        defaultRecipients: optional list::<H.DefaultRecipient>
+        row: identity[OrganisationGlobalSettingsRows]
+        defaultRecipients: optional list[H.DefaultRecipient]
         emailDocumentSettings: H.DocumentEmailSettings
         brandingColors: optional H.CssVars
         envelopeExpirationPeriod: optional H.ExpirationPeriod
@@ -1509,8 +1509,8 @@ module PersistedSchema {
     }
 
     public record DecodedTeamGlobalSettings {
-        row: identity::<TeamGlobalSettingsRows>
-        defaultRecipients: optional list::<H.DefaultRecipient>
+        row: identity[TeamGlobalSettingsRows]
+        defaultRecipients: optional list[H.DefaultRecipient]
         emailDocumentSettings: optional H.DocumentEmailSettings
         brandingColors: optional H.CssVars
         envelopeExpirationPeriod: optional H.ExpirationPeriod
@@ -1518,12 +1518,12 @@ module PersistedSchema {
     }
 
     public record DecodedSiteSettings {
-        row: identity::<SiteSettingsRows>
+        row: identity[SiteSettingsRows]
         data: H.SiteSettingData
     }
 
     public record DecodedBackgroundJob {
-        row: identity::<BackgroundJobRows>
+        row: identity[BackgroundJobRows]
         payload: optional C.BackgroundPayload
     }
     public record DecoderFailure {
@@ -1531,34 +1531,34 @@ module PersistedSchema {
         reason: Text
     }
     public signature DecoderProjections {
-        function loadVerificationToken(row: identity::<VerificationTokenRows>):
+        function loadVerificationToken(row: identity[VerificationTokenRows]):
             DecodedVerificationToken throws DecoderFailure
-        function loadWebhookCall(row: identity::<WebhookCallRows>): DecodedWebhookCall throws
+        function loadWebhookCall(row: identity[WebhookCallRows]): DecodedWebhookCall throws
         DecoderFailure
-        function loadSubscriptionClaim(row: identity::<SubscriptionClaimRows>):
+        function loadSubscriptionClaim(row: identity[SubscriptionClaimRows]):
             DecodedSubscriptionClaim throws DecoderFailure
-        function loadOrganisationClaim(row: identity::<OrganisationClaimRows>):
+        function loadOrganisationClaim(row: identity[OrganisationClaimRows]):
             DecodedOrganisationClaim throws DecoderFailure
-        function loadEnvelope(row: identity::<EnvelopeRows>): DecodedEnvelope throws
+        function loadEnvelope(row: identity[EnvelopeRows]): DecodedEnvelope throws
         DecoderFailure
-        function loadDocumentAuditLog(row: identity::<DocumentAuditLogRows>):
+        function loadDocumentAuditLog(row: identity[DocumentAuditLogRows]):
             DecodedDocumentAuditLog throws DecoderFailure
-        function loadDocumentMeta(row: identity::<DocumentMetaRows>): DecodedDocumentMeta throws
+        function loadDocumentMeta(row: identity[DocumentMetaRows]): DecodedDocumentMeta throws
         DecoderFailure
-        function loadEnvelopeAttachment(row: identity::<EnvelopeAttachmentRows>):
+        function loadEnvelopeAttachment(row: identity[EnvelopeAttachmentRows]):
             DecodedEnvelopeAttachment throws DecoderFailure
-        function loadRecipient(row: identity::<RecipientRows>): DecodedRecipient throws
+        function loadRecipient(row: identity[RecipientRows]): DecodedRecipient throws
         DecoderFailure
-        function loadField(row: identity::<FieldRows>): DecodedField throws DecoderFailure
-        function loadCscSession(row: identity::<CscSessionRows>): DecodedCscSession throws
+        function loadField(row: identity[FieldRows]): DecodedField throws DecoderFailure
+        function loadCscSession(row: identity[CscSessionRows]): DecodedCscSession throws
         DecoderFailure
-        function loadOrganisationGlobalSettings(row: identity::<OrganisationGlobalSettingsRows>):
+        function loadOrganisationGlobalSettings(row: identity[OrganisationGlobalSettingsRows]):
             DecodedOrganisationGlobalSettings throws DecoderFailure
-        function loadTeamGlobalSettings(row: identity::<TeamGlobalSettingsRows>):
+        function loadTeamGlobalSettings(row: identity[TeamGlobalSettingsRows]):
             DecodedTeamGlobalSettings throws DecoderFailure
-        function loadSiteSettings(row: identity::<SiteSettingsRows>): DecodedSiteSettings throws
+        function loadSiteSettings(row: identity[SiteSettingsRows]): DecodedSiteSettings throws
         DecoderFailure
-        function loadBackgroundJob(row: identity::<BackgroundJobRows>): DecodedBackgroundJob
+        function loadBackgroundJob(row: identity[BackgroundJobRows]): DecodedBackgroundJob
         throws DecoderFailure
     }
     requires context decoderProjections: DecoderProjections

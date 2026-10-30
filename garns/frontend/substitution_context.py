@@ -108,7 +108,7 @@ def depends_on(node, names):
         if view.name is None and depends_on(view.root, names):
             return True
         for step in view.steps:
-            if step.kind in {'application', 'call'} and any(
+            if step.kind in {'bracket', 'call'} and any(
                     depends_on(argument, names) for argument in step.arguments):
                 return True
             if step.kind == 'index' and depends_on(step.expression, names):

@@ -133,7 +133,7 @@ def register_one(r, node, scope, path):
     from .templates import resolve_reference
     header = first(node, 'type_ref')
     view = reference_spine(header)
-    if view is None or not view.steps or view.steps[-1].kind != 'application':
+    if view is None or not view.steps or view.steps[-1].kind != 'bracket':
         r.error('E_SPECIALIZATION_FAMILY', 'specialization header requires an applied family',
                 header or node, scope)
     application = view.steps[-1]

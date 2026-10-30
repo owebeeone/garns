@@ -93,7 +93,7 @@ class ExpressionProbeTests(unittest.TestCase):
 
     def test_adapter_owned_entities_calls_and_errors(self):
         identity = object()
-        for expression in ['M.enabled', 'Store::<Text>', 'factory(unknown)']:
+        for expression in ['M.enabled', 'Store[Text]', 'factory(unknown)']:
             seen = []
             with self.subTest(expression=expression):
                 def resolve(node):

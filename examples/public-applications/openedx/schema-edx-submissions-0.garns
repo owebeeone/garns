@@ -17,7 +17,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record StudentItem {
         id: StoredMySQLAutoField key
@@ -47,8 +47,8 @@ export module OpenEdxEdxSubmissionsSubmissions {
         course_id: Valid_TeamSubmission_course_id_Length
         item_id: Valid_TeamSubmission_item_id_Length
         team_id: Valid_TeamSubmission_team_id_Length
-        submitted_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        submitted_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse teamsubmission_set
         column_status: Valid_TeamSubmission_column_status_Length default "A"
     }
@@ -64,15 +64,15 @@ export module OpenEdxEdxSubmissionsSubmissions {
     public record Submission {
         id: StoredMySQLAutoField key
         uuid: Text default uuid4Factory.next()
-        student_item: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
+        student_item: identity[OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows] deletion
         cascade inverse submission_set
         attempt_number: StoredMySQLPositiveIntegerField
         submitted_at: Instant default djangoDefaultClock.now()
         created_at: Instant default djangoDefaultClock.now()
         answer: JsonValue
         column_status: Valid_Submission_column_status_Length default "A"
-        team_submission: optional::<identity::<OpenEdxEdxSubmissionsSubmissionsOwner.
-        TeamSubmissionRows>>
+        team_submission: optional[identity[OpenEdxEdxSubmissionsSubmissionsOwner.
+        TeamSubmissionRows]]
             deletion detach inverse submissions
     }
     public resource SubmissionRows of Submission {
@@ -83,9 +83,9 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record Score {
         id: StoredMySQLAutoField key
-        student_item: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
+        student_item: identity[OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows] deletion
         cascade inverse score_set
-        submission: optional::<identity::<OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows>>
+        submission: optional[identity[OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows]]
         deletion
             cascade inverse score_set
         points_earned: StoredMySQLPositiveIntegerField default 0
@@ -99,10 +99,10 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record ScoreSummary {
         id: StoredMySQLAutoField key
-        student_item: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows> deletion
+        student_item: identity[OpenEdxEdxSubmissionsSubmissionsOwner.StudentItemRows] deletion
         cascade inverse scoresummary
-        highest: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade
-        latest: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade
+        highest: identity[OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows] deletion cascade
+        latest: identity[OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows] deletion cascade
     }
     public resource ScoreSummaryRows of ScoreSummary {
         identity(id) generated
@@ -111,7 +111,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record ScoreAnnotation {
         id: StoredMySQLAutoField key
-        score: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows> deletion cascade inverse
+        score: identity[OpenEdxEdxSubmissionsSubmissionsOwner.ScoreRows] deletion cascade inverse
             scoreannotation_set
         annotation_type: Valid_ScoreAnnotation_annotation_type_Length
         creator: Valid_ScoreAnnotation_creator_ConstructorLength
@@ -124,16 +124,16 @@ export module OpenEdxEdxSubmissionsSubmissions {
 
     public record ExternalGraderDetail {
         id: StoredMySQLAutoField key
-        submission: identity::<OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows> deletion
+        submission: identity[OpenEdxEdxSubmissionsSubmissionsOwner.SubmissionRows] deletion
         cascade inverse external_grader_detail
         queue_name: Valid_ExternalGraderDetail_queue_name_Length
-        queue_key: optional::<Valid_ExternalGraderDetail_queue_key_Length>
+        queue_key: optional[Valid_ExternalGraderDetail_queue_key_Length]
         grader_file_name: Valid_ExternalGraderDetail_grader_file_name_Length default ""
         points_possible: StoredMySQLPositiveIntegerField default 1
         column_status: Valid_ExternalGraderDetail_column_status_Length default
             sourceDefaults_ExternalGraderDetail.default_ExternalGraderDetail_column_status()
-        pullkey: optional::<Valid_ExternalGraderDetail_pullkey_Length>
-        grader_reply: optional::<Text>
+        pullkey: optional[Valid_ExternalGraderDetail_pullkey_Length]
+        grader_reply: optional[Text]
         status_time: Instant default
             djangoDefaultClock.now()
         created_at: Instant default
@@ -160,7 +160,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
         id: StoredMySQLAutoField key
         uuid: Text default uuid4Factory.next()
         external_grader:
-            optional::<identity::<OpenEdxEdxSubmissionsSubmissionsOwner.ExternalGraderDetailRows>>
+            optional[identity[OpenEdxEdxSubmissionsSubmissionsOwner.ExternalGraderDetailRows]]
         deletion
             detach inverse files
         file: Valid_SubmissionFile_file_Length
@@ -180,7 +180,7 @@ export module OpenEdxEdxSubmissionsSubmissions {
     }
     requires context lifecycle_TeamSubmission: Lifecycle_TeamSubmission
 
-    signature Choices_ExternalGraderDetail_column_status { function values() : list::<Text> }
+    signature Choices_ExternalGraderDetail_column_status { function values() : list[Text] }
 
     requires context choices_ExternalGraderDetail_column_status:
         Choices_ExternalGraderDetail_column_status

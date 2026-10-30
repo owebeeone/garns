@@ -272,13 +272,13 @@ synthetic declarations only. They pin down outcomes before broad integration.
 **E1 — explicit validity versus truth:**
 
 ```garns
-concept Enabled<module M> = supports(M.enabled) and evaluate(M.enabled)
+concept Enabled[module M] = supports(M.enabled) and evaluate(M.enabled)
 
 module Flags {
     public alias enabled = false;
 }
 
-module NeedEnabled<module M> requires evaluate(Enabled<M>) {
+module NeedEnabled[module M] requires evaluate(Enabled<M>) {
 }
 
 create NeedEnabled<Flags> as rejected
@@ -293,13 +293,13 @@ runtime-member syntax rather than inventing a new source construct for the test.
 **E2 — primary-local versus family-wide:**
 
 ```garns
-module Count<value N:Integer>
+module Count[value N:Integer]
     requires all evaluate(N >= 0)
     requires evaluate(N > 0)
 {
 }
 
-specialize module Count<0> {
+specialize module Count[0] {
 }
 
 create Count<0> as empty

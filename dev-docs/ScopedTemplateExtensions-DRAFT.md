@@ -20,7 +20,7 @@ An alias selects the inherited view before the enclosing module can extend it:
 module C inherits A {
     public alias A.B as B
 
-    specialize module B<1, 2, 3> {
+    specialize module B[1, 2, 3] {
         // Application-specific implementation.
     }
 }

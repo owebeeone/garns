@@ -3,33 +3,33 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_proctoring_0 {
     create
-        F.DjangoFieldContract::<EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.Instant,
+        F.DjangoFieldContract[EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.Instant,
         EdxProctoring0Schema.
-        OpenEdxEdxProctoringEdxProctoringOwner.Instant> as ProctoredExam_createdField
+        OpenEdxEdxProctoringEdxProctoringOwner.Instant] as ProctoredExam_createdField
     create
-        F.DjangoFieldContract::<EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.Instant,
+        F.DjangoFieldContract[EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.Instant,
         EdxProctoring0Schema.
-        OpenEdxEdxProctoringEdxProctoringOwner.Instant> as ProctoredExam_modifiedField
+        OpenEdxEdxProctoringEdxProctoringOwner.Instant] as ProctoredExam_modifiedField
 
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
-        ProctoredExamRows>,
-            identity::<
-                EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>>
+        ProctoredExamRows],
+            identity[
+                EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]]
             as ProctoredExamReviewPolicy_proctored_examField
 
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxProctoring0Schema.
+        F.DjangoFieldContract[optional[identity[EdxProctoring0Schema.
             OpenEdxEdxProctoringEdxProctoringOwner.
-        ProctoredExamRows>>,
-            optional::<identity::<EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
-                ProctoredExamRows>>> as ProctoredExamSoftwareSecureReview_examField
+        ProctoredExamRows]],
+            optional[identity[EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
+                ProctoredExamRows]]] as ProctoredExamSoftwareSecureReview_examField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
-        ProctoredExamSoftwareSecureReviewRows>,
-        identity::<EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
-        ProctoredExamSoftwareSecureReviewRows>> as ProctoredExamSoftwareSecureComment_reviewField
+        ProctoredExamSoftwareSecureReviewRows],
+        identity[EdxProctoring0Schema.OpenEdxEdxProctoringEdxProctoringOwner.
+        ProctoredExamSoftwareSecureReviewRows]] as ProctoredExamSoftwareSecureComment_reviewField
 
 }

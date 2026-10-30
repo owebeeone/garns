@@ -3,25 +3,25 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_django_user_tasks_0 {
     create
-        F.DjangoFieldContract::<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.Instant,
+        F.DjangoFieldContract[DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.Instant,
         DjangoUserTasks0Schema.
-        OpenEdxDjangoUserTasksUserTasksOwner.Instant> as UserTaskStatus_createdField
+        OpenEdxDjangoUserTasksUserTasksOwner.Instant] as UserTaskStatus_createdField
     create
-        F.DjangoFieldContract::<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.Instant,
+        F.DjangoFieldContract[DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.Instant,
         DjangoUserTasks0Schema.
-        OpenEdxDjangoUserTasksUserTasksOwner.Instant> as UserTaskStatus_modifiedField
+        OpenEdxDjangoUserTasksUserTasksOwner.Instant] as UserTaskStatus_modifiedField
     create
-        F.DjangoFieldContract::<optional::<identity::<DjangoUserTasks0Schema.
+        F.DjangoFieldContract[optional[identity[DjangoUserTasks0Schema.
             OpenEdxDjangoUserTasksUserTasksOwner.
-        UserTaskStatusRows>>,
-            optional::<identity::<DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
-                UserTaskStatusRows>>> as UserTaskStatus_parentField
+        UserTaskStatusRows]],
+            optional[identity[DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
+                UserTaskStatusRows]]] as UserTaskStatus_parentField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.
-        UserTaskStatusRows>,
-            identity::<
-                DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
-                > as UserTaskArtifact_statusField
-    create F.DjangoFieldContract::<optional::<Text>, optional::<Text>> as UserTaskArtifact_fileField
+        UserTaskStatusRows],
+            identity[
+                DjangoUserTasks0Schema.OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows]
+                ] as UserTaskArtifact_statusField
+    create F.DjangoFieldContract[optional[Text], optional[Text]] as UserTaskArtifact_fileField
 }

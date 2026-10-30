@@ -4,41 +4,41 @@ export module OpenEdxLtiConsumerXblockLtiConsumerLtiXblock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record LtiConsumerXBlock {
-        column_name: optional::<Text> default null
-        tags: optional::<list::<JsonValue>> default []
-        parent: optional::<Text> default null
-        display_name: optional::<Text> default "LTI Consumer"
-        description: optional::<Text> default ""
-        config_type: optional::<Text> default "new"
-        lti_version: optional::<Text> default "lti_1p1"
-        external_config: optional::<Text> default null
-        lti_1p3_passport_id: optional::<Text> default ""
-        lti_1p3_launch_url: optional::<Text> default ""
-        lti_1p3_oidc_url: optional::<Text> default ""
-        lti_1p3_redirect_uris: optional::<list::<JsonValue>> default []
-        lti_1p3_tool_key_mode: optional::<Text> default "public_key"
-        lti_1p3_tool_keyset_url: optional::<Text> default ""
-        lti_1p3_tool_public_key: optional::<Text> default ""
+        column_name: optional[Text] default null
+        tags: optional[list[JsonValue]] default []
+        parent: optional[Text] default null
+        display_name: optional[Text] default "LTI Consumer"
+        description: optional[Text] default ""
+        config_type: optional[Text] default "new"
+        lti_version: optional[Text] default "lti_1p1"
+        external_config: optional[Text] default null
+        lti_1p3_passport_id: optional[Text] default ""
+        lti_1p3_launch_url: optional[Text] default ""
+        lti_1p3_oidc_url: optional[Text] default ""
+        lti_1p3_redirect_uris: optional[list[JsonValue]] default []
+        lti_1p3_tool_key_mode: optional[Text] default "public_key"
+        lti_1p3_tool_keyset_url: optional[Text] default ""
+        lti_1p3_tool_public_key: optional[Text] default ""
         lti_1p3_enable_nrps: Boolean default false
         lti_advantage_deep_linking_enabled: Boolean default false
-        lti_advantage_deep_linking_launch_url: optional::<Text> default ""
-        lti_advantage_ags_mode: optional::<Text> default "declarative"
-        lti_id: optional::<Text> default ""
-        launch_url: optional::<Text> default ""
-        custom_parameters: optional::<list::<JsonValue>> default []
-        launch_target: optional::<Text> default
+        lti_advantage_deep_linking_launch_url: optional[Text] default ""
+        lti_advantage_ags_mode: optional[Text] default "declarative"
+        lti_id: optional[Text] default ""
+        launch_url: optional[Text] default ""
+        custom_parameters: optional[list[JsonValue]] default []
+        launch_target: optional[Text] default
             sourceDefaults_LtiConsumerXBlock.default_LtiConsumerXBlock_launch_target()
-        button_text: optional::<Text> default ""
-        inline_height: optional::<Integer> default 800
-        modal_height: optional::<Integer> default 80
-        modal_width: optional::<Integer> default 80
+        button_text: optional[Text] default ""
+        inline_height: optional[Integer] default 800
+        modal_height: optional[Integer] default 80
+        modal_width: optional[Integer] default 80
         has_score: Boolean default false
-        weight: optional::<Float64> default 1.0
-        module_score: optional::<Float64> default null
-        score_comment: optional::<Text> default ""
+        weight: optional[Float64] default 1.0
+        module_score: optional[Float64] default null
+        score_comment: optional[Text] default ""
         hide_launch: Boolean default false
         accept_grades_past_due: Boolean default true
         ask_to_send_username: Boolean default false
@@ -65,12 +65,12 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Lti1p3Passport {
         id: StoredMySQLAutoField key
-        column_name: optional::<Valid_Lti1p3Passport_column_name_Length>
-        context_key: optional::<Valid_Lti1p3Passport_context_key_Length>
+        column_name: optional[Valid_Lti1p3Passport_column_name_Length]
+        context_key: optional[Valid_Lti1p3Passport_context_key_Length]
         passport_id: Text default uuidModuleFactory.next()
         lti_1p3_internal_private_key: Text
         lti_1p3_internal_private_key_id: Valid_Lti1p3Passport_lti_1p3_internal_private_key_id_Length
@@ -103,19 +103,19 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         default_LtiConfiguration_version()
         config_store: Valid_LtiConfiguration_config_store_Length default
             sourceDefaults_LtiConfiguration.default_LtiConfiguration_config_store()
-        external_id: optional::<Valid_LtiConfiguration_external_id_Length>
+        external_id: optional[Valid_LtiConfiguration_external_id_Length]
         config_id: Text default uuidModuleFactory.next()
-        location: optional::<Valid_LtiConfiguration_location_Length>
-        lti_config: object::<Text, JsonValue> default {}
+        location: optional[Valid_LtiConfiguration_location_Length]
+        lti_config: object[Text, JsonValue] default {}
         lti_1p1_launch_url: Valid_LtiConfiguration_lti_1p1_launch_url_Length
         lti_1p1_client_key: Valid_LtiConfiguration_lti_1p1_client_key_Length
         lti_1p1_client_secret: Valid_LtiConfiguration_lti_1p1_client_secret_Length
-        lti_1p3_passport: optional::<identity::<OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        Lti1p3PassportRows>>
+        lti_1p3_passport: optional[identity[OpenEdxLtiConsumerXblockLtiConsumerOwner.
+        Lti1p3PassportRows]]
             deletion detach inverse lticonfiguration_set
         lti_1p3_oidc_url: Valid_LtiConfiguration_lti_1p3_oidc_url_Length
         lti_1p3_launch_url: Valid_LtiConfiguration_lti_1p3_launch_url_Length
-        lti_1p3_redirect_uris: list::<Text> default []
+        lti_1p3_redirect_uris: list[Text] default []
         lti_advantage_enable_nrps: Boolean default false
         lti_advantage_deep_linking_enabled: Boolean default false
         lti_advantage_deep_linking_launch_url:
@@ -157,16 +157,16 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public record LtiAgsLineItem {
         id: StoredMySQLAutoField key
         lti_configuration:
-            optional::<identity::<OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiConfigurationRows>>
+            optional[identity[OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiConfigurationRows]]
         deletion
             cascade inverse ltiagslineitem_set
         resource_id: Valid_LtiAgsLineItem_resource_id_Length
-        resource_link_id: optional::<Valid_LtiAgsLineItem_resource_link_id_Length>
+        resource_link_id: optional[Valid_LtiAgsLineItem_resource_link_id_Length]
         label: Valid_LtiAgsLineItem_label_Length
         score_maximum: StoredMySQLIntegerField
         tag: Valid_LtiAgsLineItem_tag_Length
-        start_date_time: optional::<Instant>
-        end_date_time: optional::<Instant>
+        start_date_time: optional[Instant]
+        end_date_time: optional[Instant]
     }
     public resource LtiAgsLineItemRows of LtiAgsLineItem {
         identity(id) generated
@@ -178,12 +178,12 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
 
     public record LtiAgsScore {
         id: StoredMySQLAutoField key
-        line_item: identity::<OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiAgsLineItemRows>
+        line_item: identity[OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiAgsLineItemRows]
         deletion cascade inverse scores
         timestamp: Instant
-        score_given: optional::<Float64>
-        score_maximum: optional::<Float64>
-        comment: optional::<Text>
+        score_given: optional[Float64]
+        score_maximum: optional[Float64]
+        comment: optional[Text]
         activity_progress: Valid_LtiAgsScore_activity_progress_Length
         grading_progress: Valid_LtiAgsScore_grading_progress_Length
         user_id: Valid_LtiAgsScore_user_id_Length
@@ -199,7 +199,7 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
     public record LtiDlContentItem {
         id: StoredMySQLAutoField key
         lti_configuration:
-            optional::<identity::<OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiConfigurationRows>>
+            optional[identity[OpenEdxLtiConsumerXblockLtiConsumerOwner.LtiConfigurationRows]]
         deletion
             cascade inverse ltidlcontentitem_set
         content_type: Valid_LtiDlContentItem_content_type_Length
@@ -214,8 +214,8 @@ export module OpenEdxLtiConsumerXblockLtiConsumer {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CourseAllowPIISharingInLTIFlag.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse courseallowpiisharinginltiflag_set
         enabled: Boolean default false
         course_id: Valid_CourseAllowPIISharingInLTIFlag_course_id_Length

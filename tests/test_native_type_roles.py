@@ -20,16 +20,16 @@ class NativeTypeRoleTests(unittest.TestCase):
         return shape(typed)
 
     def test_prefix_optional_inside_application_actual(self):
-        self.assertEqual(self.field_type('module M{record R{xs:list::<optional Text>}}'),
+        self.assertEqual(self.field_type('module M{record R{xs:list[optional Text]}}'),
                          ('list',(('optional',(('Text',()),)),)))
 
     def test_nested_optional_application_and_prefix(self):
-        self.assertEqual(self.field_type('module M{record R{xs:optional::<list::<optional Text>>}}'),
+        self.assertEqual(self.field_type('module M{record R{xs:optional[list[optional Text]]}}'),
                          ('optional',(('list',(('optional',(('Text',()),)),)),)))
 
     def test_forwarded_and_default_type_bindings_preserve_optional(self):
-        for source in ['module M<type T>{record R{xs:list::<optional T>}} create M::<Text> as x',
-                       'module M<type T=list::<optional Text>>{record R{xs:T}} create M as x']:
+        for source in ['module M[type T]{record R{xs:list[optional T]}} create M[Text] as x',
+                       'module M[type T=list[optional Text]]{record R{xs:T}} create M as x']:
             with self.subTest(source=source):
                 self.assertEqual(self.field_type(source,'x'),
                                  ('list',(('optional',(('Text',()),)),)))

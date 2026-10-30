@@ -11,13 +11,13 @@ conformance documentation. Runtime backends and physical configuration remain ou
 
 | Accepted rule | Implementation and regression coverage |
 | --- | --- |
-| RULE-MOD-003 and RULE-MOD-004 | `create Definition::<arguments> as name`, `export create`, nested module definitions, lexical type capture and captured outer resource owners. Two parents with two owned children each produce four distinct children. A nested definition alone creates no population. |
+| RULE-MOD-003 and RULE-MOD-004 | `create Definition[arguments] as name`, `export create`, nested module definitions, lexical type capture and captured outer resource owners. Two parents with two owned children each produce four distinct children. A nested definition alone creates no population. |
 | RULE-PAR and ownership rules | `component` formals require a selected provider; `module` formals project a supplied component to its applied definition. Projection retains bound arguments, captured outer owners and explicitly supplied components. Recreating that definition supplies fresh owned children. |
 | Public parameters | `public` formals expose their bound arguments. Unmarked formals remain internal. Private members cannot satisfy a public component contract. |
 | Inheritance and aliases | Direct `shared inherit selected [as name]` contributes accessible unqualified members with their original identities. Identical bound origins deduplicate. Distinct origins remain ambiguous on use. `alias L.Items as Items` explicitly chooses the local binding while qualified paths remain available. Shared members cannot be overridden. |
 | Callable declarations | Signature members accept `function f(value: T): U throws E`; pure host requirements accept a colon result annotation. Component contract matching checks callable arguments, results and declared exceptions. |
 | World boundaries | Worlds have parameterized composition bodies, module inheritance and specialization. Only builds and deployments consume worlds. Creation, type references, aliases and qualified expressions are checked against this boundary. Multiple named world selections remain distinct; build and deployment can reference the same selected world. |
-| Concrete identity checks | Checked `identity::<Resource>` targets need selected owners during world closure. Existing supplied components are rechecked in that context; prior generic acceptance cannot conceal a missing selected owner. |
+| Concrete identity checks | Checked `identity[Resource]` targets need selected owners during world closure. Existing supplied components are rechecked in that context; prior generic acceptance cannot conceal a missing selected owner. |
 
 The complete synthetic example is
 [`tests/composition_fixtures/application.garns`](tests/composition_fixtures/application.garns),

@@ -1,133 +1,133 @@
 import "values.garns" as V
 
 // Public persistence-facing document contracts; not closed raw JSONField schemas.
-export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
+export module KoboPublicDocuments[module S: V.KoboValues.Surface] {
     public record PublicDocument1 {
-        f_type: optional::<Text>
-        f__description: optional::<Text>
+        f_type: optional[Text]
+        f__description: optional[Text]
     }
     public record PublicDocument2 {
-        f_language: optional::<Text>
+        f_language: optional[Text]
         f_source: Text
         f_type: Text
         f_name: Text
         f_dtpath: Text
-        f_label: optional::<Text>
-        f_choices: optional::<list::<PublicDocument23>>
+        f_label: optional[Text]
+        f_choices: optional[list[PublicDocument23]]
     }
     public record PublicDocument3 {
-        f_additional_fields: list::<PublicDocument2>
+        f_additional_fields: list[PublicDocument2]
     }
     public record PublicDocument4 {
-        f_asset_uids: optional::<list::<object::<Text, S.JsonValue>>>
+        f_asset_uids: optional[list[object[Text, S.JsonValue]]]
     }
     public record PublicDocument5 {
-        f_count: optional::<Integer>
+        f_count: optional[Integer]
     }
     public record PublicDocument6 {
-        f_survey: optional::<list::<object::<Text, S.JsonValue>>>
-        f_settings: optional::<object::<Text, S.JsonValue>>
+        f_survey: optional[list[object[Text, S.JsonValue]]]
+        f_settings: optional[object[Text, S.JsonValue]]
     }
     public record PublicDocument7 {
-        f_2020_10_20: optional::<Integer>
+        f_2020_10_20: optional[Integer]
     }
     public record PublicDocument8 {
-        f_enabled: optional::<Boolean>
-        f_fields: optional::<list::<Text>>
+        f_enabled: optional[Boolean]
+        f_fields: optional[list[Text]]
     }
     public record PublicDocument9 {
         f_csv_legacy: Text
         f_csv: Text
-        f_geojson: optional::<Text>
-        f_spss_labels: optional::<Text>
+        f_geojson: optional[Text]
+        f_spss_labels: optional[Text]
         f_xls_legacy: Text
         f_xls: Text
         f_zip_legacy: Text
     }
     public record PublicDocument10 {
         f_count: Integer
-        f_next: optional::<Text>
-        f_previous: optional::<Text>
-        f_results: list::<PublicDocument24>
+        f_next: optional[Text]
+        f_previous: optional[Text]
+        f_results: list[PublicDocument24]
     }
     public record PublicDocument11 {
-        f_uid: optional::<Text>
-        f_url: optional::<Text>
-        f_asset: optional::<Text>
-        f_user: optional::<Text>
-        f_user__username: optional::<Text>
-        f_file_type: optional::<Text>
-        f_description: optional::<Text>
-        f_date_created: optional::<Text>
-        f_content: optional::<Text>
-        f_metadata: optional::<object::<Text, S.JsonValue>>
+        f_uid: optional[Text]
+        f_url: optional[Text]
+        f_asset: optional[Text]
+        f_user: optional[Text]
+        f_user__username: optional[Text]
+        f_file_type: optional[Text]
+        f_description: optional[Text]
+        f_date_created: optional[Text]
+        f_content: optional[Text]
+        f_metadata: optional[object[Text, S.JsonValue]]
     }
     public record PublicDocument12 {
-        f_default: optional::<PublicDocument35>
-        f_specified: optional::<object::<Text, S.JsonValue>>
-        f_kuid_names: optional::<object::<Text, S.JsonValue>>
+        f_default: optional[PublicDocument35]
+        f_specified: optional[object[Text, S.JsonValue]]
+        f_kuid_names: optional[object[Text, S.JsonValue]]
     }
     public record PublicDocument13 {
-        f_label: optional::<Text>
-        f_value: optional::<Text>
+        f_label: optional[Text]
+        f_value: optional[Text]
     }
     public record PublicDocument14 {
-        f_sector: optional::<object::<Text, S.JsonValue> | null>
-        f_country: optional::<S.JsonValue | null>
-        f_description: optional::<Text>
-        f_collects_pii: optional::<object::<Text, S.JsonValue> | null>
-        f_organization: optional::<optional::<Text>>
-        f_country_codes: optional::<list::<Text>>
-        f_operational_purpose: optional::<object::<Text, S.JsonValue> | null>
+        f_sector: optional[object[Text, S.JsonValue] | null]
+        f_country: optional[S.JsonValue | null]
+        f_description: optional[Text]
+        f_collects_pii: optional[object[Text, S.JsonValue] | null]
+        f_organization: optional[optional[Text]]
+        f_country_codes: optional[list[Text]]
+        f_operational_purpose: optional[object[Text, S.JsonValue] | null]
     }
     public record PublicDocument15 {
-        f_name: optional::<Text>
-        f_index: optional::<Integer>
-        f_label: optional::<list::<Text>>
+        f_name: optional[Text]
+        f_index: optional[Integer]
+        f_label: optional[list[Text]]
     }
     public record PublicDocument16 {
-        f_ok: optional::<Integer>
-        f_bad: optional::<Integer>
-        f_good: optional::<Integer>
-        f_total: optional::<Integer>
-        f_firsts: optional::<PublicDocument22>
+        f_ok: optional[Integer]
+        f_bad: optional[Integer]
+        f_good: optional[Integer]
+        f_total: optional[Integer]
+        f_firsts: optional[PublicDocument22]
     }
     public record PublicDocument17 {
-        f_geo: optional::<Boolean>
-        f_labels: optional::<list::<Text>>
-        f_columns: optional::<list::<Text>>
-        f_lock_all: optional::<Boolean>
-        f_lock_any: optional::<Boolean>
-        f_languages: optional::<list::<optional::<Text>>>
-        f_row_count: optional::<Integer>
-        f_name_quality: optional::<PublicDocument16>
-        f_default_translation: optional::<optional::<Text>>
-        f_naming_conflicts: optional::<list::<Text>>
+        f_geo: optional[Boolean]
+        f_labels: optional[list[Text]]
+        f_columns: optional[list[Text]]
+        f_lock_all: optional[Boolean]
+        f_lock_any: optional[Boolean]
+        f_languages: optional[list[optional[Text]]]
+        f_row_count: optional[Integer]
+        f_name_quality: optional[PublicDocument16]
+        f_default_translation: optional[optional[Text]]
+        f_naming_conflicts: optional[list[Text]]
     }
     public record PublicDocument18 {
-        f_schema: optional::<Text>
-        f_survey: optional::<list::<PublicDocument27>>
-        f_settings: optional::<object::<Text, S.JsonValue>>
-        f_translated: optional::<list::<Text>>
-        f_translations: optional::<list::<Text>>
+        f_schema: optional[Text]
+        f_survey: optional[list[PublicDocument27]]
+        f_settings: optional[object[Text, S.JsonValue]]
+        f_translated: optional[list[Text]]
+        f_translations: optional[list[Text]]
     }
     public record PublicDocument19 {
         f_format: Text
         f_url: Text
     }
     public record PublicDocument20 {
-        f_codename: optional::<Text>
+        f_codename: optional[Text]
     }
     public record PublicDocument21 {
-        f_name: optional::<Text>
-        f_row: optional::<PublicDocument25>
-        f_data: optional::<PublicDocument26>
-        f_kuid: optional::<Text>
-        f_style: optional::<object::<Text, S.JsonValue>>
+        f_name: optional[Text]
+        f_row: optional[PublicDocument25]
+        f_data: optional[PublicDocument26]
+        f_kuid: optional[Text]
+        f_style: optional[object[Text, S.JsonValue]]
     }
     public record PublicDocument22 {
-        f_ok: optional::<PublicDocument15>
-        f_bad: optional::<PublicDocument15>
+        f_ok: optional[PublicDocument15]
+        f_bad: optional[PublicDocument15]
     }
     public record PublicDocument23 {
         f_uuid: Text
@@ -141,61 +141,61 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
         f_date_modified: S.Timestamp
     }
     public record PublicDocument25 {
-        f_type: optional::<Text>
+        f_type: optional[Text]
     }
     public record PublicDocument26 {
-        f_total_count: optional::<Integer>
-        f_not_provided: optional::<Integer>
-        f_provided: optional::<Integer>
-        f_show_graph: optional::<Boolean>
+        f_total_count: optional[Integer]
+        f_not_provided: optional[Integer]
+        f_provided: optional[Integer]
+        f_show_graph: optional[Boolean]
     }
     public record PublicDocument27 {
-        f_name: optional::<Text>
-        f_type: optional::<Text>
-        f__kuid: optional::<Text>
-        f__xpath: optional::<Text>
-        f__autoname: optional::<Text>
+        f_name: optional[Text]
+        f_type: optional[Text]
+        f__kuid: optional[Text]
+        f__xpath: optional[Text]
+        f__autoname: optional[Text]
     }
     public record PublicDocument28 {
         f__default: Text
     }
     public record PublicDocument29 {
-        f_description: optional::<Text>
-        f_sector: optional::<Text>
-        f_country: optional::<Text>
-        f_share_metadata: optional::<Boolean>
+        f_description: optional[Text]
+        f_sector: optional[Text]
+        f_country: optional[Text]
+        f_share_metadata: optional[Boolean]
     }
     public record PublicDocument30 {
-        f_asset_uids: optional::<list::<PublicDocument50>>
+        f_asset_uids: optional[list[PublicDocument50]]
     }
     public record PublicDocument31 {
         f_default: Text
-        f_view_submissions: optional::<Text>
-        f_change_submissions: optional::<Text>
-        f_delete_submissions: optional::<Text>
-        f_validate_submissions: optional::<Text>
+        f_view_submissions: optional[Text]
+        f_change_submissions: optional[Text]
+        f_delete_submissions: optional[Text]
+        f_validate_submissions: optional[Text]
     }
     public record PublicDocument32 {
         f_url: Text
         f_label: Text | PublicDocument31
     }
     public record PublicDocument33 {
-        f_url: optional::<Text>
-        f_filters: optional::<list::<PublicDocument51>>
+        f_url: optional[Text]
+        f_filters: optional[list[PublicDocument51]]
     }
     public record PublicDocument34 {
         f_url: Text
         f_user: Text
         f_permission: Text
-        f_partial_permissions: optional::<list::<PublicDocument33>>
-        f_label: optional::<Text | PublicDocument31>
+        f_partial_permissions: optional[list[PublicDocument33]]
+        f_label: optional[Text | PublicDocument31]
     }
     public record PublicDocument35 {
-        f_groupDataBy: optional::<Text>
-        f_report_type: optional::<Text>
-        f_report_colors: optional::<list::<Text>>
-        f_translationIndex: optional::<Integer>
-        f_graphWidth: optional::<Integer>
+        f_groupDataBy: optional[Text]
+        f_report_type: optional[Text]
+        f_report_colors: optional[list[Text]]
+        f_translationIndex: optional[Integer]
+        f_graphWidth: optional[Integer]
     }
     public record PublicDocument36 {
         f__default: Text
@@ -203,142 +203,142 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
     public record PublicDocument37 {
         f_labels: PublicDocument36
         f_uuid: Text
-        f_options: optional::<PublicDocument45>
+        f_options: optional[PublicDocument45]
     }
     public record PublicDocument38 {
         f_type: Text
         f_labels: PublicDocument36
-        f_uuid: optional::<Text>
-        f_options: optional::<PublicDocument46>
+        f_uuid: optional[Text]
+        f_options: optional[PublicDocument46]
         f_xpath: Text
         f_scope: Text
-        f_choices: optional::<list::<PublicDocument37>>
+        f_choices: optional[list[PublicDocument37]]
     }
     public record PublicDocument39 {
-        f_transcript: optional::<PublicDocument47>
-        f_translation: optional::<PublicDocument48>
-        f_qual: optional::<PublicDocument49>
-        f__version: optional::<Text>
+        f_transcript: optional[PublicDocument47]
+        f_translation: optional[PublicDocument48]
+        f_qual: optional[PublicDocument49]
+        f__version: optional[Text]
     }
     public record PublicDocument40 {
-        f_colorSet: optional::<Text>
-        f_querylimit: optional::<Text>
-        f_selectedQuestion: optional::<Text>
+        f_colorSet: optional[Text]
+        f_querylimit: optional[Text]
+        f_selectedQuestion: optional[Text]
     }
     public record PublicDocument41 {
         f__kuid: Text
         f_type: Text
-        f__xpath: optional::<Text>
-        f__autoname: optional::<Text>
-        f_calculation: optional::<Text>
-        f_label: optional::<list::<optional::<Text>>>
-        f_hint: optional::<list::<optional::<Text>>>
-        f_name: optional::<Text>
-        f_required: optional::<Boolean>
-        f_appearance: optional::<Text>
-        f_parameters: optional::<Text>
-        f_kobo__matrix_list: optional::<Text>
-        f_kobo__rank_constraint_message: optional::<Text>
-        f_kobo__rank_items: optional::<Text>
-        f_kobo__score_choices: optional::<Text>
-        f_kobo__locking_profile: optional::<Text>
-        f_tags: optional::<list::<Text>>
-        f_select_from_list_name: optional::<Text>
-        f_body__accept: optional::<Text>
+        f__xpath: optional[Text]
+        f__autoname: optional[Text]
+        f_calculation: optional[Text]
+        f_label: optional[list[optional[Text]]]
+        f_hint: optional[list[optional[Text]]]
+        f_name: optional[Text]
+        f_required: optional[Boolean]
+        f_appearance: optional[Text]
+        f_parameters: optional[Text]
+        f_kobo__matrix_list: optional[Text]
+        f_kobo__rank_constraint_message: optional[Text]
+        f_kobo__rank_items: optional[Text]
+        f_kobo__score_choices: optional[Text]
+        f_kobo__locking_profile: optional[Text]
+        f_tags: optional[list[Text]]
+        f_select_from_list_name: optional[Text]
+        f_body__accept: optional[Text]
     }
     public record PublicDocument42 {
         f__autovalue: Text
         f__kuid: Text
-        f_label: optional::<list::<optional::<Text>>>
+        f_label: optional[list[optional[Text]]]
         f_list_name: Text
         f_name: Text
-        f_media__image: optional::<list::<Text>>
-        f__autoname: optional::<Text>
+        f_media__image: optional[list[Text]]
+        f__autoname: optional[Text]
     }
     public record PublicDocument43 {
-        f_name: optional::<Text>
-        f_version: optional::<Text>
-        f_id_string: optional::<Text>
-        f_style: optional::<Text>
-        f_form_id: optional::<Text>
-        f_title: optional::<Text>
-        f_kobo__lock_all: optional::<Boolean>
-        f_kobo__locking_profile: optional::<Text>
-        f_default_language: optional::<optional::<Text>>
+        f_name: optional[Text]
+        f_version: optional[Text]
+        f_id_string: optional[Text]
+        f_style: optional[Text]
+        f_form_id: optional[Text]
+        f_title: optional[Text]
+        f_kobo__lock_all: optional[Boolean]
+        f_kobo__locking_profile: optional[Text]
+        f_default_language: optional[optional[Text]]
     }
     public record PublicDocument44 {
-        f_schema: optional::<Text>
-        f_survey: optional::<list::<PublicDocument41>>
-        f_choices: optional::<list::<PublicDocument42>>
-        f_settings: optional::<PublicDocument43>
-        f_translated: optional::<list::<Text>>
-        f_translations: optional::<list::<optional::<Text>>>
-        f_translations_0: optional::<optional::<Text>>
-        f_kobo__locking_profiles: optional::<list::<object::<Text, S.JsonValue>>>
+        f_schema: optional[Text]
+        f_survey: optional[list[PublicDocument41]]
+        f_choices: optional[list[PublicDocument42]]
+        f_settings: optional[PublicDocument43]
+        f_translated: optional[list[Text]]
+        f_translations: optional[list[optional[Text]]]
+        f_translations_0: optional[optional[Text]]
+        f_kobo__locking_profiles: optional[list[object[Text, S.JsonValue]]]
     }
     public record PublicDocument45 {
-        f_deleted: optional::<Boolean>
+        f_deleted: optional[Boolean]
     }
     public record PublicDocument46 {
-        f_deleted: optional::<Boolean>
+        f_deleted: optional[Boolean]
     }
     public record PublicDocument47 {
-        f_values: optional::<list::<Text>>
-        f_languages: optional::<list::<Text>>
+        f_values: optional[list[Text]]
+        f_languages: optional[list[Text]]
     }
     public record PublicDocument48 {
-        f_values: optional::<list::<Text>>
-        f_languages: optional::<list::<Text>>
+        f_values: optional[list[Text]]
+        f_languages: optional[list[Text]]
     }
     public record PublicDocument49 {
-        f_qual_survey: optional::<list::<PublicDocument38>>
+        f_qual_survey: optional[list[PublicDocument38]]
     }
     public record PublicDocument50 {
     }
     public record PublicDocument51 {
     }
     public record PublicDocument52 {
-        f_fields_from_all_versions: optional::<Boolean>
-        f_group_sep: optional::<Text>
-        f_hierarchy_in_labels: optional::<Boolean>
-        f_lang: optional::<Boolean>
-        f_multiple_select: optional::<Text>
-        f_types: optional::<Text>
-        f_fields: optional::<list::<Text>>
-        f_flatten: optional::<Boolean>
-        f_xls_types_as_text: optional::<Boolean>
-        f_include_media_url: optional::<Boolean>
-        f_submission_ids: optional::<list::<Integer>>
-        f_query: optional::<PublicDocument55>
+        f_fields_from_all_versions: optional[Boolean]
+        f_group_sep: optional[Text]
+        f_hierarchy_in_labels: optional[Boolean]
+        f_lang: optional[Boolean]
+        f_multiple_select: optional[Text]
+        f_types: optional[Text]
+        f_fields: optional[list[Text]]
+        f_flatten: optional[Boolean]
+        f_xls_types_as_text: optional[Boolean]
+        f_include_media_url: optional[Boolean]
+        f_submission_ids: optional[list[Integer]]
+        f_query: optional[PublicDocument55]
     }
     public record PublicDocument53 {
-        f_lang: optional::<Text>
-        f_type: optional::<Text>
-        f_fields: optional::<list::<Text>>
-        f_group_sep: optional::<Text>
-        f_multiple_select: optional::<Text>
-        f_include_media_url: optional::<Boolean>
-        f_xls_types_as_text: optional::<Boolean>
-        f_hierarchy_in_labels: optional::<Boolean>
-        f_fields_from_all_versions: optional::<Boolean>
+        f_lang: optional[Text]
+        f_type: optional[Text]
+        f_fields: optional[list[Text]]
+        f_group_sep: optional[Text]
+        f_multiple_select: optional[Text]
+        f_include_media_url: optional[Boolean]
+        f_xls_types_as_text: optional[Boolean]
+        f_hierarchy_in_labels: optional[Boolean]
+        f_fields_from_all_versions: optional[Boolean]
     }
     public record PublicDocument54 {
-        f_fields_from_all_versions: optional::<Boolean>
-        f_group_sep: optional::<Text>
-        f_hierarchy_in_labels: optional::<Boolean>
-        f_lang: optional::<Text>
-        f_multiple_select: optional::<Text>
-        f_type: optional::<Text>
-        f_fields: optional::<list::<Text>>
+        f_fields_from_all_versions: optional[Boolean]
+        f_group_sep: optional[Text]
+        f_hierarchy_in_labels: optional[Boolean]
+        f_lang: optional[Text]
+        f_multiple_select: optional[Text]
+        f_type: optional[Text]
+        f_fields: optional[list[Text]]
     }
     public record PublicDocument55 {
-        f__and: optional::<list::<PublicDocument56>>
+        f__and: optional[list[PublicDocument56]]
     }
     public record PublicDocument56 {
-        f__submission_time: optional::<PublicDocument57>
+        f__submission_time: optional[PublicDocument57]
     }
     public record PublicDocument57 {
-        f__gte: optional::<S.CalendarDate>
+        f__gte: optional[S.CalendarDate]
     }
     public record PublicDocument58 {
         f__actionId: Text
@@ -346,29 +346,29 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
     }
     public record PublicDocument59 {
         f_language: Text
-        f_locale: optional::<Text>
-        f_value: optional::<Text>
+        f_locale: optional[Text]
+        f_value: optional[Text]
     }
     public record PublicDocument60 {
         f_language: Text
-        f_locale: optional::<Text>
+        f_locale: optional[Text]
         f_status: Text
     }
     public record PublicDocument61 {
         f_language: Text
-        f_locale: optional::<Text>
+        f_locale: optional[Text]
         f_status: Text
         f_error: Text
     }
     public record PublicDocument62 {
         f_language: Text
-        f_locale: optional::<Text>
+        f_locale: optional[Text]
         f_status: Text
         f_value: Text
     }
     public record PublicDocument63 {
         f_language: Text
-        f_locale: optional::<Text>
+        f_locale: optional[Text]
         f_status: Text
         f_value: null
     }
@@ -382,201 +382,201 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
         f__dateCreated: S.Timestamp
         f__uuid: Text
         f__dateAccepted: S.Timestamp
-        f__dependency: optional::<PublicDocument58>
+        f__dependency: optional[PublicDocument58]
         f__data: PublicDocument59
     }
     public record PublicDocument66 {
         f__dateCreated: S.Timestamp
         f__uuid: Text
-        f__dateAccepted: optional::<S.Timestamp>
+        f__dateAccepted: optional[S.Timestamp]
         f__data: PublicDocument60 | PublicDocument61 | PublicDocument62 | PublicDocument63
     }
     public record PublicDocument67 {
         f__dateCreated: S.Timestamp
         f__uuid: Text
-        f__dateAccepted: optional::<S.Timestamp>
-        f__dependency: optional::<PublicDocument58>
+        f__dateAccepted: optional[S.Timestamp]
+        f__dependency: optional[PublicDocument58]
         f__data: PublicDocument60 | PublicDocument61 | PublicDocument62 | PublicDocument63
     }
     public record PublicDocument68 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument64>
+        f__versions: list[PublicDocument64]
     }
     public record PublicDocument69 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument65>
+        f__versions: list[PublicDocument65]
     }
     public record PublicDocument70 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument66>
+        f__versions: list[PublicDocument66]
     }
     public record PublicDocument71 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument67>
+        f__versions: list[PublicDocument67]
     }
     public record PublicDocument72 {
         f__data: QualManualInteger | QualManualText | QualManualSelectOne |
             QualManualSelectMultiple |
             QualManualTags
-        f__dateAccepted: optional::<S.Timestamp>
+        f__dateAccepted: optional[S.Timestamp]
         f__dateCreated: S.Timestamp
-        f__dateVerified: optional::<S.Timestamp>
+        f__dateVerified: optional[S.Timestamp]
         f__uuid: Text
-        f_verified: optional::<Boolean>
+        f_verified: optional[Boolean]
     }
     public record PublicDocument73 {
         f__data: QualAutomaticIntegerComplete | QualProviderFailure | QualAutomaticTextComplete |
             QualProviderFailure | QualAutomaticSelectOneComplete | QualProviderFailure |
             QualAutomaticSelectMultipleComplete | QualProviderFailure
-        f__dateAccepted: optional::<S.Timestamp>
+        f__dateAccepted: optional[S.Timestamp]
         f__dateCreated: S.Timestamp
-        f__dateVerified: optional::<S.Timestamp>
+        f__dateVerified: optional[S.Timestamp]
         f__uuid: Text
-        f__dependency: optional::<PublicDocument58>
-        f_verified: optional::<Boolean>
+        f__dependency: optional[PublicDocument58]
+        f_verified: optional[Boolean]
     }
     public record PublicDocument74 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument72>
+        f__versions: list[PublicDocument72]
     }
     public record PublicDocument75 {
         f__dateCreated: S.Timestamp
         f__dateModified: S.Timestamp
-        f__versions: list::<PublicDocument73>
+        f__versions: list[PublicDocument73]
     }
     public record PublicDocument76 {
     }
     public record PublicDocument77 {
-        f_submission_ids: optional::<list::<Integer>>
-        f_data: optional::<PublicDocument87>
+        f_submission_ids: optional[list[Integer]]
+        f_data: optional[PublicDocument87]
     }
     public record PublicDocument78 {
-        f_manual_transcription: optional::<PublicDocument81>
-        f_manual_translation: optional::<PublicDocument81>
-        f_automatic_google_transcription: optional::<PublicDocument80>
-        f_automatic_google_translation: optional::<PublicDocument80>
-        f_manual_qual: optional::<QualManualInteger | QualManualText | QualManualSelectOne |
-            QualManualSelectMultiple | QualManualTags | QualVerificationPayload>
-        f_automatic_bedrock_qual: optional::<QualUuidPayload | QualVerificationPayload>
+        f_manual_transcription: optional[PublicDocument81]
+        f_manual_translation: optional[PublicDocument81]
+        f_automatic_google_transcription: optional[PublicDocument80]
+        f_automatic_google_translation: optional[PublicDocument80]
+        f_manual_qual: optional[QualManualInteger | QualManualText | QualManualSelectOne |
+            QualManualSelectMultiple | QualManualTags | QualVerificationPayload]
+        f_automatic_bedrock_qual: optional[QualUuidPayload | QualVerificationPayload]
     }
     public record PublicDocument79 {
         f__version: Text
     }
     public record PublicDocument80 {
         f_language: Text
-        f_locale: optional::<Text>
-        f_accepted: optional::<Boolean>
-        f_value: optional::<null>
+        f_locale: optional[Text]
+        f_accepted: optional[Boolean]
+        f_value: optional[null]
     }
     public record PublicDocument81 {
         f_language: Text
-        f_locale: optional::<Text>
+        f_locale: optional[Text]
         f_value: Text
     }
     public record PublicDocument82 {
-        f_manual_transcription: optional::<PublicDocument68>
-        f_manual_translation: optional::<object::<Text, PublicDocument69>>
-        f_automatic_google_transcription: optional::<PublicDocument70>
-        f_automatic_google_translation: optional::<object::<Text, PublicDocument71>>
-        f_manual_qual: optional::<object::<Text, PublicDocument74>>
-        f_automatic_bedrock_qual: optional::<object::<Text, PublicDocument75>>
+        f_manual_transcription: optional[PublicDocument68]
+        f_manual_translation: optional[object[Text, PublicDocument69]]
+        f_automatic_google_transcription: optional[PublicDocument70]
+        f_automatic_google_translation: optional[object[Text, PublicDocument71]]
+        f_manual_qual: optional[object[Text, PublicDocument74]]
+        f_automatic_bedrock_qual: optional[object[Text, PublicDocument75]]
     }
     public record PublicDocument83 {
         f__version: Text
     }
     public record PublicDocument84 {
-        f_submission_ids: optional::<list::<Integer>>
-        f_validation_status_uid: optional::<Text>
+        f_submission_ids: optional[list[Integer]]
+        f_validation_status_uid: optional[Text]
     }
     public record PublicDocument85 {
         f_download_url: Text
-        f_download_large_url: optional::<Text>
-        f_download_medium_url: optional::<Text>
-        f_download_small_url: optional::<Text>
+        f_download_large_url: optional[Text]
+        f_download_medium_url: optional[Text]
+        f_download_small_url: optional[Text]
         f_mimetype: Text
         f_media_file_basename: Text
         f_filename: Text
         f_uid: Text
         f_question_xpath: Text
-        f_is_deleted: optional::<Boolean>
+        f_is_deleted: optional[Boolean]
     }
     public record PublicDocument86 {
-        f_uuid: optional::<Text>
-        f_status_code: optional::<Integer>
-        f_message: optional::<Text>
+        f_uuid: optional[Text]
+        f_status_code: optional[Integer]
+        f_message: optional[Text]
     }
     public record PublicDocument87 {
-        f_field_to_update: optional::<Text>
+        f_field_to_update: optional[Text]
     }
     public record PublicDocument88 {
         f_manual_transcription: PublicDocument68
     }
     public record PublicDocument89 {
-        f_manual_translation: object::<Text, PublicDocument69>
+        f_manual_translation: object[Text, PublicDocument69]
     }
     public record PublicDocument90 {
         f_automatic_google_transcription: PublicDocument70
     }
     public record PublicDocument91 {
-        f_automatic_google_translation: object::<Text, PublicDocument71>
+        f_automatic_google_translation: object[Text, PublicDocument71]
     }
     public record PublicDocument92 {
-        f_manual_qual: object::<Text, PublicDocument74>
+        f_manual_qual: object[Text, PublicDocument74]
     }
     public record PublicDocument93 {
-        f_automatic_bedrock_qual: object::<Text, PublicDocument75>
+        f_automatic_bedrock_qual: object[Text, PublicDocument75]
     }
     public record PublicDocument94 {
-        f_password: optional::<Text>
-        f_username: optional::<Text>
-        f_custom_headers: optional::<PublicDocument95>
+        f_password: optional[Text]
+        f_username: optional[Text]
+        f_custom_headers: optional[PublicDocument95]
     }
     public record PublicDocument95 {
-        f_value_field: optional::<Text>
-        f_value_field_2: optional::<Text>
+        f_value_field: optional[Text]
+        f_value_field_2: optional[Text]
     }
     public record PublicDocument96 {
-        f_updated: optional::<list::<PublicDocument97>>
-        f_audit_logs: optional::<list::<PublicDocument98>>
-        f_error: optional::<Text>
-        f_error_type: optional::<Text>
+        f_updated: optional[list[PublicDocument97]]
+        f_audit_logs: optional[list[PublicDocument98]]
+        f_error: optional[Text]
+        f_error_type: optional[Text]
     }
     public record PublicDocument97 {
-        f_uid: optional::<Text>
-        f_kind: optional::<Text>
-        f_summary: optional::<PublicDocument99>
-        f_owner__username: optional::<Text>
+        f_uid: optional[Text]
+        f_kind: optional[Text]
+        f_summary: optional[PublicDocument99]
+        f_owner__username: optional[Text]
     }
     public record PublicDocument98 {
-        f_source: optional::<Text>
-        f_asset_id: optional::<Integer>
-        f_new_name: optional::<Text>
-        f_old_name: optional::<Text>
-        f_asset_uid: optional::<Text>
-        f_ip_address: optional::<Text>
-        f_project_owner: optional::<Text>
-        f_latest_version_uid: optional::<Text>
+        f_source: optional[Text]
+        f_asset_id: optional[Integer]
+        f_new_name: optional[Text]
+        f_old_name: optional[Text]
+        f_asset_uid: optional[Text]
+        f_ip_address: optional[Text]
+        f_project_owner: optional[Text]
+        f_latest_version_uid: optional[Text]
     }
     public record PublicDocument99 {
-        f_geo: optional::<Boolean>
-        f_labels: optional::<list::<Text>>
-        f_columns: optional::<list::<Text>>
-        f_language: optional::<list::<Text>>
-        f_row_count: optional::<Integer>
-        f_name_quality: optional::<PublicDocument100>
-        f_default_translation: optional::<Text>
+        f_geo: optional[Boolean]
+        f_labels: optional[list[Text]]
+        f_columns: optional[list[Text]]
+        f_language: optional[list[Text]]
+        f_row_count: optional[Integer]
+        f_name_quality: optional[PublicDocument100]
+        f_default_translation: optional[Text]
     }
     public record PublicDocument100 {
-        f_ok: optional::<Integer>
-        f_bad: optional::<Integer>
-        f_good: optional::<Integer>
-        f_total: optional::<Integer>
-        f_first: optional::<object::<Text, S.JsonValue>>
+        f_ok: optional[Integer]
+        f_bad: optional[Integer]
+        f_good: optional[Integer]
+        f_total: optional[Integer]
+        f_first: optional[object[Text, S.JsonValue]]
     }
 
     public record QualVerificationPayload {
@@ -594,11 +594,11 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
     }
     public record QualManualInteger {
         f_uuid: Text
-        f_value: optional::<Integer>
+        f_value: optional[Integer]
     }
     public record QualAutomaticIntegerComplete {
         f_uuid: Text
-        f_value: optional::<Integer>
+        f_value: optional[Integer]
         f_status: Text
         rule: f_status == "complete"
     }
@@ -624,16 +624,16 @@ export module KoboPublicDocuments<module S: V.KoboValues.Surface> {
     }
     public record QualManualSelectMultiple {
         f_uuid: Text
-        f_value: list::<Text>
+        f_value: list[Text]
     }
     public record QualAutomaticSelectMultipleComplete {
         f_uuid: Text
-        f_value: list::<Text>
+        f_value: list[Text]
         f_status: Text
         rule: f_status == "complete"
     }
     public record QualManualTags {
         f_uuid: Text
-        f_value: list::<Text>
+        f_value: list[Text]
     }
 }

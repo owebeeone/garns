@@ -138,7 +138,7 @@ class ModuleFreezingTests(unittest.TestCase):
             BindingEnvironment({"wrong": binding})
 
     def test_collector_freezes_after_all_forward_declarations_are_present(self):
-        source = "module Outer<type T> {module Inner {public type X=T} module Later {}}"
+        source = 'module Outer[type T] {module Inner {public type X=T} module Later {}}'
         path = Path("synthetic.garns").resolve()
         document = tree_document(parse_text(source, self.parser), source, str(path))
         result = collect_modules({path: document})

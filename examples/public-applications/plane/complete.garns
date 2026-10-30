@@ -5,7 +5,7 @@ import "scheduler.garns" as Scheduler
 
 world CompletePlaneWorld {
     public create Framework.DjangoPersistence as Django
-    public create Plane.PlanePersistence::<Django> as Domain
+    public create Plane.PlanePersistence[Django] as Domain
     public create Scheduler.SchedulerPersistence as Scheduling
 }
 export create CompletePlaneWorld as CompletePlaneSource

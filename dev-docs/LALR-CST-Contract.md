@@ -1,18 +1,19 @@
-# Deterministic CST v2 contract
+# Deterministic CST v3 contract
 
 The shared canonical grammar is `garns/grammar.lark`. Python Lark and the native
-parser consume the same grammar/table definition and publish `garns.cst.v2`.
-The current shared grammar compiles 1,397 rules with strict zero conflicts.
+parser consume the same grammar/table definition and publish `garns.cst.v3`.
+The current shared grammar compiles 1,370 rules with strict zero conflicts.
 Consumers read its native CST directly through `garns/cst.py`; no former Earley
 AST is reconstructed. Prior grammar is available in Git, not as a runtime fallback.
 
 ## Authored syntax changes
 
-- Applications use `Name::<Args>`; declaration/formal headers retain `<...>`.
-  Nested applications also carry the marker: `F::<list::<Integer>>`.
-- Parenthesize angle comparisons in application actuals/defaults, for example
-  `C::<(N > 0)>`. A formal header followed by assignment must separate the tokens:
-  `concept C<value N:Integer=1> = evaluate(N>0)`; adjacent `>=` is a comparator.
+- Applications use `Name[Args]`; declaration/formal headers also use square brackets.
+  Nested applications use `F[list[Integer]]`. No double-colon marker is accepted.
+- Comparison expressions need no additional angle-delimiter grouping:
+  `C[N > 0]`. Formal defaults use the same expression grammar.
+- Indexing and application have a shared bracket suffix. Receiver resolution,
+  not parsing or speculative lookahead, decides which operation is applicable.
 - Queue assignments use comma separators. Boolean expressions still use `and`.
 - Query clause chains omit optional internal semicolons; statement and selection
   branch separators retain their owning semicolons.
@@ -26,16 +27,16 @@ The table has no shift/reduce or reduce/reduce conflict resolution by rule prior
 ## Direct node roles
 
 `path(name, postfix_part*)` owns a neutral reference spine. A postfix part is a
-member, `type_arguments`, call arguments, index, or `without` fields. Non-reference
+member, `bracket_arguments`, call arguments, or `without` fields. Non-reference
 receivers use `postfix(receiver, postfix_part*)`; explicit grouping stays visible.
 `reference_spine` preserves these distinct steps. `static_names` returns only a
 plain dotted member path; it never flattens applications or calls into names.
 
-`boolean_sequence` and `argument_boolean` hold flat alternating operands and Boolean operator nodes.
+`boolean_sequence` holds flat alternating operands and Boolean operator nodes.
 A single operand denotes the original scalar, including a type/name reference.
 `boolean_chain` exposes operand and operator views without evaluation; consumers
-implement AND above OR above right-associative IMPLIES. An `exists_expr` or
-`argument_exists` owns its wide WHERE body and is opaque to the outer chain.
+implement AND above OR above right-associative IMPLIES. An `exists_expr`
+owns its wide WHERE body and is opaque to the outer chain.
 
 `argument` optionally owns `name` and `=` before its RHS. `scalar(argument)` exposes
 the RHS; `call_arguments` retains the label and original argument syntax.
@@ -49,6 +50,18 @@ Module formals have a direct `module` token; nested `template_parameters` distin
 module-family formals. Local/family guards remain direct declaration children.
 
 ## Migration and evidence
+
+`tools/migrate_square_brackets.py` converts explicit legacy application markers
+and formal headers, including Python fixture fragments. It is an offline source
+migration tool, not a compiler fallback. Bracket suffixes are represented by
+`ReferenceStep(kind='bracket', arguments=...)`; template-versus-index dispatch
+belongs to receiver resolution. `optional_generic` owns `bracket_arguments`;
+prefix optional remains distinct. A trivia-aware `OPTIONAL_APPLY` lexical role
+identifies the existing `optional[...]` spelling without semantic lookup. Both
+optional spellings and unions containing optional types remain supported.
+Current verification is recorded separately for this switch.
+
+### Historical Earley-to-LALR migration evidence
 
 `tools/migrate_lalr_source.py` is an offline explicit-write tool. It obtains the
 immutable control grammar at revision `0692ecfb5fa9e6145a54c1d1b7a392a226b70b31`,
@@ -68,6 +81,6 @@ implied by these focused results.
 
 The preferred prototype compiled 1,393 rules/2,972 states with strict zero conflicts.
 The migrated OSF navigation source (94,812 LF bytes, 624 application markers)
-parsed in roughly 0.3â€“0.44 seconds in Python Lark, compared with about 35 seconds
+parsed in roughly 0.3Ã¢â‚¬â€œ0.44 seconds in Python Lark, compared with about 35 seconds
 for the prior Earley grammar. These are isolated prototype measurements, not a
 claim that current full corpus validation has finished.

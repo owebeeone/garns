@@ -16,12 +16,12 @@ export module OmsValues {
     public value BsonBinary { body: Bytes subtype: Integer }
     public value BsonRegex { pattern: Text options: Text }
     public value BsonTimestamp { seconds: Integer increment: Integer }
-    public value BsonJavascript { code: Text scope: optional::<object::<Text, BsonValue>> }
+    public value BsonJavascript { code: Text scope: optional[object[Text, BsonValue]] }
     public value BsonDbPointer { namespace: Text id: ObjectId }
     public enum BsonSentinel { undefined, min_key, max_key }
     public type BsonValue = Text | Integer | Float64 | Boolean | null | ObjectId | BsonDate
         | Decimal128 | BsonBinary | BsonRegex | BsonTimestamp | BsonJavascript | BsonDbPointer
-        | BsonSentinel | list::<BsonValue> | object::<Text, BsonValue>
+        | BsonSentinel | list[BsonValue] | object[Text, BsonValue]
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 }

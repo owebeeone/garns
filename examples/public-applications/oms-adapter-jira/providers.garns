@@ -2,12 +2,12 @@
 // These describe provider data; they do not implement provider protocols.
 export module OMSProviders {
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
     public intent Revision: Text requires length($) <= 32
     public record AlembicVersion { version_num: Revision }
     public resource AlembicVersions of AlembicVersion { identity(version_num) supplied }
     public record SingletonLock { name: Text; ownerId: Text }
-    public record LockSignal { name: Text; values: list::<Integer> }
+    public record LockSignal { name: Text; values: list[Integer] }
     public record DeliveryInfo { exchange: Text; routing_key: Text }
     public record MessageProperties {
         correlation_id: Text
@@ -28,7 +28,7 @@ export module OMSProviders {
         group: optional Text
         group_index: optional Integer
         retries: Integer
-        timelimit: list::<optional Float64>
+        timelimit: list[optional Float64]
         root_id: Text
         parent_id: optional Text
         argsrepr: Text
@@ -38,22 +38,22 @@ export module OMSProviders {
     }
     public record TaskSignature {
         task: Text
-        args: list::<JsonValue>
-        kwargs: object::<Text, JsonValue>
-        options: object::<Text, JsonValue>
+        args: list[JsonValue]
+        kwargs: object[Text, JsonValue]
+        options: object[Text, JsonValue]
         subtask_type: optional Text
         immutable: Boolean
     }
     public record TaskEmbedded {
-        callbacks: optional list::<TaskSignature>
-        errbacks: optional list::<TaskSignature>
-        chain: optional list::<TaskSignature>
+        callbacks: optional list[TaskSignature]
+        errbacks: optional list[TaskSignature]
+        chain: optional list[TaskSignature]
         chord: optional TaskSignature
     }
     // Celery body is a three-position array; these are the decoded positions.
     public record TaskBody {
-        args: list::<JsonValue>
-        kwargs: object::<Text, JsonValue>
+        args: list[JsonValue]
+        kwargs: object[Text, JsonValue]
         embedded: TaskEmbedded
     }
     public record TaskEnvelope {
@@ -63,20 +63,20 @@ export module OMSProviders {
         contentEncoding: Text
         headers: TaskHeaders
     }
-    public record Queue { key: Text; messages: list::<TaskEnvelope> }
+    public record Queue { key: Text; messages: list[TaskEnvelope] }
     public record Binding { routing_key: Text; pattern: Text; queue: Text }
-    public record ExchangeBindings { key: Text; bindings: set::<Binding> }
+    public record ExchangeBindings { key: Text; bindings: set[Binding] }
     public record UnackedDelivery {
         message: TaskEnvelope
         exchange: Text
         routing_key: Text
     }
-    public record Unacked { key: Text; deliveries: object::<Text, UnackedDelivery> }
-    public record UnackedIndex { key: Text; scores: object::<Text, Float64> }
+    public record Unacked { key: Text; deliveries: object[Text, UnackedDelivery] }
+    public record UnackedIndex { key: Text; scores: object[Text, Float64] }
     public record UnackedMutex { key: Text; token: Text }
     public record ExceptionResult {
         exc_type: Text
-        exc_message: list::<JsonValue>
+        exc_message: list[JsonValue]
         exc_module: optional Text
     }
     // Both application tasks return None; failures serialize exception data.
@@ -85,13 +85,13 @@ export module OMSProviders {
         status: Text
         result: null | ExceptionResult
         traceback: optional Text
-        children: list::<JsonValue>
+        children: list[JsonValue]
         date_done: optional Text
         group_id: optional Text
         parent_id: optional Text
         name: optional Text
-        args: optional list::<JsonValue>
-        kwargs: optional object::<Text, JsonValue>
+        args: optional list[JsonValue]
+        kwargs: optional object[Text, JsonValue]
         worker: optional Text
         retries: optional Integer
         queue: optional Text
