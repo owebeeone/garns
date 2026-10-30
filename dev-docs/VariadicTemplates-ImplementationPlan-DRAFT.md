@@ -1,5 +1,7 @@
 # Variadic templates: closing design and implementation plan
 
+Syntax baseline: the root square-bracket switch is merged. Formal headers and applications use square brackets; the shared CST suffix is bracket_arguments (v3). References to prior application markers are historical. This syntax update does not change the variadic design decisions below.
+
 Status: plan draft, 30 October 2026, written in the `variadic` local lane. Deliverable:
 this document only. No source, grammar, table or test is changed by it, and no
 implementation is authorized by its existence. The operator asked for a design that
@@ -58,13 +60,13 @@ type_arguments: APPLY_OPEN [template_argument ("," template_argument)*] ">"
 - `ELLIPSIS` is one terminal. The contextual lexer's longest match makes `Args...`
   a name followed by `ELLIPSIS`, never a member step `.`. `.*` (`WILDCARD_SUFFIX`)
   and member access `M.enabled` are unaffected; required tests in 5.1.
-- Empty application `F::<>` is admitted for every family. It means "apply with zero
+- Empty application `F[]` is admitted for every family. It means "apply with zero
   explicit actuals": defaults fill fixed formals; a required fixed formal gives `E_ARITY`;
   a pack binds empty. Bare `F` remains the unapplied family. They are never equal.
 - `public` is parsed on pack formals only so the semantic pass can report
   `E_PACK_PUBLIC` with a position (section 7). Packs are not members.
 - The parenthesization rule for angle comparisons in actuals is unchanged:
-  `C::<(N > 0)>`; the same rule applies inside an expansion pattern.
+  `C[(N > 0)]`; the same rule applies inside an expansion pattern.
 
 ### D2. One trailing pack, no pack default (draft decision 2)
 
@@ -76,7 +78,7 @@ Confirmed as the rule:
   only as the trailing expansion of a sequence pattern (D4).
 - Binding (draft rule 2, kept): fixed formals bind first, positionally, with their
   defaults. Remaining actuals bind the pack. A pack is never "missing".
-- A module-family formal header may declare a pack: `module M<...Xs>`. Signature
+- A module-family formal header may declare a pack: `module M[...Xs]`. Signature
   matching rules are in H2.
 
 ### D3. Expansion scope (draft decision 3)
@@ -84,14 +86,14 @@ Confirmed as the rule:
 All of the following are in scope:
 
 1. **Direct forwarding** `Args...`.
-2. **Elementwise expansion** `Box::<Args>...`: the pattern is any template argument
+2. **Elementwise expansion** `Box[Args]...`: the pattern is any template argument
    containing at least one unexpanded pack name. It produces one actual per element,
    in order, substituting the element's existing binding. It does not reparse a
    spelling.
-3. **Multiple packs in one pattern** `Pair::<Keys, Values>...`: positional zip. Every
+3. **Multiple packs in one pattern** `Pair[Keys, Values]...`: positional zip. Every
    pack named in the pattern must have the same length. A concrete mismatch is
    `E_PACK_LENGTH_MISMATCH`. If any length is pending, the expansion stays pending.
-4. **Several expansions in one argument list** `F::<A..., Integer, B...>`: in
+4. **Several expansions in one argument list** `F[A..., Integer, B...]`: in
    non-pattern (forwarding) positions they concatenate in order. No deduction is
    involved, so no ordering rule is needed.
 
@@ -105,7 +107,7 @@ Restrictions, each with a defined diagnostic:
   (`E_PACK_NESTED_EXPANSION`). This is the only nesting rule; it is listed in section 7.
 - In a **specialization pattern** (a deduction context), the only expansion allowed is
   one bare trailing pack name per sequence (D4). An elementwise pattern there gives
-  `E_PACK_PATTERN`, because `Box::<T>...` cannot be deduced from a sequence by
+  `E_PACK_PATTERN`, because `Box[T]...` cannot be deduced from a sequence by
   first-order matching.
 
 ### D4. Deduction and ordering for pack patterns (draft decision 4)
@@ -129,7 +131,7 @@ Matching a sequence pattern `(p1..pk, tail)` against a concrete sequence `(a1..a
 - If the same pack variable occurs twice in one candidate's pattern, both
   occurrences must bind equal sequences: the same length and pairwise-equal identity.
   This extends the existing repeated-capture equality.
-- Sequence terms may appear at any nesting depth, e.g. `F::<Box::<Head, Tail...>>`.
+- Sequence terms may appear at any nesting depth, e.g. `F[Box[Head, Tail...]]`.
   The rule is the same at every level.
 - On a failed match, captures are discarded; existing rollback owns this.
 
@@ -163,9 +165,9 @@ by the same mechanism, once per position. The registration-time duplicate check
 Both are included. They are builtin variadic templates, so no new grammar is needed
 beyond D1:
 
-- `pack_length::<Args...>` is a compile-time IntegerValue. It is usable in
+- `pack_length[Args...]` is a compile-time IntegerValue. It is usable in
   `evaluate(...)` guards and value positions.
-- `pack_element::<I, Args...>` is the element at zero-based Integer `I`, with its
+- `pack_element[I, Args...]` is the element at zero-based Integer `I`, with its
   existing classification and identity (a type stays a type, a family stays a family).
   `I` must be a concrete Integer. A concrete out-of-range index is
   `E_PACK_INDEX`: hard at an explicit call site, nonviable only inside an immediate
@@ -221,7 +223,7 @@ leave no case that needs one. The one case that needs extra type information, an
 untyped empty list, is an error (`E_PACK_ELEMENT_UNTYPED`). It already has a supported
 spelling with existing features: bind the list through a typed public value formal and
 pass the reference, e.g.
-`module Typed<public value V:list::<Integer>> {}` then `Typed::<[]>.V`. This is a
+`module Typed[public value V:list[Integer]] {}` then `Typed[[]].V`. This is a
 closing decision, not a deferral: if no qualifier exists, nothing can depend on one.
 
 ### D8. Intent-typed and constrained value consumption (draft decision 8)
@@ -235,7 +237,7 @@ checked by the supported constant-type service, the result is a positioned
 `E_CONSTANT_UNSUPPORTED`, never silent acceptance as the base scalar type.
 
 Compile-time evaluation of arbitrary intent predicates is not a pack question. A
-scalar `value N:Bounded::<0>` formal has the same limitation today. Packs neither
+scalar `value N:Bounded[0]` formal has the same limitation today. Packs neither
 widen nor narrow it (section 8).
 
 ### H1. Consumption never re-forms (found in `templates.formal_argument`)
@@ -248,7 +250,7 @@ in TEMPLATES.md:
 
 - An unapplied family captured in a pack, consumed by a `module M` formal, is a kind
   mismatch: nonviable in deduction, hard when forwarded into fixed formals in a
-  selected body. The spelling that works is `F::<>`. A scalar `module M` actual written
+  selected body. The spelling that works is `F[]`. A scalar `module M` actual written
   as bare `F` keeps its existing auto-apply behavior.
 
 ### H2. Family formals and variadic families (found in `specialization.match_family`)
@@ -266,7 +268,7 @@ concrete dispatch, used identically by both routes:
 
 | Element syntax | Formation | Result |
 |---|---|---|
-| Union `A \| B`, `optional T`, `optional::<T>` | `resolve_type(..., 'argument')` | type entity |
+| Union `A \| B`, `optional T`, `optional[T]` | `resolve_type(..., 'argument')` | type entity |
 | Reference spine with only member/application steps | `resolve_reference(..., 'argument')`, dereference aliases | category of the resolved entity: type, constant value, module, bound module, family, component, concept application value, etc. |
 | Reference spine containing a call or index step | none | `E_PACK_ELEMENT_RUNTIME` (no runtime execution) |
 | Any other expression (literals, list literals, operators, `supports`/`evaluate`) | `resolve_constant(..., expected=None)` | constant value with its own type |
@@ -427,8 +429,8 @@ with matching diagnostics.
 
 ### 5.1 Grammar
 
-- `::<>`; `...Args`; `Args...`; `... Args`/`Args ...`; `Args...>`; `M.enabled` next to
-  `Args...`; `.*` imports unaffected; `C::<(N > 0)...>`; `Box::<Args>...`.
+- `[]`; `...Args`; `Args...`; `... Args`/`Args ...`; `Args...>`; `M.enabled` next to
+  `Args...`; `.*` imports unaffected; `C[(N > 0)...]`; `Box[Args]...`.
 - Each malformed position (`...` in a call, list or record body; a pack not last; two
   packs) parses or fails exactly as D1–D3 state.
 - Strict conflict-free grammar; byte-identical Python/native CST.
@@ -444,7 +446,7 @@ with matching diagnostics.
 ### 5.3 Ordering
 
 - The five D4 table rows.
-- Nested sequence patterns `F::<Box::<H, T...>>`.
+- Nested sequence patterns `F[Box[H, T...]]`.
 - Repeated pack-variable equality.
 - Duplicate-pattern registration via sequence subsumption.
 
@@ -468,7 +470,7 @@ with matching diagnostics.
 - H2 signature cases in all four directions.
 - D8 intent consumption: success, `E_CONSTRAINT` and an unsupported constraint giving a
   hard `E_CONSTANT_UNSUPPORTED`.
-- The D7 `Typed::<[]>.V` route next to the untyped-empty-list error.
+- The D7 `Typed[[]].V` route next to the untyped-empty-list error.
 
 ### 5.7 Limits
 
@@ -484,7 +486,7 @@ with matching diagnostics.
 
 A fixture equivalent to Elaboration-DRAFT.md's `FieldsFrom`, using only variadic
 features, without `include` or computed names. A `module First` formal consumes
-`Field::<"id", Integer>` bound-module elements, `First.Name` and `First.Item` resolve,
+`Field["id", Integer]` bound-module elements, `First.Name` and `First.Item` resolve,
 and recursion ends at `<>`. This shows that variadics supplies everything elaboration
 consumes from it.
 
