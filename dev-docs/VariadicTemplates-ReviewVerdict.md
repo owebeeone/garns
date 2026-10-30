@@ -1,5 +1,8 @@
 # Variadic templates: exploratory review verdict
 
+Later classification clarification: see [the amendment verdict](VariadicsElaboration-ClassificationVerdict.md).
+The review and next-action discussion below records the earlier exploratory snapshot.
+
 Status: **exploratory direction accepted** at member
 `99ed3abde9ad54c8d87ecdb713153d933bad4677` / workspace
 `e2e490e64e1ebcf04da93e5d5422225a16f99608` after

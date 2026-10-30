@@ -351,15 +351,28 @@ inside an already selected module body is hard, whereas a type-consuming outer
 pattern simply does not match that Text value during candidate deduction.
 
 A constrained value formal must perform all supported value-admission checks at
-consumption, including any supported refined/intent contract; merely matching an
-underlying Integer representation is insufficient. This amendment does not add
-new intent-predicate execution support. The current shared constant-type owner
-admits Text, Integer, Boolean and recursively typed lists; unsupported intent
-admission reports the existing unsupported-type/operation hard diagnostic rather
-than silently stripping the constraint. Whether to add compile-time intent
-predicate validation is a separate open extension. If added, false supported
-predicates must follow the context table; runtime-only checks cannot be claimed
-proved. Classification itself remains unchanged by consumption.
+consumption; matching an underlying Integer representation alone is not proof of
+an intent's predicates. The proposed future pack-consumption rule is fail-closed:
+if a required constraint check is unsupported, report a positioned hard unsupported
+admission diagnostic rather than silently ignoring it. This is a proposed check
+requiring implementation and cross-route evidence, not an existing guarantee.
+
+Current baseline: the low-level constant-type service describes Text, Integer,
+Boolean and recursively typed lists. Its frontend adapters are not identical to
+that service. In the promoted route, value_type_identity calls canonical, which
+can reduce an intent to its underlying type before formation; subsequent
+compatible checks apply nominal intent rules and may reject with E_CONSTRAINT.
+In the candidate route, constant_parameter_type resolves the constraint and
+requires a supported TypeValue description; unsupported entity/constructor
+shapes reach the candidate unsupported diagnostic, with check_kind separately
+checking the resulting value kind. These are static call-path observations,
+not an executed cross-route guarantee for every intent. See the amendment
+verdict's baseline trace for exact source owners.
+
+This amendment adds no arbitrary intent-predicate execution. Whether to extend
+compile-time intent validation remains a separate open choice. If introduced,
+false supported predicates must follow the context table; runtime-only checks
+cannot be claimed proved. Captured kind/identity never changes at consumption.
 
 ## Identity, graph and diagnostics
 
