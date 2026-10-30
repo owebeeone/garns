@@ -1,9 +1,20 @@
 # Computed identifier aliases
 
-Status: exploratory design draft, 29 October 2026. Documentation only. Keyword
-spelling and the detailed binding rules below are proposed for review, not
-accepted language features. Compiler, backend and the parallel template/value
-implementation are reference-only; no code changes are part of this draft.
+Status: **superseded, 30 October 2026, by operator decision. Do not implement
+or schedule review of alias ID.** Retained only as historical design discussion.
+
+The selected direction is explicit computed-identifier positions and name
+elaboration, to be specified separately. Ordinary identifiers should retain
+ordinary lookup, rather than acquiring alias-ID substitution semantics.
+[Variadic templates](VariadicTemplates-DRAFT.md) are a separate active draft;
+they provide argument packs and do not themselves replace identifier naming.
+No replacement naming specification or implementation is accepted by this notice.
+
+The former [review brief](IdentifierAliases-ReviewBrief.md) is withdrawn. All
+syntax, proposed rules, open decisions and next steps below are historical;
+they are not an active implementation or review backlog.
+
+## Historical proposal
 
 ## Idea
 
@@ -27,7 +38,7 @@ module Fields<value N:Integer> {
 }
 ```
 
-For `Fields<3>`, the record declares `realname3: Integer`, and the predicate refers
+For `Fields::<3>`, the record declares `realname3: Integer`, and the predicate refers
 to that same field through `x.realname3`. The authored AST still retains `foo`
 and its identifier-alias binding; the resolved view exposes the computed name
 and declaration reference. No source text is regenerated and reparsed.
@@ -60,8 +71,8 @@ number/string coercion or arbitrary host-function execution is proposed.
    parsing a generated name.
 
 The template's shared declaration AST and symbol inventory must not be renamed
-in place. Applying `Fields<3>` and `Fields<4>` produces independent effective
-names while preserving shared syntax. Two separately created `Fields<3>`
+in place. Applying `Fields::<3>` and `Fields::<4>` produces independent effective
+names while preserving shared syntax. Two separately created `Fields::<3>`
 components also remain distinct instances.
 
 The source spelling `foo: Integer` intentionally uses the name generator; it is
@@ -134,7 +145,43 @@ Initial evidence should include:
 - Authored AST/provenance preservation and no mutation of a shared template.
 - Consistent observable behavior across supported resolver entry paths.
 
-Open design points: keyword spelling, nested shadowing, export/import of identifier
-aliases, exact supported name positions, and the explicit conversion API. A small
-non-recursive module example should prove the binding model before combining it
-with any future record-inheritance feature.
+## Review decisions
+
+These are proposals for discussion, not accepted language decisions. The review
+package is [IdentifierAliases-ReviewBrief.md](IdentifierAliases-ReviewBrief.md).
+The accepted concepts/template implementation and CST v2 provide the reference
+baseline; this feature does not require reviving the old AST.
+
+| Decision | Proposed starting point | What review must resolve |
+|---|---|---|
+| Keyword | `aliasid foo = expression` | Choose `aliasid` or `alias_id`; specify declaration terminator consistently with existing declarations. |
+| Nested shadowing | Reject identifier-alias shadowing and ambiguous uses of its binder; permit the intentional generated declaration such as `foo:Integer`. | Precisely distinguish ordinary literal declarations, references, enclosing aliases and nested aliases. Decide whether unrelated namespaces can reuse a spelling. |
+| Export/import | Keep name generators lexical for the first version; public generated entities remain accessible by their computed names. | Whether lexical-only use suffices; if generators can be exported, define qualified access, capture and import rules explicitly. |
+| Name positions | Start with declaration binders and member/reference path segments. | Enumerate supported positions, including template formals, named arguments, static labels/keys and target metadata. Decide explicit exclusions and diagnostics; do not promise every identifier from a field-only example. |
+| Integer conversion | Explicit `decimal(IntegerValue)` returning StringValue; no implicit coercion. | Select spelling and ownership in the shared constant evaluator. Define base-10 ASCII digits, zero, negative sign, arbitrary precision, wrong-kind errors and non-locale behavior. |
+
+The current grammar's ordinary `NAME` token admits ASCII letters/underscore,
+followed by ASCII letters/digits/underscore. Unicode StringValue support does
+not itself extend identifier syntax. Review must preserve that distinction and
+define reserved-word admission against the intended identifier role.
+
+### Minimum review traces
+
+| Trace | Required result or question |
+|---|---|
+| Apply `Fields::<3>` and `Fields::<4>` | Independent effective names `realname3` and `realname4`; shared authored syntax unchanged. |
+| Create `Fields::<3>` twice | Same computed spelling, separate component identities and per-use provenance. |
+| Nested reference `x.foo` in the declaring module | Alias binds lexically, then member lookup uses the generated segment; receiver identity is retained. |
+| Outside reference `row.realname3` | Ordinary member lookup; no access to an unexported name generator is required. |
+| Output equals another alias's binder | Treat output as the final segment; no recursive textual expansion. |
+| Alias captured before its outer argument is known | Pending until bound; no cached permanent missing-name error. |
+| Two generated names, or generated and fixed names, collide | Hard collision diagnostic with both origins and effective name; no automatic suffix. |
+| Call/index/application used where a static name is required | Existing static-path admission remains enforced after name expansion; aliasing cannot inject syntax or erase suffixes. |
+| New static spelling fails during candidate substitution | Decide exactly when a dependent evaluation failure can reject a candidate; independent malformed declarations and selected-body errors retain existing hard-error barriers. |
+| Forward reference, recursive declaration or name-expression cycle | Define ordering and cycle behavior without mutating a shared scope or inventing an eligible name. |
+| Generated binder equals the alias's own spelling | Decide whether valid nonrecursive final output is permitted; do not accidentally treat it as an expansion cycle. |
+
+A small non-recursive module example should prove the binding model before any
+combination with future record inheritance. Expected outcomes that depend on an
+open decision must remain labelled as such until selected; review findings do
+not silently adopt a language policy.
