@@ -25,3 +25,16 @@ SquareBracketTemplates-RemPlan.md. Twelve focused bracket/migration methods and
 22 protocol methods had passed before dispatch. Reviewers were asked to
 distinguish that evidence from the pending corrected full unit run. No author
 requested a GO before the reviewer reran their counterexamples.
+
+## Round 2
+
+The same two reviewers continued on workspace
+caeb8082abfa9cff43fd5003739ceace3f9fda8e and member
+0513a12a17b341a88f3c9122886b7c6d92f31bed. The request supplied the exact prior
+full-suite failure, the appended remediation disposition, shared reference_head
+change, focused test results and the unchanged grammar/native boundary. Both
+were asked to rerun local identity indexing, the selected-component constructor
+idiom and their original findings, verify the tuple at start/end, and return
+the canonical closure-table/changed-range report independently. Final full
+verification was explicitly pending at dispatch. Both returned GO; their full
+reports are filed separately. This exhausted the two-round remediation budget.

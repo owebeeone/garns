@@ -1,6 +1,8 @@
 # Square-bracket templates — implementation and acceptance checkpoint
 
-Status: implementation checkpoint; independent acceptance review pending.
+Status: accepted after two bounded remediation rounds. See
+SquareBracketTemplates-Verdict.md for the exact reviewed tuple, both independent
+GO re-verdicts, final 781-test result and public-corpus limitations.
 
 ## Operator authority and required outcome
 
