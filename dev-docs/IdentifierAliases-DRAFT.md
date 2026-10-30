@@ -4,7 +4,7 @@ Status: **superseded, 30 October 2026, by operator decision. Do not implement
 or schedule review of alias ID.** Retained only as historical design discussion.
 
 The selected direction is explicit computed-identifier positions and name
-elaboration, to be specified separately. Ordinary identifiers should retain
+elaboration, now discussed separately in [Elaboration-DRAFT.md](Elaboration-DRAFT.md). Ordinary identifiers should retain
 ordinary lookup, rather than acquiring alias-ID substitution semantics.
 [Variadic templates](VariadicTemplates-DRAFT.md) are a separate active draft;
 they provide argument packs and do not themselves replace identifier naming.

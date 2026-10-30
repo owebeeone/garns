@@ -128,7 +128,7 @@ A specialization nominates the kinds of the arguments it consumes. For example,
 this family consumes repeated type/string pairs:
 
 ```garns
-module Pairs<...Args>
+module Pairs<...Args>;
 
 specialize module Pairs::<> {}
 
@@ -136,7 +136,7 @@ specialize<type T, value Label:Text, ...Rest>
     module Pairs::<T, Label, Rest...>
 {
     public alias ItemType = T;
-    public value ItemLabel:Text = Label;
+    public alias ItemLabel = Label;
     public alias Remaining = Pairs::<Rest...>;
 }
 

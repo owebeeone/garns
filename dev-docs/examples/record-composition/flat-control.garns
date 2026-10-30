@@ -1,0 +1,15 @@
+module Host {
+    public trait Bounds { lower:Integer upper:Integer }
+    public trait Label { label:Text }
+    public record Row {
+        lower:Integer
+        upper:Integer
+        label:Text
+        active:Boolean
+    }
+    public predicate Valid(x:Row) = x.lower <= x.upper
+    public resource Rows of Row { identity(lower) supplied }
+}
+world App { public create Host as first public create Host as second }
+create App as app
+build mainBuild { world app }
