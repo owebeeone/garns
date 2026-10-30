@@ -250,7 +250,7 @@ class ProbeTests(unittest.TestCase):
         from garns.resolved_graph import from_documents
         helper = mapping.RenamerMappingTests()
         helper.parser = mapping.make_parser()
-        source = mapping.SOURCE.replace('    public create Data::<Integer> as right', '')
+        source = mapping.SOURCE.replace('    public create Data[Integer] as right', '')
         accepted = helper.accepted(source)
         initial = helper.analyze(source, accepted)
         self.assertTrue(initial['complete'], initial['diagnostics'])

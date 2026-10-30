@@ -2,131 +2,131 @@ import "schema-edx-platform-17.garns" as EdxPlatform17Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_17 {
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleItemBankBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleItemBankBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue] as xblock_tagsField
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleLibraryContentBlockOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_xml_attributesField2
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_xml_attributesField2
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleLibraryContentBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField2
+        OpenEdxDocuments.JsonValue] as xblock_tagsField2
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleLibraryRootXblockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField3
+        JsonValue] as xblock_tagsField3
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleLtiBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_custom_parametersField
-    create F.XBlockFieldContract::<optional::<Float64>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_module_scoreField
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue] as xblock_custom_parametersField
+    create F.XBlockFieldContract[optional[Float64], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_module_scoreField
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleLtiBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField3
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField3
     create
-        F.XBlockFieldContract::<optional::<EdxPlatform17Schema.
-            OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner.Instant>,
+        F.XBlockFieldContract[optional[EdxPlatform17Schema.
+            OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner.Instant],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_startField
+        OpenEdxDocuments.JsonValue] as xblock_startField
     create
-        F.XBlockFieldContract::<optional::<EdxPlatform17Schema.
-            OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner.Duration>,
+        F.XBlockFieldContract[optional[EdxPlatform17Schema.
+            OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner.Duration],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_graceperiodField
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        OpenEdxDocuments.JsonValue] as xblock_graceperiodField
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleModulestoreInheritanceOwner.
-        JsonValue>>, Documents.
-        OpenEdxDocuments.JsonValue> as xblock_group_accessField
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue]], Documents.
+        OpenEdxDocuments.JsonValue] as xblock_group_accessField
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmodulePollBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField4
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField4
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmodulePollBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField4
+        JsonValue] as xblock_tagsField4
     create
-        F.XBlockFieldContract::<optional::<EdxPlatform17Schema.
-            OpenEdxEdxPlatformXmoduleRandomizeBlockOwner.Instant>,
+        F.XBlockFieldContract[optional[EdxPlatform17Schema.
+            OpenEdxEdxPlatformXmoduleRandomizeBlockOwner.Instant],
         Documents.
         OpenEdxDocuments.
-        JsonValue> as xblock_dueField
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue] as xblock_dueField
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleRandomizeBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField5
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField5
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleRandomizeBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField5
+        JsonValue] as xblock_tagsField5
     create
-        F.XBlockFieldContract::<optional::<
+        F.XBlockFieldContract[optional[
             EdxPlatform17Schema.OpenEdxEdxPlatformXmoduleSeqBlockOwner.
-            Instant>,
+            Instant],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_dueField2
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        OpenEdxDocuments.JsonValue] as xblock_dueField2
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleSeqBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField6
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField6
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleSeqBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField6
+        JsonValue] as xblock_tagsField6
 
     create
-        F.XBlockFieldContract::<optional::<EdxPlatform17Schema.
-            OpenEdxEdxPlatformXmoduleSplitTestBlockOwner.Instant>,
+        F.XBlockFieldContract[optional[EdxPlatform17Schema.
+            OpenEdxEdxPlatformXmoduleSplitTestBlockOwner.Instant],
         Documents.
         OpenEdxDocuments.
-        JsonValue> as xblock_dueField3
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue] as xblock_dueField3
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleSplitTestBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField7
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField7
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleSplitTestBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField7
-    create F.XBlockFieldContract::<optional::<object::<Text, EdxPlatform17Schema.
+        JsonValue] as xblock_tagsField7
+    create F.XBlockFieldContract[optional[object[Text, EdxPlatform17Schema.
         OpenEdxEdxPlatformXmoduleTemplateBlockOwner.
-        JsonValue>>, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_xml_attributesField8
+        JsonValue]], Documents.OpenEdxDocuments.
+        JsonValue] as xblock_xml_attributesField8
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleTemplateBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField8
+        JsonValue] as xblock_tagsField8
     create
-        F.XBlockFieldContract::<optional::<list::<EdxPlatform17Schema.
+        F.XBlockFieldContract[optional[list[EdxPlatform17Schema.
             OpenEdxEdxPlatformXmoduleUnitBlockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.OpenEdxDocuments.
-        JsonValue> as xblock_tagsField9
+        JsonValue] as xblock_tagsField9
 }

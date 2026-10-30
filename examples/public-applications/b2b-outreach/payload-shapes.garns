@@ -1,7 +1,7 @@
 // Literal persistence payload variants; open or dynamic members are explicit mapping gaps.
 export module OutreachPayloadShapes {
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
 
     // backend/app/api/v1/endpoints/companies.py:1081; run.metrics.
     record ImportCrawlPagesRunMetricsPayloadRow {
@@ -150,8 +150,8 @@ export module OutreachPayloadShapes {
 
     // backend/app/services/enrichment/contact_enricher.py:637; profile.main_contacts.
     record EnrichCompanyProfileMainContactsPayloadRow {
-        email: list::<JsonDocument>
-        phone: list::<JsonDocument>
+        email: list[JsonDocument]
+        phone: list[JsonDocument]
         email_verification: JsonDocument
     }
 

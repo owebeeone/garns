@@ -5,18 +5,18 @@ export module KoboValues {
     public intent Timestamp: Text
     public intent CalendarDate: Text
     public intent ClockTime: Text
-    public record GeoPoint { coordinates: list::<Float64> }
-    public record GeoLine { coordinates: list::<list::<Float64>> }
-    public record GeoPolygon { coordinates: list::<list::<list::<Float64>>> }
-    public record GeoMultiPoint { coordinates: list::<list::<Float64>> }
-    public record GeoMultiLine { coordinates: list::<list::<list::<Float64>>> }
-    public record GeoMultiPolygon { coordinates: list::<list::<list::<list::<Float64>>>> }
-    public record GeometryCollection { geometries: list::<Geometry> srid: Integer }
+    public record GeoPoint { coordinates: list[Float64] }
+    public record GeoLine { coordinates: list[list[Float64]] }
+    public record GeoPolygon { coordinates: list[list[list[Float64]]] }
+    public record GeoMultiPoint { coordinates: list[list[Float64]] }
+    public record GeoMultiLine { coordinates: list[list[list[Float64]]] }
+    public record GeoMultiPolygon { coordinates: list[list[list[list[Float64]]]] }
+    public record GeometryCollection { geometries: list[Geometry] srid: Integer }
     public type Geometry = GeoPoint | GeoLine | GeoPolygon | GeoMultiPoint
         | GeoMultiLine | GeoMultiPolygon | GeometryCollection
     public record GenericReference { contentType: Integer objectId: Text }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
     public intent allauth_EmailAddressId: Integer
     public intent allauth_EmailConfirmationId: Integer
     public intent allauth_AuthenticatorId: Integer

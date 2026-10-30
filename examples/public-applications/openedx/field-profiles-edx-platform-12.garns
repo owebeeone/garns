@@ -4,92 +4,92 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_12 {
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant,
         EdxPlatform12Schema.
-        OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant> as CreditProvider_createdField
+        OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant] as CreditProvider_createdField
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant,
         EdxPlatform12Schema.
-        OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant> as CreditProvider_modifiedField
+        OpenEdxEdxPlatformOpenedxCoreCreditOwner.Instant] as CreditProvider_modifiedField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-        CreditCourseRows>,
-            identity::<
-                EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows>>
+        CreditCourseRows],
+            identity[
+                EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.CreditCourseRows]]
             as CreditRequirement_courseField
-    create F.DjangoFieldContract::<object::<Text,
+    create F.DjangoFieldContract[object[Text,
         EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-        JsonValue>, Text> as CreditRequirement_criteriaField
+        JsonValue], Text] as CreditRequirement_criteriaField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-        CreditRequirementRows>,
-            identity::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-                CreditRequirementRows>> as CreditRequirementStatus_requirementField
+        CreditRequirementRows],
+            identity[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
+                CreditRequirementRows]] as CreditRequirementStatus_requirementField
 
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-        CreditProviderRows>,
-            identity::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
-                CreditProviderRows>> as CreditRequest_providerField
+        CreditProviderRows],
+            identity[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreCreditOwner.
+                CreditProviderRows]] as CreditRequest_providerField
 
 
-    create F.DjangoFieldContract::<list::<Text>, Text> as ProviderFilter_allowField
+    create F.DjangoFieldContract[list[Text], Text] as ProviderFilter_allowField
     create
-        F.DjangoFieldContract::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
+        F.DjangoFieldContract[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
             Instant, EdxPlatform12Schema.
-        OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.Instant> as
+        OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.Instant] as
             DiscussionsConfiguration_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
+        F.DjangoFieldContract[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
             Instant, EdxPlatform12Schema.
-        OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.Instant> as
+        OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.Instant] as
             DiscussionsConfiguration_modifiedField
-    create F.DjangoFieldContract::<object::<Text,
+    create F.DjangoFieldContract[object[Text,
         EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
-        JsonValue>, Text> as DiscussionsConfiguration_plugin_configurationField
+        JsonValue], Text] as DiscussionsConfiguration_plugin_configurationField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform11Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform11Schema.
             OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>>,
-        optional::<identity::<EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
-        CourseUserGroupRows>>> as DiscussionTopicLink_groupField
-    create F.DjangoFieldContract::<object::<Text,
+        CourseUserGroupRows]],
+        optional[identity[EdxPlatform11Schema.OpenEdxEdxPlatformOpenedxCoreCourseGroupsOwner.
+        CourseUserGroupRows]]] as DiscussionTopicLink_groupField
+    create F.DjangoFieldContract[object[Text,
         EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDiscussionsOwner.
-        JsonValue>, Text> as DiscussionTopicLink_contextField
+        JsonValue], Text] as DiscussionTopicLink_contextField
 
-    create F.DjangoFieldContract::<optional::<object::<Text, Text>>,
-        optional::<Text>> as CourseDiscussionSettings_discussions_id_mapField
-    create F.DjangoFieldContract::<object::<Text, Text>, Text> as DiscussionsIdMapping_mappingField
+    create F.DjangoFieldContract[optional[object[Text, Text]],
+        optional[Text]] as CourseDiscussionSettings_discussions_id_mapField
+    create F.DjangoFieldContract[object[Text, Text], Text] as DiscussionsIdMapping_mappingField
 
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform12Schema.
+        F.DjangoFieldContract[identity[EdxPlatform12Schema.
             OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
-        RestrictedCourseRows>,
-            identity::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
-                RestrictedCourseRows>> as CountryAccessRule_restricted_courseField
+        RestrictedCourseRows],
+            identity[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
+                RestrictedCourseRows]] as CountryAccessRule_restricted_courseField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform12Schema.
+        F.DjangoFieldContract[identity[EdxPlatform12Schema.
             OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.
-        CountryRows>,
-            identity::<
-                EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows>> as
+        CountryRows],
+            identity[
+                EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreEmbargoOwner.CountryRows]] as
             CountryAccessRule_countryField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform12Schema.
-            OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows>,
-        identity::<
-            EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows>
-            > as users_roleField
+        F.DjangoFieldContract[identity[EdxPlatform12Schema.
+            OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows],
+        identity[
+            EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.RoleRows]
+            ] as users_roleField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform12Schema.
+        F.DjangoFieldContract[identity[EdxPlatform12Schema.
             OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.
-        PermissionRows>,
-            identity::<EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.
-                PermissionRows>> as roles_permissionField
+        PermissionRows],
+            identity[EdxPlatform12Schema.OpenEdxEdxPlatformOpenedxCoreDjangoCommentCommonOwner.
+                PermissionRows]] as roles_permissionField
 
 }

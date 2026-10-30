@@ -29,8 +29,8 @@ Some operations recur during lookup: inheritance can require resolving a templat
 Diagnostic symbol IDs use source paths/positions. They are not stable migration or wire identities.
 
 A top-level instance can be exported at its declaration:
-`export create Module::<Arguments> as selected`. This is equivalent to
-`create Module::<Arguments> as selected` followed by `export selected`.
+`export create Module[Arguments] as selected`. This is equivalent to
+`create Module[Arguments] as selected` followed by `export selected`.
 Importing or re-exporting that name preserves its selected instance identity and
 template bindings; it does not instantiate the module again or expose private members.
 The export modifier applies to the file boundary, not to nested module members.
@@ -61,7 +61,7 @@ A generic definition may legitimately mention a member whose concrete module arg
 
 ## Inherited template modules
 
-The checked-in example imports `Base::<T>`, defines `Child<U> inherits Base::<list::<U>>`, then `Grand<V> inherits Child::<V>`. Instantiating `Grand::<Text>` and `Grand::<Integer>` gives inherited `Item` types `list::<Text>` and `list::<Integer>` respectively. An integration test inspects both resolved results, not just acceptance.
+The checked-in example imports `Base[T]`, defines `Child<U> inherits Base[list[U]]`, then `Grand<V> inherits Child[V]`. Instantiating `Grand[Text]` and `Grand[Integer]` gives inherited `Item` types `list[Text]` and `list[Integer]` respectively. An integration test inspects both resolved results, not just acceptance.
 
 [Named inheritance](dev-docs/NamedInheritancePaths.md) exposes bound bases through
 ordinary aliases. `inheritance.py` validates name collisions and requires names

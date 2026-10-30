@@ -2,7 +2,7 @@
 // field provenance and provider obligations. This describes model semantics, not a
 // claim that the frontend executes Django lifecycle events or external services.
 module VeoPersistence {
-    value Json = null | Boolean | ExactNumber | Text | list::<Json> | object::<Text, Json>
+    value Json = null | Boolean | ExactNumber | Text | list[Json] | object[Text, Json]
     signature Clock {
         function now(): DjangoTimestamp
     }
@@ -29,22 +29,22 @@ module VeoPersistence {
     predicate validateUrl(value: Text) = value == "" or isDjangoUrl(value)
     predicate validateUsername(value: Text) = isDjangoUsername(value)
     record GenerationApiResponse {
-        generation_id: optional::<Json>
-        status: optional::<Json>
-        video_url: optional::<Json>
-        error: optional::<Json>
+        generation_id: optional[Json]
+        status: optional[Json]
+        video_url: optional[Json]
+        error: optional[Json]
     }
     // Application data: choices are validation, while status remains stored text.
     // Image is a nullable storage path; image bytes belong to the storage provider.
     record VideoProject {
         id: Integer
-        user: identity::<UserRows> deletion cascade
+        user: identity[UserRows] deletion cascade
         title: TextAtMost200 default ""
         description: Text default ""
         prompt_text: Text default ""
-        image: optional::<TextAtMost100> default null
+        image: optional[TextAtMost100] default null
         status: TextAtMost20 default "pending"
-        video_url: optional::<TextAtMost200> default null
+        video_url: optional[TextAtMost200] default null
         gcp_bucket_path: TextAtMost500 default ""
         created_at: DjangoTimestamp assigned clock.now() on create
         updated_at: DjangoTimestamp assigned clock.now() on create, save
@@ -54,10 +54,10 @@ module VeoPersistence {
     }
     record VideoGenerationLog {
         id: Integer
-        project: identity::<VideoProjectRows> deletion cascade inverse logs
+        project: identity[VideoProjectRows] deletion cascade inverse logs
         status: TextAtMost20 default ""
         message: Text default ""
-        api_response: optional::<Json>
+        api_response: optional[Json]
         created_at: DjangoTimestamp assigned clock.now() on create
     }
     resource VideoGenerationLogRows of VideoGenerationLog {
@@ -67,14 +67,14 @@ module VeoPersistence {
     // shapes account for inherited fields; only the Rows resources own tables.
     record AbstractBaseUser {
         password: TextAtMost128 default ""
-        last_login: optional::<DjangoTimestamp> default null
+        last_login: optional[DjangoTimestamp] default null
     }
     record PermissionsMixin {
         is_superuser: Boolean default false
     }
     record AbstractUser {
         password: TextAtMost128 default ""
-        last_login: optional::<DjangoTimestamp> default null
+        last_login: optional[DjangoTimestamp] default null
         is_superuser: Boolean default false
         username: TextAtMost150 default ""
         first_name: TextAtMost150 default ""
@@ -101,7 +101,7 @@ module VeoPersistence {
     record Permission {
         id: Integer
         name: TextAtMost255 default ""
-        content_type: identity::<ContentTypeRows> deletion cascade
+        content_type: identity[ContentTypeRows] deletion cascade
         codename: TextAtMost100 default ""
     }
     resource PermissionRows of Permission {
@@ -119,7 +119,7 @@ module VeoPersistence {
     record User {
         id: Integer
         password: TextAtMost128 default ""
-        last_login: optional::<DjangoTimestamp> default null
+        last_login: optional[DjangoTimestamp] default null
         is_superuser: Boolean default false
         username: TextAtMost150 default ""
         first_name: TextAtMost150 default ""
@@ -144,9 +144,9 @@ module VeoPersistence {
     record LogEntry {
         id: Integer
         action_time: DjangoTimestamp default clock.now()
-        user: identity::<UserRows> deletion cascade
-        content_type: optional::<identity::<ContentTypeRows>> deletion detach
-        object_id: optional::<Text> default null
+        user: identity[UserRows] deletion cascade
+        content_type: optional[identity[ContentTypeRows]] deletion detach
+        object_id: optional[Text] default null
         object_repr: TextAtMost200 default ""
         action_flag: PositiveSmall
         change_message: Text default ""
@@ -166,8 +166,8 @@ module VeoPersistence {
     // Django's implicit many-to-many join tables have independent row identities.
     record GroupPermissions {
         id: Integer
-        group: identity::<GroupRows> deletion cascade
-        permission: identity::<PermissionRows> deletion cascade
+        group: identity[GroupRows] deletion cascade
+        permission: identity[PermissionRows] deletion cascade
     }
     resource GroupPermissionsRows of GroupPermissions {
         identity (id) generated
@@ -175,8 +175,8 @@ module VeoPersistence {
     }
     record UserGroups {
         id: Integer
-        user: identity::<UserRows> deletion cascade
-        group: identity::<GroupRows> deletion cascade
+        user: identity[UserRows] deletion cascade
+        group: identity[GroupRows] deletion cascade
     }
     resource UserGroupsRows of UserGroups {
         identity (id) generated
@@ -184,8 +184,8 @@ module VeoPersistence {
     }
     record UserPermissions {
         id: Integer
-        user: identity::<UserRows> deletion cascade
-        permission: identity::<PermissionRows> deletion cascade
+        user: identity[UserRows] deletion cascade
+        permission: identity[PermissionRows] deletion cascade
     }
     resource UserPermissionsRows of UserPermissions {
         identity (id) generated
@@ -200,7 +200,7 @@ module VeoPersistence {
     // every five seconds. It stores the output and completed/failed state.
     // Provider boundaries cover generation/status, file uploads/deletion and the
     // deterministic prompt placeholder; deletion has no model-deletion hook.
-    requires context actor: identity::<UserRows>
+    requires context actor: identity[UserRows]
     requires task generateVideo(project_id: Integer)
     query MyProjects() {
         from VideoProjectRows as p
@@ -209,7 +209,7 @@ module VeoPersistence {
              video_url = p.video_url, updated_at = p.updated_at
         order p.created_at descending
     }
-    query ProjectLogs(project: identity::<VideoProjectRows>) {
+    query ProjectLogs(project: identity[VideoProjectRows]) {
         authority { project.user == actor }
         from VideoGenerationLogRows as l
         where l.project == project
@@ -217,17 +217,17 @@ module VeoPersistence {
              api_response = l.api_response, created_at = l.created_at
         order l.created_at descending
     }
-    query GroupPermissionsFor(group: identity::<GroupRows>) {
+    query GroupPermissionsFor(group: identity[GroupRows]) {
         from GroupPermissionsRows as membership
         where membership.group == group
         show permission = membership.permission
     }
-    query UserGroupsFor(user: identity::<UserRows>) {
+    query UserGroupsFor(user: identity[UserRows]) {
         from UserGroupsRows as membership
         where membership.user == user
         show group = membership.group
     }
-    query UserPermissionsFor(user: identity::<UserRows>) {
+    query UserPermissionsFor(user: identity[UserRows]) {
         from UserPermissionsRows as membership
         where membership.user == user
         show permission = membership.permission

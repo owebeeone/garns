@@ -21,30 +21,30 @@ class ConceptsParserTests(unittest.TestCase):
             ("intent", "= Integer requires $ >= 0 subset {1} {existence governed}"),
             ("record", "conforms Shape {}"), ("trait", "{}"), ("value", "= Integer"),
             ("recipe read", "{}"), ("recipe mutate", "{}"), ("profile", "{}"),
-            ("alias", "= Other::<T>"), ("concept", "= evaluate(true)"),
+            ("alias", '= Other[T]'), ("concept", "= evaluate(true)"),
         ]
         for kind, tail in families:
             with self.subTest(kind=kind, form="primary"):
-                source = f"{kind} F<type T> requires all evaluate(true) requires supports(T.Key) {tail}"
+                source = f'{kind} F[type T] requires all evaluate(true) requires supports(T.Key) {tail}'
                 tree = self.parse(source if kind in {"world", "build", "deployment"} else f"module Outer {{ {source} }}")
                 self.assertEqual(len(list(tree.find_data("template_requires_clause"))), 1)
                 self.assertEqual(len(list(tree.find_data("template_requires_all_clause"))), 1)
-            for header in [f"specialize {kind} F::<Text>", f"specialize<type T> {kind} F::<list::<T>>"]:
+            for header in [f'specialize {kind} F[Text]', f'specialize[type T] {kind} F[list[T]]']:
                 with self.subTest(kind=kind, header=header):
                     tree = self.parse(f"module Outer {{ {header} requires evaluate(true) {tail} }}")
                     self.assertEqual(len(list(tree.find_data("specialization_decl"))), 1)
 
     def test_explicit_modes_and_applications(self):
-        source = ('concept Enabled<module M> = supports(M.enabled) and not evaluate(M.enabled) or evaluate(Other::<list::<Text>>) module F<type T> requires supports(M.Store::<list::<T>>.check(T)) and evaluate((1 < 2) and (3 >= 0)) {}')
+        source = ('concept Enabled[module M] = supports(M.enabled) and not evaluate(M.enabled) or evaluate(Other[list[Text]]) module F[type T] requires supports(M.Store[list[T]].check(T)) and evaluate((1 < 2) and (3 >= 0)) {}')
         tree = self.parse(source)
         self.assertEqual(len(list(tree.find_data("supports_expr"))), 2)
         self.assertEqual(len(list(tree.find_data("evaluate_expr"))), 3)
         self.assertFalse(list(tree.find_data("applied_reference")))
         self.assertTrue(list(tree.find_data("postfix_part")))
-        self.parse('concept Calls = supports(f(Text)) and supports(A::<B>.f(1))')
+        self.parse('concept Calls = supports(f(Text)) and supports(A[B].f(1))')
 
     def test_guard_roles_are_direct_positioned_children(self):
-        source = "module F<value N:Integer>\n requires all evaluate(N >= 0)\n requires evaluate(N > 0) {}"
+        source = 'module F[value N:Integer]\n requires all evaluate(N >= 0)\n requires evaluate(N > 0) {}'
         tree = self.parse(source)
         decl = tree.children[0]
         guards = [c for c in decl.children if isinstance(c, Tree) and str(c.data).startswith("template_requires")]
@@ -60,9 +60,7 @@ class ConceptsParserTests(unittest.TestCase):
     def test_boolean_aliases_and_nested_template_arguments_are_literals(self):
         for literal in ["true", "false"]:
             with self.subTest(literal=literal):
-                source = ("module A<public value enabled:Boolean> {} module F<module M> {} "
-                          f"export create F::<A::<{literal}>> as x "
-                          f"module M {{public alias enabled={literal};}}")
+                source = (f'module A[public value enabled:Boolean] {{}} module F[module M] {{}} export create F[A[{literal}]] as x module M {{public alias enabled={literal};}}')
                 tree = self.parse(source)
                 self.assertEqual(len(list(tree.find_data(literal))), 2)
                 self.assertFalse(any(str(token) == literal for reference in tree.find_data("type_ref")
@@ -71,15 +69,15 @@ class ConceptsParserTests(unittest.TestCase):
         self.parse("module M {type T = falsehood alias enabled=trueValue}")
 
     def test_applied_member_positions_and_call_arguments(self):
-        source = 'concept C = supports(A::<B>.member.call(value=1))'
+        source = 'concept C = supports(A[B].member.call(value=1))'
         tree = self.parse(source)
         document = tree_document(tree, source, "synthetic.garns")
         def visit(node):
             span = node["span"]
             if "token" in node:
                 self.assertEqual(source[span["start"]:span["end"]], node["text"])
-            if node.get("node") == "path" and source[span["start"]:span["end"]].startswith("A::<"):
-                self.assertEqual(source[span["start"]:span["end"]], "A::<B>.member.call(value=1)")
+            if node.get("node") == "path" and source[span["start"]:span["end"]].startswith('A['):
+                self.assertEqual(source[span["start"]:span["end"]], 'A[B].member.call(value=1)')
             for child in node.get("children", []):
                 visit(child)
         visit(document["root"])
@@ -87,7 +85,7 @@ class ConceptsParserTests(unittest.TestCase):
 
     def test_semantic_invalid_headers_remain_available_to_resolution(self):
         # The resolver owns repeated-clause and primary-only diagnostics.
-        tree = self.parse('specialize concept C::<Text> requires all evaluate(true) = evaluate(false)')
+        tree = self.parse('specialize concept C[Text] requires all evaluate(true) = evaluate(false)')
         self.assertEqual(len(list(tree.find_data("template_requires_all_clause"))), 1)
         self.parse("concept C requires evaluate(true) requires evaluate(false) = evaluate(true)")
         self.parse("module F requires evaluate(true) requires all evaluate(true) requires all evaluate(false) {}")
@@ -109,7 +107,7 @@ class ConceptsParserTests(unittest.TestCase):
         self.parse('module M{record R{id:Integer key // ordinary trivia\n :Text}}')
 
     def test_field_name_role_preserves_optional_and_anonymous_rule_tokens(self):
-        tree = self.parse('module M{record R{x:optional::<Text> y:optional Text rule:x==x rule:y==y}}')
+        tree = self.parse('module M{record R{x:optional[Text] y:optional Text rule:x==x rule:y==y}}')
         self.assertEqual(len(list(tree.find_data('optional_generic'))),1)
         self.assertEqual(len(list(tree.find_data('prefix_optional'))),1)
         self.assertEqual(len(list(tree.find_data('rule_decl'))),2)
@@ -117,17 +115,17 @@ class ConceptsParserTests(unittest.TestCase):
 
     def test_malformed_modes_and_explicit_application_boundary(self):
         for source in ["concept C = supports()", "concept C = evaluate()", "concept C = supports(A, B)",
-                       "module F<type T> requires all", "concept C = evaluate(A<>)"]:
+                       'module F[type T] requires all', "concept C = evaluate(A<>)"]:
             with self.subTest(source=source), self.assertRaises(ValidationError) as error:
                 self.parse(source)
             self.assertGreaterEqual(error.exception.line, 1)
             self.assertGreaterEqual(error.exception.column, 1)
         # The explicit application marker separates the former two parses.
         comparison = self.parse("concept C = evaluate(A<B>-C)")
-        self.assertFalse(list(comparison.find_data("type_arguments")))
-        application = self.parse("concept C = evaluate(A::<B>-C)")
-        self.assertEqual(len(list(application.find_data("type_arguments"))), 1)
-        self.parse('concept C = evaluate((A::<B>) - C)')
+        self.assertFalse(list(comparison.find_data("bracket_arguments")))
+        application = self.parse('concept C = evaluate(A[B]-C)')
+        self.assertEqual(len(list(application.find_data("bracket_arguments"))), 1)
+        self.parse('concept C = evaluate((A[B]) - C)')
         self.parse("concept C = evaluate((A < B) > (-C))")
 
 

@@ -13,7 +13,7 @@ export module OpenEdxEdxOrganizationsOrganizations {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Organization {
         id: StoredMySQLAutoField key
@@ -23,8 +23,8 @@ export module OpenEdxEdxOrganizationsOrganizations {
             assigned lifecycle_Organization.next_modified() on create, change
         column_name: Valid_Organization_column_name_Length
         short_name: Valid_Organization_short_name_Length
-        description: optional::<Text>
-        logo: optional::<Valid_Organization_logo_Length>
+        description: optional[Text]
+        logo: optional[Valid_Organization_logo_Length]
         active: Boolean default true
     }
     public resource OrganizationRows of Organization {
@@ -44,7 +44,7 @@ export module OpenEdxEdxOrganizationsOrganizations {
             djangoDefaultClock.now() assigned
             lifecycle_OrganizationCourse.next_modified() on create, change
         course_id: Valid_OrganizationCourse_course_id_Length
-        organization: identity::<OpenEdxEdxOrganizationsOrganizationsOwner.OrganizationRows>
+        organization: identity[OpenEdxEdxOrganizationsOrganizationsOwner.OrganizationRows]
         deletion
             cascade inverse organizationcourse_set
         active: Boolean default true
@@ -63,16 +63,16 @@ export module OpenEdxEdxOrganizationsOrganizations {
             djangoDefaultClock.now()
         column_name: Valid_HistoricalOrganization_column_name_ConstructorLength
         short_name: Valid_HistoricalOrganization_short_name_ConstructorLength
-        description: optional::<Text>
-        logo: optional::<Text>
+        description: optional[Text]
+        logo: optional[Text]
         active: Boolean default true
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional::<Valid_HistoricalOrganization_history_change_reason_ConstructorLength>
+        optional[Valid_HistoricalOrganization_history_change_reason_ConstructorLength]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalOrganizationRows of HistoricalOrganization {
@@ -92,14 +92,14 @@ export module OpenEdxEdxOrganizationsOrganizations {
         modified: Instant default
             djangoDefaultClock.now()
         course_id: Valid_HistoricalOrganizationCourse_course_id_ConstructorLength
-        organization: optional::<StoredMySQLAutoField>
+        organization: optional[StoredMySQLAutoField]
         active: Boolean default true
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional::<ConstructorLength_f1d75ada195cb9>
+        history_change_reason: optional[ConstructorLength_f1d75ada195cb9]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalOrganizationCourseRows of HistoricalOrganizationCourse {

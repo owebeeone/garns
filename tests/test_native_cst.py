@@ -21,11 +21,11 @@ class NativeCSTTests(unittest.TestCase):
         return list(walk(root))
 
     def test_reference_roles_and_named_argument_rhs(self):
-        node = self.nodes('alias A=M.Factory::<Integer>.field(label=1)[0];', 'path')[0]
+        node = self.nodes('alias A=M.Factory[Integer].field(label=1)[0];', 'path')[0]
         view = reference_spine(node)
         self.assertEqual(view.name, 'M')
         self.assertEqual([step.kind for step in view.steps],
-                         ['member','application','member','call','index'])
+                         ['member','bracket','member','call','bracket'])
         actual = call_arguments(view.steps[3])[0]
         self.assertEqual(actual.name, 'label')
         self.assertEqual(scalar(actual.syntax)['node'], 'number')
@@ -46,7 +46,7 @@ class NativeCSTTests(unittest.TestCase):
         self.assertEqual(children(body_items(nodes[0])[0], 'name')[0]['children'][0]['text'], 'y')
 
     def test_module_parameter_kinds(self):
-        nodes = self.nodes('module F<module M,module Family<type T>>{}', 'template_parameter')
+        nodes = self.nodes('module F[module M,module Family[type T]]{}', 'template_parameter')
         self.assertEqual(parameter_kind(nodes[0]), 'module')
         self.assertEqual(parameter_kind(nodes[1]), 'module_family')
 

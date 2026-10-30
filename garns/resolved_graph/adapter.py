@@ -379,6 +379,9 @@ def _expression_view(graph, owner, node, *, condition=False):
         reference = reference_spine(syntax) if kind in {'path', 'postfix', 'identifier', 'type_ref'} else None
         named = reference is not None and reference.name is not None and not any(
             step.kind in {'call', 'index'} for step in reference.steps)
+        resolved = facts.get(id(syntax))
+        if resolved is not None and resolved.symbol.name == '<index>':
+            named = False
         condition_reference = id(syntax) in references and named
         if kind != 'type_segment' and id(syntax) in applications:
             cls = _ConceptApplication

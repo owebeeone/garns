@@ -4,36 +4,36 @@ import "documents.garns" as Documents
 module FieldProfiles_edx_platform_2 {
 
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform2Schema.
+        F.DjangoFieldContract[identity[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>,
-        identity::<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-            CourseEnrollmentRows>> as FBEEnrollmentExclusion_enrollmentField
+        CourseEnrollmentRows],
+        identity[EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            CourseEnrollmentRows]] as FBEEnrollmentExclusion_enrollmentField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform2Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>>,
-        optional::<identity::<
+        CourseEnrollmentRows]],
+        optional[identity[
             EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>>> as ManualEnrollmentAudit_enrollmentField
+        CourseEnrollmentRows]]] as ManualEnrollmentAudit_enrollmentField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform2Schema.
+        F.DjangoFieldContract[identity[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>,
-        identity::<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-            CourseEnrollmentRows>> as CourseEnrollmentAttribute_enrollmentField
+        CourseEnrollmentRows],
+        identity[EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+            CourseEnrollmentRows]] as CourseEnrollmentAttribute_enrollmentField
 
 
-    create F.DjangoFieldContract::<Text, Text> as BulkUnenrollConfiguration_csv_fileField
+    create F.DjangoFieldContract[Text, Text] as BulkUnenrollConfiguration_csv_fileField
     create
-        F.DjangoFieldContract::<EdxPlatform2Schema.
+        F.DjangoFieldContract[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant, EdxPlatform2Schema.
-        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant> as
+        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant] as
             CourseEnrollmentCelebration_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform2Schema.
+        F.DjangoFieldContract[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant, EdxPlatform2Schema.
-        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant> as
+        OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.Instant] as
             CourseEnrollmentCelebration_modifiedField
 
 }

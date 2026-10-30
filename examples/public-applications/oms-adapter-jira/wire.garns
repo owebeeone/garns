@@ -1,7 +1,7 @@
 // Public wire contracts are values, never additional SQL/Mongo collections.
 export module OMSWire {
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
     public intent Email: Text
     // Pydantic datetime accepts naive/aware values; no UTC-only restriction is imposed.
     public primitive Timestamp { unit microsecond }
@@ -13,9 +13,9 @@ export module OMSWire {
     public record SerializedProject { mp_id: Integer; jira_id: Integer }
     public record SerializedProjectItem { mp_id: Integer; jira_id: Integer; project_id: Integer }
     public record Seed {
-        project_items: list::<SerializedProjectItem>
-        projects: list::<SerializedProject>
-        comments: list::<SerializedComment>
+        project_items: list[SerializedProjectItem]
+        projects: list[SerializedProject]
+        comments: list[SerializedComment]
         timestamp: Timestamp
     }
     public enum Event_TypeEnum { create, update, delete }
@@ -34,7 +34,7 @@ export module OMSWire {
         project_id: optional Integer default null
         project_item_id: optional Integer default null
         message_id: optional Integer default null
-        changes: optional list::<Event_Change> default null
+        changes: optional list[Event_Change] default null
     }
     public record Event_Change {
         field: Text
@@ -42,7 +42,7 @@ export module OMSWire {
         after: Text
     }
     public record EventResponse {
-        events: list::<Event>
+        events: list[Event]
     }
     public record MessageAuthor {
         email: Email
@@ -57,7 +57,7 @@ export module OMSWire {
         scope: ScopeEnum
     }
     public record MPMessageList {
-        messages: list::<MPMessage>
+        messages: list[MPMessage]
     }
     public record ProjectOwner {
         uid: Text
@@ -71,8 +71,8 @@ export module OMSWire {
         service: Text
         offer: Text
         voucher_id: Integer
-        offer_properties: list::<object::<Text, JsonValue>>
-        platforms: list::<Text>
+        offer_properties: list[object[Text, JsonValue]]
+        platforms: list[Text]
         request_voucher: Boolean
         order_type: Text
     }
@@ -81,14 +81,14 @@ export module OMSWire {
         project_id: Integer
         status: MPProjectItem_Status
         attributes: ProjectItemAttributes
-        user_secrets: object::<Text, JsonValue>
+        user_secrets: object[Text, JsonValue]
     }
     public record MPProjectItem_Status {
         value: Text
         type: Text
     }
     public record MPProjectItemList {
-        project_items: list::<MPProjectItem>
+        project_items: list[MPProjectItem]
     }
     public record ProjectAttributes {
         name: Text
@@ -96,18 +96,18 @@ export module OMSWire {
         organization: Text
         department: Text
         department_webpage: Text
-        scientific_domains: list::<Text>
+        scientific_domains: list[Text]
         country: Text
-        collaboration_countries: list::<Text>
+        collaboration_countries: list[Text]
         user_group_name: Text
     }
     public record MPProject {
         id: Integer
         owner: ProjectOwner
-        project_items: list::<Integer>
+        project_items: list[Integer]
         attributes: ProjectAttributes
     }
     public record MPProjectList {
-        projects: list::<MPProject>
+        projects: list[MPProject]
     }
 }

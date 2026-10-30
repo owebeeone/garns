@@ -27,7 +27,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_missing_dependent_member_rejects_candidate_and_primary_is_used(self):
         result = self.create(
-            'module Provider {} module Choose<component C,type R> {record Fallback {id:R}} specialize<component X> module Choose::<X,X.Item> {record Selected {id:Text}} create Provider as provider create Choose::<provider,Text> as chosen'
+            'module Provider {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Selected {id:Text}} create Provider as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIn("Fallback", [i.name for i in result.objects])
@@ -37,7 +37,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_existing_public_parameter_selects_candidate_without_an_alias(self):
         result = self.create(
-            'module Provider<public type Item> {} module Choose<component C,type R> {record Fallback {id:R}} specialize<component X> module Choose::<X,X.Item> {record Selected {id:X.Item}} create Provider::<Text> as provider create Choose::<provider,Text> as chosen'
+            'module Provider[public type Item] {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Selected {id:X.Item}} create Provider[Text] as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIn("Selected", [i.name for i in result.objects])
@@ -45,7 +45,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_private_parameter_rejects_candidate_instead_of_the_creation(self):
         result = self.create(
-            'module Provider<type Item> {} module Choose<component C,type R> {} specialize<component X> module Choose::<X,X.Item> {} create Provider::<Text> as provider create Choose::<provider,Text> as chosen'
+            'module Provider[type Item] {} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Item] {} create Provider[Text] as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertTrue(
@@ -54,7 +54,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_no_viable_candidate_preserves_all_rejection_reasons(self):
         result = self.create(
-            'module Provider {} module Choose<component C,type R>; specialize<component X> module Choose::<X,X.First> {} specialize<component X> module Choose::<X,X.Second> {} create Provider as provider create Choose::<provider,Text> as chosen'
+            'module Provider {} module Choose[component C,type R]; specialize[component X] module Choose[X,X.First] {} specialize[component X] module Choose[X,X.Second] {} create Provider as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(len(result.candidate_rejections), 2)
         self.assertTrue(any("First" in r.reason for r in result.candidate_rejections))
@@ -66,7 +66,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_selected_body_failure_is_hard_and_does_not_fall_back(self):
         result = self.create(
-            'module Provider<public type Item> {} module Choose<component C,type R> {record Fallback {id:R}} specialize<component X> module Choose::<X,X.Item> {record Broken {id:Unknown}} create Provider::<Text> as provider create Choose::<provider,Text> as chosen'
+            'module Provider[public type Item] {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Broken {id:Unknown}} create Provider[Text] as provider create Choose[provider,Text] as chosen'
         )
         self.assertTrue(
             any("unknown name: Unknown" in d.message for d in self.errors(result))
@@ -76,7 +76,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_non_dependent_typo_is_hard(self):
         result = self.create(
-            'module Provider {} module Choose<component C,type R> {} specialize<component X> module Choose::<X,Typo> {} create Provider as provider create Choose::<provider,Text> as chosen'
+            'module Provider {} module Choose[component C,type R] {} specialize[component X] module Choose[X,Typo] {} create Provider as provider create Choose[provider,Text] as chosen'
         )
         self.assertTrue(
             any("unknown name: Typo" in d.message for d in self.errors(result))
@@ -85,14 +85,14 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_alias_definition_failure_is_outside_immediate_context(self):
         result = self.create(
-            'module Provider {public type Item=Unknown} module Choose<component C,type R> {} specialize<component X> module Choose::<X,X.Item> {} create Provider as provider create Choose::<provider,Text> as chosen'
+            'module Provider {public type Item=Unknown} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Item] {} create Provider as provider create Choose[provider,Text] as chosen'
         )
         self.assertTrue(self.errors(result))
         self.assertEqual(result.candidate_rejections, ())
 
     def test_discarded_deep_lookup_does_not_publish_usage(self):
         result = self.create(
-            'module Provider {public record Container {id:Text}} module Choose<component C,type R> {} specialize<component X> module Choose::<X,X.Container.Absent> {} create Provider as provider create Choose::<provider,Text> as chosen'
+            'module Provider {public record Container {id:Text}} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Container.Absent] {} create Provider as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         container = next(i for i in result.objects if i.name == "Container")
@@ -102,7 +102,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_valid_but_losing_candidate_does_not_publish_usage(self):
         result = self.create(
-            'module Provider {public type Item=Text} module Choose<component C,type R,type S> {} specialize<component X,type V> module Choose::<X,X.Item,V> {} specialize<component X> module Choose::<X,Text,Integer> {} create Provider as provider create Choose::<provider,Text,Integer> as chosen'
+            'module Provider {public type Item=Text} module Choose[component C,type R,type S] {} specialize[component X,type V] module Choose[X,X.Item,V] {} specialize[component X] module Choose[X,Text,Integer] {} create Provider as provider create Choose[provider,Text,Integer] as chosen'
         )
         # The two headers are intentionally incomparable: ambiguity must not
         # commit either candidate's speculative reference effects.
@@ -112,19 +112,19 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_bound_module_parameter_supports_dependent_public_member(self):
         result = self.create(
-            'module Provider<public type Item> {} module Choose<module M,type R> {record Fallback {id:R}} specialize<module X> module Choose::<X,X.Item> {record Selected {id:X.Item}} create Provider::<Text> as provider create Choose::<provider,Text> as chosen'
+            'module Provider[public type Item] {} module Choose[module M,type R] {record Fallback {id:R}} specialize[module X] module Choose[X,X.Item] {record Selected {id:X.Item}} create Provider[Text] as provider create Choose[provider,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIn("Selected", [i.name for i in result.objects])
 
     def test_member_on_non_scope_and_wrong_member_category_reject_candidates(self):
         result = self.create(
-            'module Choose<type T,type R> {record Fallback {id:R}} specialize<type X> module Choose::<X,X.Item> {} create Choose::<Text,Integer> as chosen'
+            'module Choose[type T,type R] {record Fallback {id:R}} specialize[type X] module Choose[X,X.Item] {} create Choose[Text,Integer] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertEqual(len(result.candidate_rejections), 1)
         result = self.create(
-            'module Provider {public record Shape {Item:Text}} module Choose<type T,type R> {record Fallback {id:R}} specialize<type X> module Choose::<X,X.Item> {} create Provider as provider create Choose::<provider.Shape,Text> as chosen'
+            'module Provider {public record Shape {Item:Text}} module Choose[type T,type R] {record Fallback {id:R}} specialize[type X] module Choose[X,X.Item] {} create Provider as provider create Choose[provider.Shape,Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertTrue(
@@ -141,14 +141,14 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_undeducible_parameter_is_recorded_as_candidate_rejection(self):
         result = self.create(
-            'module Choose<type T> {} specialize<type X> module Choose::<X.Item> {} create Choose::<Text> as chosen'
+            'module Choose[type T] {} specialize[type X] module Choose[X.Item] {} create Choose[Text] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIs(result.candidate_rejections[0].kind, RejectionKind.UNDEDUCED)
 
     def test_only_winning_candidate_publishes_reference_effects(self):
         template = (
-            'module Outer {public type Spare=Text create Choose::<ARG,Text> as chosen} module Choose<type T,type U> {} specialize<type X> module Choose::<X,root.Spare> {} specialize module Choose::<Integer,Text> {} create Outer as root'
+            'module Outer {public type Spare=Text create Choose[ARG,Text] as chosen} module Choose[type T,type U] {} specialize[type X] module Choose[X,root.Spare] {} specialize module Choose[Integer,Text] {} create Outer as root'
         )
         losing = self.create(template.replace("ARG", "Integer"))
         self.assertEqual(self.errors(losing), [])
@@ -163,15 +163,13 @@ class CreationSfinaeTests(unittest.TestCase):
         for visibility, expected_errors in [("public ", False), ("", True)]:
             with self.subTest(visibility=visibility):
                 result = self.create(
-                    "module Provider<" + visibility + "type Item> {} "
-                    "module Consumer {record Row {id:provider.Item}} "
-                    "create Provider::<Text> as provider create Consumer as consumer"
+                    'module Provider[' + visibility + 'type Item] {} module Consumer {record Row {id:provider.Item}} create Provider[Text] as provider create Consumer as consumer'
                 )
                 self.assertEqual(bool(self.errors(result)), expected_errors)
 
     def test_public_primary_parameter_survives_partial_specialization(self):
         result = self.create(
-            'module Provider<public type Item> {} specialize<type U> module Provider::<list::<U>> {} module Consumer {record Row {id:provider.Item}} create Provider::<list::<Text>> as provider create Consumer as consumer'
+            'module Provider[public type Item] {} specialize[type U] module Provider[list[U]] {} module Consumer {record Row {id:provider.Item}} create Provider[list[Text]] as provider create Consumer as consumer'
         )
         self.assertEqual(self.errors(result), [])
         field = next(i for i in result.objects if i.name == "id")
@@ -181,7 +179,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_equivalent_dependent_paths_allow_ordering_by_other_arguments(self):
         result = self.create(
-            'module Provider<public type Item> {} module Choose<component C,type R,type S> {} specialize<component X,type V> module Choose::<X,X.Item,V> {record General {id:Text}} specialize<component Y> module Choose::<Y,Y.Item,Integer> {record Specific {id:Text}} create Provider::<Text> as provider create Choose::<provider,Text,Integer> as chosen'
+            'module Provider[public type Item] {} module Choose[component C,type R,type S] {} specialize[component X,type V] module Choose[X,X.Item,V] {record General {id:Text}} specialize[component Y] module Choose[Y,Y.Item,Integer] {record Specific {id:Text}} create Provider[Text] as provider create Choose[provider,Text,Integer] as chosen'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIn("Specific", [i.name for i in result.objects])
@@ -189,7 +187,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_unsupported_candidate_syntax_is_not_silently_discarded(self):
         result = self.create(
-            'module Choose<type T> {} specialize<type X> module Choose::<optional::<X>> {} create Choose::<Text> as chosen'
+            'module Choose[type T] {} specialize[type X] module Choose[optional[X]] {} create Choose[Text] as chosen'
         )
         self.assertTrue(
             any(d.code is DiagnosticCode.UNSUPPORTED for d in self.errors(result))
@@ -198,7 +196,7 @@ class CreationSfinaeTests(unittest.TestCase):
 
     def test_probe_cannot_allocate_a_not_yet_created_constant_component(self):
         result = self.create(
-            'module Provider<public type Item> {} module Choose<type T> {} specialize module Choose::<future.Item> {} create Choose::<Text> as chosen create Provider::<Text> as future'
+            'module Provider[public type Item] {} module Choose[type T] {} specialize module Choose[future.Item] {} create Choose[Text] as chosen create Provider[Text] as future'
         )
         self.assertTrue(
             any(d.code is DiagnosticCode.UNSUPPORTED for d in self.errors(result))

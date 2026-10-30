@@ -293,8 +293,8 @@ candidate-rejection cases and permute declaration order.
 1. Candidate constraint or pattern substitutes `T.Missing`, with T lacking that
    member: reject only that candidate; select the unique viable alternative.
 2. Replace that lookup with `Extract<T>`, where
-   `alias Extract<type T> = T.Missing`: same rejection and selection as case 1.
-3. In a candidate interface, expand `alias Label<value V> = V + "_x"` with a
+   `alias Extract[type T] = T.Missing`: same rejection and selection as case 1.
+3. In a candidate interface, expand `alias Label[value V] = V + "_x"` with a
    substituted integer V: the supported string operation's operand-kind failure
    rejects the enclosing candidate. Direct `V + "_x"` there has the same result.
    The analogous invalid explicit caller expression before selection is hard.
@@ -328,25 +328,25 @@ specialize<parameters> kind Name<patterns> existing_definition
 Use the actual declaration keyword and its existing definition tail. For example:
 
 ```garns
-type Item<type T> = T
-specialize type Item<Text> = Text
-specialize<type T> type Item<list<T>> = list<T>
+type Item[type T] = T
+specialize type Item[Text] = Text
+specialize[type T] type Item[list<T]> = list<T>
 
-intent Checked<type T>: T
-specialize intent Checked<Text>: Text requires length($) > 0
-specialize<type T> intent Checked<list<T>>: list<T>
+intent Checked[type T]: T
+specialize intent Checked[Text]: Text requires length($) > 0
+specialize[type T] intent Checked[list<T]>: list<T>
 
-record Box<type T> { item: T }
-specialize record Box<Text> { item: Text }
-specialize<type T> record Box<list<T>> { item: list<T> }
+record Box[type T] { item: T }
+specialize record Box[Text] { item: Text }
+specialize[type T] record Box[list<T]> { item: list<T> }
 
-trait HasItem<type T> { item: T }
-specialize trait HasItem<Text> { item: Text }
-specialize<type T> trait HasItem<list<T>> { item: list<T> }
+trait HasItem[type T] { item: T }
+specialize trait HasItem[Text] { item: Text }
+specialize[type T] trait HasItem[list<T]> { item: list<T> }
 
-value Payload<type T> { item: T }
-specialize value Payload<Text> { item: Text }
-specialize<type T> value Payload<list<T>> { item: list<T> }
+value Payload[type T] { item: T }
+specialize value Payload[Text] { item: Text }
+specialize[type T] value Payload[list<T]> { item: list<T> }
 ```
 
 The same specialization prefix applies to modules and every other declaration
@@ -439,9 +439,9 @@ it does not reopen these selected behaviors.
 ### Selected alias syntax
 
 ```garns
-alias Storage<type T> = GeneralStorage<T>
-specialize alias Storage<Text> = TextStorage
-specialize<type T> alias Storage<list<T>> = ListStorage<T>
+alias Storage[type T] = GeneralStorage<T>
+specialize alias Storage[Text] = TextStorage
+specialize[type T] alias Storage[list<T]> = ListStorage<T>
 ```
 
 Application uses `Storage<Integer>`, `Storage<Text>` or `Storage<list<Integer>>`.

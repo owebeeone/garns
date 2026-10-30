@@ -1,5 +1,5 @@
-// Shared deterministic LALR(1) grammar for native and Python parser engines.
-// Applications use ::<...>; declaration formal headers retain <...>.
+// Shared deterministic LALR(1) grammar for native and Python parser engines (CST v3).
+// Applications and formal headers use [...]; resolution classifies bracket suffixes.
 // GARNS parser grammar. Syntax only; semantic admission is separate.
 start: top_item*
 ?top_item: import_decl
@@ -147,10 +147,10 @@ query_decl: KW_QUERY name parameters read_body
 question_decl: KW_QUESTION name parameters read_body
 parameters: "(" [parameter ("," parameter)*] ")"
 parameter: name ":" type_expr [field_block] [KW_DEFAULT expr] [KW_BOUNDED NUMBER]
-template_parameters: "<" template_parameter ("," template_parameter)* ">"
-template_parameter: [KW_PUBLIC] parameter_kind name [":" argument_type_expr] ["=" argument_expr]
+template_parameters: "[" template_parameter ("," template_parameter)* "]"
+template_parameter: [KW_PUBLIC] parameter_kind name [":" type_expr] ["=" expr]
                   | [KW_PUBLIC] KW_MODULE name _module_parameter_tail
-_module_parameter_tail: template_parameters [":" argument_type_expr] | [":" argument_type_expr] ["=" argument_expr]
+_module_parameter_tail: template_parameters [":" type_expr] | [":" type_expr] ["=" expr]
 parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_COMPONENT | KW_VALUE | KW_RECORD | KW_ROLE | KW_PROJECTION | KW_ORDER | KW_FIELDS | KW_ASSIGNMENTS
 // Neutral expression category, kind admission belongs to the owning context.
 ?type_expr: expr ("|" expr)* | prefix_optional
@@ -158,8 +158,8 @@ parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_COMPONENT | KW_
 prefix_optional: KW_OPTIONAL (expr | prefix_optional)
 // A reference has the same postfix spine in type and expression contexts.
 type_ref: path
-type_arguments: APPLY_OPEN template_argument ("," template_argument)* ">"
-?template_argument: argument_type_expr
+bracket_arguments: "[" template_argument ("," template_argument)* "]"
+?template_argument: type_expr
 operation_body: "{" (operation_section ";"?)* "}"
 ?operation_section: input_section
     | authority_section
@@ -206,7 +206,7 @@ _comparison_operator: "==" | "!=" | "<" | "<=" | ">" | ">="
       | path KW_FOR path -> selector_expr
       | path SELECT_BY "(" binding ("," binding)* ")" postfix_part* -> keyed_selector
 ?postfix: path | nonref_atom postfix_part*
-postfix_part: "." name | type_arguments | "[" expr "]" | "(" [argument ("," argument)*] ")" | KW_WITHOUT "{" name_list "}"
+postfix_part: "." name | bracket_arguments | "(" [argument ("," argument)*] ")" | KW_WITHOUT "{" name_list "}"
 argument: [name "="] expr
 ?nonref_atom: KW_FROM -> identifier
      | NUMBER -> number
@@ -219,14 +219,14 @@ argument: [name "="] expr
      | "(" ordered_expr "," ordered_expr ("," ordered_expr)* ")" -> tuple_expr
      | list_literal | set_literal | object_literal | every_expr
      | supports_expr | evaluate_expr
-     | KW_OPTIONAL APPLY_OPEN argument_type_expr ">" -> optional_generic
+     | OPTIONAL_APPLY bracket_arguments -> optional_generic
      | KW_EXTERNAL KW_RESOURCE -> external_resource_type
      | "{" field_decl+ "}" -> structural_type
 supports_expr: KW_SUPPORTS "(" expr ")"
 evaluate_expr: KW_EVALUATE "(" expr ")"
 exists_expr: [KW_NOT] KW_EXISTS path name KW_WHERE boolean_sequence
 every_expr: KW_EVERY name KW_IN expr condition_block
-list_literal: "[" [expr ("," expr)*] "]"
+list_literal: "[" [type_expr ("," type_expr)*] "]"
 set_literal: "{" expr ("," expr)* "}"
 object_literal: "{" [binding ("," binding)*] "}"
 binding: binding_head expr
@@ -780,24 +780,12 @@ resource_extent: [target_name_clause] resource_body | KW_CONFORMS type_ref confo
 conformed_resource_extent: [target_name_clause] resource_body | field_block [target_name_clause] resource_body
 resource_body: "{" (resource_member ";"?)* "}"
 
-// Explicit application marker; headers retain their unambiguous <formals>.
-APPLY_OPEN: "::<"
 SELECT_BY.2: /by(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\((?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*[A-Za-z_][A-Za-z0-9_]*(?:(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\.(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*[A-Za-z_][A-Za-z0-9_]*)*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*=(?!=))/
 WILDCARD_SUFFIX: ".*"
-// Delimiter-containing comparisons remain available inside ordinary parentheses.
-?argument_type_expr: argument_expr ("|" argument_expr)* | argument_optional
-argument_optional: KW_OPTIONAL (argument_expr | argument_optional)
-?argument_expr: argument_boolean ["?" argument_expr ":" argument_expr]
-argument_boolean: argument_negation _argument_boolean_tail | argument_exists
-_argument_boolean_tail: boolean_operator argument_negation _argument_boolean_tail | boolean_operator argument_exists |
-?argument_negation: KW_NOT argument_negation -> not_expr | argument_comparison
-?argument_comparison: concatenation (_argument_comparison_operator concatenation | KW_IN concatenation | KW_IS KW_IMMUTABLE)*
-_argument_comparison_operator: "==" | "!="
-argument_exists: [KW_NOT] KW_EXISTS path name KW_WHERE argument_boolean
-
-
 FOR_LOOP.2: /for(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+each(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+in(?![A-Za-z0-9_]))/
 
 HOST_REQUIRES.2: /requires(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:pure(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:function|grammar)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\(|(?:context|value)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*:|task(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\())/
 
 FIELD_NAME.2: /(?!rule\b)[A-Za-z_][A-Za-z0-9_]*(?=(?:\s|\/\/(?!\/)[^\n]*\n)*:(?!:))/
+
+OPTIONAL_APPLY.2: /optional(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\[)/

@@ -17,6 +17,6 @@ Existing synthetic tests retain operator precedence, quantifier scope, grammar-o
 
 ## Limitations and follow-up
 
-Parsing establishes syntax only. Name/type resolution, nominal identity, authority, effects, target admission, native lowering and runtime execution remain separate. The in-process API is unbounded; the CLI isolates files with byte and wall-clock limits. CST offsets count Unicode characters, not bytes; ordinary comments and whitespace are not retained.
+Parsing establishes syntax only. Name/type resolution, nominal identity, authority, effects, target admission, native lowering and runtime execution remain separate. The in-process API is unbounded; the CLI isolates files with a wall-clock deadline. CST offsets count Unicode characters, not bytes; ordinary comments and whitespace are not retained.
 
 A confirmed compatibility gap exists for the sampled older product syntax. Its practical impact is that those historical files cannot be treated as accepted fixtures. If that older dialect must be supported, specify its intended constructs and add synthetic compatibility cases before extending the grammar. This gap does not block promotion of the experimental development baseline and does not authorize importing a second compiler/runtime.

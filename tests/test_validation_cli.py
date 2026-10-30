@@ -23,10 +23,10 @@ class ValidationIntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'base.garns').write_text(
-                'export module Base<type T> {public type Item=T}'
+                'export module Base[type T] {public type Item=T}'
             )
             app = root / 'app.garns'
-            app.write_text('import "base.garns" as p select {Base} module Child<type U> inherits Base::<list::<U>> {} module Grand<type V> inherits Child::<V> {} create Grand::<Text> as words create Grand::<Integer> as numbers export words,numbers')
+            app.write_text('import "base.garns" as p select {Base} module Child[type U] inherits Base[list[U]] {} module Grand[type V] inherits Child[V] {} create Grand[Text] as words create Grand[Integer] as numbers export words,numbers')
             result = self.command(app, '--require-complete')
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
             report = json.loads(result.stdout)
@@ -88,7 +88,7 @@ class ValidationIntegrationTests(unittest.TestCase):
     def test_open_template_is_not_complete_instantiation(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'generic.garns'
-            path.write_text('module Generic<module Dependency> {public type Item=Dependency.Future}')
+            path.write_text('module Generic[module Dependency] {public type Item=Dependency.Future}')
             result = self.command(path)
             self.assertEqual(result.returncode, 0, result.stderr)
             report = json.loads(result.stdout)

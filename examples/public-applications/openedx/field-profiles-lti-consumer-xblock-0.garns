@@ -2,36 +2,36 @@ import "schema-lti-consumer-xblock-0.garns" as LtiConsumerXblock0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_lti_consumer_xblock_0 {
-    create F.DjangoFieldContract::<object::<Text,
+    create F.DjangoFieldContract[object[Text,
         LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        JsonValue>, Text> as LtiConfiguration_lti_configField
+        JsonValue], Text] as LtiConfiguration_lti_configField
     create
-        F.DjangoFieldContract::<optional::<identity::<LtiConsumerXblock0Schema.
+        F.DjangoFieldContract[optional[identity[LtiConsumerXblock0Schema.
             OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        Lti1p3PassportRows>>,
-            optional::<identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-                Lti1p3PassportRows>>> as LtiConfiguration_lti_1p3_passportField
+        Lti1p3PassportRows]],
+            optional[identity[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+                Lti1p3PassportRows]]] as LtiConfiguration_lti_1p3_passportField
     create
-        F.DjangoFieldContract::<optional::<identity::<LtiConsumerXblock0Schema.
+        F.DjangoFieldContract[optional[identity[LtiConsumerXblock0Schema.
             OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        LtiConfigurationRows>>,
-            optional::<identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-                LtiConfigurationRows>>> as LtiAgsLineItem_lti_configurationField
+        LtiConfigurationRows]],
+            optional[identity[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+                LtiConfigurationRows]]] as LtiAgsLineItem_lti_configurationField
 
     create
-        F.DjangoFieldContract::<identity::<LtiConsumerXblock0Schema.
+        F.DjangoFieldContract[identity[LtiConsumerXblock0Schema.
             OpenEdxLtiConsumerXblockLtiConsumerOwner.
-        LtiAgsLineItemRows>,
-            identity::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-                LtiAgsLineItemRows>> as LtiAgsScore_line_itemField
+        LtiAgsLineItemRows],
+            identity[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+                LtiAgsLineItemRows]] as LtiAgsScore_line_itemField
 
     create
-        F.DjangoFieldContract::<LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
-            JsonValue, Text> as LtiDlContentItem_attributesField
+        F.DjangoFieldContract[LtiConsumerXblock0Schema.OpenEdxLtiConsumerXblockLtiConsumerOwner.
+            JsonValue, Text] as LtiDlContentItem_attributesField
     create
-        F.XBlockFieldContract::<optional::<list::<LtiConsumerXblock0Schema.
+        F.XBlockFieldContract[optional[list[LtiConsumerXblock0Schema.
             OpenEdxLtiConsumerXblockLtiConsumerLtiXblockOwner.
-        JsonValue>>,
+        JsonValue]],
         Documents.
-        OpenEdxDocuments.JsonValue> as xblock_tagsField
+        OpenEdxDocuments.JsonValue] as xblock_tagsField
 }

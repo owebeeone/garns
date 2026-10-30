@@ -3,9 +3,9 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_pylti1p3_0 {
     create
-        F.DjangoFieldContract::<identity::<Pylti1p30Schema.
+        F.DjangoFieldContract[identity[Pylti1p30Schema.
             OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
-        LtiToolKeyRows>,
-            identity::<Pylti1p30Schema.OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
-                LtiToolKeyRows>> as LtiTool_tool_keyField
+        LtiToolKeyRows],
+            identity[Pylti1p30Schema.OpenEdxPylti1p3Pylti1p3ContribDjangoLti1p3ToolConfigOwner.
+                LtiToolKeyRows]] as LtiTool_tool_keyField
 }

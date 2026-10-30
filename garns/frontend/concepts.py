@@ -44,7 +44,7 @@ def operand_type(r, node, scope, env):
         syntax = scalar(syntax)
         view = reference_spine(syntax)
         ref = (r.resolve_type(syntax, scope, env, 'argument')
-               if view is not None and all(step.kind in {'member', 'application'} for step in view.steps)
+               if view is not None and all(step.kind in {'member', 'bracket'} for step in view.steps)
                else expression(r, syntax, scope, env))
         if ref is None:
             raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
@@ -117,7 +117,7 @@ def evaluate(r, node, scope, env):
     def application(syntax):
         view = reference_spine(syntax)
         if view is None or view.name is None or any(
-                step.kind not in {'member', 'application'} for step in view.steps):
+                step.kind not in {'member', 'bracket'} for step in view.steps):
             return NotImplemented
         ref = r.resolve_type(syntax, scope, env, 'argument')
         path = static_names(syntax)

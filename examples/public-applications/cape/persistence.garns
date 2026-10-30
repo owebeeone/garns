@@ -14,7 +14,7 @@ export module CapePersistence {
     public type Timestamp = NaiveTimestamp
     // Recursive JSON retains native scalar, list and object structure.
     public value Json = null | Boolean | ExactNumber | Text
-        | list::<Json> | object::<Text, Json>
+        | list[Json] | object[Text, Json]
     // Calls are evaluated independently at each declared default or write event.
     public signature ApplicationDefaults {
         function djangoNow(): ZonedTimestamp
@@ -23,10 +23,10 @@ export module CapePersistence {
     }
     requires context applicationDefaults: ApplicationDefaults
     // Host codec follows the inventoried source transform; no inverse law is assumed.
-    requires pure function encode_DistributedMachine_tags(value: optional list::<
-        Text>): optional Text
+    requires pure function encode_DistributedMachine_tags(value: optional list[
+        Text]): optional Text
     requires pure function decode_DistributedMachine_tags(wire: optional Text): optional
-            list::<Text>
+            list[Text]
 
     // Django field validation runs when requested; these predicates do not constrain stored rows.
     public predicate validateNonblankText(value: Text) = value != ""
@@ -57,7 +57,7 @@ export module CapePersistence {
     public record PermissionRow {
         id: Integer
         name: Text
-        identity content_type: identity::<ContentType> { inverse permission_set }
+        identity content_type: identity[ContentType] { inverse permission_set }
         codename: Text
     }
     public resource Permission of PermissionRow {
@@ -70,7 +70,7 @@ export module CapePersistence {
         id: Integer
         name: Text
     }
-    public query navigate_Group_permissions(owner: identity::<Group>) {
+    public query navigate_Group_permissions(owner: identity[Group]) {
         select { Permission as target
             where exists Group_permissions edge where edge.group == owner and edge.permission ==
             target }
@@ -83,8 +83,8 @@ export module CapePersistence {
     // django: PermissionsMixin
     public record PermissionsMixinRow {
         is_superuser: Boolean default false
-        identity groups: set::<identity::<Group>> { inverse user_set }
-        identity user_permissions: set::<identity::<Permission>> { inverse user_set }
+        identity groups: set[identity[Group]] { inverse user_set }
+        identity user_permissions: set[identity[Permission]] { inverse user_set }
     }
 
     // django: AbstractUser
@@ -92,8 +92,8 @@ export module CapePersistence {
         password: Text
         last_login: optional ZonedTimestamp
         is_superuser: Boolean default false
-        identity groups: set::<identity::<Group>> { inverse user_set }
-        identity user_permissions: set::<identity::<Permission>> { inverse user_set }
+        identity groups: set[identity[Group]] { inverse user_set }
+        identity user_permissions: set[identity[Permission]] { inverse user_set }
         username: Text
         first_name: Text
         last_name: Text
@@ -117,11 +117,11 @@ export module CapePersistence {
         is_active: Boolean default true
         date_joined: ZonedTimestamp default applicationDefaults.djangoNow()
     }
-    public query navigate_User_groups(owner: identity::<User>) {
+    public query navigate_User_groups(owner: identity[User]) {
         select { Group as target
             where exists User_groups edge where edge.user == owner and edge.group == target }
     }
-    public query navigate_User_user_permissions(owner: identity::<User>) {
+    public query navigate_User_user_permissions(owner: identity[User]) {
         select { Permission as target
             where exists User_user_permissions edge where edge.user == owner and edge.permission
             == target }
@@ -181,8 +181,8 @@ export module CapePersistence {
     public record LogEntryRow {
         id: Integer
         action_time: ZonedTimestamp default applicationDefaults.djangoNow()
-        identity user: identity::<User> { inverse logentry_set }
-        identity content_type: optional identity::<ContentType> { inverse logentry_set }
+        identity user: identity[User] { inverse logentry_set }
+        identity content_type: optional identity[ContentType] { inverse logentry_set }
         object_id: optional Text
         object_repr: Text
         action_flag: Integer
@@ -197,7 +197,7 @@ export module CapePersistence {
     // allauth: EmailAddress
     public record EmailAddressRow {
         id: Integer
-        identity user: identity::<User> { inverse emailaddress_set deletion cascade }
+        identity user: identity[User] { inverse emailaddress_set deletion cascade }
         email: Text
         verified: Boolean default false
         primary: Boolean default false
@@ -212,7 +212,7 @@ export module CapePersistence {
     // allauth: EmailConfirmation
     public record EmailConfirmationRow {
         id: Integer
-        identity email_address: identity::<EmailAddress> { inverse emailconfirmation_set deletion
+        identity email_address: identity[EmailAddress] { inverse emailconfirmation_set deletion
             cascade }
         created: ZonedTimestamp default applicationDefaults.djangoNow()
         sent: optional ZonedTimestamp
@@ -236,7 +236,7 @@ export module CapePersistence {
         key: Text
         settings: Json default {}
     }
-    public query navigate_SocialApp_sites(owner: identity::<SocialApp>) {
+    public query navigate_SocialApp_sites(owner: identity[SocialApp]) {
         select { Site as target
             where exists SocialApp_sites edge where edge.socialapp == owner and edge.site ==
             target }
@@ -248,7 +248,7 @@ export module CapePersistence {
     // allauth: SocialAccount
     public record SocialAccountRow {
         id: Integer
-        identity user: identity::<User> { inverse socialaccount_set deletion cascade }
+        identity user: identity[User] { inverse socialaccount_set deletion cascade }
         provider: Text
         uid: Text
         last_login: ZonedTimestamp assigned
@@ -266,8 +266,8 @@ export module CapePersistence {
     // allauth: SocialToken
     public record SocialTokenRow {
         id: Integer
-        identity app: optional identity::<SocialApp> { inverse socialtoken_set deletion detach }
-        identity account: identity::<SocialAccount> { inverse socialtoken_set deletion cascade }
+        identity app: optional identity[SocialApp] { inverse socialtoken_set deletion detach }
+        identity account: identity[SocialAccount] { inverse socialtoken_set deletion cascade }
         token: Text
         token_secret: Text
         expires_at: optional ZonedTimestamp
@@ -280,7 +280,7 @@ export module CapePersistence {
     // drf: Token
     public record TokenRow {
         key: Text
-        identity user: identity::<User> { inverse auth_token deletion cascade }
+        identity user: identity[User] { inverse auth_token deletion cascade }
         created: ZonedTimestamp assigned applicationDefaults.djangoNow() on create
     }
     public resource Token of TokenRow {
@@ -291,7 +291,7 @@ export module CapePersistence {
     // drf: TokenProxy
     public record TokenProxyRow {
         key: Text
-        identity user: identity::<User> { inverse auth_token deletion cascade }
+        identity user: identity[User] { inverse auth_token deletion cascade }
         created: ZonedTimestamp assigned applicationDefaults.djangoNow() on create
     }
 
@@ -320,7 +320,7 @@ export module CapePersistence {
         task_config: Json
         is_active: Boolean default true
     }
-    public query navigate_AvailableTest_objective_templates(owner: identity::<AvailableTest>) {
+    public query navigate_AvailableTest_objective_templates(owner: identity[AvailableTest]) {
         select { TestObjectiveTemplate as target
             where exists test_template_association edge where edge.test_id == owner and
             edge.template_id == target }
@@ -336,7 +336,7 @@ export module CapePersistence {
         full_name: Text
         name: Text
         requirement: optional Text
-        identity parent_id: optional identity::<TestObjectiveTemplate> { inverse children }
+        identity parent_id: optional identity[TestObjectiveTemplate] { inverse children }
     }
     public resource TestObjectiveTemplate of TestObjectiveTemplateRow {
         identity(id) generated
@@ -346,9 +346,9 @@ export module CapePersistence {
     // CAPEv2: TestObjectiveInstance
     public record TestObjectiveInstanceRow {
         id: Integer
-        identity template_id: identity::<TestObjectiveTemplate>
-        identity run_id: identity::<TestRun> { inverse objectives }
-        identity parent_id: optional identity::<TestObjectiveInstance> { inverse children }
+        identity template_id: identity[TestObjectiveTemplate]
+        identity run_id: identity[TestRun] { inverse objectives }
+        identity parent_id: optional identity[TestObjectiveInstance] { inverse children }
         state: optional Text
         state_reason: optional Text
     }
@@ -359,8 +359,8 @@ export module CapePersistence {
     // CAPEv2: TestRun
     public record TestRunRow {
         id: Integer
-        identity session_id: identity::<TestSession> { inverse runs }
-        identity test_id: identity::<AvailableTest> { inverse runs }
+        identity session_id: identity[TestSession] { inverse runs }
+        identity test_id: identity[AvailableTest] { inverse runs }
         cape_task_id: optional Integer
         status: Text default "unqueued"
         started_at: optional NaiveTimestamp
@@ -377,12 +377,12 @@ export module CapePersistence {
         id: Integer
         name: Text
     }
-    public query navigate_Tag_machines(owner: identity::<Tag>) {
+    public query navigate_Tag_machines(owner: identity[Tag]) {
         select { Machine as target
             where exists machines_tags edge where edge.tag_id == owner and edge.machine_id ==
             target }
     }
-    public query navigate_Tag_tasks(owner: identity::<Tag>) {
+    public query navigate_Tag_tasks(owner: identity[Tag]) {
         select { Task as target
             where exists tasks_tags edge where edge.tag_id == owner and edge.task_id == target }
     }
@@ -395,7 +395,7 @@ export module CapePersistence {
     public record ErrorRow {
         id: Integer
         message: Text
-        identity task_id: identity::<Task> { inverse errors deletion cascade }
+        identity task_id: identity[Task] { inverse errors deletion cascade }
     }
     public resource Error of ErrorRow {
         identity(id) generated
@@ -427,7 +427,7 @@ export module CapePersistence {
         manager: Text
         started_on: NaiveTimestamp default applicationDefaults.utcNowNaive()
         shutdown_on: optional NaiveTimestamp
-        identity task_id: identity::<Task> { inverse guest deletion cascade }
+        identity task_id: identity[Task] { inverse guest deletion cascade }
     }
     public resource Guest of GuestRow {
         identity(id) generated
@@ -453,7 +453,7 @@ export module CapePersistence {
         reserved: Boolean default false
         attributes: optional Json default {}
     }
-    public query navigate_Machine_tags(owner: identity::<Machine>) {
+    public query navigate_Machine_tags(owner: identity[Machine]) {
         select { Tag as target
             where exists machines_tags edge where edge.machine_id == owner and edge.tag_id ==
             target }
@@ -472,9 +472,9 @@ export module CapePersistence {
 
     // CAPEv2: SampleAssociation
     public record SampleAssociationRow {
-        identity parent_id: identity::<Sample> { inverse child_links }
-        identity child_id: identity::<Sample> { inverse parent_links }
-        identity task_id: identity::<Task> { inverse association deletion cascade }
+        identity parent_id: identity[Sample] { inverse child_links }
+        identity child_id: identity[Sample] { inverse parent_links }
+        identity task_id: identity[Task] { inverse association deletion cascade }
     }
     public resource SampleAssociation of SampleAssociationRow {
         identity(parent_id, child_id, task_id) supplied
@@ -543,7 +543,7 @@ export module CapePersistence {
         reporting_started_on: optional NaiveTimestamp
         reporting_finished_on: optional NaiveTimestamp
         timedout: Boolean default false
-        identity sample_id: optional identity::<Sample> { inverse tasks }
+        identity sample_id: optional identity[Sample] { inverse tasks }
         machine_id: optional Integer
         tlp: optional Text
         user_id: optional Integer
@@ -563,7 +563,7 @@ export module CapePersistence {
             length(value) <= 128
     public predicate validate_length_Task_tags_tasks(value: optional Text) = value == null or
             length(value) <= 256
-    public query navigate_Task_tags(owner: identity::<Task>) {
+    public query navigate_Task_tags(owner: identity[Task]) {
         select { Tag as target
             where exists tasks_tags edge where edge.task_id == owner and edge.tag_id == target }
     }
@@ -591,7 +591,7 @@ export module CapePersistence {
         id: Integer
         name: Text
     }
-    public query navigate_ExitNodes_nodes(owner: identity::<ExitNodes>) {
+    public query navigate_ExitNodes_nodes(owner: identity[ExitNodes]) {
         select { Node as target
             where exists worker_exitnodes edge where edge.exit_id == owner and edge.node_id ==
             target }
@@ -610,7 +610,7 @@ export module CapePersistence {
         apikey: Text
         last_check: optional NaiveTimestamp
     }
-    public query navigate_Node_exitnodes(owner: identity::<Node>) {
+    public query navigate_Node_exitnodes(owner: identity[Node]) {
         select { ExitNodes as target
             where exists worker_exitnodes edge where edge.node_id == owner and edge.exit_id ==
             target }
@@ -624,8 +624,8 @@ export module CapePersistence {
         id: Integer
         name: Text
         platform: Text
-        tags: optional list::<Text>
-        identity node_id: optional identity::<Node> { inverse machines }
+        tags: optional list[Text]
+        identity node_id: optional identity[Node] { inverse machines }
     }
     public resource DistributedMachine of DistributedMachineRow {
         identity(id) generated
@@ -649,7 +649,7 @@ export module CapePersistence {
         clock: NaiveTimestamp default applicationDefaults.localNowNaive()
         enforce_timeout: optional Text
         tlp: optional Text
-        identity node_id: optional identity::<Node>
+        identity node_id: optional identity[Node]
         task_id: optional Integer
         main_task_id: optional Integer
         finished: Boolean default false
@@ -663,8 +663,8 @@ export module CapePersistence {
 
     // CAPEv2: test_template_association
     public record test_template_associationRow {
-        identity test_id: identity::<AvailableTest> { deletion cascade }
-        identity template_id: identity::<TestObjectiveTemplate> { deletion cascade }
+        identity test_id: identity[AvailableTest] { deletion cascade }
+        identity template_id: identity[TestObjectiveTemplate] { deletion cascade }
     }
     public resource test_template_association of test_template_associationRow {
         identity(test_id, template_id) supplied
@@ -672,24 +672,24 @@ export module CapePersistence {
 
     // CAPEv2: machines_tags
     public record machines_tagsRow {
-        identity machine_id: optional identity::<Machine>
-        identity tag_id: optional identity::<Tag>
+        identity machine_id: optional identity[Machine]
+        identity tag_id: optional identity[Tag]
     }
     public resource machines_tags of machines_tagsRow {
     }
 
     // CAPEv2: tasks_tags
     public record tasks_tagsRow {
-        identity task_id: optional identity::<Task> { deletion cascade }
-        identity tag_id: optional identity::<Tag> { deletion cascade }
+        identity task_id: optional identity[Task] { deletion cascade }
+        identity tag_id: optional identity[Tag] { deletion cascade }
     }
     public resource tasks_tags of tasks_tagsRow {
     }
 
     // CAPEv2: worker_exitnodes
     public record worker_exitnodesRow {
-        identity node_id: identity::<Node>
-        identity exit_id: identity::<ExitNodes>
+        identity node_id: identity[Node]
+        identity exit_id: identity[ExitNodes]
     }
     public resource worker_exitnodes of worker_exitnodesRow {
         identity(node_id, exit_id) supplied
@@ -698,7 +698,7 @@ export module CapePersistence {
     // CAPEv2: ApiKey
     public record ApiKeyRow {
         id: Integer
-        identity user: identity::<User> { inverse api_keys deletion cascade }
+        identity user: identity[User] { inverse api_keys deletion cascade }
         name: Text
         key: Text
         created_at: ZonedTimestamp assigned applicationDefaults.djangoNow() on
@@ -731,10 +731,10 @@ export module CapePersistence {
     // CAPEv2: UserProfile
     public record UserProfileRow {
         id: Integer
-        identity user: identity::<User> { inverse userprofile deletion cascade }
+        identity user: identity[User] { inverse userprofile deletion cascade }
         subscription: Text default "5/m"
         reports: Boolean default false
-        identity tenant: optional identity::<Tenant> { inverse members deletion detach }
+        identity tenant: optional identity[Tenant] { inverse members deletion detach }
         is_tenant_admin: Boolean default false
     }
     public resource UserProfile of UserProfileRow {
@@ -745,8 +745,8 @@ export module CapePersistence {
     // django: Group_permissions
     public record Group_permissionsRow {
         id: Integer
-        identity group: identity::<Group> { deletion cascade }
-        identity permission: identity::<Permission> { deletion cascade }
+        identity group: identity[Group] { deletion cascade }
+        identity permission: identity[Permission] { deletion cascade }
     }
     public resource Group_permissions of Group_permissionsRow {
         identity(id) generated
@@ -756,8 +756,8 @@ export module CapePersistence {
     // django: User_groups
     public record User_groupsRow {
         id: Integer
-        identity user: identity::<User> { deletion cascade }
-        identity group: identity::<Group> { deletion cascade }
+        identity user: identity[User] { deletion cascade }
+        identity group: identity[Group] { deletion cascade }
     }
     public resource User_groups of User_groupsRow {
         identity(id) generated
@@ -767,8 +767,8 @@ export module CapePersistence {
     // django: User_user_permissions
     public record User_user_permissionsRow {
         id: Integer
-        identity user: identity::<User> { deletion cascade }
-        identity permission: identity::<Permission> { deletion cascade }
+        identity user: identity[User] { deletion cascade }
+        identity permission: identity[Permission] { deletion cascade }
     }
     public resource User_user_permissions of User_user_permissionsRow {
         identity(id) generated
@@ -778,8 +778,8 @@ export module CapePersistence {
     // allauth: SocialApp_sites
     public record SocialApp_sitesRow {
         id: Integer
-        identity socialapp: identity::<SocialApp> { deletion cascade }
-        identity site: identity::<Site> { deletion cascade }
+        identity socialapp: identity[SocialApp] { deletion cascade }
+        identity site: identity[Site] { deletion cascade }
     }
     public resource SocialApp_sites of SocialApp_sitesRow {
         identity(id) generated

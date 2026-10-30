@@ -146,7 +146,7 @@ impl NativeParser {
         let parse_ms = tick.elapsed().as_secs_f64() * 1000.;
         let tick = Instant::now();
         let document = PyDict::new(py);
-        document.set_item(self.keys[11].bind(py), "garns.cst.v2")?;
+        document.set_item(self.keys[11].bind(py), "garns.cst.v3")?;
         document.set_item(self.keys[12].bind(py), filename)?;
         document.set_item(
             self.keys[13].bind(py),

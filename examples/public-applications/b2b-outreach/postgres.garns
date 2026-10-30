@@ -9,7 +9,7 @@ export module OutreachPostgres {
     primitive ObjectId { }
     requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
 
     // backend/app/db/models.py:17; users.
     record UserRow {
@@ -616,33 +616,33 @@ export module OutreachPostgres {
     // Update callbacks run only for unspecified fields; orphan callbacks run on detachment.
     signature OrmLifecycle {
         function deleteOrphanUserSubscriptions(
-            parent: identity::<User>, child: identity::<Subscription>) : Unit
+            parent: identity[User], child: identity[Subscription]) : Unit
         function deleteOrphanUserCompanies(
-            parent: identity::<User>, child: identity::<Company>) : Unit
+            parent: identity[User], child: identity[Company]) : Unit
         function onUpdateTenantIntegrationUpdatedAt(
-            row: identity::<TenantIntegration>, explicitlyAssigned: Boolean) : Unit
+            row: identity[TenantIntegration], explicitlyAssigned: Boolean) : Unit
         function onUpdateTenantPromptSettingUpdatedAt(
-            row: identity::<TenantPromptSetting>, explicitlyAssigned: Boolean) : Unit
+            row: identity[TenantPromptSetting], explicitlyAssigned: Boolean) : Unit
         function onUpdateSubscriptionUpdatedAt(
-            row: identity::<Subscription>, explicitlyAssigned: Boolean) : Unit
+            row: identity[Subscription], explicitlyAssigned: Boolean) : Unit
         function deleteOrphanCompanyContacts(
-            parent: identity::<Company>, child: identity::<Contact>) : Unit
+            parent: identity[Company], child: identity[Contact]) : Unit
         function deleteOrphanCompanySocialMedia(
-            parent: identity::<Company>, child: identity::<SocialMedia>) : Unit
+            parent: identity[Company], child: identity[SocialMedia]) : Unit
         function deleteOrphanCompanyProducts(
-            parent: identity::<Company>, child: identity::<Product>) : Unit
+            parent: identity[Company], child: identity[Product]) : Unit
         function deleteOrphanCompanyEnrichmentHistory(
-            parent: identity::<Company>, child: identity::<EnrichmentHistory>) : Unit
+            parent: identity[Company], child: identity[EnrichmentHistory]) : Unit
         function deleteOrphanCompanyEmailDrafts(
-            parent: identity::<Company>, child: identity::<EmailDraft>) : Unit
+            parent: identity[Company], child: identity[EmailDraft]) : Unit
         function onUpdateCompanyUpdatedAt(
-            row: identity::<Company>, explicitlyAssigned: Boolean) : Unit
+            row: identity[Company], explicitlyAssigned: Boolean) : Unit
         function onUpdateOrganizationUpdatedAt(
-            row: identity::<Organization>, explicitlyAssigned: Boolean) : Unit
+            row: identity[Organization], explicitlyAssigned: Boolean) : Unit
         function onUpdateKeywordVariantCacheUpdatedAt(
-            row: identity::<KeywordVariantCache>, explicitlyAssigned: Boolean) : Unit
+            row: identity[KeywordVariantCache], explicitlyAssigned: Boolean) : Unit
         function onUpdateDiscoveryCandidateUpdatedAt(
-            row: identity::<DiscoveryCandidate>, explicitlyAssigned: Boolean) : Unit
+            row: identity[DiscoveryCandidate], explicitlyAssigned: Boolean) : Unit
     }
     requires context ormLifecycle: OrmLifecycle
 }

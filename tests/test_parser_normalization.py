@@ -31,7 +31,7 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
         self.assertLess(summary['nodes'], 1000)
 
     def test_native_reference_shapes_preserve_tokens_and_positions(self):
-        source = 'module M<type T> {alias A=Outer::<list::<T>>; concept C = supports(A::<Text>.check(1))}'
+        source = 'module M[type T] {alias A=Outer[list[T]]; concept C = supports(A[Text].check(1))}'
         document = tree_document(parse_text(source), source, 'synthetic.garns')
         def walk(node):
             if 'token' in node:
@@ -44,10 +44,10 @@ print(json.dumps({'root':str(tree.data),'nodes':sum(1 for _ in tree.iter_subtree
 
     def test_explicit_boundary_and_strict_grammar_conflicts(self):
         comparison = parse_text('concept C = evaluate(A<B>-C)')
-        self.assertFalse(list(comparison.find_data('type_arguments')))
-        application = parse_text('concept C = evaluate(A::<B>-C)')
-        self.assertEqual(len(list(application.find_data('type_arguments'))), 1)
-        parse_text('concept C = evaluate((A::<B>) - C)')
+        self.assertFalse(list(comparison.find_data('bracket_arguments')))
+        application = parse_text('concept C = evaluate(A[B]-C)')
+        self.assertEqual(len(list(application.find_data('bracket_arguments'))), 1)
+        parse_text('concept C = evaluate((A[B]) - C)')
         parse_text('concept C = evaluate((A < B) > (-C))')
         with self.assertRaisesRegex(GrammarError, 'Reduce/Reduce collision'):
             make_parser('start: a | b\n a: "x"\n b: "x"')

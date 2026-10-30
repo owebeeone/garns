@@ -19,19 +19,19 @@ module TenantMindPlatform {
 }
 
 // Independently authored public persistence facts; host semantics are inventoried separately.
-module TenantMindPersistence<value DatabaseName: Text> {
+module TenantMindPersistence[value DatabaseName: Text] {
     signature PersistenceFactories {
         function nextObjectId(): MongoObjectId
         function nextUuid(): Text
         function nowEpochSeconds(): Float64
-        function resolveSessionId(provided: optional::<Text>): Text
+        function resolveSessionId(provided: optional[Text]): Text
     }
     requires context factories: PersistenceFactories
-    requires context requestedSessionId: optional::<Text>
-    value Json = null | Boolean | ExactNumber | Text | list::<Json> | object::<Text, Json>
+    requires context requestedSessionId: optional[Text]
+    value Json = null | Boolean | ExactNumber | Text | list[Json] | object[Text, Json]
     record Absent { }
-    record Present<type T> { value: T }
-    value Presence<type T> = Absent | Present::<T>
+    record Present[type T] { value: T }
+    value Presence[type T] = Absent | Present[T]
     intent MongoObjectId : Bytes requires length($) == 12
     requires pure function objectIdHex(id: MongoObjectId): Text
     record User {
@@ -55,8 +55,8 @@ module TenantMindPersistence<value DatabaseName: Text> {
         bucket_name: Text
         minio_key: Text
         status: Text default "pending"
-        error: optional::<Text> default null
-        metadata: optional::<DocumentMetadata> default null
+        error: optional[Text] default null
+        metadata: optional[DocumentMetadata] default null
         created_at: Float64 assigned factories.nowEpochSeconds() on create
         updated_at: Float64 assigned factories.nowEpochSeconds() on create, update
     }
@@ -67,12 +67,12 @@ module TenantMindPersistence<value DatabaseName: Text> {
         _id: MongoObjectId assigned factories.nextObjectId() on create
         session_id: Text assigned factories.resolveSessionId(requestedSessionId) on create
         tenant_id: Text
-        messages: list::<Message>
-        mcp_verification: Presence::<McpVerification>
+        messages: list[Message]
+        mcp_verification: Presence[McpVerification]
         timestamp: Float64 assigned factories.nowEpochSeconds() on create
-        provider: Presence::<Text>
-        model: Presence::<Text>
-        latency: Presence::<Float64>
+        provider: Presence[Text]
+        model: Presence[Text]
+        latency: Presence[Float64]
     }
     signature ChatDocumentCodec {
         function encode(row: Chat): Bytes
@@ -83,9 +83,9 @@ module TenantMindPersistence<value DatabaseName: Text> {
         canonical chatBsonCodec
         missing_distinct_from_null
     }
-    requires pure function verificationPresent(value: Presence::<McpVerification>): Boolean
-    requires pure function textPresent(value: Presence::<Text>): Boolean
-    requires pure function latencyPresent(value: Presence::<Float64>): Boolean
+    requires pure function verificationPresent(value: Presence[McpVerification]): Boolean
+    requires pure function textPresent(value: Presence[Text]): Boolean
+    requires pure function latencyPresent(value: Presence[Float64]): Boolean
     predicate sourceChatConstructorShape(row: Chat) =
         (verificationPresent(row.mcp_verification) and not textPresent(row.provider)
          and not textPresent(row.model) and not latencyPresent(row.latency))
@@ -104,7 +104,7 @@ module TenantMindPersistence<value DatabaseName: Text> {
         input_tokens: Integer
         output_tokens: Integer
         total_tokens: Integer
-        error: optional::<Text>
+        error: optional[Text]
         timestamp: Float64 assigned factories.nowEpochSeconds() on create
     }
     resource LlmMetricRows of LlmMetric {
@@ -121,8 +121,8 @@ module TenantMindPersistence<value DatabaseName: Text> {
         requested_by: Text default "system"
         created_at: Float64 assigned factories.nowEpochSeconds() on create
         updated_at: Float64 assigned factories.nowEpochSeconds() on create, update
-        reviewed_by: optional::<Text> default null
-        action_result: optional::<Text> default null
+        reviewed_by: optional[Text] default null
+        action_result: optional[Text] default null
     }
     resource McpApprovalRows of McpApproval {
         identity (_id) generated
@@ -133,7 +133,7 @@ module TenantMindPersistence<value DatabaseName: Text> {
     }
     record DocumentMetadata {
         chunks_count: Integer
-        secrets_detected: list::<Text>
+        secrets_detected: list[Text]
         injection_detected: Boolean
         collection_name: Text
     }
@@ -148,13 +148,13 @@ module TenantMindPersistence<value DatabaseName: Text> {
         tenant_id: Text
         chunk_index: Integer
         content: Text
-        secrets_detected: list::<Text>
+        secrets_detected: list[Text]
         injection_detected: Boolean
         model_name: Text
     }
     record VectorPoint {
         id: Text assigned factories.nextUuid() on create
-        vector: list::<Float64>
+        vector: list[Float64]
         payload: VectorPayload
     }
     resource VectorPointRows of VectorPoint {
@@ -205,7 +205,7 @@ module TenantMindPersistence<value DatabaseName: Text> {
 
 module TenantMindRouting {
     requires value canonicalDatabaseName: Text
-    public create TenantMindPersistence::<canonicalDatabaseName> as Tenant
+    public create TenantMindPersistence[canonicalDatabaseName] as Tenant
 }
 world TenantMindSourceWorld {
     public create TenantMindPlatform as Platform

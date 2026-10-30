@@ -4,7 +4,7 @@ export module OMSJiraMappings {
         requires $ >= -2147483648 and $ <= 2147483647
     primitive Timestamp {}
     public type Json = Text | ExactNumber | Boolean | null
-        | list::<Json> | object::<Text, Json>
+        | list[Json] | object[Text, Json]
 
     // Abstract ORM contribution, never a fifth SQL table.
     public record MP2JIRAMappable { id: SqlInteger; mp_id: SqlInteger; jira_id: SqlInteger }
@@ -45,14 +45,14 @@ export module OMSJiraMappings {
     resource Bookkeeping of BookkeepingRow { identity(id) generated }
 
     // These are logical lookups, deliberately not invented database foreign keys.
-    query project_items(project: identity::<Project>) {
+    query project_items(project: identity[Project]) {
         select {
             from ProjectItem as item
             where item.project_id == project.mp_id
             show id=item.id, mp_id=item.mp_id, jira_id=item.jira_id
         }
     }
-    query project_comments(project: identity::<Project>) {
+    query project_comments(project: identity[Project]) {
         select {
             from Comment as comment
             where comment.parent_type == CommentType.Project
@@ -60,7 +60,7 @@ export module OMSJiraMappings {
             show id=comment.id, mp_id=comment.mp_id, jira_id=comment.jira_id
         }
     }
-    query item_comments(item: identity::<ProjectItem>) {
+    query item_comments(item: identity[ProjectItem]) {
         select {
             from Comment as comment
             where comment.parent_type == CommentType.ProjectItem

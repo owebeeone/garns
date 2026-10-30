@@ -7,127 +7,127 @@ module FieldProfiles_edx_platform_8 {
 
 
     create
-        F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant,
+        F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant,
         EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant> as InstructorTaskSchedule_createdField
+        OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant] as InstructorTaskSchedule_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant,
+        F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant,
         EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant> as InstructorTaskSchedule_modifiedField
+        OpenEdxEdxPlatformLmsInstructorTaskOwner.Instant] as InstructorTaskSchedule_modifiedField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.
-        InstructorTaskRows>,
-            identity::<
-                EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows>
-                > as InstructorTaskSchedule_taskField
+        InstructorTaskRows],
+            identity[
+                EdxPlatform8Schema.OpenEdxEdxPlatformLmsInstructorTaskOwner.InstructorTaskRows]
+                ] as InstructorTaskSchedule_taskField
 
-    create F.DjangoFieldContract::<optional::<Text>, optional::<
-        Text>> as LtiConsumer_instance_guidField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[optional[Text], optional[
+        Text]] as LtiConsumer_instance_guidField
+    create F.DjangoFieldContract[identity[
         EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.
-        LtiConsumerRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows>> as
+        LtiConsumerRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.LtiConsumerRows]] as
             OutcomeService_lti_consumerField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.
-        OutcomeServiceRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.OutcomeServiceRows>>
+        OutcomeServiceRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsLtiProviderOwner.OutcomeServiceRows]]
             as GradedAssignment_outcome_serviceField
 
 
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsMobileApiOwner.Instant,
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsMobileApiOwner.Instant,
         EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsMobileApiOwner.Instant> as MobileConfig_createdField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsMobileApiOwner.Instant,
+        OpenEdxEdxPlatformLmsMobileApiOwner.Instant] as MobileConfig_createdField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsMobileApiOwner.Instant,
         EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsMobileApiOwner.Instant> as MobileConfig_modifiedField
+        OpenEdxEdxPlatformLmsMobileApiOwner.Instant] as MobileConfig_modifiedField
     create
-        F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+        F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
             Instant, EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.Instant> as ProgramEnrollment_createdField
+        OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.Instant] as ProgramEnrollment_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+        F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
             Instant, EdxPlatform8Schema.
-        OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.Instant> as ProgramEnrollment_modifiedField
+        OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.Instant] as ProgramEnrollment_modifiedField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform8Schema.
+        F.DjangoFieldContract[identity[EdxPlatform8Schema.
             OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
-        ProgramEnrollmentRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
-                ProgramEnrollmentRows>> as ProgramCourseEnrollment_program_enrollmentField
+        ProgramEnrollmentRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+                ProgramEnrollmentRows]] as ProgramCourseEnrollment_program_enrollmentField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform8Schema.
+        F.DjangoFieldContract[identity[EdxPlatform8Schema.
             OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
-        ProgramCourseEnrollmentRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
-                ProgramCourseEnrollmentRows>> as CourseAccessRoleAssignment_enrollmentField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsRssProxyOwner.Instant,
+        ProgramCourseEnrollmentRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsProgramEnrollmentsOwner.
+                ProgramCourseEnrollmentRows]] as CourseAccessRoleAssignment_enrollmentField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsRssProxyOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsRssProxyOwner.
-        Instant> as WhitelistedRssUrl_createdField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsRssProxyOwner.Instant,
+        Instant] as WhitelistedRssUrl_createdField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsRssProxyOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsRssProxyOwner.
-        Instant> as WhitelistedRssUrl_modifiedField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
+        Instant] as WhitelistedRssUrl_modifiedField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsSupportOwner.
-        Instant> as CourseResetCourseOptIn_createdField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
+        Instant] as CourseResetCourseOptIn_createdField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsSupportOwner.
-        Instant> as CourseResetCourseOptIn_modifiedField
-    create F.DjangoFieldContract::<Boolean, Boolean> as PermissionsMixin_is_superuserField
-    create F.DjangoFieldContract::<identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.
-        CourseResetCourseOptInRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.
-                CourseResetCourseOptInRows>> as CourseResetAudit_courseField
+        Instant] as CourseResetCourseOptIn_modifiedField
+    create F.DjangoFieldContract[Boolean, Boolean] as PermissionsMixin_is_superuserField
+    create F.DjangoFieldContract[identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.
+        CourseResetCourseOptInRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.
+                CourseResetCourseOptInRows]] as CourseResetAudit_courseField
     create
-        F.DjangoFieldContract::<identity::<EdxPlatform2Schema.
+        F.DjangoFieldContract[identity[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>,
-        identity::<EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>> as CourseResetAudit_course_enrollmentField
-    create F.DjangoFieldContract::<Text, Text> as LogEntry_object_reprField
+        CourseEnrollmentRows],
+        identity[EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
+        CourseEnrollmentRows]] as CourseResetAudit_course_enrollmentField
+    create F.DjangoFieldContract[Text, Text] as LogEntry_object_reprField
     create
-        F.DjangoFieldContract::<optional::<
-            EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant>
+        F.DjangoFieldContract[optional[
+            EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant]
             ,
-        optional::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant>> as
+        optional[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant]] as
             CourseResetAudit_completed_atField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.Instant,
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsSurveyOwner.
-        Instant> as SurveyForm_createdField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.Instant,
+        Instant] as SurveyForm_createdField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsSurveyOwner.
-        Instant> as SurveyForm_modifiedField
-    create F.DjangoFieldContract::<identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.
-        SurveyFormRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.SurveyFormRows>> as
+        Instant] as SurveyForm_modifiedField
+    create F.DjangoFieldContract[identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.
+        SurveyFormRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSurveyOwner.SurveyFormRows]] as
             SurveyAnswer_formField
 
-    create F.DjangoFieldContract::<Text, Text> as CourseTeam_countryField
+    create F.DjangoFieldContract[Text, Text] as CourseTeam_countryField
 
-    create F.DjangoFieldContract::<identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsTeamsOwner.
-        CourseTeamRows>,
-            identity::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsTeamsOwner.CourseTeamRows>> as
+    create F.DjangoFieldContract[identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsTeamsOwner.
+        CourseTeamRows],
+            identity[EdxPlatform8Schema.OpenEdxEdxPlatformLmsTeamsOwner.CourseTeamRows]] as
             CourseTeamMembership_teamField
 
 
-    create F.DjangoFieldContract::<object::<Text,
+    create F.DjangoFieldContract[object[Text,
         EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.
-        JsonValue>, Text> as HistoricalUserSocialAuth_extra_dataField
+        JsonValue], Text] as HistoricalUserSocialAuth_extra_dataField
 
-    create F.DjangoFieldContract::<Integer, Integer> as LogEntry_idField
-    create F.DjangoFieldContract::<EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
+    create F.DjangoFieldContract[Integer, Integer] as LogEntry_idField
+    create F.DjangoFieldContract[EdxPlatform8Schema.OpenEdxEdxPlatformLmsSupportOwner.Instant,
         EdxPlatform8Schema.
         OpenEdxEdxPlatformLmsSupportOwner.
-        Instant> as HistoricalUserSocialAuth_createdField
-    create F.DjangoFieldContract::<optional::<Text>, optional::<Text>> as
+        Instant] as HistoricalUserSocialAuth_createdField
+    create F.DjangoFieldContract[optional[Text], optional[Text]] as
         TaskResult_periodic_task_nameField
-    create F.XBlockFieldContract::<Boolean, Documents.OpenEdxDocuments.
-        JsonValue> as xblock_hide_from_tocField
+    create F.XBlockFieldContract[Boolean, Documents.OpenEdxDocuments.
+        JsonValue] as xblock_hide_from_tocField
 }

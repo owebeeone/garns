@@ -50,7 +50,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_mutation_through_identity_parameter_counts(self):
         report = self.analyze(self.module(
-            'public operation removeRow(row:identity::<Rows>) {effects {remove row}} ')+
+            'public operation removeRow(row:identity[Rows]) {effects {remove row}} ')+
             'world App {create Data as data}')
         self.assertEqual(self.findings(report, 'E_REFERENCE_RELATION'), [])
 
@@ -75,7 +75,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(len({o['selection']['reference_id'] for o in occurrences}), 2)
 
     def test_bound_template_arguments_preserve_instance_isolation(self):
-        report = self.analyze('module Data<type T> {public record R {id:T} public resource Rows of R {identity(id) supplied}} world App {create Data::<Text> as one create Data::<Text> as two alias one as same query read() {select {same.Rows}}}')
+        report = self.analyze('module Data[type T] {public record R {id:T} public resource Rows of R {identity(id) supplied}} world App {create Data[Text] as one create Data[Text] as two alias one as same query read() {select {same.Rows}}}')
         findings = self.findings(report, 'E_REFERENCE_RELATION')
         self.assertEqual(len(findings), 1)
         self.assertEqual(len(findings[0]['occurrences']), 1)
@@ -94,12 +94,12 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(findings[0]['occurrences'][0]['targets'], ['mainBuild'])
 
     def test_unselected_templates_and_specializations_are_excluded(self):
-        report = self.analyze('module Unused<type T> {record R {id:T} resource Rows of R {identity(id) supplied}} module Choice<type T> {} specialize module Choice::<Text> {record Hidden {id:Text} resource HiddenRows of Hidden {identity(id) supplied}} world App {create Choice::<Integer> as selected}')
+        report = self.analyze('module Unused[type T] {record R {id:T} resource Rows of R {identity(id) supplied}} module Choice[type T] {} specialize module Choice[Text] {record Hidden {id:Text} resource HiddenRows of Hidden {identity(id) supplied}} world App {create Choice[Integer] as selected}')
         self.assertEqual(report['reference_groups'], [])
         self.assertEqual(report['reference_inventory'], [])
 
     def test_selected_specialization_and_inherited_body_are_inventoried(self):
-        report = self.analyze('module Choice<type T> {} specialize module Choice::<Text> {public record R {id:Text} public resource Rows of R {identity(id) supplied}} module Child inherits Choice::<Text> as choice {} world App {create Child as data}')
+        report = self.analyze('module Choice[type T] {} specialize module Choice[Text] {public record R {id:Text} public resource Rows of R {identity(id) supplied}} module Child inherits Choice[Text] as choice {} world App {create Child as data}')
         self.assertEqual(len(self.findings(report, 'E_REFERENCE_RELATION')), 1)
 
     def test_view_dependency_requires_an_executable_read(self):
@@ -166,7 +166,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(self.findings(report, 'E_REFERENCE_FUNCTION'), [])
 
     def test_templated_signature_reports_concrete_types_and_exact_used_instance(self):
-        report = self.analyze('module Data<type T> {signature Contract {function accept(value:T):T} requires context worker:Contract} world App {create Data::<Text> as one create Data::<Integer> as two operation run() {returns {one.worker.accept("text")}}}')
+        report = self.analyze('module Data[type T] {signature Contract {function accept(value:T):T} requires context worker:Contract} world App {create Data[Text] as one create Data[Integer] as two operation run() {returns {one.worker.accept("text")}}}')
         findings = self.findings(report, 'E_REFERENCE_FUNCTION')
         self.assertEqual(len(findings), 1)
         occurrence = findings[0]['occurrences'][0]
@@ -184,7 +184,7 @@ class ReferenceTests(unittest.TestCase):
                             for edge in used))
 
     def test_method_without_type_parameter_still_belongs_to_its_signature_instance(self):
-        report = self.analyze('module Data<type T> {signature Contract {function ping():Boolean function accept(value:T):T} requires context worker:Contract} world App {create Data::<Text> as one create Data::<Integer> as two operation run() {returns {one.worker.ping()}}}')
+        report = self.analyze('module Data[type T] {signature Contract {function ping():Boolean function accept(value:T):T} requires context worker:Contract} world App {create Data[Text] as one create Data[Integer] as two operation run() {returns {one.worker.ping()}}}')
         findings = self.findings(report, 'E_REFERENCE_FUNCTION')
         ping = [g for g in findings if g['diagnostic']['message'].endswith(': ping')]
         self.assertEqual(len(ping), 1)

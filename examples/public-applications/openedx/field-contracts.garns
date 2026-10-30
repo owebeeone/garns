@@ -12,9 +12,9 @@ export module OpenEdxFieldHooks {
 // Native and Stored are type parameters, fixed when this module is instantiated.
 // For example, DjangoFieldContract<Text, Integer> binds Native=Text and Stored=Integer.
 // Hooks is nested in this module and captures those bindings; it takes no separate arguments.
-export module DjangoFieldContract<type Native, type Stored> {
+export module DjangoFieldContract[type Native, type Stored] {
     public signature Hooks {
-        function get_default(field: OpenEdxFieldHooks.Address) : optional::<Native>
+        function get_default(field: OpenEdxFieldHooks.Address) : optional[Native]
         function clean(field: OpenEdxFieldHooks.Address, value: Native,
             model_instance: OpenEdxFieldHooks.NativeModel) : Native
             throws OpenEdxFieldHooks.ValidationFailure
@@ -37,9 +37,9 @@ export module DjangoFieldContract<type Native, type Stored> {
     requires context provider: Hooks
 }
 // This nested Hooks interface likewise captures this module's Native and Stored arguments.
-export module XBlockFieldContract<type Native, type Stored> {
+export module XBlockFieldContract[type Native, type Stored] {
     public signature Hooks {
-        function defaultValue(field: OpenEdxFieldHooks.Address) : optional::<Native>
+        function defaultValue(field: OpenEdxFieldHooks.Address) : optional[Native]
         function enforce_type(field: OpenEdxFieldHooks.Address, value: Native) : Native
             throws OpenEdxFieldHooks.ValidationFailure
         function to_json(field: OpenEdxFieldHooks.Address, value: Native) : Stored

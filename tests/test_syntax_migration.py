@@ -32,7 +32,7 @@ class SyntaxMigrationTests(unittest.TestCase):
 
     def test_new_forms_preserve_selected_identity_and_visibility(self):
         resolver, report = self.accepted(
-            'module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}} module Reader<public component D:Data.Surface> {public shared inherit D as data public alias D.Rows as Visible} world Root {public create Data as database public create Reader::<database> as reads} export create Root as application build Code {world application} deployment Hosting {world application}')
+            'module Data {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}} module Reader[public component D:Data.Surface] {public shared inherit D as data public alias D.Rows as Visible} world Root {public create Data as database public create Reader[database] as reads} export create Root as application build Code {world application} deployment Hosting {world application}')
         # Generic-definition obligations remain reported separately; compare the
         # actual root selections rather than treating that aggregate as closure.
         scope = next(iter(resolver.files.values()))

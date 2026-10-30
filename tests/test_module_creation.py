@@ -27,7 +27,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_two_parents_create_four_children_with_identical_arguments(self):
         _, result = self.create(
-            'module A<type T> {record Row {id:T}} module B<type T> {create A::<T> as left create A::<T> as right} export create B::<Text> as east export create B::<Text> as west'
+            'module A[type T] {record Row {id:T}} module B[type T] {create A[T] as left create A[T] as right} export create B[Text] as east export create B[Text] as west'
         )
         self.assertEqual(self.errors(result), [])
         self.assertEqual(result.statistics().components, 6)
@@ -38,7 +38,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_nested_capture_alias_resolves_per_enclosing_creation(self):
         _, result = self.create(
-            'module B<type T> {type X=T module C {module A {record Row {id:X}} create A as a} create C as c} create B::<Text> as text create B::<Integer> as integer'
+            'module B[type T] {type X=T module C {module A {record Row {id:X}} create A as a} create C as c} create B[Text] as text create B[Integer] as integer'
         )
         self.assertEqual(self.errors(result), [])
         ids = [i for i in result.objects if i.name == "id"]
@@ -52,12 +52,12 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child(self):
         cases = [
-            "module A<type T> {} create A as bad",
-            'module A {} create A::<Text> as bad',
-            'module A<component C> {} create A::<Text> as bad',
+            'module A[type T] {} create A as bad',
+            'module A {} create A[Text] as bad',
+            'module A[component C] {} create A[Text] as bad',
             "module A {} create Missing as bad",
             "module A {record Row {id:Missing}} create A as bad",
-            "module A<type T> {} module B {create A as never_used} create B as root",
+            'module A[type T] {} module B {create A as never_used} create B as root',
         ]
         for source in cases:
             with self.subTest(source=source):
@@ -67,7 +67,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_default_uses_preceding_bound_formal(self):
         _, result = self.create(
-            'module A<type T, type U=T> {record Row {id:U}} create A::<Text> as app'
+            'module A[type T, type U=T] {record Row {id:U}} create A[Text] as app'
         )
         self.assertEqual(self.errors(result), [])
         field = next(i for i in result.objects if i.name == "id")
@@ -77,7 +77,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_exact_and_partial_selection_and_no_inventory_for_unselected_body(self):
         collection, result = self.create(
-            'module Box<type T> {record Plain {id:T}} specialize<type U> module Box::<list::<U>> {record Many {id:U}} specialize module Box::<Text> {record Exact {id:Text}} create Box::<Text> as one create Box::<list::<Integer>> as many'
+            'module Box[type T] {record Plain {id:T}} specialize[type U] module Box[list[U]] {record Many {id:U}} specialize module Box[Text] {record Exact {id:Text}} create Box[Text] as one create Box[list[Integer]] as many'
         )
         self.assertEqual(self.errors(result), [])
         names = [i.name for i in result.objects]
@@ -98,7 +98,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_ambiguity_retains_both_declaration_origins(self):
         _, result = self.create(
-            'module A<type T> {} specialize module A::<Text> {} specialize module A::<Text> {} create A::<Text> as app'
+            'module A[type T] {} specialize module A[Text] {} specialize module A[Text] {} create A[Text] as app'
         )
         self.assertEqual(len(self.errors(result)), 1)
         self.assertIn("ambiguous", self.errors(result)[0].message)
@@ -108,7 +108,7 @@ class ModuleCreationTests(unittest.TestCase):
         _, cycle = self.create("module A {create A as child} create A as app")
         self.assertTrue(any(d.code is DiagnosticCode.CYCLE for d in self.errors(cycle)))
         _, expanding = self.create(
-            'module A<type T> {create A::<list::<T>> as child} create A::<Text> as app',
+            'module A[type T] {create A[list[T]] as child} create A[Text] as app',
             max_depth=6,
         )
         self.assertTrue(
@@ -124,7 +124,7 @@ class ModuleCreationTests(unittest.TestCase):
             any(d.code is DiagnosticCode.CYCLE for d in self.errors(result))
         )
         _, shared = self.create(
-            'module A {} module B<component C> {} create B::<a> as b create A as a'
+            'module A {} module B[component C] {} create B[a] as b create A as a'
         )
         self.assertEqual(self.errors(shared), [])
         a = next(i for i in shared.objects if i.name == "a")
@@ -134,7 +134,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_unsupported_forms_are_errors_not_successful_silent_gaps(self):
         _, result = self.create(
-            'module A<type T> {record Row {id:optional::<T>}} create A::<Text> as root'
+            'module A[type T] {record Row {id:optional[T]}} create A[Text] as root'
         )
         self.assertTrue(
             any(d.code is DiagnosticCode.UNSUPPORTED for d in self.errors(result))
@@ -142,7 +142,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_creation_and_binding_origins_include_selected_definition(self):
         _, result = self.create(
-            'module A<type T> {record Row {id:T}} create A::<Text> as root'
+            'module A[type T] {record Row {id:T}} create A[Text] as root'
         )
         root = result.objects[0]
         self.assertIn(
@@ -186,7 +186,7 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_module_family_parameter_creates_fresh_supplied_definitions(self):
         _, result = self.create(
-            'module A<type T> {record Row {id:T}} module B<module Maker<type T>> {create Maker::<Text> as left create Maker::<Text> as right} create B::<A> as app'
+            'module A[type T] {record Row {id:T}} module B[module Maker[type T]] {create Maker[Text] as left create Maker[Text] as right} create B[A] as app'
         )
         self.assertEqual(self.errors(result), [])
         self.assertEqual(result.statistics().components, 3)
@@ -195,27 +195,27 @@ class ModuleCreationTests(unittest.TestCase):
         self,
     ):
         _, result = self.create(
-            'module A<type T> {record Plain {id:T}} specialize<type U> module A::<list::<U>> {record Many {id:U}} specialize module A::<list::<Text>> {record Exact {id:Text}} create A::<list::<Text>> as app'
+            'module A[type T] {record Plain {id:T}} specialize[type U] module A[list[U]] {record Many {id:U}} specialize module A[list[Text]] {record Exact {id:Text}} create A[list[Text]] as app'
         )
         self.assertEqual(self.errors(result), [])
         self.assertIn("Exact", [i.name for i in result.objects])
         self.assertNotIn("Many", [i.name for i in result.objects])
         _, repeated = self.create(
-            'module A<type T,type U> {record Plain {id:T}} specialize<type V> module A::<V,V> {record Same {id:V}} create A::<Text,Integer> as different create A::<Text,Text> as same'
+            'module A[type T,type U] {record Plain {id:T}} specialize[type V] module A[V,V] {record Same {id:V}} create A[Text,Integer] as different create A[Text,Text] as same'
         )
         self.assertEqual(self.errors(repeated), [])
         self.assertEqual(sum(i.name == "Same" for i in repeated.objects), 1)
 
     def test_successfully_terminating_argument_dependent_recursion(self):
         _, result = self.create(
-            'module A<type T> {create A::<Text> as child} specialize module A::<Text> {record End {id:Text}} create A::<Integer> as app'
+            'module A[type T] {create A[Text] as child} specialize module A[Text] {record End {id:Text}} create A[Integer] as app'
         )
         self.assertEqual(self.errors(result), [])
         self.assertEqual(result.statistics().components, 2)
 
     def test_circular_binding_is_not_a_grounded_reference_cycle(self):
         _, result = self.create(
-            'module A<component C> {} create A::<b> as a create A::<a> as b'
+            'module A[component C] {} create A[b] as a create A[a] as b'
         )
         self.assertTrue(
             any(d.code is DiagnosticCode.CYCLE for d in self.errors(result))
@@ -225,7 +225,7 @@ class ModuleCreationTests(unittest.TestCase):
         self,
     ):
         _, result = self.create(
-            'module A<type T> {record Row {id:T}} module B<module Definition> {create Definition as copy} create A::<Text> as original create B::<original> as consumer'
+            'module A[type T] {record Row {id:T}} module B[module Definition] {create Definition as copy} create A[Text] as original create B[original] as consumer'
         )
         self.assertEqual(self.errors(result), [])
         original = next(i for i in result.objects if i.name == "original")
@@ -235,12 +235,12 @@ class ModuleCreationTests(unittest.TestCase):
 
     def test_unused_module_family_still_checks_declared_parameter_kinds(self):
         _, result = self.create(
-            'module A<component C> {} module B<module Maker<type T>> {} create B::<A> as bad'
+            'module A[component C] {} module B[module Maker[type T]] {} create B[A] as bad'
         )
         self.assertTrue(self.errors(result))
 
     def test_module_is_not_a_field_type_or_container_element_type(self):
-        for field_type in ("A", "list::<A>"):
+        for field_type in ("A", 'list[A]'):
             with self.subTest(field_type=field_type):
                 _, result = self.create(
                     "module A {} module B {record Row {id:"

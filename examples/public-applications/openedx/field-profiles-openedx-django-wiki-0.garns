@@ -4,151 +4,151 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_openedx_django_wiki_0 {
     create
-        F.DjangoFieldContract::<optional::<identity::<Django0Schema.
+        F.DjangoFieldContract[optional[identity[Django0Schema.
             OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>>,
-            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
-                ContentTypeRows>>> as NotificationType_content_typeField
+        ContentTypeRows]],
+            optional[identity[Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
+                ContentTypeRows]]] as NotificationType_content_typeField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        SettingsRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-                SettingsRows>> as Subscription_settingsField
+        SettingsRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
+                SettingsRows]] as Subscription_settingsField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        NotificationTypeRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-                NotificationTypeRows>> as Subscription_notification_typeField
+        NotificationTypeRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
+                NotificationTypeRows]] as Subscription_notification_typeField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        SubscriptionRows>>,
-            optional::<identity::<
+        SubscriptionRows]],
+            optional[identity[
                 OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-                SubscriptionRows>>> as Notification_subscriptionField
+                SubscriptionRows]]] as Notification_subscriptionField
 
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRevisionRows>>,
-            optional::<identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-                ArticleRevisionRows>>> as Article_current_revisionField
+        ArticleRevisionRows]],
+            optional[identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
+                ArticleRevisionRows]]] as Article_current_revisionField
 
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRows>,
-            identity::<
-                OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows>>
+        ArticleRows],
+            identity[
+                OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows]]
             as ArticleForObject_articleField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>,
-            identity::<
-                Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>> as
+        ContentTypeRows],
+            identity[
+                Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows]] as
             ArticleForObject_content_typeField
 
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRevisionRows>>,
-            optional::<identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-                ArticleRevisionRows>>> as ArticleRevision_previous_revisionField
+        ArticleRevisionRows]],
+            optional[identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
+                ArticleRevisionRows]]] as ArticleRevision_previous_revisionField
 
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ArticlePluginRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                ArticlePluginRows>> as ReusablePlugin_articleplugin_ptrField
+        ArticlePluginRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                ArticlePluginRows]] as ReusablePlugin_articleplugin_ptrField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRevisionRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-                ArticleRevisionRows>> as SimplePlugin_article_revisionField
+        ArticleRevisionRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.
+                ArticleRevisionRows]] as SimplePlugin_article_revisionField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>,
-        optional::<identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>> as RevisionPlugin_current_revisionField
+        RevisionPluginRevisionRows]],
+        optional[identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        RevisionPluginRevisionRows]]] as RevisionPlugin_current_revisionField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>,
-        optional::<identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>> as RevisionPluginRevision_previous_revisionField
+        RevisionPluginRevisionRows]],
+        optional[identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        RevisionPluginRevisionRows]]] as RevisionPluginRevision_previous_revisionField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                RevisionPluginRows>> as RevisionPluginRevision_pluginField
+        RevisionPluginRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                RevisionPluginRows]] as RevisionPluginRevision_pluginField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiUrlpathOwner.
-        URLPathRows>>,
-            optional::<identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiUrlpathOwner.
-                URLPathRows>>> as URLPath_parentField
+        URLPathRows]],
+            optional[identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiUrlpathOwner.
+                URLPathRows]]] as URLPath_parentField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ReusablePluginRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                ReusablePluginRows>> as Attachment_reusableplugin_ptrField
+        ReusablePluginRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                ReusablePluginRows]] as Attachment_reusableplugin_ptrField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>>,
-        optional::<identity::<OpenedxDjangoWiki0Schema.
+        AttachmentRevisionRows]],
+        optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>>> as Attachment_current_revisionField
+        AttachmentRevisionRows]]] as Attachment_current_revisionField
 
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>>,
-        optional::<identity::<OpenedxDjangoWiki0Schema.
+        AttachmentRevisionRows]],
+        optional[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>>> as AttachmentRevision_previous_revisionField
+        AttachmentRevisionRows]]] as AttachmentRevision_previous_revisionField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-                AttachmentRows>> as AttachmentRevision_attachmentField
+        AttachmentRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
+                AttachmentRows]] as AttachmentRevision_attachmentField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                RevisionPluginRows>> as Image_revisionplugin_ptrField
+        RevisionPluginRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                RevisionPluginRows]] as Image_revisionplugin_ptrField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                RevisionPluginRevisionRows>> as ImageRevision_revisionpluginrevision_ptrField
+        RevisionPluginRevisionRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                RevisionPluginRevisionRows]] as ImageRevision_revisionpluginrevision_ptrField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        SubscriptionRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-                SubscriptionRows>> as ArticleSubscription_subscription_ptrField
+        SubscriptionRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
+                SubscriptionRows]] as ArticleSubscription_subscription_ptrField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ReusablePluginRows>,
-            identity::<OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-                ReusablePluginRows>> as articles_reusablepluginField
+        ReusablePluginRows],
+            identity[OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+                ReusablePluginRows]] as articles_reusablepluginField
     create
-        F.DjangoFieldContract::<identity::<OpenedxDjangoWiki0Schema.
+        F.DjangoFieldContract[identity[OpenedxDjangoWiki0Schema.
             OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRows>,
-            identity::<
-                OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows>>
+        ArticleRows],
+            identity[
+                OpenedxDjangoWiki0Schema.OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows]]
             as articles_articleField
 }

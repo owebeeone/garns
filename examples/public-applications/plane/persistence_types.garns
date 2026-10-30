@@ -7,10 +7,10 @@ module PersistenceTypes {
     public primitive CalendarDate { unit day }
     public primitive ClockTime { unit microsecond }
     public primitive Duration { unit microsecond }
-    public value Json = null | Boolean | ExactNumber | Text | list::<Json> | object::<Text, Json>
+    public value Json = null | Boolean | ExactNumber | Text | list[Json] | object[Text, Json]
     public intent UnresolvedExternalReference : Text { existence external }
     public signature ObjectPaths {
-        function allocate(workspace: optional::<Uuid>, filename: Text): Text
+        function allocate(workspace: optional[Uuid], filename: Text): Text
     }
     public signature LifecycleInputs {
         function uuid4(): Uuid

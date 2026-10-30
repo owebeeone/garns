@@ -330,6 +330,10 @@ def type_parts(node):
     kind = node["node"]
     nested = children(node)
     if kind in {"optional_generic", "prefix_optional"}:
+        if kind == 'optional_generic' and nested:
+            nested = children(nested[0])
+        if len(nested) == 1 and scalar(nested[0]).get('node') == 'list_literal':
+            nested = children(scalar(nested[0]))
         return "optional", nested
     if kind in {"null_type", "null"}:
         return "null", []
@@ -338,7 +342,7 @@ def type_parts(node):
     view = reference_spine(node)
     if view is not None and view.name is not None:
         path = ".".join((view.name, *(step.name for step in view.steps if step.kind == "member")))
-        application = next((step for step in reversed(view.steps) if step.kind == "application"), None)
+        application = next((step for step in reversed(view.steps) if step.kind == "bracket"), None)
         return path, list(application.arguments) if application is not None else []
     return kind, nested
 

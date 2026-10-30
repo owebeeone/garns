@@ -14,7 +14,7 @@ export module OsfMetrics {
         database_iri: Text default ""
         item_iri: Text default ""
         sessionhour_id: Text default ""
-        within_iris: list::<Text> default []
+        within_iris: list[Text] default []
     }
     // elasticsearch_metrics/imps/elastic8.py:814 abstract-model
     public record CyclicReport {
@@ -116,7 +116,7 @@ export module OsfMetrics {
         timeseries_timeparts: Text
         cycle_coverage: Text
         created: T.Timestamp default now
-        usage_by_addon: list::<UsageByStorageAddon>
+        usage_by_addon: list[UsageByStorageAddon]
     }
     public resource DailyStorageAddonUsageReportRows of DailyStorageAddonUsageReport {
         identity Text
@@ -148,11 +148,11 @@ export module OsfMetrics {
     // osf/metrics/daily_reports.py:66 document
     public record NodeRunningTotals {
         total: Integer
-        total_excluding_spam: optional::<Integer>
+        total_excluding_spam: optional[Integer]
         public: Integer
         private: Integer
         total_daily: Integer
-        total_daily_excluding_spam: optional::<Integer>
+        total_daily_excluding_spam: optional[Integer]
         public_daily: Integer
         private_daily: Integer
     }
@@ -162,17 +162,17 @@ export module OsfMetrics {
         public: Integer
         embargoed: Integer
         embargoed_v2: Integer
-        withdrawn: optional::<Integer>
+        withdrawn: optional[Integer]
         total_daily: Integer
         public_daily: Integer
         embargoed_daily: Integer
         embargoed_v2_daily: Integer
-        withdrawn_daily: optional::<Integer>
+        withdrawn_daily: optional[Integer]
     }
     // osf/metrics/daily_reports.py:52 document
     public record RunningTotal {
         total: Integer
-        total_daily: optional::<Integer>
+        total_daily: optional[Integer]
     }
     // osf/metrics/daily_reports.py:90 document
     public record UsageByStorageAddon {
@@ -193,27 +193,27 @@ export module OsfMetrics {
         database_iri: Text default ""
         item_iri: Text default ""
         sessionhour_id: Text default ""
-        within_iris: list::<Text> default []
+        within_iris: list[Text] default []
         item_osfid: Text
         item_type: Text
         item_public: Boolean
-        provider_id: optional::<Text>
+        provider_id: optional[Text]
         user_is_authenticated: Boolean
-        action_labels: list::<Text>
-        pageview_info: optional::<PageviewInfo>
+        action_labels: list[Text]
+        pageview_info: optional[PageviewInfo]
     }
     public resource OsfCountedUsageEventRows of OsfCountedUsageEvent {
         identity Text
     }
     // osf/metrics/events.py:44 document
     public record PageviewInfo {
-        referer_url: optional::<Text>
-        page_url: optional::<Text>
-        page_title: optional::<Text>
-        route_name: optional::<Text>
-        page_path: optional::<Text>
-        referer_domain: optional::<Text>
-        hour_of_day: optional::<Integer>
+        referer_url: optional[Text]
+        page_url: optional[Text]
+        page_title: optional[Text]
+        route_name: optional[Text]
+        page_path: optional[Text]
+        referer_domain: optional[Text]
+        hour_of_day: optional[Integer]
     }
     // osf/metrics/events.py:237 document
     public record RegistriesModerationEvent {
@@ -225,7 +225,7 @@ export module OsfMetrics {
         from_state: Text
         to_state: Text
         user_id: Text
-        comment: optional::<Text>
+        comment: optional[Text]
     }
     public resource RegistriesModerationEventRows of RegistriesModerationEvent {
         identity Text
@@ -239,7 +239,7 @@ export module OsfMetrics {
         ttfb: Integer
         isBot: Boolean
         isComplete: Boolean
-        contentType: optional::<Text>
+        contentType: optional[Text]
         userAgent: Text
     }
     public resource SSRMetricsEventRows of SSRMetricsEvent {
@@ -262,8 +262,8 @@ export module OsfMetrics {
         avg_ttfb_ms: Float64
         complete_render_count: Integer
         complete_render_rate: Float64
-        content_type_breakdown: list::<SSRContentTypeCount>
-        user_agent_breakdown: list::<SSRUserAgentCount>
+        content_type_breakdown: list[SSRContentTypeCount]
+        user_agent_breakdown: list[SSRUserAgentCount]
     }
     public resource MonthlyAngularSSRMetricsReportRows of MonthlyAngularSSRMetricsReport {
         identity Text
@@ -296,11 +296,11 @@ export module OsfMetrics {
         institution_id: Text
         user_id: Text
         user_name: Text
-        department_name: optional::<Text>
+        department_name: optional[Text]
         month_last_login: T.YearMonth
         month_last_active: T.YearMonth
         account_creation_date: T.YearMonth
-        orcid_id: optional::<Text>
+        orcid_id: optional[Text]
         public_project_count: Integer
         private_project_count: Integer
         public_registration_count: Integer
@@ -350,19 +350,19 @@ export module OsfMetrics {
         cycle_coverage: Text
         created: T.Timestamp default now
         item_iri: Text
-        item_osfids: list::<Text>
-        item_types: list::<Text>
-        platform_iris: list::<Text>
-        database_iris: list::<Text>
-        provider_ids: list::<Text>
-        view_count: optional::<Integer>
-        view_session_count: optional::<Integer>
-        cumulative_view_count: optional::<Integer>
-        cumulative_view_session_count: optional::<Integer>
-        download_count: optional::<Integer>
-        download_session_count: optional::<Integer>
-        cumulative_download_count: optional::<Integer>
-        cumulative_download_session_count: optional::<Integer>
+        item_osfids: list[Text]
+        item_types: list[Text]
+        platform_iris: list[Text]
+        database_iris: list[Text]
+        provider_ids: list[Text]
+        view_count: optional[Integer]
+        view_session_count: optional[Integer]
+        cumulative_view_count: optional[Integer]
+        cumulative_view_session_count: optional[Integer]
+        download_count: optional[Integer]
+        download_session_count: optional[Integer]
+        cumulative_download_count: optional[Integer]
+        cumulative_download_session_count: optional[Integer]
     }
     public resource MonthlyPublicItemUsageReportRows of MonthlyPublicItemUsageReport {
         identity Text
@@ -389,12 +389,12 @@ export module OsfMetrics {
     }
     // osf/metrics/monthly_reports.py:205 document
     public record SSRContentTypeCount {
-        content_type: optional::<Text>
+        content_type: optional[Text]
         count: Integer
     }
     // osf/metrics/monthly_reports.py:210 document
     public record SSRUserAgentCount {
-        user_agent: optional::<Text>
+        user_agent: optional[Text]
         count: Integer
     }
 }

@@ -55,7 +55,7 @@ module Scalars {
     public intent UserId: Text
     public intent IssueId: Text
 }
-module RowsModule<module S: Scalars.Surface> {
+module RowsModule[module S: Scalars.Surface] {
     public record Issue { id: S.IssueId }
     public resource Issues of Issue { identity(id) supplied }
     public record Assignment { issue: identity<Issues> assignee: S.UserId }
@@ -65,7 +65,7 @@ module Bundle {
     instance S = Scalars
     instance Work = RowsModule<S>
 }
-module Actions<module D: Bundle.Surface> {
+module Actions[module D: Bundle.Surface] {
     requires context actor: D.S.UserId
     query Assigned() {
         from D.Work.Assignments as assignment

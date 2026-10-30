@@ -29,9 +29,9 @@ class StaticPathCLITests(unittest.TestCase):
     def test_static_suffixes_are_positioned_semantic_errors_not_host_exceptions(self):
         sources = [
             'module M {record R {x:Integer} operation P() {effects {new R {' +
-            label + ' = 1}}}}' for label in ('x()', 'x[0]', 'x::<Integer>')
+            label + ' = 1}}}}' for label in ('x()', 'x[0]', 'x[Integer]')
         ] + [
-            'module A<type T> {} alias A::<Integer> as B',
+            'module A[type T] {} alias A[Integer] as B',
             'module A {} alias A() as B',
             'module M {record R {x:Integer} resource Rows of R {identity(x()) supplied}}',
             'module M {record R {x:Integer} source S of R {key(x())}}',

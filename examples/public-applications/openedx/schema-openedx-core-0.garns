@@ -8,13 +8,13 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogCourse {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CatalogCourse {
         id: StoredMySQLBigAutoField key
         org:
-            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-                OrganizationRows> deletion
+            identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows] deletion
         restrict inverse catalogcourse_set
         course_code: Valid_CatalogCourse_course_code_Length
         created: Instant assigned lifecycle_CatalogCourse.next_created() on create
@@ -65,20 +65,20 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCatalogPathway {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CatalogPathway {
         id: StoredMySQLBigAutoField key
         org:
-            identity::<EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
-                OrganizationRows> deletion
+            identity[EdxOrganizations0Schema.OpenEdxEdxOrganizationsOrganizationsOwner.
+                OrganizationRows] deletion
         restrict inverse catalog_pathways
         pathway_code: Valid_CatalogPathway_pathway_code_Length
         created: Instant assigned lifecycle_CatalogPathway.next_created() on create
         modified: Instant assigned lifecycle_CatalogPathway.next_modified() on create, change
         title: Valid_CatalogPathway_title_Length
-        category: identity::<OpenEdxOpenedxCoreOpenedxCatalogPathwayCategoryOwner.
-        PathwayCategoryRows>
+        category: identity[OpenEdxOpenedxCoreOpenedxCatalogPathwayCategoryOwner.
+        PathwayCategoryRows]
             deletion restrict inverse pathways
         description: Text default ""
         derived comparisonKey_adf4d5b701a0: Text =
@@ -130,13 +130,13 @@ export module OpenEdxOpenedxCoreOpenedxCatalogCourseRun {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CourseRun {
         id: StoredMySQLBigAutoField key
         course_key: Valid_CourseRun_course_key_ConstructorLength
-        catalog_course: identity::<OpenEdxOpenedxCoreOpenedxCatalogCatalogCourseOwner.
-        CatalogCourseRows>
+        catalog_course: identity[OpenEdxOpenedxCoreOpenedxCatalogCatalogCourseOwner.
+        CatalogCourseRows]
             deletion restrict inverse runs
         run_code: Valid_CourseRun_run_code_Length
         created: Instant assigned lifecycle_CourseRun.next_created() on create
@@ -184,7 +184,7 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayCategory {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record PathwayCategory {
         id: StoredMySQLAutoField key
@@ -216,15 +216,15 @@ export module OpenEdxOpenedxCoreOpenedxCatalogPathwayEnrollment {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record PathwayEnrollment {
         id: StoredMySQLBigAutoField key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse pathway_enrollments
-        catalog_pathway: identity::<OpenEdxOpenedxCoreOpenedxCatalogCatalogPathwayOwner.
-        CatalogPathwayRows>
+        catalog_pathway: identity[OpenEdxOpenedxCoreOpenedxCatalogCatalogPathwayOwner.
+        CatalogPathwayRows]
             deletion restrict inverse enrollments
         created: Instant assigned lifecycle_PathwayEnrollment.next_created() on create
         modified: Instant assigned lifecycle_PathwayEnrollment.next_modified() on create, change
@@ -267,19 +267,19 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Collection {
         id: StoredMySQLAutoField key
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse collection_set
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse collection_set
         collection_code: Valid_Collection_collection_code_Length
         title: Valid_Collection_title_Length
         description: Text default ""
         enabled: Boolean default true
-        created_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse collection_set
         created: Instant assigned lifecycle_Collection.next_created() on create
         modified: Instant assigned lifecycle_Collection.next_modified() on create, change
@@ -295,14 +295,14 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
 
     public record CollectionPublishableEntity {
         id: StoredMySQLAutoField key
-        collection: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.
-        CollectionRows>
+        collection: identity[OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.
+        CollectionRows]
             deletion cascade inverse collectionpublishableentity_set
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> inverse collectionpublishableentity_set deletion restrict
-        created_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] inverse collectionpublishableentity_set deletion restrict
+        created_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse collectionpublishableentity_set
         created: Instant assigned lifecycle_CollectionPublishableEntity.next_created() on create
     }
@@ -351,7 +351,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsCollections {
     requires pure function sourceSqlRegex(value: Text, pattern: Text) : Boolean
 
     public query Collection_entities_Navigation(owner:
-        identity::<OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows>) {
+        identity[OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.CollectionRows]) {
         from OpenEdxOpenedxCoreOpenedxContentAppletsCollectionsOwner.
         CollectionPublishableEntityRows as edge
         where edge.collection == owner
@@ -367,7 +367,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ComponentType {
         id: StoredMySQLAutoField key
@@ -383,13 +383,13 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
 
     public record Component {
         publishable_entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> key deletion cascade inverse component
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] key deletion cascade inverse component
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse component_set
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse component_set
         component_type:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentTypeRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentTypeRows]
         deletion
             restrict inverse component_set
         component_code: Valid_Component_component_code_Length
@@ -404,10 +404,10 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
 
     public record ComponentVersion {
         publishable_entity_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows> key deletion cascade inverse componentversion
-        component: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
-        ComponentRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows] key deletion cascade inverse componentversion
+        component: identity[OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+        ComponentRows]
             deletion cascade inverse versions
     }
     public resource ComponentVersionRows of ComponentVersion {
@@ -418,10 +418,10 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
     public record ComponentVersionMedia {
         id: StoredMySQLAutoField key
         component_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
-        ComponentVersionRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.
+        ComponentVersionRows]
             deletion cascade inverse componentversionmedia_set
-        media: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaRows> inverse
+        media: identity[OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaRows] inverse
             componentversionmedia_set deletion
         restrict
         path: Valid_ComponentVersionMedia_path_Length
@@ -434,7 +434,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsComponents {
     requires pure function sourceSqlRegex(value: Text, pattern: Text) : Boolean
 
     public query ComponentVersion_media_Navigation(owner:
-        identity::<OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentVersionRows>)
+        identity[OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentVersionRows])
         {
         from OpenEdxOpenedxCoreOpenedxContentAppletsComponentsOwner.ComponentVersionMediaRows
         as edge
@@ -453,7 +453,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record EntityList {
         id: StoredMySQLAutoField key
@@ -464,17 +464,17 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
 
     public record EntityListRow {
         id: StoredMySQLAutoField key
-        entity_list: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        EntityListRows>
+        entity_list: identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        EntityListRows]
             deletion cascade inverse entitylistrow_set
         order_num: StoredMySQLPositiveIntegerField
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> inverse entitylistrow_set deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] inverse entitylistrow_set deletion restrict
         entity_version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> deletion restrict
+        PublishableEntityVersionRows]] deletion restrict
     }
     public resource EntityListRowRows of EntityListRow {
         identity(id) generated
@@ -494,13 +494,13 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
 
     public record Container {
         publishable_entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> key deletion cascade inverse container
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] key deletion cascade inverse container
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse container_set
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse container_set
         container_type:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerTypeRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.ContainerTypeRows]
                 inverse container_set deletion restrict
         container_code: Valid_Container_container_code_Length
         rule { sourceSqlRegex(container_code, "^[\\w.-]+\\Z") }
@@ -514,13 +514,13 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsContainers {
 
     public record ContainerVersion {
         publishable_entity_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows> key deletion cascade inverse containerversion
-        container: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows] key deletion cascade inverse containerversion
+        container: identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerRows]
             deletion cascade inverse versions
-        entity_list: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        EntityListRows> inverse container_versions deletion restrict
+        entity_list: identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        EntityListRows] inverse container_versions deletion restrict
     }
     public resource ContainerVersionRows of ContainerVersion {
         identity(publishable_entity_version) supplied
@@ -541,7 +541,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record MediaType {
         id: StoredMySQLAutoField key
@@ -560,15 +560,15 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsMedia {
     public record Media {
         id: StoredMySQLBigAutoField key
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse media_set
-        media_type: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaTypeRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse media_set
+        media_type: identity[OpenEdxOpenedxCoreOpenedxContentAppletsMediaOwner.MediaTypeRows]
         deletion
             restrict inverse media_set
         size: StoredMySQLPositiveBigIntegerField
         hash_digest: Valid_Media_hash_digest_Length
         has_file: Boolean
-        text: optional::<Text>
+        text: optional[Text]
         created: Instant
     }
     public resource MediaRows of Media {
@@ -598,19 +598,19 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Draft {
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> key deletion cascade inverse draft
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] key deletion cascade inverse draft
         version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> inverse draft deletion restrict
+        PublishableEntityVersionRows]] inverse draft deletion restrict
         draft_log_record:
-            optional::<identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
-        DraftChangeLogRecordRows>> deletion detach inverse draft_set
+            optional[identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows]] deletion detach inverse draft_set
     }
     public resource DraftRows of Draft {
         identity(entity) supplied
@@ -622,11 +622,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
         id: StoredMySQLAutoField key
         uuid: Text default uuidModuleFactory.next()
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse draftchangelog_set
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse draftchangelog_set
         changed_at: Instant
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse draftchangelog_set
     }
     public resource DraftChangeLogRows of DraftChangeLog {
@@ -637,20 +637,20 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
     public record DraftChangeLogRecord {
         id: StoredMySQLAutoField key
         draft_change_log:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
-        DraftChangeLogRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRows]
             deletion cascade inverse records
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> inverse draftchangelogrecord_set deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] inverse draftchangelogrecord_set deletion restrict
         old_version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> deletion restrict
+        PublishableEntityVersionRows]] deletion restrict
         new_version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> inverse draftchangelogrecord_set deletion restrict
+        PublishableEntityVersionRows]] inverse draftchangelogrecord_set deletion restrict
         dependencies_hash_digest: Valid_DraftChangeLogRecord_dependencies_hash_digest_Length default
         ""
     }
@@ -664,11 +664,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLog {
     public record DraftSideEffect {
         id: StoredMySQLAutoField key
         cause:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
-        DraftChangeLogRecordRows> inverse causes deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows] inverse causes deletion restrict
         effect:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
-        DraftChangeLogRecordRows> inverse affected_by deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingDraftLogOwner.
+        DraftChangeLogRecordRows] inverse affected_by deletion restrict
     }
     public resource DraftSideEffectRows of DraftSideEffect {
         identity(id) generated
@@ -689,7 +689,7 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackage {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record LearningPackage {
         id: StoredMySQLAutoField key
@@ -724,18 +724,18 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record PublishLog {
         id: StoredMySQLAutoField key
         uuid: Text default uuidModuleFactory.next()
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse publishlog_set
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse publishlog_set
         message: Valid_PublishLog_message_Length default ""
         published_at: Instant
-        published_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        published_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse publishlog_set
     }
     public resource PublishLogRows of PublishLog {
@@ -747,22 +747,22 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
     public record PublishLogRecord {
         id: StoredMySQLAutoField key
         publish_log:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
-        PublishLogRows>
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRows]
             deletion cascade inverse records
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> inverse publishlogrecord_set deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] inverse publishlogrecord_set deletion restrict
         old_version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> deletion restrict
+        PublishableEntityVersionRows]] deletion restrict
         new_version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> inverse publishlogrecord_set deletion restrict
+        PublishableEntityVersionRows]] inverse publishlogrecord_set deletion restrict
         dependencies_hash_digest: Valid_PublishLogRecord_dependencies_hash_digest_Length default ""
-        direct: optional::<Boolean> default false
+        direct: optional[Boolean] default false
     }
     public resource PublishLogRecordRows of PublishLogRecord {
         identity(id) generated
@@ -773,15 +773,15 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
 
     public record Published {
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> key deletion cascade inverse published
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] key deletion cascade inverse published
         version:
-            optional::<identity::<
+            optional[identity[
                 OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>> inverse published deletion restrict
+        PublishableEntityVersionRows]] inverse published deletion restrict
         publish_log_record:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
-        PublishLogRecordRows> inverse published_set deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRecordRows] inverse published_set deletion restrict
     }
     public resource PublishedRows of Published {
         identity(entity) supplied
@@ -792,11 +792,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLog {
     public record PublishSideEffect {
         id: StoredMySQLAutoField key
         cause:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
-        PublishLogRecordRows> inverse causes deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRecordRows] inverse causes deletion restrict
         effect:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
-        PublishLogRecordRows> inverse affected_by deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishLogOwner.
+        PublishLogRecordRows] inverse affected_by deletion restrict
     }
     public resource PublishSideEffectRows of PublishSideEffect {
         identity(id) generated
@@ -821,18 +821,18 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record PublishableEntity {
         id: StoredMySQLBigAutoField key
         uuid: Text default uuidModuleFactory.next()
         learning_package:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
-        LearningPackageRows> deletion cascade inverse publishable_entities
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingLearningPackageOwner.
+        LearningPackageRows] deletion cascade inverse publishable_entities
         entity_ref: Valid_PublishableEntity_entity_ref_Length
         created: Instant
-        created_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse publishableentity_set
         can_stand_alone: Boolean default true
     }
@@ -848,13 +848,13 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         uuid: Text default
             uuidModuleFactory.next()
         entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> deletion cascade inverse versions
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] deletion cascade inverse versions
         title: Valid_PublishableEntityVersion_title_Length default ""
         version_num: StoredMySQLPositiveIntegerField
         created: Instant
-        created_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        created_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach inverse publishableentityversion_set
     }
     public resource PublishableEntityVersionRows of PublishableEntityVersion {
@@ -867,12 +867,12 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
     public record PublishableEntityVersionDependency {
         id: StoredMySQLAutoField key
         referring_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows> deletion cascade inverse
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows] deletion cascade inverse
         publishableentityversiondependency_set
         referenced_entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> inverse publishableentityversiondependency_set deletion restrict
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] inverse publishableentityversiondependency_set deletion restrict
     }
     public resource PublishableEntityVersionDependencyRows of PublishableEntityVersionDependency {
         identity(id) generated
@@ -881,14 +881,14 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
 
     public record PublishableEntityMixin {
         publishable_entity:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityRows> key deletion cascade inverse publishableentitymixin
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityRows] key deletion cascade inverse publishableentitymixin
     }
 
     public record PublishableEntityVersionMixin {
         publishable_entity_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows> key deletion cascade inverse publishableentityversionmixin
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows] key deletion cascade inverse publishableentityversionmixin
     }
     signature Validation_PublishableEntityVersion_validators_version_num { function accepts(value:
         Integer) : Boolean }
@@ -900,8 +900,8 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntity
         validation_PublishableEntityVersion_validators_version_num.accepts($)
 
     public query PublishableEntityVersion_dependencies_Navigation(owner:
-        identity::<OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
-        PublishableEntityVersionRows>) {
+        identity[OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
+        PublishableEntityVersionRows]) {
         from OpenEdxOpenedxCoreOpenedxContentAppletsPublishingPublishableEntityOwner.
         PublishableEntityVersionDependencyRows as edge
         where edge.referring_version == owner
@@ -919,11 +919,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsSections {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Section {
-        container: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerRows> key
+        container: identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerRows] key
             deletion cascade inverse section
     }
     public resource SectionRows of Section {
@@ -933,8 +933,8 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsSections {
 
     public record SectionVersion {
         container_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerVersionRows> key
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerVersionRows] key
             deletion cascade inverse sectionversion
     }
     public resource SectionVersionRows of SectionVersion {
@@ -947,11 +947,11 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsSubsections {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Subsection {
-        container: identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerRows> key
+        container: identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerRows] key
             deletion cascade inverse subsection
     }
     public resource SubsectionRows of Subsection {
@@ -961,8 +961,8 @@ export module OpenEdxOpenedxCoreOpenedxContentAppletsSubsections {
 
     public record SubsectionVersion {
         container_version:
-            identity::<OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerVersionRows> key
+            identity[OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerVersionRows] key
             deletion cascade inverse subsectionversion
     }
     public resource SubsectionVersionRows of SubsectionVersion {

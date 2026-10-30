@@ -8,7 +8,7 @@ export module OmsDocuments {
     }
     public record NodePerformance {
         node_id: Text
-        node_name: optional::<Text>
+        node_name: optional[Text]
         avg_outcome_score: Float64
         avg_delivery_hours: Float64
         avg_cost: Float64
@@ -25,8 +25,8 @@ export module OmsDocuments {
         mongo_events_db: Text
         mongo_ai_db: Text
         es_index_prefix: Text
-        pg_host: optional::<Text>
-        pg_port: optional::<Text>
+        pg_host: optional[Text]
+        pg_port: optional[Text]
         is_default: Boolean
         tenant_mode: Text
     }
@@ -43,7 +43,7 @@ export module OmsDocuments {
     public type JsonValue = Values.OmsValues.JsonValue
     public type BsonValue = Values.OmsValues.BsonValue
     requires pure function originList(base: Text, environment: Text, front: Text, api: Text)
-       : list::<Text>
+       : list[Text]
     requires pure function redisDatabase(url: Text, database: Integer): Text
     requires pure function encodeEnvironmentCache(value: EnvironmentCachePayload): Text
     requires pure function decodeEnvironmentCache(value: Text): EnvironmentCachePayload
@@ -141,7 +141,7 @@ export module OmsDocuments {
         old_status: Text
         shipment_count: Integer
         trackings: BsonValue
-        shipments: list::<Literal_AppWorkersCarrier_349>
+        shipments: list[Literal_AppWorkersCarrier_349]
     }
     public record Literal_AppWorkersCarrier_517 {
         new_status: BsonValue
@@ -281,19 +281,19 @@ export module OmsDocuments {
     public record Literal_AppWorkersSourcing_249 {
         error: Text
     }
-    public type RequestContextPayload = Literal_AppMain_497 | object::<Text, BsonValue>
+    public type RequestContextPayload = Literal_AppMain_497 | object[Text, BsonValue]
     public type TaskContextPayload = Literal_AppRoutersConnectors_321
             | Literal_AppRoutersConnectors_483 | Literal_AppRoutersConnectors_526
             | Literal_AppWorkersCarrier_400 | Literal_AppWorkersConnectors_149
             | Literal_AppWorkersConnectors_255 | Literal_AppWorkersConnectors_296
             | Literal_AppWorkersConnectors_467 | Literal_AppWorkersFulfillment_161
             | Literal_AppWorkersFulfillment_281 | Literal_AppWorkersInventorySync_113
-            | Literal_AppWorkersSourcing_235 | Literal_AppWorkersWebhooks_127 | object::<Text,
-            BsonValue>
+            | Literal_AppWorkersSourcing_235 | Literal_AppWorkersWebhooks_127 | object[Text,
+            BsonValue]
     public type ExtraPayload = Literal_AppRoutersConnectors_322
             | Literal_AppRoutersConnectors_484 | Literal_AppRoutersConnectors_527
             | Literal_AppRoutersMonitoring_382 | Literal_AppWorkersInventorySync_118
-            | object::<Text, BsonValue>
+            | object[Text, BsonValue]
     public type OrderEventPayload = Literal_AppRoutersConnectors_436
             | Literal_AppRoutersInvoices_485 | Literal_AppRoutersInvoices_586
             | Literal_AppRoutersReturns_256 | Literal_AppRoutersReturns_368
@@ -302,14 +302,14 @@ export module OmsDocuments {
             | Literal_AppWorkersFulfillment_138 | Literal_AppWorkersFulfillment_218
             | Literal_AppWorkersFulfillment_237 | Literal_AppWorkersSla_188
             | Literal_AppWorkersSourcing_124 | Literal_AppWorkersSourcing_249
-            | Literal_AppWorkersSourcing_98 | object::<Text, BsonValue>
+            | Literal_AppWorkersSourcing_98 | object[Text, BsonValue]
     public type AccountEventPayload = Literal_AppRoutersCustomers_222
-            | Literal_AppRoutersCustomers_258 | object::<Text, BsonValue>
+            | Literal_AppRoutersCustomers_258 | object[Text, BsonValue]
     public type OrderContextPayload = Literal_AppWorkersCarrier_401
             | Literal_AppWorkersConnectors_150 | Literal_AppWorkersConnectors_256
             | Literal_AppWorkersFulfillment_162 | Literal_AppWorkersFulfillment_282
-            | Literal_AppWorkersSourcing_236 | Literal_AppWorkersWebhooks_128 | object::<Text,
-            BsonValue>
+            | Literal_AppWorkersSourcing_236 | Literal_AppWorkersWebhooks_128 | object[Text,
+            BsonValue]
     public record Settings {
         TENANT_SLUG: Text default "default"
         PLAN_TIER: Text default "STARTER"
@@ -362,71 +362,71 @@ export module OmsDocuments {
     }
     public record OrderEventsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        order_id: optional::<Text>
-        timestamp: optional::<Timestamp>
-        event_type: optional::<Text>
-        data: optional::<OrderEventPayload>
+        order_id: optional[Text]
+        timestamp: optional[Timestamp]
+        event_type: optional[Text]
+        data: optional[OrderEventPayload]
     }
     public resource OrderEventsDocumentRows of OrderEventsDocument {
         identity (_id) generated
     }
     public record ProductCatalogDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        sku: optional::<BsonValue>
-        category: optional::<BsonValue>
-        name: optional::<BsonValue>
-        description: optional::<BsonValue>
+        sku: optional[BsonValue]
+        category: optional[BsonValue]
+        name: optional[BsonValue]
+        description: optional[BsonValue]
     }
     public resource ProductCatalogDocumentRows of ProductCatalogDocument {
         identity (_id) generated
     }
     public record WebhookDeliveriesDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        webhook_id: optional::<BsonValue>
-        created_at: optional::<BsonValue>
-        status: optional::<BsonValue>
+        webhook_id: optional[BsonValue]
+        created_at: optional[BsonValue]
+        status: optional[BsonValue]
     }
     public resource WebhookDeliveriesDocumentRows of WebhookDeliveriesDocument {
         identity (_id) generated
     }
     public record ErrorEventsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        timestamp: optional::<Timestamp>
-        fingerprint: optional::<Text>
-        source_service: optional::<Text>
-        level: optional::<Text>
-        error_type: optional::<Text>
-        event_id: optional::<Text>
-        error_message: optional::<Text>
-        stack_trace: optional::<Text>
-        stack_frames: optional::<list::<StackFrame>>
-        request_context: optional::<RequestContextPayload>
-        task_context: optional::<TaskContextPayload>
-        order_context: optional::<OrderContextPayload>
-        environment: optional::<Text>
-        tags: optional::<list::<Text>>
-        extra: optional::<ExtraPayload>
+        timestamp: optional[Timestamp]
+        fingerprint: optional[Text]
+        source_service: optional[Text]
+        level: optional[Text]
+        error_type: optional[Text]
+        event_id: optional[Text]
+        error_message: optional[Text]
+        stack_trace: optional[Text]
+        stack_frames: optional[list[StackFrame]]
+        request_context: optional[RequestContextPayload]
+        task_context: optional[TaskContextPayload]
+        order_context: optional[OrderContextPayload]
+        environment: optional[Text]
+        tags: optional[list[Text]]
+        extra: optional[ExtraPayload]
     }
     public resource ErrorEventsDocumentRows of ErrorEventsDocument {
         identity (_id) generated
     }
     public record ErrorIssuesDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        fingerprint: optional::<Text>
-        status: optional::<Text>
-        last_seen_at: optional::<Timestamp>
-        source_service: optional::<Text>
-        level: optional::<Text>
-        occurrence_count: optional::<Integer>
-        resolved_at: optional::<Timestamp>
-        resolution_note: optional::<Text>
-        error_type: optional::<Text>
-        error_message: optional::<Text>
-        last_event_id: optional::<Text>
-        tags: optional::<list::<Text>>
-        first_seen_at: optional::<Timestamp>
-        assigned_to: optional::<Text>
-        muted_until: optional::<Timestamp>
+        fingerprint: optional[Text]
+        status: optional[Text]
+        last_seen_at: optional[Timestamp]
+        source_service: optional[Text]
+        level: optional[Text]
+        occurrence_count: optional[Integer]
+        resolved_at: optional[Timestamp]
+        resolution_note: optional[Text]
+        error_type: optional[Text]
+        error_message: optional[Text]
+        last_event_id: optional[Text]
+        tags: optional[list[Text]]
+        first_seen_at: optional[Timestamp]
+        assigned_to: optional[Text]
+        muted_until: optional[Timestamp]
     }
     public resource ErrorIssuesDocumentRows of ErrorIssuesDocument {
         identity (_id) generated
@@ -434,47 +434,47 @@ export module OmsDocuments {
     }
     public record SourcingOutcomesDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        node_id: optional::<Text>
-        sourced_at: optional::<Text>
-        experiment_id: optional::<Text>
-        strategy_used: optional::<Text>
-        order_id: optional::<Text>
-        allocation_id: optional::<Text>
-        cluster_key: optional::<Text>
-        outcome_score: optional::<Float64>
-        labeled_at: optional::<Timestamp>
-        actual_delivery_hours: optional::<Float64>
-        node_name: optional::<Text>
-        sku: optional::<Text>
-        rule_applied: optional::<Text>
-        sourcing_score: optional::<Float64>
-        predicted_cost: optional::<Float64>
-        predicted_distance_miles: optional::<Float64>
-        brand_id: optional::<Text>
-        brand_slug: optional::<Text>
-        channel: optional::<Text>
-        region: optional::<Text>
-        amount_bucket: optional::<Text>
-        fulfillment_type: optional::<Text>
-        actual_cost: optional::<Float64>
-        cost_variance_pct: optional::<Float64>
-        was_backordered: optional::<Boolean>
-        was_returned: optional::<Boolean>
+        node_id: optional[Text]
+        sourced_at: optional[Text]
+        experiment_id: optional[Text]
+        strategy_used: optional[Text]
+        order_id: optional[Text]
+        allocation_id: optional[Text]
+        cluster_key: optional[Text]
+        outcome_score: optional[Float64]
+        labeled_at: optional[Timestamp]
+        actual_delivery_hours: optional[Float64]
+        node_name: optional[Text]
+        sku: optional[Text]
+        rule_applied: optional[Text]
+        sourcing_score: optional[Float64]
+        predicted_cost: optional[Float64]
+        predicted_distance_miles: optional[Float64]
+        brand_id: optional[Text]
+        brand_slug: optional[Text]
+        channel: optional[Text]
+        region: optional[Text]
+        amount_bucket: optional[Text]
+        fulfillment_type: optional[Text]
+        actual_cost: optional[Float64]
+        cost_variance_pct: optional[Float64]
+        was_backordered: optional[Boolean]
+        was_returned: optional[Boolean]
     }
     public resource SourcingOutcomesDocumentRows of SourcingOutcomesDocument {
         identity (_id) generated
     }
     public record SourcingPatternsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        cluster_key: optional::<Text>
-        computed_at: optional::<Timestamp>
-        channel: optional::<Text>
-        region: optional::<Text>
-        sample_count: optional::<Integer>
-        amount_bucket: optional::<Text>
-        fulfillment_type: optional::<Text>
-        node_performance: optional::<list::<NodePerformance>>
-        best_node_id: optional::<Text>
+        cluster_key: optional[Text]
+        computed_at: optional[Timestamp]
+        channel: optional[Text]
+        region: optional[Text]
+        sample_count: optional[Integer]
+        amount_bucket: optional[Text]
+        fulfillment_type: optional[Text]
+        node_performance: optional[list[NodePerformance]]
+        best_node_id: optional[Text]
     }
     public resource SourcingPatternsDocumentRows of SourcingPatternsDocument {
         identity (_id) generated
@@ -482,16 +482,16 @@ export module OmsDocuments {
     }
     public record NodePerformanceMetricsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        node_id: optional::<Text>
-        period_days: optional::<Integer>
-        avg_outcome_score: optional::<Float64>
-        computed_at: optional::<Timestamp>
-        node_name: optional::<Text>
-        orders_fulfilled: optional::<Integer>
-        avg_delivery_hours: optional::<Float64>
-        avg_cost_actual: optional::<Float64>
-        backorder_rate_pct: optional::<Float64>
-        return_rate_pct: optional::<Float64>
+        node_id: optional[Text]
+        period_days: optional[Integer]
+        avg_outcome_score: optional[Float64]
+        computed_at: optional[Timestamp]
+        node_name: optional[Text]
+        orders_fulfilled: optional[Integer]
+        avg_delivery_hours: optional[Float64]
+        avg_cost_actual: optional[Float64]
+        backorder_rate_pct: optional[Float64]
+        return_rate_pct: optional[Float64]
     }
     public resource NodePerformanceMetricsDocumentRows of NodePerformanceMetricsDocument {
         identity (_id) generated
@@ -499,23 +499,23 @@ export module OmsDocuments {
     }
     public record AccountEventsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        account_id: optional::<Text>
-        event_type: optional::<Text>
-        timestamp: optional::<Timestamp>
-        user_id: optional::<Text>
-        data: optional::<AccountEventPayload>
+        account_id: optional[Text]
+        event_type: optional[Text]
+        timestamp: optional[Timestamp]
+        user_id: optional[Text]
+        data: optional[AccountEventPayload]
     }
     public resource AccountEventsDocumentRows of AccountEventsDocument {
         identity (_id) generated
     }
     public record NotificationsDocument {
         _id: ObjectId default mongoIds.freshObjectId()
-        order_id: optional::<Text>
-        type: optional::<Text>
-        recipient: optional::<Text>
-        message: optional::<Text>
-        sent_at: optional::<Timestamp>
-        status: optional::<Text>
+        order_id: optional[Text]
+        type: optional[Text]
+        recipient: optional[Text]
+        message: optional[Text]
+        sent_at: optional[Timestamp]
+        status: optional[Text]
     }
     public resource NotificationsDocumentRows of NotificationsDocument {
         identity (_id) generated

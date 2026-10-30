@@ -11,14 +11,14 @@ export module OsfTypes {
     public primitive HostValue {}
     public record GenericReference { contentType: Integer objectId: Text | Integer }
     public record ResolvedExternalReference {
-        referent: optional::<external resource>
+        referent: optional[external resource]
         rule: referent != null
     }
     public value JsonValue = null | Boolean | ExactNumber | Text
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
     public value RichJson = null | Boolean | ExactNumber | Text | Timestamp
         | CalendarDate | ClockTime
-        | list::<RichJson> | object::<Text, RichJson>
+        | list[RichJson] | object[Text, RichJson]
     public record EncodedDateTime { type: Text default "encoded_datetime" value: Text }
     public record EncodedDate { type: Text default "encoded_date" value: Text }
     public record EncodedTime { type: Text default "encoded_time" value: Text }

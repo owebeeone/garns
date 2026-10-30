@@ -5,75 +5,75 @@ module FieldProfiles_openedx_authz_0 {
 
 
     create
-        F.DjangoFieldContract::<OpenedxAuthz0Schema.
-            OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner.JsonValue, Text> as
+        F.DjangoFieldContract[OpenedxAuthz0Schema.
+            OpenEdxOpenedxAuthzOpenedxAuthzAuthzMigrationOwner.JsonValue, Text] as
             AuthzCourseAuthoringMigrationRun_metadataField
 
 
     create
-        F.DjangoFieldContract::<optional::<
+        F.DjangoFieldContract[optional[
             OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-            JsonValue>,
-        optional::<Text>> as ExtendedCasbinRule_metadataField
+            JsonValue],
+        optional[Text]] as ExtendedCasbinRule_metadataField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-        ScopeRows>>,
-            optional::<identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-                ScopeRows>>> as ExtendedCasbinRule_scopeField
+        ScopeRows]],
+            optional[identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+                ScopeRows]]] as ExtendedCasbinRule_scopeField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-        SubjectRows>>,
-            optional::<identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-                SubjectRows>>> as ExtendedCasbinRule_subjectField
+        SubjectRows]],
+            optional[identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
+                SubjectRows]]] as ExtendedCasbinRule_subjectField
 
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzPermissionCategoryRows>>,
-        optional::<identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzPermissionCategoryRows>>> as AuthzPermissionDefinition_categoryField
+        AuthzPermissionCategoryRows]],
+        optional[identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+        AuthzPermissionCategoryRows]]] as AuthzPermissionDefinition_categoryField
     create
-        F.DjangoFieldContract::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzRoleDefinitionRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-                AuthzRoleDefinitionRows>> as AuthzRolePermission_roleField
+        AuthzRoleDefinitionRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzRoleDefinitionRows]] as AuthzRolePermission_roleField
     create
-        F.DjangoFieldContract::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzPermissionDefinitionRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-                AuthzPermissionDefinitionRows>> as AuthzRolePermission_permissionField
+        AuthzPermissionDefinitionRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzPermissionDefinitionRows]] as AuthzRolePermission_permissionField
     create
-        F.DjangoFieldContract::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzSchemaSourceRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-                AuthzSchemaSourceRows>> as _BaseSourceLink_sourceField
+        AuthzSchemaSourceRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzSchemaSourceRows]] as _BaseSourceLink_sourceField
     create
-        F.DjangoFieldContract::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzPermissionCategoryRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-                AuthzPermissionCategoryRows>> as AuthzCategorySource_categoryField
+        AuthzPermissionCategoryRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzPermissionCategoryRows]] as AuthzCategorySource_categoryField
     create
-        F.DjangoFieldContract::<identity::<OpenedxAuthz0Schema.
+        F.DjangoFieldContract[identity[OpenedxAuthz0Schema.
             OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-        AuthzRolePermissionRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
-                AuthzRolePermissionRows>> as AuthzRolePermissionSource_role_permissionField
+        AuthzRolePermissionRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzSchemaOwner.
+                AuthzRolePermissionRows]] as AuthzRolePermissionSource_role_permissionField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-            ScopeRows>,
-        identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows>> as
+            ScopeRows],
+        identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.ScopeRows]] as
             ContentLibraryScope_scope_ptrField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.
-        SubjectRows>,
-            identity::<OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.SubjectRows>> as
+        SubjectRows],
+            identity[OpenedxAuthz0Schema.OpenEdxOpenedxAuthzOpenedxAuthzCoreOwner.SubjectRows]] as
             UserSubject_subject_ptrField
 }

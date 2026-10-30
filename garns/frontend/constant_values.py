@@ -64,7 +64,7 @@ def resolve_constant(r, node, scope, env, expected=None, expected_pending=False,
             return NotImplemented
         view = reference_spine(syntax)
         if view is not None:
-            if view.name is None or any(step.kind not in {'member', 'application'} for step in view.steps):
+            if view.name is None or any(step.kind not in {'member', 'bracket'} for step in view.steps):
                 return NotImplemented
             path = static_names(syntax)
             if path is not None:

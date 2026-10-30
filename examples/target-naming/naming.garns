@@ -1,6 +1,6 @@
 // Illustrative contracts. The selected backend must recognize/support them.
 export module prefix {}
 export module postfix {}
-export module Name<public value Name:Text> {}
-export module Tag<public value Name:Text,public module Position=prefix> {}
-export module Schema<public value Name:Text,public module Position=prefix> {}
+export module Name[public value Name:Text] {}
+export module Tag[public value Name:Text,public module Position=prefix] {}
+export module Schema[public value Name:Text,public module Position=prefix] {}

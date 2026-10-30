@@ -221,7 +221,7 @@ def _evaluate(node, lookup, expected, dependence, expected_dependent, can_defer,
         def names(n):
             if 'token' in n:
                 return [n['text']] if n['token'] in {'NAME', 'TYPE_NAME', 'VALUE_NAME', 'KW_FROM'} else []
-            if n.get('node') == 'type_arguments':
+            if n.get('node') == 'bracket_arguments':
                 raise EvaluationError(EvaluationErrorCode.UNSUPPORTED, 'nested application needs binder resolution')
             return [name for child in n.get('children', ()) for name in names(child)]
         value = lookup(tuple(names(node)))

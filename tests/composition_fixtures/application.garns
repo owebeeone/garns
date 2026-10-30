@@ -1,16 +1,16 @@
 import "model.garns" as Model select {Backends, Settings, AddressBook, Reporting}
 
-world Directory<module Config> {
-    public module Pair<type Id> {
-        public create AddressBook::<Config.Backend, Id> as personal
-        public create AddressBook::<Config.Backend, Id> as work
-        public create Reporting::<personal> as reports
+world Directory[module Config] {
+    public module Pair[type Id] {
+        public create AddressBook[Config.Backend, Id] as personal
+        public create AddressBook[Config.Backend, Id] as work
+        public create Reporting[personal] as reports
     }
-    public create Pair::<Text> as addressBooks
+    public create Pair[Text] as addressBooks
 }
 
-export create Directory::<Settings::<Backends.Postgres>> as sql
-export create Directory::<Settings::<Backends.Mongo>> as documents
+export create Directory[Settings[Backends.Postgres]] as sql
+export create Directory[Settings[Backends.Mongo]] as documents
 
 build Server {
     world sql

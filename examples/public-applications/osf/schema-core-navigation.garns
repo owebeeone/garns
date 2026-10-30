@@ -1,941 +1,941 @@
 import "schema-core.garns" as CorePackage
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
-export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
+export module OsfCoreNavigation[component Core: CorePackage.OsfCore] {
     public signature RelationsHost {
         function abstract_AbstractUserFlag_groups(owner: external resource):
-            set::<identity::<Core.GroupRows>>
+            set[identity[Core.GroupRows]]
         function abstract_AbstractUserFlag_groups_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_AbstractUserFlag_users(owner: external resource):
-            set::<identity::<Core.OSFUserRows>>
+            set[identity[Core.OSFUserRows]]
         function abstract_AbstractUserFlag_users_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_AbstractUser_groups(owner: external resource):
-            set::<identity::<Core.GroupRows>>
+            set[identity[Core.GroupRows]]
         function abstract_AbstractUser_groups_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_AbstractUser_user_permissions(owner: external resource):
-            set::<identity::<Core.PermissionRows>>
+            set[identity[Core.PermissionRows]]
         function abstract_AbstractUser_user_permissions_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_AffiliatedInstitutionMixin_affiliated_institutions(owner: external
-            resource): set::<identity::<Core.InstitutionRows>>
+            resource): set[identity[Core.InstitutionRows]]
         function abstract_AffiliatedInstitutionMixin_affiliated_institutions_reverse(owner: external
-            resource): set::<T.ResolvedExternalReference>
+            resource): set[T.ResolvedExternalReference]
         function abstract_EditableFieldsMixin_affiliated_institutions(owner: external resource):
-            set::<identity::<Core.InstitutionRows>>
+            set[identity[Core.InstitutionRows]]
         function abstract_EditableFieldsMixin_affiliated_institutions_reverse(owner: external
-            resource): set::<T.ResolvedExternalReference>
+            resource): set[T.ResolvedExternalReference]
         function abstract_EditableFieldsMixin_subjects(owner: external resource):
-            set::<identity::<Core.SubjectRows>>
+            set[identity[Core.SubjectRows]]
         function abstract_EditableFieldsMixin_subjects_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_EditableFieldsMixin_tags(owner: external resource):
-            set::<identity::<Core.TagRows>>
+            set[identity[Core.TagRows]]
         function abstract_EditableFieldsMixin_tags_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_PermissionsMixin_groups(owner: external resource):
-            set::<identity::<Core.GroupRows>>
+            set[identity[Core.GroupRows]]
         function abstract_PermissionsMixin_groups_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_PermissionsMixin_user_permissions(owner: external resource):
-            set::<identity::<Core.PermissionRows>>
+            set[identity[Core.PermissionRows]]
         function abstract_PermissionsMixin_user_permissions_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
-        function abstract_Taggable_tags(owner: external resource): set::<identity::<Core.TagRows>>
+            set[T.ResolvedExternalReference]
+        function abstract_Taggable_tags(owner: external resource): set[identity[Core.TagRows]]
         function abstract_Taggable_tags_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_TaxonomizableMixin_subjects(owner: external resource):
-            set::<identity::<Core.SubjectRows>>
+            set[identity[Core.SubjectRows]]
         function abstract_TaxonomizableMixin_subjects_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
-        function abstract_User_groups(owner: external resource): set::<identity::<Core.GroupRows>>
+            set[T.ResolvedExternalReference]
+        function abstract_User_groups(owner: external resource): set[identity[Core.GroupRows]]
         function abstract_User_groups_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
+            set[T.ResolvedExternalReference]
         function abstract_User_user_permissions(owner: external resource):
-            set::<identity::<Core.PermissionRows>>
+            set[identity[Core.PermissionRows]]
         function abstract_User_user_permissions_reverse(owner: external resource):
-            set::<T.ResolvedExternalReference>
-        function generic_AbstractNode_files(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.BaseFileNodeRows>>
-        function generic_AbstractNode_guids(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_AbstractNode_identifiers(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.IdentifierRows>>
-        function generic_AbstractNode_schema_responses(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.SchemaResponseRows>>
-        function generic_AzureBlobStorageFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_AzureBlobStorageFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_AzureBlobStorageFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BaseFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BitbucketFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BitbucketFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BitbucketFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BoxFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BoxFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_BoxFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Collection_guids(owner: identity::<Core.CollectionRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Comment_guids(owner: identity::<Core.CommentRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DataverseFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DataverseFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DataverseFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DraftNode_files(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.BaseFileNodeRows>>
-        function generic_DraftNode_guids(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DraftNode_identifiers(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.IdentifierRows>>
-        function generic_DraftNode_schema_responses(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.SchemaResponseRows>>
-        function generic_DropboxFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DropboxFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_DropboxFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_FigshareFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_FigshareFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_FigshareFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GitLabFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GitLabFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GitLabFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GithubFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GithubFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GithubFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GoogleDriveFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GoogleDriveFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GoogleDriveFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_GuidMixin_guids(owner: external resource): set::<identity::<Core.GuidRows>>
-        function generic_Node_files(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.BaseFileNodeRows>>
-        function generic_Node_guids(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Node_identifiers(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.IdentifierRows>>
-        function generic_Node_schema_responses(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.SchemaResponseRows>>
-        function generic_OSFUser_guids(owner: identity::<Core.OSFUserRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OneDriveFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OneDriveFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OneDriveFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
+            set[T.ResolvedExternalReference]
+        function generic_AbstractNode_files(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.BaseFileNodeRows]]
+        function generic_AbstractNode_guids(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_AbstractNode_identifiers(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.IdentifierRows]]
+        function generic_AbstractNode_schema_responses(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.SchemaResponseRows]]
+        function generic_AzureBlobStorageFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_AzureBlobStorageFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_AzureBlobStorageFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BaseFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BitbucketFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BitbucketFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BitbucketFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BoxFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BoxFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_BoxFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Collection_guids(owner: identity[Core.CollectionRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Comment_guids(owner: identity[Core.CommentRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DataverseFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DataverseFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DataverseFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DraftNode_files(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.BaseFileNodeRows]]
+        function generic_DraftNode_guids(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DraftNode_identifiers(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.IdentifierRows]]
+        function generic_DraftNode_schema_responses(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.SchemaResponseRows]]
+        function generic_DropboxFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DropboxFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_DropboxFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_FigshareFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_FigshareFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_FigshareFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GitLabFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GitLabFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GitLabFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GithubFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GithubFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GithubFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GoogleDriveFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GoogleDriveFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GoogleDriveFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_GuidMixin_guids(owner: external resource): set[identity[Core.GuidRows]]
+        function generic_Node_files(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.BaseFileNodeRows]]
+        function generic_Node_guids(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Node_identifiers(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.IdentifierRows]]
+        function generic_Node_schema_responses(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.SchemaResponseRows]]
+        function generic_OSFUser_guids(owner: identity[Core.OSFUserRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OneDriveFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OneDriveFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OneDriveFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
         function generic_OptionalGuidMixin_guids(owner: external resource):
-            set::<identity::<Core.GuidRows>>
-        function generic_OsfStorageFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OsfStorageFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OsfStorageFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OwncloudFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OwncloudFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_OwncloudFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Preprint_files(owner: identity::<Core.PreprintRows>):
-            set::<identity::<Core.BaseFileNodeRows>>
-        function generic_Preprint_guids(owner: identity::<Core.PreprintRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Preprint_identifiers(owner: identity::<Core.PreprintRows>):
-            set::<identity::<Core.IdentifierRows>>
-        function generic_Preprint_versioned_guids(owner: identity::<Core.PreprintRows>):
-            set::<identity::<Core.GuidVersionsThroughRows>>
-        function generic_Registration_files(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.BaseFileNodeRows>>
-        function generic_Registration_guids(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_Registration_identifiers(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.IdentifierRows>>
-        function generic_Registration_schema_responses(owner: identity::<Core.AbstractNodeRows>):
-            set::<identity::<Core.SchemaResponseRows>>
-        function generic_S3FileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_S3File_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_S3Folder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_TrashedFileNode_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_TrashedFile_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
-        function generic_TrashedFolder_guids(owner: identity::<Core.BaseFileNodeRows>):
-            set::<identity::<Core.GuidRows>>
+            set[identity[Core.GuidRows]]
+        function generic_OsfStorageFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OsfStorageFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OsfStorageFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OwncloudFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OwncloudFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_OwncloudFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Preprint_files(owner: identity[Core.PreprintRows]):
+            set[identity[Core.BaseFileNodeRows]]
+        function generic_Preprint_guids(owner: identity[Core.PreprintRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Preprint_identifiers(owner: identity[Core.PreprintRows]):
+            set[identity[Core.IdentifierRows]]
+        function generic_Preprint_versioned_guids(owner: identity[Core.PreprintRows]):
+            set[identity[Core.GuidVersionsThroughRows]]
+        function generic_Registration_files(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.BaseFileNodeRows]]
+        function generic_Registration_guids(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_Registration_identifiers(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.IdentifierRows]]
+        function generic_Registration_schema_responses(owner: identity[Core.AbstractNodeRows]):
+            set[identity[Core.SchemaResponseRows]]
+        function generic_S3FileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_S3File_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_S3Folder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_TrashedFileNode_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_TrashedFile_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
+        function generic_TrashedFolder_guids(owner: identity[Core.BaseFileNodeRows]):
+            set[identity[Core.GuidRows]]
         function generic_VersionedGuidMixin_guids(owner: external resource):
-            set::<identity::<Core.GuidRows>>
+            set[identity[Core.GuidRows]]
         function generic_VersionedGuidMixin_versioned_guids(owner: external resource):
-            set::<identity::<Core.GuidVersionsThroughRows>>
+            set[identity[Core.GuidVersionsThroughRows]]
     }
     requires context relations: RelationsHost
-    public query AzureBlobStorageFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query AzureBlobStorageFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query AzureBlobStorageFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query AzureBlobStorageFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_AzureBlobStorageFile_guids(owner)
     }
-    public query AzureBlobStorageFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query AzureBlobStorageFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query AzureBlobStorageFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query AzureBlobStorageFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query AzureBlobStorageFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query AzureBlobStorageFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query AzureBlobStorageFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_AzureBlobStorageFileNode_guids(owner)
     }
-    public query AzureBlobStorageFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query AzureBlobStorageFileNode_versions_reverse(owner: identity::<
-        Core.FileVersionRows>) {
+    public query AzureBlobStorageFileNode_versions_reverse(owner: identity[
+        Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query AzureBlobStorageFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query AzureBlobStorageFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query AzureBlobStorageFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query AzureBlobStorageFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_AzureBlobStorageFolder_guids(owner)
     }
-    public query AzureBlobStorageFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query AzureBlobStorageFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query AzureBlobStorageFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query AzureBlobStorageFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BitbucketFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BitbucketFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BitbucketFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BitbucketFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BitbucketFile_guids(owner)
     }
-    public query BitbucketFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BitbucketFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BitbucketFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BitbucketFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BitbucketFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BitbucketFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BitbucketFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BitbucketFileNode_guids(owner)
     }
-    public query BitbucketFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BitbucketFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BitbucketFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BitbucketFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BitbucketFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BitbucketFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BitbucketFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BitbucketFolder_guids(owner)
     }
-    public query BitbucketFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BitbucketFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BitbucketFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BitbucketFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BoxFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BoxFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BoxFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BoxFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BoxFile_guids(owner)
     }
-    public query BoxFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BoxFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BoxFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BoxFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BoxFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BoxFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BoxFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BoxFileNode_guids(owner)
     }
-    public query BoxFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BoxFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BoxFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query BoxFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BoxFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BoxFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BoxFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BoxFolder_guids(owner)
     }
-    public query BoxFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BoxFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BoxFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BoxFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DataverseFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DataverseFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DataverseFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DataverseFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DataverseFile_guids(owner)
     }
-    public query DataverseFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DataverseFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DataverseFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DataverseFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DataverseFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DataverseFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DataverseFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DataverseFileNode_guids(owner)
     }
-    public query DataverseFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DataverseFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DataverseFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DataverseFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DataverseFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DataverseFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DataverseFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DataverseFolder_guids(owner)
     }
-    public query DataverseFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DataverseFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DataverseFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DataverseFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DropboxFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DropboxFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DropboxFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DropboxFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DropboxFile_guids(owner)
     }
-    public query DropboxFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DropboxFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DropboxFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DropboxFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DropboxFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DropboxFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DropboxFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DropboxFileNode_guids(owner)
     }
-    public query DropboxFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DropboxFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DropboxFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query DropboxFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query DropboxFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DropboxFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query DropboxFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_DropboxFolder_guids(owner)
     }
-    public query DropboxFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query DropboxFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query DropboxFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query DropboxFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query FigshareFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query FigshareFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query FigshareFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query FigshareFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_FigshareFile_guids(owner)
     }
-    public query FigshareFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query FigshareFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query FigshareFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query FigshareFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query FigshareFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query FigshareFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query FigshareFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_FigshareFileNode_guids(owner)
     }
-    public query FigshareFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query FigshareFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query FigshareFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query FigshareFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query FigshareFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query FigshareFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query FigshareFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_FigshareFolder_guids(owner)
     }
-    public query FigshareFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query FigshareFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query FigshareFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query FigshareFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GithubFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GithubFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GithubFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GithubFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GithubFile_guids(owner)
     }
-    public query GithubFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GithubFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GithubFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GithubFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GithubFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GithubFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GithubFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GithubFileNode_guids(owner)
     }
-    public query GithubFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GithubFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GithubFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GithubFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GithubFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GithubFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GithubFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GithubFolder_guids(owner)
     }
-    public query GithubFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GithubFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GithubFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GithubFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GitLabFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GitLabFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GitLabFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GitLabFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GitLabFile_guids(owner)
     }
-    public query GitLabFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GitLabFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GitLabFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GitLabFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GitLabFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GitLabFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GitLabFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GitLabFileNode_guids(owner)
     }
-    public query GitLabFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GitLabFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GitLabFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GitLabFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GitLabFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GitLabFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GitLabFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GitLabFolder_guids(owner)
     }
-    public query GitLabFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GitLabFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GitLabFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GitLabFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GoogleDriveFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GoogleDriveFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GoogleDriveFile_guids(owner)
     }
-    public query GoogleDriveFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GoogleDriveFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GoogleDriveFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GoogleDriveFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GoogleDriveFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GoogleDriveFileNode_guids(owner)
     }
-    public query GoogleDriveFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GoogleDriveFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GoogleDriveFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query GoogleDriveFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query GoogleDriveFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query GoogleDriveFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_GoogleDriveFolder_guids(owner)
     }
-    public query GoogleDriveFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query GoogleDriveFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query GoogleDriveFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query GoogleDriveFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OneDriveFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OneDriveFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OneDriveFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OneDriveFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OneDriveFile_guids(owner)
     }
-    public query OneDriveFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OneDriveFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OneDriveFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OneDriveFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OneDriveFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OneDriveFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OneDriveFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OneDriveFileNode_guids(owner)
     }
-    public query OneDriveFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OneDriveFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OneDriveFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OneDriveFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OneDriveFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OneDriveFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OneDriveFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OneDriveFolder_guids(owner)
     }
-    public query OneDriveFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OneDriveFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OneDriveFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OneDriveFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OsfStorageFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OsfStorageFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OsfStorageFile_guids(owner)
     }
-    public query OsfStorageFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OsfStorageFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OsfStorageFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OsfStorageFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OsfStorageFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OsfStorageFileNode_guids(owner)
     }
-    public query OsfStorageFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OsfStorageFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OsfStorageFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OsfStorageFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OsfStorageFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OsfStorageFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OsfStorageFolder_guids(owner)
     }
-    public query OsfStorageFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OsfStorageFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OsfStorageFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OsfStorageFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OwncloudFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OwncloudFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OwncloudFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OwncloudFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OwncloudFile_guids(owner)
     }
-    public query OwncloudFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OwncloudFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OwncloudFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OwncloudFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OwncloudFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OwncloudFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OwncloudFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OwncloudFileNode_guids(owner)
     }
-    public query OwncloudFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OwncloudFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OwncloudFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query OwncloudFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query OwncloudFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OwncloudFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query OwncloudFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_OwncloudFolder_guids(owner)
     }
-    public query OwncloudFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query OwncloudFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query OwncloudFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query OwncloudFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query S3File_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3File_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query S3File_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query S3File_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query S3File_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3File_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_S3File_guids(owner)
     }
-    public query S3File_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3File_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query S3File_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query S3File_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query S3FileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3FileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query S3FileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query S3FileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query S3FileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3FileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_S3FileNode_guids(owner)
     }
-    public query S3FileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3FileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query S3FileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query S3FileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query S3Folder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3Folder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query S3Folder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query S3Folder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query S3Folder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3Folder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_S3Folder_guids(owner)
     }
-    public query S3Folder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query S3Folder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query S3Folder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query S3Folder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
@@ -951,11 +951,11 @@ export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public query AbstractUser_user_permissions_reverse(owner: external resource) {
         show relations.abstract_AbstractUser_user_permissions_reverse(owner)
     }
-    public query Group_permissions(owner: identity::<Core.GroupRows>) {
+    public query Group_permissions(owner: identity[Core.GroupRows]) {
         from Core.Group_permissionsRows as link where link.group == owner
         show member = link.permission
     }
-    public query Group_permissions_reverse(owner: identity::<Core.PermissionRows>) {
+    public query Group_permissions_reverse(owner: identity[Core.PermissionRows]) {
         from Core.Group_permissionsRows as link where link.permission == owner
         show member = link.group
     }
@@ -983,11 +983,11 @@ export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public query User_user_permissions_reverse(owner: external resource) {
         show relations.abstract_User_user_permissions_reverse(owner)
     }
-    public query ArchiveJob_target_addons(owner: identity::<Core.ArchiveJobRows>) {
+    public query ArchiveJob_target_addons(owner: identity[Core.ArchiveJobRows]) {
         from Core.ArchiveJob_target_addonsRows as link where link.archivejob == owner
         show member = link.archivetarget
     }
-    public query ArchiveJob_target_addons_reverse(owner: identity::<Core.ArchiveTargetRows>) {
+    public query ArchiveJob_target_addons_reverse(owner: identity[Core.ArchiveTargetRows]) {
         from Core.ArchiveJob_target_addonsRows as link where link.archivetarget == owner
         show member = link.archivejob
     }
@@ -1003,235 +1003,235 @@ export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public query VersionedGuidMixin_versioned_guids(owner: external resource) {
         show relations.generic_VersionedGuidMixin_versioned_guids(owner)
     }
-    public query Collection_guids(owner: identity::<Core.CollectionRows>) {
+    public query Collection_guids(owner: identity[Core.CollectionRows]) {
         show relations.generic_Collection_guids(owner)
     }
-    public query Collection_guid_links(owner: identity::<Core.CollectionRows>) {
+    public query Collection_guid_links(owner: identity[Core.CollectionRows]) {
         from Core.CollectionSubmissionRows as link where link.collection == owner
         show member = link.guid
     }
-    public query Collection_guid_links_reverse(owner: identity::<Core.GuidRows>) {
+    public query Collection_guid_links_reverse(owner: identity[Core.GuidRows]) {
         from Core.CollectionSubmissionRows as link where link.guid == owner
         show member = link.collection
     }
-    public query Collection_collected_types(owner: identity::<Core.CollectionRows>) {
+    public query Collection_collected_types(owner: identity[Core.CollectionRows]) {
         from Core.Collection_collected_typesRows as link where link.collection == owner
         show member = link.contenttype
     }
-    public query Collection_collected_types_reverse(owner: identity::<Core.ContentTypeRows>) {
+    public query Collection_collected_types_reverse(owner: identity[Core.ContentTypeRows]) {
         from Core.Collection_collected_typesRows as link where link.contenttype == owner
         show member = link.collection
     }
-    public query CollectionSubmission_subjects(owner: identity::<Core.CollectionSubmissionRows>) {
+    public query CollectionSubmission_subjects(owner: identity[Core.CollectionSubmissionRows]) {
         from Core.CollectionSubmission_subjectsRows as link where link.collectionsubmission == owner
         show member = link.subject
     }
-    public query CollectionSubmission_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query CollectionSubmission_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.CollectionSubmission_subjectsRows as link where link.subject == owner
         show member = link.collectionsubmission
     }
-    public query Comment_guids(owner: identity::<Core.CommentRows>) {
+    public query Comment_guids(owner: identity[Core.CommentRows]) {
         show relations.generic_Comment_guids(owner)
     }
-    public query Comment_ever_mentioned(owner: identity::<Core.CommentRows>) {
+    public query Comment_ever_mentioned(owner: identity[Core.CommentRows]) {
         from Core.Comment_ever_mentionedRows as link where link.comment == owner
         show member = link.osfuser
     }
-    public query Comment_ever_mentioned_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Comment_ever_mentioned_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.Comment_ever_mentionedRows as link where link.osfuser == owner
         show member = link.comment
     }
-    public query Conference_admins(owner: identity::<Core.ConferenceRows>) {
+    public query Conference_admins(owner: identity[Core.ConferenceRows]) {
         from Core.Conference_adminsRows as link where link.conference == owner
         show member = link.osfuser
     }
-    public query Conference_admins_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Conference_admins_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.Conference_adminsRows as link where link.osfuser == owner
         show member = link.conference
     }
-    public query Conference_submissions(owner: identity::<Core.ConferenceRows>) {
+    public query Conference_submissions(owner: identity[Core.ConferenceRows]) {
         from Core.Conference_submissionsRows as link where link.conference == owner
         show member = link.abstractnode
     }
-    public query Conference_submissions_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query Conference_submissions_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.Conference_submissionsRows as link where link.abstractnode == owner
         show member = link.conference
     }
-    public query MailRecord_nodes_created(owner: identity::<Core.MailRecordRows>) {
+    public query MailRecord_nodes_created(owner: identity[Core.MailRecordRows]) {
         from Core.MailRecord_nodes_createdRows as link where link.mailrecord == owner
         show member = link.node
     }
-    public query MailRecord_nodes_created_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query MailRecord_nodes_created_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.MailRecord_nodes_createdRows as link where link.node == owner
         show member = link.mailrecord
     }
-    public query MailRecord_users_created(owner: identity::<Core.MailRecordRows>) {
+    public query MailRecord_users_created(owner: identity[Core.MailRecordRows]) {
         from Core.MailRecord_users_createdRows as link where link.mailrecord == owner
         show member = link.osfuser
     }
-    public query MailRecord_users_created_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query MailRecord_users_created_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.MailRecord_users_createdRows as link where link.osfuser == owner
         show member = link.mailrecord
     }
-    public query DraftNode_guids(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_guids(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_DraftNode_guids(owner)
     }
-    public query DraftNode_affiliated_institutions(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_affiliated_institutions(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
         show member = link.institution
     }
-    public query DraftNode_affiliated_institutions_reverse(owner: identity::<
-        Core.InstitutionRows>) {
+    public query DraftNode_affiliated_institutions_reverse(owner: identity[
+        Core.InstitutionRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.institution == owner
         show member = link.abstractnode
     }
-    public query DraftNode_subjects(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_subjects(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_subjectsRows as link where link.abstractnode == owner
         show member = link.subject
     }
-    public query DraftNode_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query DraftNode_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.DraftNode_subjectsRows as link where link.subject == owner
         show member = link.abstractnode
     }
-    public query DraftNode_tags(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_tags(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_tagsRows as link where link.abstractnode == owner
         show member = link.tag
     }
-    public query DraftNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DraftNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.DraftNode_tagsRows as link where link.tag == owner
         show member = link.abstractnode
     }
-    public query DraftNode__contributors(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode__contributors(owner: identity[Core.AbstractNodeRows]) {
         from Core.ContributorRows as link where link.node == owner
         show member = link.user
     }
-    public query DraftNode__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query DraftNode__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.ContributorRows as link where link.user == owner
         show member = link.node
     }
-    public query DraftNode__nodes(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode__nodes(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.parent == owner
         show member = link.child
     }
-    public query DraftNode__nodes_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode__nodes_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.child == owner
         show member = link.parent
     }
-    public query DraftNode_files(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_files(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_DraftNode_files(owner)
     }
-    public query DraftNode_schema_responses(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_schema_responses(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_DraftNode_schema_responses(owner)
     }
-    public query DraftNode_identifiers(owner: identity::<Core.AbstractNodeRows>) {
+    public query DraftNode_identifiers(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_DraftNode_identifiers(owner)
     }
-    public query BaseFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BaseFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query BaseFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query BaseFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query BaseFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BaseFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_BaseFileNode_guids(owner)
     }
-    public query BaseFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query BaseFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query BaseFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query BaseFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query FileVersion_seen_by(owner: identity::<Core.FileVersionRows>) {
+    public query FileVersion_seen_by(owner: identity[Core.FileVersionRows]) {
         from Core.FileVersionUserMetadataRows as link where link.file_version == owner
         show member = link.user
     }
-    public query FileVersion_seen_by_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query FileVersion_seen_by_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.FileVersionUserMetadataRows as link where link.user == owner
         show member = link.file_version
     }
-    public query TrashedFile_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFile_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query TrashedFile_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query TrashedFile_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query TrashedFile_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFile_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_TrashedFile_guids(owner)
     }
-    public query TrashedFile_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFile_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query TrashedFile_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query TrashedFile_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query TrashedFileNode_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFileNode_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query TrashedFileNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query TrashedFileNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query TrashedFileNode_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFileNode_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_TrashedFileNode_guids(owner)
     }
-    public query TrashedFileNode_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFileNode_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query TrashedFileNode_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query TrashedFileNode_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query TrashedFolder_tags(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFolder_tags(owner: identity[Core.BaseFileNodeRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.basefilenode == owner
         show member = link.tag
     }
-    public query TrashedFolder_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query TrashedFolder_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.AzureBlobStorageFile_tagsRows as link where link.tag == owner
         show member = link.basefilenode
     }
-    public query TrashedFolder_guids(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFolder_guids(owner: identity[Core.BaseFileNodeRows]) {
         show relations.generic_TrashedFolder_guids(owner)
     }
-    public query TrashedFolder_versions(owner: identity::<Core.BaseFileNodeRows>) {
+    public query TrashedFolder_versions(owner: identity[Core.BaseFileNodeRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.basefilenode == owner
         show member = link.fileversion
     }
-    public query TrashedFolder_versions_reverse(owner: identity::<Core.FileVersionRows>) {
+    public query TrashedFolder_versions_reverse(owner: identity[Core.FileVersionRows]) {
         from Core.BaseFileVersionsThroughRows as link where link.fileversion == owner
         show member = link.basefilenode
     }
-    public query Institution_storage_regions(owner: identity::<Core.InstitutionRows>) {
+    public query Institution_storage_regions(owner: identity[Core.InstitutionRows]) {
         from Core.InstitutionStorageRegionRows as link where link.institution == owner
         show member = link.storage_region
     }
-    public query Institution_storage_regions_reverse(owner: identity::<Core.RegionRows>) {
+    public query Institution_storage_regions_reverse(owner: identity[Core.RegionRows]) {
         from Core.InstitutionStorageRegionRows as link where link.storage_region == owner
         show member = link.institution
     }
-    public query Institution_contributors(owner: identity::<Core.InstitutionRows>) {
+    public query Institution_contributors(owner: identity[Core.InstitutionRows]) {
         from Core.InstitutionalContributorRows as link where link.institution == owner
         show member = link.user
     }
-    public query Institution_contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Institution_contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.InstitutionalContributorRows as link where link.user == owner
         show member = link.institution
     }
-    public query RegistrationSchema_providers(owner: identity::<Core.RegistrationSchemaRows>) {
+    public query RegistrationSchema_providers(owner: identity[Core.RegistrationSchemaRows]) {
         from Core.RegistrationSchema_providersRows as link where link.registrationschema == owner
         show member = link.registrationprovider
     }
-    public query RegistrationSchema_providers_reverse(owner: identity::<
-        Core.AbstractProviderRows>) {
+    public query RegistrationSchema_providers_reverse(owner: identity[
+        Core.AbstractProviderRows]) {
         from Core.RegistrationSchema_providersRows as link where link.registrationprovider == owner
         show member = link.registrationschema
     }
@@ -1272,479 +1272,479 @@ export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public query TaxonomizableMixin_subjects_reverse(owner: external resource) {
         show relations.abstract_TaxonomizableMixin_subjects_reverse(owner)
     }
-    public query AbstractNode_guids(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_guids(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_AbstractNode_guids(owner)
     }
-    public query AbstractNode_affiliated_institutions(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_affiliated_institutions(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
         show member = link.institution
     }
-    public query AbstractNode_affiliated_institutions_reverse(owner: identity::<
-        Core.InstitutionRows>)
+    public query AbstractNode_affiliated_institutions_reverse(owner: identity[
+        Core.InstitutionRows])
         {
         from Core.DraftNode_affiliated_institutionsRows as link where link.institution == owner
         show member = link.abstractnode
     }
-    public query AbstractNode_subjects(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_subjects(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_subjectsRows as link where link.abstractnode == owner
         show member = link.subject
     }
-    public query AbstractNode_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query AbstractNode_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.DraftNode_subjectsRows as link where link.subject == owner
         show member = link.abstractnode
     }
-    public query AbstractNode_tags(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_tags(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_tagsRows as link where link.abstractnode == owner
         show member = link.tag
     }
-    public query AbstractNode_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query AbstractNode_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.DraftNode_tagsRows as link where link.tag == owner
         show member = link.abstractnode
     }
-    public query AbstractNode__contributors(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode__contributors(owner: identity[Core.AbstractNodeRows]) {
         from Core.ContributorRows as link where link.node == owner
         show member = link.user
     }
-    public query AbstractNode__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query AbstractNode__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.ContributorRows as link where link.user == owner
         show member = link.node
     }
-    public query AbstractNode__nodes(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode__nodes(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.parent == owner
         show member = link.child
     }
-    public query AbstractNode__nodes_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode__nodes_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.child == owner
         show member = link.parent
     }
-    public query AbstractNode_files(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_files(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_AbstractNode_files(owner)
     }
-    public query AbstractNode_schema_responses(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_schema_responses(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_AbstractNode_schema_responses(owner)
     }
-    public query AbstractNode_identifiers(owner: identity::<Core.AbstractNodeRows>) {
+    public query AbstractNode_identifiers(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_AbstractNode_identifiers(owner)
     }
-    public query Node_guids(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_guids(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Node_guids(owner)
     }
-    public query Node_affiliated_institutions(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_affiliated_institutions(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
         show member = link.institution
     }
-    public query Node_affiliated_institutions_reverse(owner: identity::<Core.InstitutionRows>) {
+    public query Node_affiliated_institutions_reverse(owner: identity[Core.InstitutionRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.institution == owner
         show member = link.abstractnode
     }
-    public query Node_subjects(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_subjects(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_subjectsRows as link where link.abstractnode == owner
         show member = link.subject
     }
-    public query Node_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query Node_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.DraftNode_subjectsRows as link where link.subject == owner
         show member = link.abstractnode
     }
-    public query Node_tags(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_tags(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_tagsRows as link where link.abstractnode == owner
         show member = link.tag
     }
-    public query Node_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query Node_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.DraftNode_tagsRows as link where link.tag == owner
         show member = link.abstractnode
     }
-    public query Node__contributors(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node__contributors(owner: identity[Core.AbstractNodeRows]) {
         from Core.ContributorRows as link where link.node == owner
         show member = link.user
     }
-    public query Node__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Node__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.ContributorRows as link where link.user == owner
         show member = link.node
     }
-    public query Node__nodes(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node__nodes(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.parent == owner
         show member = link.child
     }
-    public query Node__nodes_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node__nodes_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.child == owner
         show member = link.parent
     }
-    public query Node_files(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_files(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Node_files(owner)
     }
-    public query Node_schema_responses(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_schema_responses(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Node_schema_responses(owner)
     }
-    public query Node_identifiers(owner: identity::<Core.AbstractNodeRows>) {
+    public query Node_identifiers(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Node_identifiers(owner)
     }
     public query NotificationSubscriptionLegacy_none(owner:
-        identity::<Core.NotificationSubscriptionLegacyRows>) {
+        identity[Core.NotificationSubscriptionLegacyRows]) {
         from Core.NotificationSubscriptionLegacy_noneRows as link where
             link.notificationsubscriptionlegacy == owner
         show member = link.osfuser
     }
-    public query NotificationSubscriptionLegacy_none_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query NotificationSubscriptionLegacy_none_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.NotificationSubscriptionLegacy_noneRows as link where link.osfuser == owner
         show member = link.notificationsubscriptionlegacy
     }
     public query NotificationSubscriptionLegacy_email_digest(owner:
-        identity::<Core.NotificationSubscriptionLegacyRows>) {
+        identity[Core.NotificationSubscriptionLegacyRows]) {
         from Core.NotificationSubscriptionLegacy_email_digestRows as link where
             link.notificationsubscriptionlegacy == owner
         show member = link.osfuser
     }
     public query NotificationSubscriptionLegacy_email_digest_reverse(owner:
-        identity::<Core.OSFUserRows>) {
+        identity[Core.OSFUserRows]) {
         from Core.NotificationSubscriptionLegacy_email_digestRows as link where link.osfuser ==
             owner
         show member = link.notificationsubscriptionlegacy
     }
     public query NotificationSubscriptionLegacy_email_transactional(owner:
-        identity::<Core.NotificationSubscriptionLegacyRows>) {
+        identity[Core.NotificationSubscriptionLegacyRows]) {
         from Core.NotificationSubscriptionLegacy_email_transactionalRows as link where
             link.notificationsubscriptionlegacy == owner
         show member = link.osfuser
     }
     public query NotificationSubscriptionLegacy_email_transactional_reverse(owner:
-        identity::<Core.OSFUserRows>) {
+        identity[Core.OSFUserRows]) {
         from Core.NotificationSubscriptionLegacy_email_transactionalRows as link where link.osfuser
             == owner
         show member = link.notificationsubscriptionlegacy
     }
-    public query ApiOAuth2PersonalToken_scopes(owner: identity::<Core.ApiOAuth2PersonalTokenRows>) {
+    public query ApiOAuth2PersonalToken_scopes(owner: identity[Core.ApiOAuth2PersonalTokenRows]) {
         from Core.ApiOAuth2PersonalToken_scopesRows as link where link.apioauth2personaltoken ==
             owner
         show member = link.apioauth2scope
     }
-    public query ApiOAuth2PersonalToken_scopes_reverse(owner: identity::<Core.ApiOAuth2ScopeRows>) {
+    public query ApiOAuth2PersonalToken_scopes_reverse(owner: identity[Core.ApiOAuth2ScopeRows]) {
         from Core.ApiOAuth2PersonalToken_scopesRows as link where link.apioauth2scope == owner
         show member = link.apioauth2personaltoken
     }
-    public query Outcome_affiliated_institutions(owner: identity::<Core.OutcomeRows>) {
+    public query Outcome_affiliated_institutions(owner: identity[Core.OutcomeRows]) {
         from Core.Outcome_affiliated_institutionsRows as link where link.outcome == owner
         show member = link.institution
     }
-    public query Outcome_affiliated_institutions_reverse(owner: identity::<Core.InstitutionRows>) {
+    public query Outcome_affiliated_institutions_reverse(owner: identity[Core.InstitutionRows]) {
         from Core.Outcome_affiliated_institutionsRows as link where link.institution == owner
         show member = link.outcome
     }
-    public query Outcome_subjects(owner: identity::<Core.OutcomeRows>) {
+    public query Outcome_subjects(owner: identity[Core.OutcomeRows]) {
         from Core.Outcome_subjectsRows as link where link.outcome == owner
         show member = link.subject
     }
-    public query Outcome_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query Outcome_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.Outcome_subjectsRows as link where link.subject == owner
         show member = link.outcome
     }
-    public query Outcome_tags(owner: identity::<Core.OutcomeRows>) {
+    public query Outcome_tags(owner: identity[Core.OutcomeRows]) {
         from Core.Outcome_tagsRows as link where link.outcome == owner
         show member = link.tag
     }
-    public query Outcome_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query Outcome_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.Outcome_tagsRows as link where link.tag == owner
         show member = link.outcome
     }
-    public query Outcome_artifacts(owner: identity::<Core.OutcomeRows>) {
+    public query Outcome_artifacts(owner: identity[Core.OutcomeRows]) {
         from Core.OutcomeArtifactRows as link where link.outcome == owner
         show member = link.identifier
     }
-    public query Outcome_artifacts_reverse(owner: identity::<Core.IdentifierRows>) {
+    public query Outcome_artifacts_reverse(owner: identity[Core.IdentifierRows]) {
         from Core.OutcomeArtifactRows as link where link.identifier == owner
         show member = link.outcome
     }
-    public query Preprint_affiliated_institutions(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_affiliated_institutions(owner: identity[Core.PreprintRows]) {
         from Core.Preprint_affiliated_institutionsRows as link where link.preprint == owner
         show member = link.institution
     }
-    public query Preprint_affiliated_institutions_reverse(owner: identity::<Core.InstitutionRows>) {
+    public query Preprint_affiliated_institutions_reverse(owner: identity[Core.InstitutionRows]) {
         from Core.Preprint_affiliated_institutionsRows as link where link.institution == owner
         show member = link.preprint
     }
-    public query Preprint_subjects(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_subjects(owner: identity[Core.PreprintRows]) {
         from Core.Preprint_subjectsRows as link where link.preprint == owner
         show member = link.subject
     }
-    public query Preprint_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query Preprint_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.Preprint_subjectsRows as link where link.subject == owner
         show member = link.preprint
     }
-    public query Preprint_tags(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_tags(owner: identity[Core.PreprintRows]) {
         from Core.Preprint_tagsRows as link where link.preprint == owner
         show member = link.tag
     }
-    public query Preprint_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query Preprint_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.Preprint_tagsRows as link where link.tag == owner
         show member = link.preprint
     }
-    public query Preprint_guids(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_guids(owner: identity[Core.PreprintRows]) {
         show relations.generic_Preprint_guids(owner)
     }
-    public query Preprint_versioned_guids(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_versioned_guids(owner: identity[Core.PreprintRows]) {
         show relations.generic_Preprint_versioned_guids(owner)
     }
-    public query Preprint_identifiers(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_identifiers(owner: identity[Core.PreprintRows]) {
         show relations.generic_Preprint_identifiers(owner)
     }
-    public query Preprint__contributors(owner: identity::<Core.PreprintRows>) {
+    public query Preprint__contributors(owner: identity[Core.PreprintRows]) {
         from Core.PreprintContributorRows as link where link.preprint == owner
         show member = link.user
     }
-    public query Preprint__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Preprint__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.PreprintContributorRows as link where link.user == owner
         show member = link.preprint
     }
-    public query Preprint_files(owner: identity::<Core.PreprintRows>) {
+    public query Preprint_files(owner: identity[Core.PreprintRows]) {
         show relations.generic_Preprint_files(owner)
     }
-    public query PrivateLink_nodes(owner: identity::<Core.PrivateLinkRows>) {
+    public query PrivateLink_nodes(owner: identity[Core.PrivateLinkRows]) {
         from Core.PrivateLink_nodesRows as link where link.privatelink == owner
         show member = link.abstractnode
     }
-    public query PrivateLink_nodes_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query PrivateLink_nodes_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.PrivateLink_nodesRows as link where link.abstractnode == owner
         show member = link.privatelink
     }
-    public query AbstractProvider_licenses_acceptable(owner: identity::<
-        Core.AbstractProviderRows>) {
+    public query AbstractProvider_licenses_acceptable(owner: identity[
+        Core.AbstractProviderRows]) {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.abstractprovider ==
             owner
         show member = link.nodelicense
     }
-    public query AbstractProvider_licenses_acceptable_reverse(owner: identity::<
-        Core.NodeLicenseRows>)
+    public query AbstractProvider_licenses_acceptable_reverse(owner: identity[
+        Core.NodeLicenseRows])
         {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.nodelicense == owner
         show member = link.abstractprovider
     }
-    public query CollectionProvider_licenses_acceptable(owner: identity::<
-        Core.AbstractProviderRows>)
+    public query CollectionProvider_licenses_acceptable(owner: identity[
+        Core.AbstractProviderRows])
         {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.abstractprovider ==
             owner
         show member = link.nodelicense
     }
     public query CollectionProvider_licenses_acceptable_reverse(owner:
-        identity::<Core.NodeLicenseRows>) {
+        identity[Core.NodeLicenseRows]) {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.nodelicense == owner
         show member = link.abstractprovider
     }
-    public query PreprintProvider_licenses_acceptable(owner: identity::<
-        Core.AbstractProviderRows>) {
+    public query PreprintProvider_licenses_acceptable(owner: identity[
+        Core.AbstractProviderRows]) {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.abstractprovider ==
             owner
         show member = link.nodelicense
     }
-    public query PreprintProvider_licenses_acceptable_reverse(owner: identity::<
-        Core.NodeLicenseRows>)
+    public query PreprintProvider_licenses_acceptable_reverse(owner: identity[
+        Core.NodeLicenseRows])
         {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.nodelicense == owner
         show member = link.abstractprovider
     }
-    public query PreprintProvider_citation_styles(owner: identity::<Core.AbstractProviderRows>) {
+    public query PreprintProvider_citation_styles(owner: identity[Core.AbstractProviderRows]) {
         from Core.PreprintProvider_citation_stylesRows as link where link.abstractprovider == owner
         show member = link.citationstyle
     }
-    public query PreprintProvider_citation_styles_reverse(owner: identity::<
-        Core.CitationStyleRows>) {
+    public query PreprintProvider_citation_styles_reverse(owner: identity[
+        Core.CitationStyleRows]) {
         from Core.PreprintProvider_citation_stylesRows as link where link.citationstyle == owner
         show member = link.abstractprovider
     }
     public query RegistrationProvider_licenses_acceptable(owner:
-        identity::<Core.AbstractProviderRows>) {
+        identity[Core.AbstractProviderRows]) {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.abstractprovider ==
             owner
         show member = link.nodelicense
     }
     public query RegistrationProvider_licenses_acceptable_reverse(owner:
-        identity::<Core.NodeLicenseRows>) {
+        identity[Core.NodeLicenseRows]) {
         from Core.AbstractProvider_licenses_acceptableRows as link where link.nodelicense == owner
         show member = link.abstractprovider
     }
     public query DraftRegistration_affiliated_institutions(owner:
-        identity::<Core.DraftRegistrationRows>) {
+        identity[Core.DraftRegistrationRows]) {
         from Core.DraftRegistration_affiliated_institutionsRows as link where link.draftregistration
             == owner
         show member = link.institution
     }
     public query DraftRegistration_affiliated_institutions_reverse(owner:
-        identity::<Core.InstitutionRows>) {
+        identity[Core.InstitutionRows]) {
         from Core.DraftRegistration_affiliated_institutionsRows as link where link.institution ==
             owner
         show member = link.draftregistration
     }
-    public query DraftRegistration_subjects(owner: identity::<Core.DraftRegistrationRows>) {
+    public query DraftRegistration_subjects(owner: identity[Core.DraftRegistrationRows]) {
         from Core.DraftRegistration_subjectsRows as link where link.draftregistration == owner
         show member = link.subject
     }
-    public query DraftRegistration_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query DraftRegistration_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.DraftRegistration_subjectsRows as link where link.subject == owner
         show member = link.draftregistration
     }
-    public query DraftRegistration_tags(owner: identity::<Core.DraftRegistrationRows>) {
+    public query DraftRegistration_tags(owner: identity[Core.DraftRegistrationRows]) {
         from Core.DraftRegistration_tagsRows as link where link.draftregistration == owner
         show member = link.tag
     }
-    public query DraftRegistration_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query DraftRegistration_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.DraftRegistration_tagsRows as link where link.tag == owner
         show member = link.draftregistration
     }
-    public query DraftRegistration__contributors(owner: identity::<Core.DraftRegistrationRows>) {
+    public query DraftRegistration__contributors(owner: identity[Core.DraftRegistrationRows]) {
         from Core.DraftRegistrationContributorRows as link where link.draft_registration == owner
         show member = link.user
     }
-    public query DraftRegistration__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query DraftRegistration__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.DraftRegistrationContributorRows as link where link.user == owner
         show member = link.draft_registration
     }
-    public query Registration_guids(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_guids(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Registration_guids(owner)
     }
-    public query Registration_affiliated_institutions(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_affiliated_institutions(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_affiliated_institutionsRows as link where link.abstractnode == owner
         show member = link.institution
     }
-    public query Registration_affiliated_institutions_reverse(owner: identity::<
-        Core.InstitutionRows>)
+    public query Registration_affiliated_institutions_reverse(owner: identity[
+        Core.InstitutionRows])
         {
         from Core.DraftNode_affiliated_institutionsRows as link where link.institution == owner
         show member = link.abstractnode
     }
-    public query Registration_subjects(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_subjects(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_subjectsRows as link where link.abstractnode == owner
         show member = link.subject
     }
-    public query Registration_subjects_reverse(owner: identity::<Core.SubjectRows>) {
+    public query Registration_subjects_reverse(owner: identity[Core.SubjectRows]) {
         from Core.DraftNode_subjectsRows as link where link.subject == owner
         show member = link.abstractnode
     }
-    public query Registration_tags(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_tags(owner: identity[Core.AbstractNodeRows]) {
         from Core.DraftNode_tagsRows as link where link.abstractnode == owner
         show member = link.tag
     }
-    public query Registration_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query Registration_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.DraftNode_tagsRows as link where link.tag == owner
         show member = link.abstractnode
     }
-    public query Registration__contributors(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration__contributors(owner: identity[Core.AbstractNodeRows]) {
         from Core.ContributorRows as link where link.node == owner
         show member = link.user
     }
-    public query Registration__contributors_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Registration__contributors_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.ContributorRows as link where link.user == owner
         show member = link.node
     }
-    public query Registration__nodes(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration__nodes(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.parent == owner
         show member = link.child
     }
-    public query Registration__nodes_reverse(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration__nodes_reverse(owner: identity[Core.AbstractNodeRows]) {
         from Core.NodeRelationRows as link where link.child == owner
         show member = link.parent
     }
-    public query Registration_files(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_files(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Registration_files(owner)
     }
-    public query Registration_schema_responses(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_schema_responses(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Registration_schema_responses(owner)
     }
-    public query Registration_identifiers(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_identifiers(owner: identity[Core.AbstractNodeRows]) {
         show relations.generic_Registration_identifiers(owner)
     }
-    public query Registration_registered_schema(owner: identity::<Core.AbstractNodeRows>) {
+    public query Registration_registered_schema(owner: identity[Core.AbstractNodeRows]) {
         from Core.Registration_registered_schemaRows as link where link.abstractnode == owner
         show member = link.registrationschema
     }
     public query Registration_registered_schema_reverse(owner:
-        identity::<Core.RegistrationSchemaRows>) {
+        identity[Core.RegistrationSchemaRows]) {
         from Core.Registration_registered_schemaRows as link where link.registrationschema == owner
         show member = link.abstractnode
     }
-    public query SchemaResponse_response_blocks(owner: identity::<Core.SchemaResponseRows>) {
+    public query SchemaResponse_response_blocks(owner: identity[Core.SchemaResponseRows]) {
         from Core.SchemaResponse_response_blocksRows as link where link.schemaresponse == owner
         show member = link.schemaresponseblock
     }
     public query SchemaResponse_response_blocks_reverse(owner:
-        identity::<Core.SchemaResponseBlockRows>) {
+        identity[Core.SchemaResponseBlockRows]) {
         from Core.SchemaResponse_response_blocksRows as link where link.schemaresponseblock == owner
         show member = link.schemaresponse
     }
-    public query SchemaResponse_pending_approvers(owner: identity::<Core.SchemaResponseRows>) {
+    public query SchemaResponse_pending_approvers(owner: identity[Core.SchemaResponseRows]) {
         from Core.SchemaResponse_pending_approversRows as link where link.schemaresponse == owner
         show member = link.osfuser
     }
-    public query SchemaResponse_pending_approvers_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query SchemaResponse_pending_approvers_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.SchemaResponse_pending_approversRows as link where link.osfuser == owner
         show member = link.schemaresponse
     }
-    public query InstitutionAssetFile_institutions(owner: identity::<
-        Core.InstitutionAssetFileRows>) {
+    public query InstitutionAssetFile_institutions(owner: identity[
+        Core.InstitutionAssetFileRows]) {
         from Core.InstitutionAssetFile_institutionsRows as link where link.institutionassetfile ==
             owner
         show member = link.institution
     }
-    public query InstitutionAssetFile_institutions_reverse(owner: identity::<
-        Core.InstitutionRows>) {
+    public query InstitutionAssetFile_institutions_reverse(owner: identity[
+        Core.InstitutionRows]) {
         from Core.InstitutionAssetFile_institutionsRows as link where link.institution == owner
         show member = link.institutionassetfile
     }
-    public query ProviderAssetFile_providers(owner: identity::<Core.ProviderAssetFileRows>) {
+    public query ProviderAssetFile_providers(owner: identity[Core.ProviderAssetFileRows]) {
         from Core.ProviderAssetFile_providersRows as link where link.providerassetfile == owner
         show member = link.abstractprovider
     }
-    public query ProviderAssetFile_providers_reverse(owner: identity::<Core.AbstractProviderRows>) {
+    public query ProviderAssetFile_providers_reverse(owner: identity[Core.AbstractProviderRows]) {
         from Core.ProviderAssetFile_providersRows as link where link.abstractprovider == owner
         show member = link.providerassetfile
     }
-    public query OSFUser_groups(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_groups(owner: identity[Core.OSFUserRows]) {
         from Core.OSFUser_groupsRows as link where link.osfuser == owner
         show member = link.group
     }
-    public query OSFUser_groups_reverse(owner: identity::<Core.GroupRows>) {
+    public query OSFUser_groups_reverse(owner: identity[Core.GroupRows]) {
         from Core.OSFUser_groupsRows as link where link.group == owner
         show member = link.osfuser
     }
-    public query OSFUser_user_permissions(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_user_permissions(owner: identity[Core.OSFUserRows]) {
         from Core.OSFUser_user_permissionsRows as link where link.osfuser == owner
         show member = link.permission
     }
-    public query OSFUser_user_permissions_reverse(owner: identity::<Core.PermissionRows>) {
+    public query OSFUser_user_permissions_reverse(owner: identity[Core.PermissionRows]) {
         from Core.OSFUser_user_permissionsRows as link where link.permission == owner
         show member = link.osfuser
     }
-    public query OSFUser_guids(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_guids(owner: identity[Core.OSFUserRows]) {
         show relations.generic_OSFUser_guids(owner)
     }
-    public query OSFUser_tags(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_tags(owner: identity[Core.OSFUserRows]) {
         from Core.OSFUser_tagsRows as link where link.osfuser == owner
         show member = link.tag
     }
-    public query OSFUser_tags_reverse(owner: identity::<Core.TagRows>) {
+    public query OSFUser_tags_reverse(owner: identity[Core.TagRows]) {
         from Core.OSFUser_tagsRows as link where link.tag == owner
         show member = link.osfuser
     }
-    public query OSFUser_recently_added(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_recently_added(owner: identity[Core.OSFUserRows]) {
         from Core.RecentlyAddedContributorRows as link where link.user == owner
         show member = link.contributor
     }
-    public query OSFUser_recently_added_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_recently_added_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.RecentlyAddedContributorRows as link where link.contributor == owner
         show member = link.user
     }
-    public query OSFUser_external_accounts(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_external_accounts(owner: identity[Core.OSFUserRows]) {
         from Core.OSFUser_external_accountsRows as link where link.osfuser == owner
         show member = link.externalaccount
     }
-    public query OSFUser_external_accounts_reverse(owner: identity::<Core.ExternalAccountRows>) {
+    public query OSFUser_external_accounts_reverse(owner: identity[Core.ExternalAccountRows]) {
         from Core.OSFUser_external_accountsRows as link where link.externalaccount == owner
         show member = link.osfuser
     }
-    public query OSFUser_received_notification_campaigns(owner: identity::<Core.OSFUserRows>) {
+    public query OSFUser_received_notification_campaigns(owner: identity[Core.OSFUserRows]) {
         from Core.NotificationCampaignRecipientRows as link where link.user == owner
         show member = link.campaign
     }
     public query OSFUser_received_notification_campaigns_reverse(owner:
-        identity::<Core.NotificationCampaignRows>) {
+        identity[Core.NotificationCampaignRows]) {
         from Core.NotificationCampaignRecipientRows as link where link.campaign == owner
         show member = link.user
     }
@@ -1760,19 +1760,19 @@ export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {
     public query AbstractUserFlag_users_reverse(owner: external resource) {
         show relations.abstract_AbstractUserFlag_users_reverse(owner)
     }
-    public query Flag_groups(owner: identity::<Core.FlagRows>) {
+    public query Flag_groups(owner: identity[Core.FlagRows]) {
         from Core.Flag_groupsRows as link where link.flag == owner
         show member = link.group
     }
-    public query Flag_groups_reverse(owner: identity::<Core.GroupRows>) {
+    public query Flag_groups_reverse(owner: identity[Core.GroupRows]) {
         from Core.Flag_groupsRows as link where link.group == owner
         show member = link.flag
     }
-    public query Flag_users(owner: identity::<Core.FlagRows>) {
+    public query Flag_users(owner: identity[Core.FlagRows]) {
         from Core.Flag_usersRows as link where link.flag == owner
         show member = link.osfuser
     }
-    public query Flag_users_reverse(owner: identity::<Core.OSFUserRows>) {
+    public query Flag_users_reverse(owner: identity[Core.OSFUserRows]) {
         from Core.Flag_usersRows as link where link.osfuser == owner
         show member = link.flag
     }

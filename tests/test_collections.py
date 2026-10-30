@@ -36,10 +36,10 @@ class CollectionTests(unittest.TestCase):
         for scalar in ['Text', 'Integer', 'Boolean', 'Bytes', 'ExactNumber']:
             with self.subTest(scalar=scalar):
                 self.accepted(self.source(scalar)+'}')
-        self.accepted('module M {public record Data {id:Text} public resource R of Data {identity(id) supplied} public record Row {id:identity::<R>} public source S of Row {key(id)}}')
+        self.accepted('module M {public record Data {id:Text} public resource R of Data {identity(id) supplied} public record Row {id:identity[R]} public source S of Row {key(id)}}')
 
     def test_invalid_keys(self):
-        for field in ['Float64', 'optional Text', 'list::<Text>', 'set::<Text>']:
+        for field in ['Float64', 'optional Text', 'list[Text]', 'set[Text]']:
             with self.subTest(field=field):
                 self.rejected(self.source(field)+'}', 'E_COLLECTION_KEY')
         self.rejected(self.source().replace('key(id)', 'key(id,id)')+'}', 'E_COLLECTION_KEY')
@@ -47,15 +47,13 @@ class CollectionTests(unittest.TestCase):
 
     def test_source_needs_record_and_identity_remains_resource_only(self):
         self.rejected('module M {public source S of Text {key(id)}}', 'E_COLLECTION_SHAPE')
-        self.rejected(self.source()+'public type Wrong=identity::<S>}', 'E_ARGUMENT_KIND')
+        self.rejected(self.source()+'public type Wrong=identity[S]}', 'E_ARGUMENT_KIND')
 
     def test_recursive_source_data_only_contract(self):
         for contract in ['extern context Evidence {allowed:Boolean}',
                          'extern signature Evidence {function allowed() : Boolean}']:
             with self.subTest(contract=contract):
-                self.rejected('module M {public '+contract+' public record Nested {e:Evidence} '
-                              'public record Row {id:Text; nested:optional list::<Nested>} '
-                              'public source S of Row {key(id)}}', 'E_COLLECTION_DATA')
+                self.rejected('module M {public '+contract+' public record Nested {e:Evidence} public record Row {id:Text; nested:optional list[Nested]} public source S of Row {key(id)}}', 'E_COLLECTION_DATA')
 
     def test_projection_fields_and_types(self):
         for query in ['from S as s show id=s.id',
@@ -72,10 +70,7 @@ class CollectionTests(unittest.TestCase):
                       'E_COLLECTION_KEY_PRESERVATION')
 
     def test_unique_right_join_and_resource_identity_projection(self):
-        source = (self.source()+'public resource Config of R {identity(id) supplied} '
-                  'public record Output {id:identity::<Config>; descriptor:R} '
-                  'public view V of Output {key(id) select {from S as s '
-                  'join Config as c on s.id == c.id show id=c,descriptor=s}}}')
+        source = (self.source()+'public resource Config of R {identity(id) supplied} public record Output {id:identity[Config]; descriptor:R} public view V of Output {key(id) select {from S as s join Config as c on s.id == c.id show id=c,descriptor=s}}}')
         _, report = self.accepted(source)
         view = report['relation_checks'][-1]
         self.assertTrue(view['query']['joins'][0]['left_unique'])
@@ -100,7 +95,7 @@ class CollectionTests(unittest.TestCase):
                       'public source S of RA {key(id)} public source T of RB {key(id)} '
                       'public view V of RA {key(id) select {from S as s '
                       'join T as t on s.id == t.id show id=s.id}}}', 'E_COLLECTION_JOIN_TYPE')
-        source = ('module Data {public record R {id:Text} public resource Entity of R {identity(id) supplied} public record Row {id:identity::<Entity>} public source S of Row {key(id)}} create Data as a create Data as b module M {public view V of a.Row {key(id) select {from a.S as a join b.S as b on a.id == b.id show id=a.id}}}')
+        source = ('module Data {public record R {id:Text} public resource Entity of R {identity(id) supplied} public record Row {id:identity[Entity]} public source S of Row {key(id)}} create Data as a create Data as b module M {public view V of a.Row {key(id) select {from a.S as a join b.S as b on a.id == b.id show id=a.id}}}')
         self.rejected(source, 'E_COLLECTION_JOIN_TYPE')
 
     def test_join_predicate_and_alias_rejections(self):
@@ -178,9 +173,7 @@ class CollectionTests(unittest.TestCase):
         for invocation in ['present()', 'matches(true,"a")', 'trim(true)', 'transaction_time()']:
             self.rejected(self.source()+self.view(query='from S as s where '+invocation+
                           ' show id=s.id,name=s.name')+'}', 'E_COLLECTION_CALL')
-        source = (self.source()+'public record Output {id:Text; values:list::<Text>} '
-                  'public view V of Output {key(id) select {from S as s '
-                  'show id=s.id,values=["a",true]}}}')
+        source = (self.source()+'public record Output {id:Text; values:list[Text]} public view V of Output {key(id) select {from S as s show id=s.id,values=["a",true]}}}')
         self.rejected(source, 'E_COLLECTION_TYPE')
         self.accepted(source.replace('["a",true]', '["a","b"]'))
 
@@ -194,7 +187,7 @@ class CollectionTests(unittest.TestCase):
                           'select {from S as s show id=s.id,name=s.name}}}', 'E_COLLECTION_CALL')
 
     def test_nominal_identity_wrapper_keeps_selected_resource(self):
-        source = ('module D {public intent Link<target T:resource>:identity::<T> public record Row {id:Text} public resource Entity of Row {identity(id) supplied} public record R {id:Link::<Entity>} public source S of R {key(id)} public record Other {id:identity::<Entity>} public source T of Other {key(id)} public view V of R {key(id) select {from S as s join T as t on s.id == t.id show id=s.id}}} create D as a create D as b')
+        source = ('module D {public intent Link[target T:resource]:identity[T] public record Row {id:Text} public resource Entity of Row {identity(id) supplied} public record R {id:Link[Entity]} public source S of R {key(id)} public record Other {id:identity[Entity]} public source T of Other {key(id)} public view V of R {key(id) select {from S as s join T as t on s.id == t.id show id=s.id}}} create D as a create D as b')
         self.accepted(source)
         self.rejected(source+' module Uses {public view Bad of a.R {key(id) '
                       'select {from a.S as s join b.T as t on s.id == t.id show id=s.id}}}',
@@ -202,7 +195,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_generic_specialization_and_import_alias_identity(self):
         _, report = self.accepted({
-            'a.garns': ('export module F<type T>; specialize module F::<Text> {public record R {id:Text} public source S of R {key(id)}} create F::<Text> as one create F::<Text> as two export one as First, one as Again, two as Second'),
+            'a.garns': ('export module F[type T]; specialize module F[Text] {public record R {id:Text} public source S of R {key(id)}} create F[Text] as one create F[Text] as two export one as First, one as Again, two as Second'),
             'b.garns': ('import "a.garns" as a select {First as X,Again as Y,Second as Z} '
                         'module M {public query read() {depends {Y.S} select {X.S}}}')})
         selected = [r['relation']['instance'] for r in report['relation_checks']
@@ -225,7 +218,7 @@ class CollectionTests(unittest.TestCase):
             self.assertTrue(all(link in references for link in links))
 
     def test_generic_obligations_are_not_concrete_ir(self):
-        _, report = self.accepted('module M<type T> {public record R {id:T} public source S of R {key(id)}} create M::<Text> as selected')
+        _, report = self.accepted('module M[type T] {public record R {id:T} public source S of R {key(id)}} create M[Text] as selected')
         self.assertTrue(report['dependent_obligations'])
         self.assertTrue(report['relation_checks'])
         self.assertTrue(all(r['relation']['instance'] for r in report['relation_checks']))
@@ -233,13 +226,13 @@ class CollectionTests(unittest.TestCase):
     def test_module_surface_keys_and_context_effect_contracts(self):
         shape = 'public record R {id:Text; tag:Text} '
         common = ('module Contract {'+shape+'public source S of R {key(id)}} '
-                  'module Supplied {'+shape+'public source S of R {key(tag)}} module Need<module P:Contract.Surface> {} create Need::<Supplied> as bad')
+                  'module Supplied {'+shape+'public source S of R {key(tag)}} module Need[module P:Contract.Surface] {} create Need[Supplied] as bad')
         self.rejected(common, 'E_CONSTRAINT')
         self.accepted(common.replace('key(tag)', 'key(id)'))
         view = ('public source S of R {key(id)} public view V of R {key(id) '
                 'select {from S as s show id=s.id,tag=s.tag}}')
         common = ('module Contract {'+shape+view+'} module Supplied {'+shape+
-                  view.replace('public view', 'public contextual view')+'} module Need<module P:Contract.Surface> {} create Need::<Supplied> as bad')
+                  view.replace('public view', 'public contextual view')+'} module Need[module P:Contract.Surface] {} create Need[Supplied] as bad')
         self.rejected(common, 'E_CONSTRAINT')
 
     def test_override_cannot_change_keys_or_widen_context(self):
@@ -275,7 +268,7 @@ class CollectionTests(unittest.TestCase):
                       'E_COLLECTION_READ_ONLY')
 
     def test_collection_key_cannot_navigate_resource_state(self):
-        self.rejected('module M {public record R {id:Text; mutable:Text} public resource Target of R {identity(id) supplied} public record Row {owner:identity::<Target>} public source S of Row {key(owner.mutable)}}', 'E_COLLECTION_KEY')
+        self.rejected('module M {public record R {id:Text; mutable:Text} public resource Target of R {identity(id) supplied} public record Row {owner:identity[Target]} public source S of Row {key(owner.mutable)}}', 'E_COLLECTION_KEY')
 
 
 if __name__ == '__main__':

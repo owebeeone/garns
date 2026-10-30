@@ -3,41 +3,41 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_enterprise_4 {
     create
-        F.DjangoFieldContract::<EdxEnterprise4Schema.
+        F.DjangoFieldContract[EdxEnterprise4Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant, EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant] as
             MoodleEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract::<EdxEnterprise4Schema.
+        F.DjangoFieldContract[EdxEnterprise4Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant, EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsMoodleOwner.Instant] as
             MoodleEnterpriseCustomerConfiguration_modifiedField
 
 
     create
-        F.DjangoFieldContract::<EdxEnterprise4Schema.
+        F.DjangoFieldContract[EdxEnterprise4Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant,
             EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant] as
             SAPSuccessFactorsEnterpriseCustomerConfiguration_createdField
     create
-        F.DjangoFieldContract::<EdxEnterprise4Schema.
+        F.DjangoFieldContract[EdxEnterprise4Schema.
             OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant,
             EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsSapSuccessFactorsOwner.Instant] as
             SAPSuccessFactorsEnterpriseCustomerConfiguration_modifiedField
 
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.
             Instant, EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant] as
             XAPILRSConfiguration_createdField
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxEnterprise4Schema.OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.
             Instant, EdxEnterprise4Schema.
-        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant> as
+        OpenEdxEdxEnterpriseIntegratedChannelsXapiOwner.Instant] as
             XAPILRSConfiguration_modifiedField
 
 }

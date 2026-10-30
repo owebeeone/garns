@@ -11,13 +11,13 @@ export module OpenEdxLearning {
     record CourseOverview {
         id: CourseKey key
         organization: Text
-        displayName: optional::<Text>
-        start: optional::<Timestamp>
-        end: optional::<Timestamp>
-        enrollmentStart: optional::<Timestamp>
-        enrollmentEnd: optional::<Timestamp>
+        displayName: optional[Text]
+        start: optional[Timestamp]
+        end: optional[Timestamp]
+        enrollmentStart: optional[Timestamp]
+        enrollmentEnd: optional[Timestamp]
         invitationOnly: Boolean
-        maxEnrollments: optional::<Integer>
+        maxEnrollments: optional[Integer]
         selfPaced: Boolean
         visibleToStaffOnly: Boolean
     }
@@ -27,8 +27,8 @@ export module OpenEdxLearning {
         id: Integer key
         course: CourseKey
         tabId: Text
-        tabType: optional::<Text>
-        name: optional::<Text>
+        tabType: optional[Text]
+        name: optional[Text]
         staffOnly: Boolean
     }
     resource CourseTabs of CourseTab { identity(id) generated }
@@ -37,7 +37,7 @@ export module OpenEdxLearning {
         id: Integer key
         user: UserId
         course: CourseKey
-        createdAt: optional::<Timestamp>
+        createdAt: optional[Timestamp]
         active: Boolean
         mode: Text
     }
@@ -48,13 +48,13 @@ export module OpenEdxLearning {
 
     record ManualEnrollmentAudit {
         id: Integer key
-        enrollment: optional::<Integer>
-        enrolledBy: optional::<UserId>
+        enrollment: optional[Integer]
+        enrolledBy: optional[UserId]
         enrolledEmail: Text
-        timestamp: optional::<Timestamp>
+        timestamp: optional[Timestamp]
         transition: Text
-        reason: optional::<Text>
-        role: optional::<Text>
+        reason: optional[Text]
+        role: optional[Text]
     }
     resource ManualEnrollmentAudits of ManualEnrollmentAudit { identity(id) generated }
 
@@ -65,9 +65,9 @@ export module OpenEdxLearning {
         moduleType: Text
         usage: UsageKey
         context: LearningContextKey
-        state: optional::<Text>
-        grade: optional::<Decimal>
-        maxGrade: optional::<Decimal>
+        state: optional[Text]
+        grade: optional[Decimal]
+        maxGrade: optional[Decimal]
         done: Completion
         createdAt: Timestamp
         modifiedAt: Timestamp

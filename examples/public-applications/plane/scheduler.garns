@@ -110,7 +110,7 @@ module SchedulerPersistence {
         unique U0 (ident)
     }
 
-    public derived PeriodicTask_FormExcludedFields : set::<Text> = { "last_run_at" ,
+    public derived PeriodicTask_FormExcludedFields : set[Text] = { "last_run_at" ,
         "total_run_count" }
     public intent PeriodicTask_priority_ValidatedInput : Integer requires $ <= 255
     public intent PeriodicTask_priority_Value : Integer requires $ >= 0
@@ -128,26 +128,26 @@ module SchedulerPersistence {
         id: Native_PeriodicTask_id key
         name: TextAtMost200
         task: TextAtMost200
-        interval: optional::<identity::<IntervalScheduleTable>> inverse periodictask_set deletion
+        interval: optional[identity[IntervalScheduleTable]] inverse periodictask_set deletion
         cascade
-        crontab: optional::<identity::<CrontabScheduleTable>> inverse periodictask_set deletion
+        crontab: optional[identity[CrontabScheduleTable]] inverse periodictask_set deletion
         cascade
-        solar: optional::<identity::<SolarScheduleTable>> inverse periodictask_set deletion cascade
-        clocked: optional::<identity::<ClockedScheduleTable>> inverse periodictask_set deletion
+        solar: optional[identity[SolarScheduleTable]] inverse periodictask_set deletion cascade
+        clocked: optional[identity[ClockedScheduleTable]] inverse periodictask_set deletion
         cascade
         args: Text default "[]"
         kwargs: Text default "{}"
-        queue: optional::<TextAtMost200> default null
-        exchange: optional::<TextAtMost200> default null
-        routing_key: optional::<TextAtMost200> default null
+        queue: optional[TextAtMost200] default null
+        exchange: optional[TextAtMost200] default null
+        routing_key: optional[TextAtMost200] default null
         headers: Text default "{}"
-        priority: optional::<Native_PeriodicTask_priority> default null
-        expires: optional::<Types.PersistenceTypes.Timestamp>
-        expire_seconds: optional::<Native_PeriodicTask_expire_seconds>
+        priority: optional[Native_PeriodicTask_priority] default null
+        expires: optional[Types.PersistenceTypes.Timestamp]
+        expire_seconds: optional[Native_PeriodicTask_expire_seconds]
         one_off: Boolean default false
-        start_time: optional::<Types.PersistenceTypes.Timestamp>
+        start_time: optional[Types.PersistenceTypes.Timestamp]
         enabled: Boolean default true
-        last_run_at: optional::<Types.PersistenceTypes.Timestamp>
+        last_run_at: optional[Types.PersistenceTypes.Timestamp]
         total_run_count: Native_PeriodicTask_total_run_count default 0
         date_changed: Types.PersistenceTypes.Timestamp assigned lifecycle.timestamp() on create,
         update

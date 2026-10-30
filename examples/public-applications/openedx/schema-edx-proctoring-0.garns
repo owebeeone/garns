@@ -13,7 +13,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ProctoredExam {
         id: StoredMySQLAutoField key
@@ -23,15 +23,15 @@ export module OpenEdxEdxProctoringEdxProctoring {
             assigned lifecycle_ProctoredExam.next_modified() on create, change
         course_id: Valid_ProctoredExam_course_id_Length
         content_id: Valid_ProctoredExam_content_id_Length
-        external_id: optional::<Valid_ProctoredExam_external_id_Length>
+        external_id: optional[Valid_ProctoredExam_external_id_Length]
         exam_name: Text
         time_limit_mins: StoredMySQLIntegerField
-        due_date: optional::<Instant>
+        due_date: optional[Instant]
         is_proctored: Boolean default false
         is_practice_exam: Boolean default false
         is_active: Boolean default false
         hide_after_due: Boolean default false
-        backend: optional::<Valid_ProctoredExam_backend_Length> default null
+        backend: optional[Valid_ProctoredExam_backend_Length] default null
     }
     public resource ProctoredExamRows of ProctoredExam {
         identity(id) generated
@@ -51,7 +51,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now()
             assigned lifecycle_ProctoredExamReviewPolicy.next_modified() on create, change
         set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicy_set
-        proctored_exam: identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
+        proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamreviewpolicy_set
         review_policy: Text default ""
@@ -70,7 +70,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         lifecycle_ProctoredExamReviewPolicyHistory.next_modified() on create, change
         original_id: StoredMySQLIntegerField
         set_by_user: Integer deletion cascade inverse proctoredexamreviewpolicyhistory_set
-        proctored_exam: identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
+        proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamreviewpolicyhistory_set
         review_policy: Text
@@ -88,20 +88,20 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAttempt.next_modified() on create, change
         user: Integer deletion cascade inverse proctoredexamstudentattempt_set
-        proctored_exam: identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
+        proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentattempt_set
-        started_at: optional::<Instant>
-        completed_at: optional::<Instant>
-        attempt_code: optional::<Valid_ProctoredExamStudentAttempt_attempt_code_Length>
-        external_id: optional::<Valid_ProctoredExamStudentAttempt_external_id_Length>
-        allowed_time_limit_mins: optional::<StoredMySQLIntegerField>
+        started_at: optional[Instant]
+        completed_at: optional[Instant]
+        attempt_code: optional[Valid_ProctoredExamStudentAttempt_attempt_code_Length]
+        external_id: optional[Valid_ProctoredExamStudentAttempt_external_id_Length]
+        allowed_time_limit_mins: optional[StoredMySQLIntegerField]
         column_status: Valid_ProctoredExamStudentAttempt_column_status_Length
         taking_as_proctored: Boolean default false
         is_sample_attempt: Boolean default false
-        review_policy_id: optional::<StoredMySQLIntegerField>
+        review_policy_id: optional[StoredMySQLIntegerField]
         is_status_acknowledged: Boolean default false
-        time_remaining_seconds: optional::<StoredMySQLIntegerField>
+        time_remaining_seconds: optional[StoredMySQLIntegerField]
         is_resumable: Boolean default false
         ready_to_resume: Boolean default false
         resumed: Boolean default false
@@ -125,7 +125,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamStudentAllowance.next_modified() on create, change
         user: Integer deletion cascade inverse proctoredexamstudentallowance_set
-        proctored_exam: identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
+        proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentallowance_set
         column_key: Valid_ProctoredExamStudentAllowance_column_key_Length
@@ -150,7 +150,7 @@ export module OpenEdxEdxProctoringEdxProctoring {
         lifecycle_ProctoredExamStudentAllowanceHistory.next_modified() on create, change
         allowance_id: StoredMySQLIntegerField
         user: Integer deletion cascade inverse proctoredexamstudentallowancehistory_set
-        proctored_exam: identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>
+        proctored_exam: identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]
         deletion
             cascade inverse proctoredexamstudentallowancehistory_set
         column_key: Valid_ProctoredExamStudentAllowanceHistory_column_key_Length
@@ -177,10 +177,10 @@ export module OpenEdxEdxProctoringEdxProctoring {
         is_attempt_active: Boolean default true
         review_status: Valid_ProctoredExamSoftwareSecureReview_review_status_Length
         raw_data: Text
-        encrypted_video_url: optional::<Bytes>
-        reviewed_by: optional::<Integer> deletion cascade
-        student: optional::<Integer> deletion cascade
-        exam: optional::<identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>>
+        encrypted_video_url: optional[Bytes]
+        reviewed_by: optional[Integer] deletion cascade
+        student: optional[Integer] deletion cascade
+        exam: optional[identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]]
         deletion
             cascade inverse proctoredexamsoftwaresecurereview_set
     }
@@ -205,10 +205,10 @@ export module OpenEdxEdxProctoringEdxProctoring {
         is_attempt_active: Boolean default true
         review_status: Valid_ProctoredExamSoftwareSecureReviewHistory_review_status_Length
         raw_data: Text
-        encrypted_video_url: optional::<Bytes>
-        reviewed_by: optional::<Integer> deletion cascade
-        student: optional::<Integer> deletion cascade
-        exam: optional::<identity::<OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows>>
+        encrypted_video_url: optional[Bytes]
+        reviewed_by: optional[Integer] deletion cascade
+        student: optional[Integer] deletion cascade
+        exam: optional[identity[OpenEdxEdxProctoringEdxProctoringOwner.ProctoredExamRows]]
         deletion
             cascade inverse proctoredexamsoftwaresecurereviewhistory_set
     }
@@ -229,8 +229,8 @@ export module OpenEdxEdxProctoringEdxProctoring {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_ProctoredExamSoftwareSecureComment.next_modified() on create, change
-        review: identity::<OpenEdxEdxProctoringEdxProctoringOwner.
-        ProctoredExamSoftwareSecureReviewRows>
+        review: identity[OpenEdxEdxProctoringEdxProctoringOwner.
+        ProctoredExamSoftwareSecureReviewRows]
             deletion cascade inverse proctoredexamsoftwaresecurecomment_set
         start_time: StoredMySQLIntegerField
         stop_time: StoredMySQLIntegerField
@@ -252,22 +252,22 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now()
         course_id: Valid_HistoricalProctoredExam_course_id_ConstructorLength
         content_id: Valid_HistoricalProctoredExam_content_id_ConstructorLength
-        external_id: optional::<Valid_HistoricalProctoredExam_external_id_ConstructorLength>
+        external_id: optional[Valid_HistoricalProctoredExam_external_id_ConstructorLength]
         exam_name: Text
         time_limit_mins: StoredMySQLIntegerField
-        due_date: optional::<Instant>
+        due_date: optional[Instant]
         is_proctored: Boolean default false
         is_practice_exam: Boolean default false
         is_active: Boolean default false
         hide_after_due: Boolean default false
-        backend: optional::<Valid_HistoricalProctoredExam_backend_ConstructorLength> default null
+        backend: optional[Valid_HistoricalProctoredExam_backend_ConstructorLength] default null
         history_id: StoredMySQLAutoField key
         history_date: Instant
         history_change_reason:
-        optional::<Valid_HistoricalProctoredExam_history_change_reason_ConstructorLength>
+        optional[Valid_HistoricalProctoredExam_history_change_reason_ConstructorLength]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalProctoredExamRows of HistoricalProctoredExam {
@@ -288,28 +288,28 @@ export module OpenEdxEdxProctoringEdxProctoring {
             djangoDefaultClock.now()
         modified: Instant default
             djangoDefaultClock.now()
-        user: optional::<Integer>
-        proctored_exam: optional::<StoredMySQLAutoField>
-        started_at: optional::<Instant>
-        completed_at: optional::<Instant>
-        attempt_code: optional::<ConstructorLength_806fcde2d7f8ec>
-        external_id: optional::<ConstructorLength_c325f0e83cded0>
-        allowed_time_limit_mins: optional::<StoredMySQLIntegerField>
+        user: optional[Integer]
+        proctored_exam: optional[StoredMySQLAutoField]
+        started_at: optional[Instant]
+        completed_at: optional[Instant]
+        attempt_code: optional[ConstructorLength_806fcde2d7f8ec]
+        external_id: optional[ConstructorLength_c325f0e83cded0]
+        allowed_time_limit_mins: optional[StoredMySQLIntegerField]
         column_status: ConstructorLength_f477f9d51c6eac
         taking_as_proctored: Boolean default false
         is_sample_attempt: Boolean default false
-        review_policy_id: optional::<StoredMySQLIntegerField>
+        review_policy_id: optional[StoredMySQLIntegerField]
         is_status_acknowledged: Boolean default false
-        time_remaining_seconds: optional::<StoredMySQLIntegerField>
+        time_remaining_seconds: optional[StoredMySQLIntegerField]
         is_resumable: Boolean default false
         ready_to_resume: Boolean default false
         resumed: Boolean default false
         history_id: StoredMySQLAutoField key
         history_date: Instant
-        history_change_reason: optional::<ConstructorLength_6f26bd9266c3eb>
+        history_change_reason: optional[ConstructorLength_6f26bd9266c3eb]
         history_type: Text
-        history_user: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        history_user: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion detach
     }
     public resource HistoricalProctoredExamStudentAttemptRows of

@@ -4,45 +4,45 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_3 {
 
-    create F.DjangoFieldContract::<optional::<Text>, optional::<
-        Text>> as EnterpriseCustomer_countryField
+    create F.DjangoFieldContract[optional[Text], optional[
+        Text]] as EnterpriseCustomer_countryField
 
     create
-        F.DjangoFieldContract::<EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.Instant,
+        F.DjangoFieldContract[EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.Instant,
         EdxPlatform3Schema.
-        OpenEdxEdxPlatformCommonStudentUserOwner.Instant> as CourseAccessRoleHistory_createdField
+        OpenEdxEdxPlatformCommonStudentUserOwner.Instant] as CourseAccessRoleHistory_createdField
     create
-        F.DjangoFieldContract::<EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.Instant,
+        F.DjangoFieldContract[EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.Instant,
         EdxPlatform3Schema.
-        OpenEdxEdxPlatformCommonStudentUserOwner.Instant> as CourseAccessRoleHistory_modifiedField
+        OpenEdxEdxPlatformCommonStudentUserOwner.Instant] as CourseAccessRoleHistory_modifiedField
     create
-        F.DjangoFieldContract::<optional::<
+        F.DjangoFieldContract[optional[
             EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.
-            JsonValue>,
-        optional::<Text>> as CourseAccessRoleHistory_old_valuesField
+            JsonValue],
+        optional[Text]] as CourseAccessRoleHistory_old_valuesField
 
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.
-        UserProfileRows>,
-            identity::<EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.UserProfileRows>>
+        UserProfileRows],
+            identity[EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.UserProfileRows]]
             as LanguageProficiency_user_profileField
 
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>,
-        identity::<Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>> as
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows],
+        identity[Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]] as
             EnterpriseCustomer_siteField
 
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.
-        UserTestGroupRows>,
-            identity::<
-                EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroupRows>>
+        UserTestGroupRows],
+            identity[
+                EdxPlatform3Schema.OpenEdxEdxPlatformCommonStudentUserOwner.UserTestGroupRows]]
             as users_usertestgroupField
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as users_userField
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+        identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]] as users_userField
 }

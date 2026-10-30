@@ -38,18 +38,16 @@ class TemplateAcceptanceTests(unittest.TestCase):
             primary = selected = '{}'
         else:
             primary, selected = '=T;', '=Integer;'
-        definitions = (f'{kind} F<type T> {primary} '
-                       f'specialize {kind} F::<Text> {selected} '
-                       f'specialize<type T> {kind} F::<list::<T>> {selected} ')
+        definitions = (f'{kind} F[type T] {primary} specialize {kind} F[Text] {selected} specialize[type T] {kind} F[list[T]] {selected} ')
         if modular:
-            return definitions+f'export create F::<{actual}> as selected'
+            return definitions+f'export create F[{actual}] as selected'
         return ('module M {public '+definitions+
-                f'public alias Chosen=F::<{actual}>;}} export create M as selected')
+                f'public alias Chosen=F[{actual}];}} export create M as selected')
 
     def test_every_family_selects_primary_full_and_partial_through_shared_owners(self):
         for kind in FAMILIES:
             for actual, selection in (('Integer', 'primary'), ('Text', 'full'),
-                                      ('list::<Integer>', 'partial')):
+                                      ('list[Integer]', 'partial')):
                 source = self.family_source(kind, actual)
                 with self.subTest(kind=kind, selection=selection):
                     with patch.object(template_core, 'bind_formals', wraps=template_core.bind_formals) as bind, \
@@ -61,7 +59,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
                     self.assertGreaterEqual(order.call_count, 2)
                     offsets = {'primary': source.index(kind+' F'),
                                'full': source.index('specialize '),
-                               'partial': source.index('specialize<')}
+                               'partial': source.index('specialize[')}
                     symbols = {symbol.uid: symbol for symbol in resolver.symbols}
                     selected = [symbols[t['selected']] for t in resolver.selection_trace
                                 if symbols[t['family']].name == 'F']
@@ -90,17 +88,15 @@ class TemplateAcceptanceTests(unittest.TestCase):
     def test_exact_value_specializations_use_evaluated_identity_and_formal_context(self):
         cases = (
             ('value V:Text', '"\\u00e9"', '"e"+"\\u0301"', True, ''),
-            ('value V:list::<Integer>', '[1,2]', '[1,1+1]', True, ''),
-            ('value V:list::<Integer>', '[1,2]', '[2,1]', False, ''),
-            ('value V:list::<Integer>', '[]', '[]', True, ''),
-            ('type T,value V:list::<T>', 'U,[]', 'Integer,[]', True, '<type U>'),
-            ('type T,value V:list::<T>', 'U,[]', 'Text,[]', True, '<type U>'),
-            ('type T,value V:list::<T>', 'U,[]', 'Integer,[1]', False, '<type U>'),
+            ('value V:list[Integer]', '[1,2]', '[1,1+1]', True, ''),
+            ('value V:list[Integer]', '[1,2]', '[2,1]', False, ''),
+            ('value V:list[Integer]', '[]', '[]', True, ''),
+            ('type T,value V:list[T]', 'U,[]', 'Integer,[]', True, '[type U]'),
+            ('type T,value V:list[T]', 'U,[]', 'Text,[]', True, '[type U]'),
+            ('type T,value V:list[T]', 'U,[]', 'Integer,[1]', False, '[type U]'),
         )
         for formals, pattern, actual, specializes, free in cases:
-            source = (f'module F<{formals}> {{public type Marker=Text}} '
-                      f'specialize{free} module F::<{pattern}> {{public type Marker=Integer}} '
-                      f'export create F::<{actual}> as selected')
+            source = (f'module F[{formals}] {{public type Marker=Text}} specialize{free} module F[{pattern}] {{public type Marker=Integer}} export create F[{actual}] as selected')
             with self.subTest(pattern=pattern, actual=actual):
                 resolver, context = self.routes(source)
                 expected = source.index('specialize') if specializes else 0
@@ -112,13 +108,13 @@ class TemplateAcceptanceTests(unittest.TestCase):
 
     def test_contextual_empty_patterns_order_full_before_partial_in_both_routes(self):
         for concrete in ('Integer', 'Text'):
-            for typed, literal in (('list::<T>', '[]'), ('list::<T>', '([])'),
-                                   ('list::<list::<T>>', '[[],[]]'), ('list::<list::<T>>', '([([]),([])])')):
-                primary = f'module Types {{public intent Limit:Integer requires $>=0}} module F<type T,value V:{typed}> {{}} '
-                partial = f'specialize<type U> module F::<U,{literal}> {{}} '
-                full = f'specialize module F::<{concrete},{literal}> {{}} '
+            for typed, literal in (('list[T]', '[]'), ('list[T]', '([])'),
+                                   ('list[list[T]]', '[[],[]]'), ('list[list[T]]', '([([]),([])])')):
+                primary = f'module Types {{public intent Limit:Integer requires $>=0}} module F[type T,value V:{typed}] {{}} '
+                partial = f'specialize[type U] module F[U,{literal}] {{}} '
+                full = f'specialize module F[{concrete},{literal}] {{}} '
                 for declarations in (partial+full, full+partial):
-                    source = primary+declarations+f'export create F::<{concrete},{literal}> as selected'
+                    source = primary+declarations+f'export create F[{concrete},{literal}] as selected'
                     with self.subTest(concrete=concrete, literal=literal, declarations=declarations):
                         resolver, context = self.routes(source)
                         expected = source.index('specialize module')
@@ -130,7 +126,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
                         self.assertEqual(selected.component.definition.selected_body.syntax['span']['start'], expected)
 
     def test_literal_lists_do_not_erase_nominal_element_types(self):
-        source = ('module Types {public intent Limit:Integer requires $>=0} module F<type T,value V:list::<T>> {} specialize<type U> module F::<U,[]> {} export create F::<Types.Limit,[]> as selected')
+        source = ('module Types {public intent Limit:Integer requires $>=0} module F[type T,value V:list[T]] {} specialize[type U] module F[U,[]] {} export create F[Types.Limit,[]] as selected')
         path = Path('nominal-list.garns').resolve()
         docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
         self.assertTrue(Resolver(docs).run()['diagnostics'])
@@ -140,15 +136,15 @@ class TemplateAcceptanceTests(unittest.TestCase):
     def test_non_deduced_value_patterns_are_ordered_by_evaluated_identity(self):
         for formals, free, pattern, concrete, actual in (
             ('value A:Integer,value B:Integer', 'value N:Integer', 'N,N+1', '1,2', '1,1+1'),
-            ('type T,value V:list::<list::<T>>', 'type U', 'U,[[],[1]]', 'Integer,[[],[1]]', 'Integer,[[],[1]]'),
-            ('type T,value V:list::<T>', 'type U', 'U,[One]', 'Integer,[1]', 'Integer,[1]'),
+            ('type T,value V:list[list[T]]', 'type U', 'U,[[],[1]]', 'Integer,[[],[1]]', 'Integer,[[],[1]]'),
+            ('type T,value V:list[T]', 'type U', 'U,[One]', 'Integer,[1]', 'Integer,[1]'),
             ('type T,value V:T', 'type U', 'U,"a"+"b"', 'Text,"ab"', 'Text,"a"+"b"'),
         ):
-            primary = f'alias One=1; module F<{formals}> {{}} '
-            partial = f'specialize<{free}> module F::<{pattern}> {{}} '
-            full = f'specialize module F::<{concrete}> {{}} '
+            primary = f'alias One=1; module F[{formals}] {{}} '
+            partial = f'specialize[{free}] module F[{pattern}] {{}} '
+            full = f'specialize module F[{concrete}] {{}} '
             for definitions in (partial+full, full+partial):
-                source = primary+definitions+f'export create F::<{actual}> as selected'
+                source = primary+definitions+f'export create F[{actual}] as selected'
                 with self.subTest(pattern=pattern, definitions=definitions):
                     resolver, context = self.routes(source)
                     expected = source.index('specialize module')
@@ -167,13 +163,13 @@ class TemplateAcceptanceTests(unittest.TestCase):
 
     def test_pattern_type_context_distinguishes_substitution_from_bad_definitions(self):
         # A valid dependent value pattern can fail under this substitution.
-        resolver, context = self.routes('module F<type T,value V:T> {} specialize<type U> module F::<U,"x"> {} export create F::<Integer,1> as selected')
+        resolver, context = self.routes('module F[type T,value V:T] {} specialize[type U] module F[U,"x"] {} export create F[Integer,1] as selected')
         self.assertTrue(resolver.candidate_rejections)
         self.assertTrue(context.candidate_rejections)
         for source in (
-            'module F<type T,value V:T> {} specialize module F::<Text,1> {} export create F::<Integer,1> as selected',
-            'module F<value V:Integer> {} specialize<type U> module F::<U> {} export create F::<1> as selected',
-            'module F<type T,value V:T> {} specialize<type U> module F::<U,1+"x"> {} export create F::<Integer,1> as selected',
+            'module F[type T,value V:T] {} specialize module F[Text,1] {} export create F[Integer,1] as selected',
+            'module F[value V:Integer] {} specialize[type U] module F[U] {} export create F[1] as selected',
+            'module F[type T,value V:T] {} specialize[type U] module F[U,1+"x"] {} export create F[Integer,1] as selected',
         ):
             with self.subTest(source=source):
                 path = Path('pattern-context-errors.garns').resolve()
@@ -183,11 +179,11 @@ class TemplateAcceptanceTests(unittest.TestCase):
                 self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
 
     def test_fixed_alias_patterns_receive_the_same_value_type_checks_as_literals(self):
-        for typed, alias, good in (('Integer', '"x"', '1'), ('list::<Integer>', '["x"]', '[1]')):
-            primary = f'module F<value V:{typed}> {{}} '
-            specialized = 'specialize module F::<Bad> {} '
+        for typed, alias, good in (('Integer', '"x"', '1'), ('list[Integer]', '["x"]', '[1]')):
+            primary = f'module F[value V:{typed}] {{}} '
+            specialized = 'specialize module F[Bad] {} '
             for definitions in (primary+specialized, specialized+primary):
-                source = f'alias Bad={alias}; '+definitions+f'export create F::<{good}> as selected'
+                source = f'alias Bad={alias}; '+definitions+f'export create F[{good}] as selected'
                 with self.subTest(typed=typed, definitions=definitions):
                     path = Path('alias-pattern.garns').resolve()
                     docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
@@ -195,22 +191,20 @@ class TemplateAcceptanceTests(unittest.TestCase):
                     result = create_components(collect_modules(docs))
                     self.assertTrue(any(d.severity is Severity.ERROR for d in result.diagnostics))
                     selected_source = (f'alias Bad={alias}; module Data {{'+definitions+
-                        f'public create F::<{good}> as selected}} '
-                        'world App {public create Data as data} create App as app build mainBuild {world app}')
+                        f'public create F[{good}] as selected}} world App {{public create Data as data}} create App as app build mainBuild {{world app}}')
                     docs = {path: tree_document(parse_text(selected_source, self.parser), selected_source, str(path))}
                     _, report, _ = analyze_resolved(docs, path)
                     self.assertTrue(report['diagnostics'])
-        self.routes('alias One=1; module F<value V:Integer> {} specialize module F::<One> {} export create F::<1> as selected')
-        self.routes('module F<value V:Integer>; specialize<value N:Integer> module F::<N> {} export create F::<1> as selected')
-        self.routes('alias TextValue="x"; module F<type T,value V:T> {} specialize<type U> module F::<U,TextValue> {} export create F::<Integer,1> as selected')
+        self.routes('alias One=1; module F[value V:Integer] {} specialize module F[One] {} export create F[1] as selected')
+        self.routes('module F[value V:Integer]; specialize[value N:Integer] module F[N] {} export create F[1] as selected')
+        self.routes('alias TextValue="x"; module F[type T,value V:T] {} specialize[type U] module F[U,TextValue] {} export create F[Integer,1] as selected')
 
     def test_large_literal_and_computed_integer_values_bind_exactly_in_both_routes(self):
         computed = '*'.join(['9999999999']*450)
         for expression, expected in (('9'*4301, 10**4301-1),
                                      (computed, (10**10-1)**450)):
             with self.subTest(kind='product' if '*' in expression else 'literal'):
-                resolver, context = self.routes('module M<value V:Integer> {} '
-                    'export create M::<'+expression+'> as selected')
+                resolver, context = self.routes('module M[value V:Integer] {} export create M['+expression+'] as selected')
                 component, = resolver.components.values()
                 actual, = component.env.values()
                 self.assertEqual(actual.symbol.constant.value, expected)
@@ -233,10 +227,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
         self.assertEqual(identity(nested), identity(equal_nested))
         self.assertNotEqual(identity(nested), identity(IntegerValue(large)))
         computed = '*'.join(['9999999999']*450)
-        source = ('module Data<value Values:list::<Integer>> {public record Row {Id:Integer} '
-                  'public resource Rows of Row {identity(Id) supplied}} '
-                  'world App {public create Data::<['+computed+']> as data} '
-                  'create App as app build mainBuild {world app}')
+        source = ('module Data[value Values:list[Integer]] {public record Row {Id:Integer} public resource Rows of Row {identity(Id) supplied}} world App {public create Data[['+computed+']] as data} create App as app build mainBuild {world app}')
         docs = {path: tree_document(parse_text(source, self.parser), source, str(path))}
         world = from_documents(docs, path).world('App')
         rows, = world.resources()
@@ -246,7 +237,7 @@ class TemplateAcceptanceTests(unittest.TestCase):
         self.assertIsInstance(hash(value.identity), int)
 
     def test_visitor_exposes_values_aliases_and_authored_requires_tree(self):
-        source = ('module Data<value Limit:Integer,value Label:Text,value Numbers:list::<Integer>> {public intent Name:Text requires length($)<=Limit public alias NameAlias=Name; public alias Setting=Label; public alias Items<type T> =list::<T>; public record Row {Id:Integer name:NameAlias numbers:Items::<Integer>} public resource Rows of Row {identity(Id) supplied}} world App {public create Data::<1+2,"e"+"\\u0301",[1,2]> as data} create App as app build mainBuild {world app}')
+        source = ('module Data[value Limit:Integer,value Label:Text,value Numbers:list[Integer]] {public intent Name:Text requires length($)<=Limit public alias NameAlias=Name; public alias Setting=Label; public alias Items[type T] =list[T]; public record Row {Id:Integer name:NameAlias numbers:Items[Integer]} public resource Rows of Row {identity(Id) supplied}} world App {public create Data[1+2,"e"+"\\u0301",[1,2]] as data} create App as app build mainBuild {world app}')
         path = Path('visitor-acceptance.garns').resolve()
         document = tree_document(parse_text(source, self.parser), source, str(path))
         world = from_documents({path: document}, path).world('App')

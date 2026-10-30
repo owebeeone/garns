@@ -30,7 +30,18 @@ def _resolve_type(r, node, scope, env, purpose):
         symbol = Symbol('type_union', 'type_expression', node, r.scope_file(scope), scope)
         return Ref(symbol, env, args=arguments)
     if kind in {'prefix_optional', 'argument_optional', 'optional_generic', 'type_union', 'type_atom'}:
-        arguments = [resolve_type(r, n, scope, env, purpose) for n in children(node)
+        optional_parts = children(node)
+        if kind == 'optional_generic':
+            optional_parts = children(optional_parts[0])
+            if len(optional_parts) != 1:
+                r.error('E_ARITY', 'optional expects exactly one type argument', node, scope)
+        if kind == 'prefix_optional' and len(optional_parts) == 1:
+            grouped = scalar(optional_parts[0])
+            if grouped.get('node') == 'list_literal':
+                optional_parts = children(grouped)
+                if len(optional_parts) != 1:
+                    r.error('E_ARITY', 'optional expects exactly one type argument', node, scope)
+        arguments = [resolve_type(r, n, scope, env, purpose) for n in optional_parts
                      if n['node'] not in {'name_list'}]
         symbol = Symbol('optional' if 'optional' in kind else kind, 'type_expression',
                         node, scope.owner.file if scope.owner else next(
@@ -102,13 +113,13 @@ def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
     if view.name is None:
         ref = resolve_type(r, view.root, scope, env, purpose)
     else:
-        intrinsic = view.name == 'identity' and steps and steps[0].kind == 'application'
+        intrinsic = view.name == 'identity' and steps and steps[0].kind == 'bracket'
         ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
     world_access(r, r.dereference(ref, scope, view.root), scope, view.root)
     def omitted(current, following, syntax):
         if (current.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and
                 not all(formal.uid in current.env for formal in current.symbol.formals) and
-                not (following and (following.kind == 'application' or
+                not (following and (following.kind == 'bracket' or
                      following.kind == 'member' and following.name == 'Surface'))):
             return apply(r, current, [], syntax, scope, env)
         return current
@@ -119,7 +130,12 @@ def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
             ref = r.member(ref, step.name, scope, step.syntax)
             world_access(r, r.dereference(ref, scope, step.syntax), scope, step.syntax)
             ref = omitted(ref, following, step.syntax)
-        elif step.kind == 'application':
+        elif step.kind == 'bracket':
+            if not is_template_family(r, ref, scope, step.syntax):
+                if purpose in {'type', 'constraint', 'instantiate', 'inherit'}:
+                    r.error('E_CONSTRAINT_FORM', 'indexing is not a type or constraint form',
+                            step.syntax, scope, [ref])
+                return expression_type(r, node, scope, env)
             ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
                         step.arguments, application_node=node)
         elif step.kind == 'call' and ref.symbol.kind == 'constraint_constructor':
@@ -142,6 +158,17 @@ def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
             # signature/visibility checks, with their original authored syntax.
             return expression_type(r, node, scope, env)
     return ref
+
+
+def is_template_family(r, ref, scope, node):
+    """Classify a resolved receiver; bracket syntax itself has no fixed meaning."""
+    receiver = r.dereference(ref, scope, node)
+    symbol = receiver.symbol
+    return bool(symbol.formals or symbol.kind in TYPE_KINDS | {
+                    'module', 'world', 'build', 'deployment', 'recipe', 'profile',
+                    'concept', 'constraint_constructor', 'dependent'} or
+                symbol.kind == 'parameter' and 'value' not in symbol.flags or
+                'family' in symbol.flags or symbol.declaration_only)
 
 
 def parameter_kind(ref):
@@ -386,10 +413,10 @@ def compatible(r, actual, expected, scope, node, seen=None):
     if expected.symbol.kind == 'role_constraint':
         owner = expected.symbol.alias
         if actual.symbol.kind == 'parameter' and 'role' in actual.symbol.flags:
-            r.deferred(actual, '<role ownership>', node, scope)
+            r.deferred(actual, '[role ownership]', node, scope)
             return True
         if owner.symbol.kind == 'parameter':
-            r.deferred(owner, '<role ownership>', node, scope)
+            r.deferred(owner, '[role ownership]', node, scope)
             return True
         if not (actual.symbol.kind == 'field' and actual.role_owner is not None and
                 (owner.symbol.kind == 'resource_kind' or
@@ -422,7 +449,7 @@ def compatible(r, actual, expected, scope, node, seen=None):
                         return False
                     provided = provided.args[0]
                 if required.symbol.kind == 'parameter':
-                    r.deferred(required, '<policy parameter>', node, scope)
+                    r.deferred(required, '[policy parameter]', node, scope)
                 elif not compatible(r, provided, required, scope, node, seen.copy()):
                     return False
             return True

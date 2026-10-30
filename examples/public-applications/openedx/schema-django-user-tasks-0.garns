@@ -17,7 +17,7 @@ export module OpenEdxDjangoUserTasksUserTasks {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record UserTaskStatus {
         id: StoredMySQLAutoField key
@@ -26,11 +26,11 @@ export module OpenEdxDjangoUserTasksUserTasks {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_UserTaskStatus.next_modified() on create, change
         uuid: Text default uuid4Factory.next()
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse usertaskstatus_set
         task_id: Valid_UserTaskStatus_task_id_Length
-        parent: optional::<identity::<OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>>
+        parent: optional[identity[OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows]]
         default null
             deletion cascade inverse usertaskstatus_set
         is_container: Boolean default false
@@ -59,10 +59,10 @@ export module OpenEdxDjangoUserTasksUserTasks {
             djangoDefaultClock.now() assigned
             lifecycle_UserTaskArtifact.next_modified() on create, change
         uuid: Text default uuid4Factory.next()
-        column_status: identity::<OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows>
+        column_status: identity[OpenEdxDjangoUserTasksUserTasksOwner.UserTaskStatusRows]
         deletion cascade inverse artifacts
         column_name: Valid_UserTaskArtifact_column_name_Length default "Output"
-        file: optional::<Valid_UserTaskArtifact_file_ConstructorLength>
+        file: optional[Valid_UserTaskArtifact_file_ConstructorLength]
         url: Text
         text: Text
     }

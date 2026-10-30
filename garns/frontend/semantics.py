@@ -123,20 +123,37 @@ def _expression(r, node, scope, env, expected=None):
         if view.name is None:
             ref = expression(r, view.root, scope, env, expected)
         else:
-            intrinsic = view.name == 'identity' and view.steps and view.steps[0].kind == 'application'
+            intrinsic = view.name == 'identity' and view.steps and view.steps[0].kind == 'bracket'
             enum = enum_expected(r, expected, scope, node)
             if enum and enum.symbol.members and view.name in enum.symbol.members.names:
                 ref = r.member(enum, view.name, scope, view.root)
             else:
                 ref = r.builtins.names['identity'] if intrinsic else r.lookup(view.name, scope, env, view.root)
             observe_step(ref, view.root)
-        from .templates import apply
+        from .templates import apply, is_template_family
         for step in view.steps:
             if step.kind == 'member':
                 ref = r.member(ref, step.name, scope, step.syntax)
-            elif step.kind == 'application':
-                ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
-                            list(step.arguments), application_node=node)
+            elif step.kind == 'bracket':
+                if is_template_family(r, ref, scope, step.syntax):
+                    ref = apply(r, ref, list(step.arguments), step.syntax, scope, env,
+                                list(step.arguments), application_node=node)
+                else:
+                    if len(step.arguments) != 1:
+                        r.error('E_ARITY', 'indexing expects exactly one index', step.syntax, scope)
+                    index_type = expression(r, step.arguments[0], scope, env)
+                    if ref.symbol.kind != 'catalogue' and index_type is not None and not compatible(r,
+                            value(r, index_type, scope, step.syntax), r.builtins.names['Integer'],
+                            scope, step.syntax):
+                        r.error('E_INDEX_TYPE', 'index must have Integer type', step.syntax, scope,
+                                dependent=ref.substituted | index_type.substituted)
+                    element = element_type(r, ref, scope, step.syntax)
+                    if element is None:
+                        r.error('E_INDEX_TYPE', 'index target has no resolved element type',
+                                step.syntax, scope, [ref])
+                    ref = Ref(Symbol('<index>', 'value', step.syntax, r.scope_file(scope),
+                                     scope, alias=element), substituted=ref.substituted |
+                              element.substituted | (index_type.substituted if index_type else frozenset()))
             elif step.kind == 'call':
                 call_arguments(r, ref, list(step.arguments), scope, env)
                 if getattr(r, 'references', None):
@@ -226,7 +243,9 @@ def _expression(r, node, scope, env, expected=None):
     if kind in {'list_literal', 'set_literal'}:
         values = [expression(r, n, scope, env, expected) for n in parts]
         symbol = r.builtins.names['list' if kind == 'list_literal' else 'set'].symbol
-        return Ref(symbol, args=tuple(values[:1]))
+        collection = Ref(symbol, args=tuple(value(r, item, scope, node) for item in values[:1]))
+        return Ref(Symbol('<collection>', 'value', node, r.scope_file(scope), scope,
+                          alias=collection))
     if kind in {'query_selection', 'query_clauses', 'query_filtered'}:
         if kind == 'query_clauses' and children(node, 'join_clause'):
             from .collections import query_expression
@@ -245,7 +264,7 @@ def _expression(r, node, scope, env, expected=None):
         projected = [n for n in descendants(node) if n.get('node') == 'projection_item'
                      and '=' in tokens(n)]
         if projected:
-            view = Symbol('<projection>', 'projection_row', node, scope.owner.file, scope,
+            view = Symbol('[projection]', 'projection_row', node, scope.owner.file, scope,
                           alias=target)
             view.members = Scope(scope, view)
             for binding in projected:
@@ -964,7 +983,7 @@ def check_symbol(r, ref):
                     refs = [r.dereference(expression(r, n, scope, ref.env), scope, n)
                             for n in paths]
                     if refs[0].symbol.kind == 'parameter' or refs[1].symbol.kind == 'parameter':
-                        r.deferred(refs[0], '<module equality>', child, scope)
+                        r.deferred(refs[0], '[module equality]', child, scope)
                     elif refs[0].identity() != refs[1].identity():
                         r.error('E_INSTANCE_IDENTITY', 'require module equality is not satisfied',
                                 child, scope, refs)

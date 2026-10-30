@@ -11,7 +11,7 @@ export module OpenEdxEdxCompletionCompletion {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record BlockCompletion {
         created: Instant default djangoDefaultClock.now()
@@ -19,8 +19,8 @@ export module OpenEdxEdxCompletionCompletion {
         modified: Instant default djangoDefaultClock.now()
             assigned lifecycle_BlockCompletion.next_modified() on create, change
         id: StoredMySQLBigAutoField key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse blockcompletion_set
         context_key: Valid_BlockCompletion_context_key_Length
         block_key: Valid_BlockCompletion_block_key_Length

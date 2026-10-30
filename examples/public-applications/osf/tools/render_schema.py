@@ -871,7 +871,7 @@ def main():
         parameters = ''
         if domain not in {'Core', 'Metrics', 'Structures', 'Domains'}:
             imports.append('import "schema-core.garns" as CorePackage')
-            parameters = '<component Core: CorePackage.OsfCore>'
+            parameters = '[component Core: CorePackage.OsfCore]'
         lines = [*imports, '', 'export module Osf' + domain + parameters + ' {']
         if HOST_DEFAULTS[domain]:
             for name, fact in sorted(HOST_DEFAULTS[domain].items()):
@@ -913,7 +913,7 @@ def main():
         print(path.name, path.stat().st_size, len(lines), len(models))
     navigation = ['import "schema-core.garns" as CorePackage',
                   'import "schema-types.garns" as TypePackage select { OsfTypes as T }',
-                  'export module OsfCoreNavigation<component Core: CorePackage.OsfCore> {',
+                  'export module OsfCoreNavigation[component Core: CorePackage.OsfCore] {',
                   '    public signature RelationsHost {']
     for name, fact in sorted(HOST_RELATIONS['Core'].items()):
         if name.startswith('resolve_'):

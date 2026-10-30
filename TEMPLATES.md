@@ -5,6 +5,13 @@ Value arguments use immutable GARNS values. Source expressions and validation
 predicates remain authored ASTs; this evaluation does not select database types,
 flatten records or generate physical names.
 
+Formal parameter headers and explicit applications use square brackets:
+`module Box[type T] {}` and `Box[Integer]`. Indexing uses the same bracket
+suffix; resolution checks whether the receiver denotes a template family or
+an indexable value. There is no double-colon application marker. Comparisons
+inside argument lists, such as `Enabled[N > 0]`, need no extra parentheses.
+Optional types support `optional Text` and `optional[Text]`.
+
 ## Declaration families
 
 The same binding, deduction, substitution and full/partial ordering services
@@ -15,16 +22,16 @@ Functions, predicates and field `use` declarations do not acquire template
 parameter clauses from this change. A field can refer to an applied template.
 
 ```garns
-module Storage<type T> {
+module Storage[type T] {
     public record Row {item:T}
 }
-specialize module Storage::<Text> {
+specialize module Storage[Text] {
     public record Row {item:Text length:Integer}
 }
-specialize<type T> module Storage::<list::<T>> {
+specialize[type T] module Storage[list[T]] {
     public record Row {item:T}
 }
-create Storage::<list::<Integer>> as integers
+create Storage[list[Integer]] as integers
 ```
 
 A full specialization has no free parameter clause. A partial specialization
@@ -38,13 +45,13 @@ Use the same header shape for each declaration kind:
 
 ```garns
 module Types {
-    public type Item<type T> = T
-    specialize type Item::<Text> = Integer
-    specialize<type T> type Item::<list::<T>> = T
+    public type Item[type T] = T
+    specialize type Item[Text] = Integer
+    specialize[type T] type Item[list[T]] = T
 
-    public intent Bounded<value N:Integer>:Integer requires $ >= N
-    public record Box<type T> {item:T}
-    specialize record Box::<Text> {item:Text length:Integer}
+    public intent Bounded[value N:Integer]:Integer requires $ >= N
+    public record Box[type T] {item:T}
+    specialize record Box[Text] {item:Text length:Integer}
 }
 ```
 
@@ -58,9 +65,9 @@ supported compile-time values of the declared type; parsing alone does not
 establish that an expression is evaluable.
 
 ```garns
-module Named<value Label:Text,value Count:Integer,
-             value Indices:list::<Integer> =[],value Enabled:Boolean=true> {}
-create Named::<"crm"+"_sales",1+2*3,[1,2]> as sales
+module Named[value Label:Text,value Count:Integer,
+             value Indices:list[Integer] =[],value Enabled:Boolean=true] {}
+create Named["crm"+"_sales",1+2*3,[1,2]] as sales
 ```
 
 Value kinds are exact integers, strings, Booleans and recursively typed homogeneous
@@ -71,6 +78,8 @@ multiplication. String addition concatenates. Comparisons `==`, `!=`, `<`, `<=`,
 `and` and `or` consume Booleans, with left-to-right short-circuiting. Boolean
 comparisons are not currently admitted. Division, floating-point constants,
 list arithmetic, string slicing and host calls are not compile-time operations.
+The delimiter change does not add compile-time indexing to that whitelist;
+runtime list/catalogue indexing retains its expression-resolution rules.
 Unsupported syntax is diagnosed at resolution; no Python evaluation is used.
 
 Strings contain Unicode scalar text, normalized to NFC on construction and again
@@ -101,14 +110,14 @@ members and calls can pass `supports`; they cannot be evaluated as constants.
 
 ```garns
 module ConceptFlags {public alias enabled=false;}
-concept HasEnabled<module M> = supports(M.enabled)
+concept HasEnabled[module M] = supports(M.enabled)
 
-module GuardedCount<module M,value N:Integer>
+module GuardedCount[module M,value N:Integer]
     requires all evaluate(N >= 0)
-    requires evaluate(HasEnabled::<M>) and evaluate(N > 0)
+    requires evaluate(HasEnabled[M]) and evaluate(N > 0)
 {}
-specialize module GuardedCount::<ConceptFlags,0> {}
-create GuardedCount::<ConceptFlags,0> as guardedEmpty
+specialize module GuardedCount[ConceptFlags,0] {}
+create GuardedCount[ConceptFlags,0] as guardedEmpty
 ```
 
 Ordinary `requires` is local to its declaration, including the primary. The zero
@@ -117,19 +126,19 @@ specialization above therefore survives the primary's false local check.
 a negative count fails that family check. Both clauses precede the existing
 definition tail, can occur in either order, and may each occur at most once.
 Existing value predicates remain separate: in
-`intent Limit<value N:Integer> requires evaluate(N > 0) : Integer requires $ <= N`,
+`intent Limit[value N:Integer] requires evaluate(N > 0) : Integer requires $ <= N`,
 the header guards template admission and the final predicate validates `$`.
 
 Concepts use the same defaults, captures, argument kinds, aliases and
 primary/full/partial specialization services as other declaration families:
 
 ```garns
-concept AdmitsType<type T=Integer> = evaluate(true)
-specialize concept AdmitsType::<Text> = evaluate(false)
-specialize<type U> concept AdmitsType::<list::<U>> = evaluate(AdmitsType::<U>)
-alias AdmitsAlias<type T> = AdmitsType::<T>;
-module ConceptConsumer<type T> requires evaluate(AdmitsAlias::<T>) {}
-create ConceptConsumer::<list::<Integer>> as guardedTypes
+concept AdmitsType[type T=Integer] = evaluate(true)
+specialize concept AdmitsType[Text] = evaluate(false)
+specialize[type U] concept AdmitsType[list[U]] = evaluate(AdmitsType[U])
+alias AdmitsAlias[type T] = AdmitsType[T];
+module ConceptConsumer[type T] requires evaluate(AdmitsAlias[T]) {}
+create ConceptConsumer[list[Integer]] as guardedTypes
 ```
 
 A selected false concept result remains false; it does not retry its primary.
@@ -151,11 +160,11 @@ cannot supply an integer, string or Boolean value operand.
 ## General aliases
 
 ```garns
-alias Items<type T> = list::<T>;
-specialize alias Items::<Text> = Text;
-specialize<type T> alias Items::<list::<T>> = T;
+alias Items[type T] = list[T];
+specialize alias Items[Text] = Text;
+specialize[type T] alias Items[list[T]] = T;
 
-alias NamedStorage = Storage::<Integer>;
+alias NamedStorage = Storage[Integer];
 create NamedStorage as selected
 alias Existing = selected;
 ```
@@ -237,18 +246,18 @@ A creation may attach an ordinary module definition with `target_scope`:
 
 ```garns
 module prefix {}
-module Tag<public value Name:Text,public module Position=prefix> {}
+module Tag[public value Name:Text,public module Position=prefix] {}
 module Accounts {}
-create Accounts as personal target_scope Tag::<"crm">
+create Accounts as personal target_scope Tag["crm"]
 ```
 
 A resource header may supply a base-name module with `target_name`:
 
 ```garns
-module Name<public value Name:Text> {}
-module AccountStore<value TableName:Text> {
+module Name[public value Name:Text] {}
+module AccountStore[value TableName:Text] {
     public record Row {Id:Integer}
-    public resource Accounts of Row target_name Name::<TableName> {identity(Id) supplied}
+    public resource Accounts of Row target_name Name[TableName] {identity(Id) supplied}
 }
 ```
 

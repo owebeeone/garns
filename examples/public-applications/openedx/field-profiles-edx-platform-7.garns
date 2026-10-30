@@ -5,48 +5,48 @@ import "documents.garns" as Documents
 module FieldProfiles_edx_platform_7 {
 
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform10Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
-        CourseOverviewRows>>,
-        optional::<identity::<EdxPlatform10Schema.
+        CourseOverviewRows]],
+        optional[identity[EdxPlatform10Schema.
             OpenEdxEdxPlatformOpenedxCoreContentCourseOverviewsOwner.
-        CourseOverviewRows>>> as DisableProgressPageStackedConfig_courseField
-    create F.DjangoFieldContract::<Integer, Integer> as StudentModule_idField
+        CourseOverviewRows]]] as DisableProgressPageStackedConfig_courseField
+    create F.DjangoFieldContract[Integer, Integer] as StudentModule_idField
 
-    create F.DjangoFieldContract::<Text, Text> as XModuleStudentPrefsField_module_typeField
+    create F.DjangoFieldContract[Text, Text] as XModuleStudentPrefsField_module_typeField
 
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewareOwner.Instant,
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewareOwner.Instant,
         EdxPlatform7Schema.
-        OpenEdxEdxPlatformLmsCoursewareOwner.Instant> as StudentFieldOverride_createdField
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewareOwner.Instant,
+        OpenEdxEdxPlatformLmsCoursewareOwner.Instant] as StudentFieldOverride_createdField
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsCoursewareOwner.Instant,
         EdxPlatform7Schema.
-        OpenEdxEdxPlatformLmsCoursewareOwner.Instant> as StudentFieldOverride_modifiedField
+        OpenEdxEdxPlatformLmsCoursewareOwner.Instant] as StudentFieldOverride_modifiedField
 
 
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsExperimentsOwner.Instant,
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsExperimentsOwner.Instant,
         EdxPlatform7Schema.
-        OpenEdxEdxPlatformLmsExperimentsOwner.Instant> as ExperimentData_createdField
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsExperimentsOwner.Instant,
+        OpenEdxEdxPlatformLmsExperimentsOwner.Instant] as ExperimentData_createdField
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsExperimentsOwner.Instant,
         EdxPlatform7Schema.
-        OpenEdxEdxPlatformLmsExperimentsOwner.Instant> as ExperimentData_modifiedField
+        OpenEdxEdxPlatformLmsExperimentsOwner.Instant] as ExperimentData_modifiedField
 
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.Instant,
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.Instant,
         EdxPlatform7Schema.
         OpenEdxEdxPlatformLmsGradesOwner.
-        Instant> as PersistentSubsectionGrade_createdField
-    create F.DjangoFieldContract::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.Instant,
+        Instant] as PersistentSubsectionGrade_createdField
+    create F.DjangoFieldContract[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.Instant,
         EdxPlatform7Schema.
         OpenEdxEdxPlatformLmsGradesOwner.
-        Instant> as PersistentSubsectionGrade_modifiedField
+        Instant] as PersistentSubsectionGrade_modifiedField
 
-    create F.DjangoFieldContract::<identity::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
-        VisibleBlocksRows>,
-            identity::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.VisibleBlocksRows>> as
+    create F.DjangoFieldContract[identity[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
+        VisibleBlocksRows],
+            identity[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.VisibleBlocksRows]] as
             PersistentSubsectionGrade_visible_blocksField
-    create F.DjangoFieldContract::<identity::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
-        PersistentSubsectionGradeRows>,
-            identity::<EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
-                PersistentSubsectionGradeRows>> as PersistentSubsectionGradeOverride_gradeField
+    create F.DjangoFieldContract[identity[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
+        PersistentSubsectionGradeRows],
+            identity[EdxPlatform7Schema.OpenEdxEdxPlatformLmsGradesOwner.
+                PersistentSubsectionGradeRows]] as PersistentSubsectionGradeOverride_gradeField
 
 
 

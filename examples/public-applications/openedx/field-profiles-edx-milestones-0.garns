@@ -2,21 +2,21 @@ import "schema-edx-milestones-0.garns" as EdxMilestones0Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_milestones_0 {
-    create F.DjangoFieldContract::<EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.Instant,
+    create F.DjangoFieldContract[EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.Instant,
         EdxMilestones0Schema.
-        OpenEdxEdxMilestonesMilestonesOwner.Instant> as Milestone_createdField
-    create F.DjangoFieldContract::<EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.Instant,
+        OpenEdxEdxMilestonesMilestonesOwner.Instant] as Milestone_createdField
+    create F.DjangoFieldContract[EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.Instant,
         EdxMilestones0Schema.
-        OpenEdxEdxMilestonesMilestonesOwner.Instant> as Milestone_modifiedField
-    create F.DjangoFieldContract::<identity::<
+        OpenEdxEdxMilestonesMilestonesOwner.Instant] as Milestone_modifiedField
+    create F.DjangoFieldContract[identity[
         EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.
-        MilestoneRows>,
-            identity::<EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows>> as
+        MilestoneRows],
+            identity[EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.MilestoneRows]] as
             CourseMilestone_milestoneField
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.
-        MilestoneRelationshipTypeRows>,
-            identity::<EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.
-                MilestoneRelationshipTypeRows>> as CourseMilestone_milestone_relationship_typeField
+        MilestoneRelationshipTypeRows],
+            identity[EdxMilestones0Schema.OpenEdxEdxMilestonesMilestonesOwner.
+                MilestoneRelationshipTypeRows]] as CourseMilestone_milestone_relationship_typeField
 
 }

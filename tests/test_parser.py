@@ -39,10 +39,10 @@ class GrammarTests(unittest.TestCase):
         # These deliberately unresolved/illegal semantic references must parse.
         cases = [
             'import "missing.garns" as P select {export Unknown as Renamed}\nexport Renamed',
-            'export module M inherits Missing::<Base> { public override record R { x: Unknown } }',
-            'module M { public operation op(x: optional identity::<Missing>) { authority { denied } effects { remove Unknown } } }',
-            'module M { public type U = identity::<A> | identity::<B> public type X = optional::<identity::<A> | identity::<B>> }',
-            'module M { public record R { x: list::<optional::<identity::<A>>> y: optional set::<T> } }',
+            'export module M inherits Missing[Base] { public override record R { x: Unknown } }',
+            'module M { public operation op(x: optional identity[Missing]) { authority { denied } effects { remove Unknown } } }',
+            'module M { public type U = identity[A] | identity[B] public type X = optional[identity[A] | identity[B]] }',
+            'module M { public record R { x: list[optional[identity[A]]] y: optional set[T] } }',
             'module M { public predicate P() = a < b and c >= d }',
             'module M { public predicate P() = exists X x where x.a and x.b or x.c }',
             'module M { public predicate P() = (exists X x where x.a) and b }',
@@ -54,9 +54,9 @@ class GrammarTests(unittest.TestCase):
                 self.parse(source)
 
     def test_specialization_and_family_syntax(self):
-        self.parse('module F<type T>; specialize<type V> module F::<list::<V>> {} specialize module F::<Text> {} module C<module Maker<type X,type Y>:Surface::<X>.Surface> {}')
-        for source in ['specialize module F<Text>;', 'specialize<type> module F<Text> {}',
-                       'module C<module Maker<>> {}']:
+        self.parse('module F[type T]; specialize[type V] module F[list[V]] {} specialize module F[Text] {} module C[module Maker[type X,type Y]:Surface[X].Surface] {}')
+        for source in ['specialize module F[Text];', 'specialize[type] module F[Text] {}',
+                       'module C[module Maker[]] {}']:
             with self.assertRaises(v.ValidationError):
                 self.parse(source)
 
@@ -107,7 +107,7 @@ class GrammarTests(unittest.TestCase):
             'publicmoduleM {}',
             'module M { public type T = identity<> }',
             'module M { public type T = list<A,> }',
-            'module M { public type T = list::<A }',
+            'module M { public type T = list[A }',
             'module M { public type T = optional }',
             'module M { public type T = optional A | B }',
             'module M { public operation f(a: A b: B) {} }',
@@ -204,7 +204,7 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         document = json.loads(result.stdout)
-        self.assertEqual(document["schema"], "garns.cst.v2")
+        self.assertEqual(document["schema"], "garns.cst.v3")
         self.assertEqual(document["file"], str(path))
 
     def test_crlf_and_unicode_offsets_preserved(self):
@@ -228,7 +228,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             tree = json.loads(result.stdout)
             self.assertEqual(tree['file'], str(path))
-            self.assertEqual(tree['schema'], 'garns.cst.v2')
+            self.assertEqual(tree['schema'], 'garns.cst.v3')
             path.write_text('module Broken {\nunknown stuff\n}')
             result = self.run_cli(path)
             self.assertEqual(result.returncode, 1)

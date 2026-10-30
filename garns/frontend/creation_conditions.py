@@ -84,7 +84,7 @@ class CreationConditions:
             return binder.probes.context.constant_lookup(resolve_names, path)
         def application(syntax):
             view = reference_spine(syntax)
-            if view is None or not any(step.kind == 'application' for step in view.steps):
+            if view is None or not any(step.kind == 'bracket' for step in view.steps):
                 return NotImplemented
             return constant(resolve(syntax))
         def supports(operand):

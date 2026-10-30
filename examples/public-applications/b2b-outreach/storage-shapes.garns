@@ -13,15 +13,15 @@ export module OutreachStorageShapes {
     primitive ObjectId { }
     requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
 
     // backend/app/services/crawling/deduplicate.py:210; HomepageFeatures.
     record HomepageFeaturesRow {
         company_name: Text
         title: Text
         description: Text
-        emails: list::<Text>
-        social: object::<Text,Text>
+        emails: list[Text]
+        social: object[Text,Text]
     }
 
     // backend/app/services/crawling/deduplicate.py:570; DedupScores.
@@ -34,8 +34,8 @@ export module OutreachStorageShapes {
     // backend/app/services/crawling/deduplicate.py:581; DedupEvidence.
     record DedupEvidenceRow {
         new_company_name: optional Text
-        new_emails: list::<Text>
-        new_social: object::<Text,Text>
+        new_emails: list[Text]
+        new_social: object[Text,Text]
     }
 
     // backend/app/services/crawling/deduplicate.py:38; CrawledDomainDocument.
@@ -96,7 +96,7 @@ export module OutreachStorageShapes {
         name: Text
         description: Text
         created_at: Text
-        domains: list::<Text>
+        domains: list[Text]
         status: Text
     }
 
@@ -122,7 +122,7 @@ export module OutreachStorageShapes {
         is_valid: Boolean
         checks: VerificationChecksRow
         reason: optional Text
-        mx_records: list::<Text>
+        mx_records: list[Text]
         smtp_response: optional Text
         verified_at: Text
         verification_time: Float64
@@ -158,7 +158,7 @@ export module OutreachStorageShapes {
     record ChromaEmbeddingRow {
         chunk_id: Text
         document: Text
-        embedding: list::<Float64>
+        embedding: list[Float64]
         metadata: ChromaMetadataRow
     }
     resource ChromaEmbedding of ChromaEmbeddingRow {
@@ -180,10 +180,10 @@ export module OutreachStorageShapes {
 
     // backend/app/db/repositories/sql_crawling_repo.py:21; CrawlRun.diff_summary JSON.
     record CrawlPageDiffRow {
-        added: list::<Text>
-        removed: list::<Text>
-        changed: list::<Text>
-        unchanged: list::<Text>
+        added: list[Text]
+        removed: list[Text]
+        changed: list[Text]
+        unchanged: list[Text]
     }
 
     // backend/app/services/rag/pipeline.py:208; legacy Company.embedding_stats JSON.
@@ -276,34 +276,34 @@ export module OutreachStorageShapes {
         ts: Integer
         fetch_strategy: Text
         fallback_reason: optional Text
-        redirect_chain: optional list::<JsonDocument>
+        redirect_chain: optional list[JsonDocument]
         fetch_metrics: optional JsonDocument
     }
 
     // Decoded JSON-in-Text columns of Company; storage remains Text in postgres.garns.
     record CompanyDecodedPayloadsRow {
-        smykm_notes: optional list::<Text>
+        smykm_notes: optional list[Text]
         vetting_details: optional JsonDocument
     }
     requires pure function encodeCompanyPayloads(value: CompanyDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of Contact; storage remains Text in postgres.garns.
     record ContactDecodedPayloadsRow {
-        extra_metadata: optional object::<Text, JsonDocument>
+        extra_metadata: optional object[Text, JsonDocument]
     }
     requires pure function encodeContactPayloads(value: ContactDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of Product; storage remains Text in postgres.garns.
     record ProductDecodedPayloadsRow {
-        specs: optional object::<Text, JsonDocument>
-        reviews: optional list::<Text | object::<Text, JsonDocument>>
+        specs: optional object[Text, JsonDocument]
+        reviews: optional list[Text | object[Text, JsonDocument]]
     }
     requires pure function encodeProductPayloads(value: ProductDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of EmailVerification; storage remains Text in postgres.garns.
     record EmailVerificationDecodedPayloadsRow {
-        checks_json: optional object::<Text, Boolean>
-        mx_records: optional list::<Text>
+        checks_json: optional object[Text, Boolean]
+        mx_records: optional list[Text]
     }
     requires pure function encodeEmailVerificationPayloads(
         value: EmailVerificationDecodedPayloadsRow)
@@ -311,13 +311,13 @@ export module OutreachStorageShapes {
 
     // Decoded JSON-in-Text columns of Blacklist; storage remains Text in postgres.garns.
     record BlacklistDecodedPayloadsRow {
-        extra_metadata: optional object::<Text, JsonDocument>
+        extra_metadata: optional object[Text, JsonDocument]
     }
     requires pure function encodeBlacklistPayloads(value: BlacklistDecodedPayloadsRow) : Text
 
     // Decoded JSON-in-Text columns of EmailDraft; storage remains Text in postgres.garns.
     record EmailDraftDecodedPayloadsRow {
-        subject_lines: optional list::<Text>
+        subject_lines: optional list[Text]
     }
     requires pure function encodeEmailDraftPayloads(value: EmailDraftDecodedPayloadsRow)
         : Text
@@ -386,11 +386,11 @@ export module OutreachStorageShapes {
 
     // backend/app/services/extraction/extract.py:261; profile builder main_contacts.
     record MergedProfileContactsRow {
-        email: list::<Text>
-        phone: list::<Text>
-        address: list::<Text>
+        email: list[Text]
+        phone: list[Text]
+        address: list[Text]
         contact_page: Text
-        whatsapp: optional list::<Text>
+        whatsapp: optional list[Text]
     }
 
     // backend/app/services/extraction/extract.py:256; profile persisted through SQL shredding,
@@ -399,9 +399,9 @@ export module OutreachStorageShapes {
         domain: Text
         company: Text
         description: Text
-        smykm_notes: list::<Text>
+        smykm_notes: list[Text]
         main_contacts: MergedProfileContactsRow
-        social_media: object::<Text, Text>
+        social_media: object[Text, Text]
         enrichment_status: optional JsonDocument
         enriched_contacts: optional JsonDocument
     }
@@ -410,20 +410,20 @@ export module OutreachStorageShapes {
     record PersistedDiscoveryJobConfigRow {
         keywords: PersistedDiscoveryJobConfigKeywords
         region: Text default "US"
-        search_engines: list::<Text> default ["brave_api"]
+        search_engines: list[Text] default ["brave_api"]
         depth: Text default "fast"
         max_results: PersistedDiscoveryJobConfigMaxResults default 100
         max_results_per_engine: PersistedDiscoveryJobConfigMaxResultsPerEngine default 50
         search_concurrency: PersistedDiscoveryJobConfigSearchConcurrency default 6
         max_queries: PersistedDiscoveryJobConfigMaxQueries default 25
-        negative_keywords: list::<Text> default []
-        geo_regions: list::<Text> default []
-        geo_tlds: list::<Text> default []
+        negative_keywords: list[Text] default []
+        geo_regions: list[Text] default []
+        geo_tlds: list[Text] default []
         min_ecommerce_keywords: PersistedDiscoveryJobConfigMinEcommerceKeywords default 2
         min_relevance_score: PersistedDiscoveryJobConfigMinRelevanceScore default 0.3
         proxy_mode: Text default "standard"
     }
-    intent PersistedDiscoveryJobConfigKeywords: list::<Text> requires length($) >= 1
+    intent PersistedDiscoveryJobConfigKeywords: list[Text] requires length($) >= 1
     intent PersistedDiscoveryJobConfigMaxResults: Integer requires $ >= 1 and $ <= 1000
     intent PersistedDiscoveryJobConfigMaxResultsPerEngine: Integer
         requires $ >= 1 and $ <= 100
@@ -437,11 +437,11 @@ export module OutreachStorageShapes {
     // backend/app/schemas/job.py:162; serialized job configuration, not a SQL CHECK.
     record PersistedEnrichmentJobConfigRow {
         company_ids: PersistedEnrichmentJobConfigCompanyIds
-        enrichment_types: list::<Text> default ["contacts", "products", "social"]
+        enrichment_types: list[Text] default ["contacts", "products", "social"]
         deep_scan: Boolean default false
         linkedin_enabled: Boolean default false
     }
-    intent PersistedEnrichmentJobConfigCompanyIds: list::<Text> requires length($) >= 1
+    intent PersistedEnrichmentJobConfigCompanyIds: list[Text] requires length($) >= 1
 
     // backend/app/schemas/job.py:172; serialized job configuration, not a SQL CHECK.
     record PersistedCrawlingJobConfigRow {
@@ -452,18 +452,18 @@ export module OutreachStorageShapes {
         extract_products: Boolean default true
         screenshot: Boolean default false
     }
-    intent PersistedCrawlingJobConfigCompanyIds: list::<Text> requires length($) >= 1
+    intent PersistedCrawlingJobConfigCompanyIds: list[Text] requires length($) >= 1
     intent PersistedCrawlingJobConfigDepth: Integer requires $ >= 1 and $ <= 5
     intent PersistedCrawlingJobConfigMaxPages: Integer requires $ >= 1 and $ <= 500
 
     // backend/app/schemas/discovery.py:8; serialized job configuration, not a SQL CHECK.
     record AlternativeDiscoveryJobConfigRow {
-        keywords: list::<Text>
-        search_engines: list::<Text> default ["google"]
+        keywords: list[Text]
+        search_engines: list[Text] default ["google"]
         region: Text default "US"
         max_results_per_engine: Integer default 50
         proxy_mode: Text default "none"
-        proxies: optional list::<Text> default null
+        proxies: optional list[Text] default null
         google_api_key: optional Text default null
         google_search_engine_id: optional Text default null
         bing_api_key: optional Text default null
@@ -471,8 +471,8 @@ export module OutreachStorageShapes {
 
     signature EnrichmentDefaults {
         function foundAtWhenFalsey(supplied: optional Text) : Text
-        function metadataWhenFalsey(supplied: optional object::<Text, JsonDocument>)
-            : object::<Text, JsonDocument>
+        function metadataWhenFalsey(supplied: optional object[Text, JsonDocument])
+            : object[Text, JsonDocument]
     }
     requires context enrichmentDefaults: EnrichmentDefaults
 
@@ -483,16 +483,16 @@ export module OutreachStorageShapes {
         source: Text
         verified: Boolean default false
         found_at: Text
-        metadata: object::<Text, JsonDocument>
+        metadata: object[Text, JsonDocument]
     }
 
     record EnrichmentResultValueRow {
         domain: Text
-        phones: list::<EnrichedContactValueRow>
-        whatsapp: list::<EnrichedContactValueRow>
-        linkedin_profiles: list::<EnrichedContactValueRow>
-        social_media: object::<Text, EnrichedContactValueRow>
-        sources_checked: list::<Text>
+        phones: list[EnrichedContactValueRow]
+        whatsapp: list[EnrichedContactValueRow]
+        linkedin_profiles: list[EnrichedContactValueRow]
+        social_media: object[Text, EnrichedContactValueRow]
+        sources_checked: list[Text]
         search_mode: Text
         contact_score: Text
         enriched_at: Text

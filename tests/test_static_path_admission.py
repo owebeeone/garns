@@ -31,20 +31,20 @@ class StaticPathCases:
         self.assertTrue(any((d.origin.site.line,d.origin.site.column)==(line,column)for d in candidate),candidate)
 
     def test_field_binding_labels_reject_all_nonstatic_suffixes(self):
-        for label in ['x()','x[0]','x::<Integer>']:
+        for label in ['x()','x[0]','x[Integer]']:
             with self.subTest(label=label):
                 self.rejected('module M {\nrecord R{x:Integer}\noperation P(){effects{new R{'+label+' =1}}}}',label)
 
     def test_alias_as_rejects_call_index_and_application(self):
-        for target in ['A()','A[0]','A::<Integer>']:
+        for target in ['A()','A[0]','A[Integer]']:
             with self.subTest(target=target):
-                self.rejected('module A<type T>{}\nalias '+target+' as B',target)
+                self.rejected('module A[type T]{}\nalias '+target+' as B',target)
 
     def test_keys_dependencies_and_configuration_slots(self):
         cases=[
             ('module M{record R{x:Integer} resource Rows of R{identity(x()) supplied}}','x()'),
             ('module M{record R{x:Integer} source S of R{key(x[0])}}','x[0]'),
-            ('module M{record R{x:Integer} source S of R{key(x)} query Read(){depends{S::<Integer>} select{S}}}','S::<Integer>'),
+            ('module M{record R{x:Integer} source S of R{key(x)} query Read(){depends{S[Integer]} select{S}}}','S[Integer]'),
             ('world App{} create App as app build mainBuild{world app()}','app()'),
             ('module M{} create M as app deployment mainDeployment{binding app[0] with read}','app[0]'),
             ('module A{} module B{shared inherit A()}','A()'),
@@ -54,15 +54,13 @@ class StaticPathCases:
                 self.rejected(source,offending)
 
     def test_shape_errors_are_hard_even_in_unused_generic_specializations(self):
-        self.rejected('module P{} module F<module M>{} '
-                      'specialize<module M> module F::<M>{alias M() as Invalid} '
-                      'create F::<P> as selected','M()')
+        self.rejected('module P{} module F[module M]{} specialize[module M] module F[M]{alias M() as Invalid} create F[P] as selected','M()')
 
     def test_plain_dotted_labels_and_alias_controls(self):
         for source in [
             'module M{record Address{x:Integer} record R{address:Address} operation P(){effects{new R{address.x=1}}}}',
             'module A{} alias A as B create B as selected',
-            'module Box<type T>{public type Item=T} alias Applied=Box::<Integer>; create Applied as selected',
+            'module Box[type T]{public type Item=T} alias Applied=Box[Integer]; create Applied as selected',
         ]:
             with self.subTest(source=source):
                 documents=self.documents(source)
@@ -73,7 +71,7 @@ class StaticPathCases:
                 self.assertFalse([d for d in result.diagnostics if d.severity is Severity.ERROR],result.diagnostics)
 
     def test_dynamic_lineage_remains_conservative_and_placement_wildcard_is_sibling(self):
-        document=next(iter(self.documents('alias Result=Rows::<Integer>().field;').values()))
+        document=next(iter(self.documents('alias Result=Rows[Integer]().field;').values()))
         self.assertEqual(list(static_path_uses(document['root'])),[])
         pending=[document['root']];path=None
         while pending:

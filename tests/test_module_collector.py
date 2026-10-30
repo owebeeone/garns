@@ -22,9 +22,7 @@ class ModuleCollectorTests(unittest.TestCase):
         return result, result.files[path]
 
     def test_nested_scopes_forward_references_order_and_source_locations(self):
-        source = ('export module Outer<public type T> {\n'
-                  ' module Inner {record Row {id:T} create Later as child}\n'
-                  ' module Later {}\n}')
+        source = ('export module Outer[public type T] {\n module Inner {record Row {id:T} create Later as child}\n module Later {}\n}')
         result, file = self.collect(source)
         self.assertTrue(result.passed, result.diagnostics)
         family = file.scope.lookup('Outer')
@@ -49,7 +47,7 @@ class ModuleCollectorTests(unittest.TestCase):
 
     def test_module_kinds_and_exported_creation_are_preserved(self):
         result, file = self.collect(
-            'world Root<type T> {public type Id=T} export create Root::<Text> as selected build Code {world selected} deployment Hosting {world selected}')
+            'world Root[type T] {public type Id=T} export create Root[Text] as selected build Code {world selected} deployment Hosting {world selected}')
         self.assertTrue(result.passed, result.diagnostics)
         self.assertIsInstance(file.scope.lookup('Root').primary, World)
         self.assertIsInstance(file.scope.lookup('Code'), Build)
@@ -61,8 +59,7 @@ class ModuleCollectorTests(unittest.TestCase):
 
     def test_visibility_modifiers_and_template_parameter_kinds_are_enums(self):
         result, file = self.collect(
-            'module M<public type T, module Maker<type U>, component C> {'
-            ' public replaceable type Id=T private final type Hidden=T}')
+            'module M[public type T, module Maker[type U], component C] { public replaceable type Id=T private final type Hidden=T}')
         self.assertTrue(result.passed, result.diagnostics)
         module = file.scope.lookup('M').primary
         self.assertEqual([p.parameter_kind for p in module.parameters],
@@ -77,7 +74,7 @@ class ModuleCollectorTests(unittest.TestCase):
 
     def test_specializations_are_collected_without_unsafe_syntactic_cache_keys(self):
         result, file = self.collect(
-            'specialize module Box::<Text> {public type Result=Text} module Box<type T> {public type Result=T} specialize<type U> module Box::<list::<U>> {public type Result=U}')
+            'specialize module Box[Text] {public type Result=Text} module Box[type T] {public type Result=T} specialize[type U] module Box[list[U]] {public type Result=U}')
         self.assertTrue(result.passed, result.diagnostics)
         family = file.scope.lookup('Box')
         self.assertIsInstance(family, TemplateFamily)
@@ -99,7 +96,7 @@ class ModuleCollectorTests(unittest.TestCase):
         self.assertIsInstance(file.scope.lookup('B'), Module)
 
     def test_duplicate_formals_report_instead_of_crashing_collection(self):
-        result, file = self.collect('module Bad<type T,type T> {} module Good {}')
+        result, file = self.collect('module Bad[type T,type T] {} module Good {}')
         self.assertFalse(result.passed)
         self.assertEqual(result.diagnostics[0].code, 'E_COLLECT_DUPLICATE')
         self.assertIsInstance(file.scope.lookup('Good'), Module)

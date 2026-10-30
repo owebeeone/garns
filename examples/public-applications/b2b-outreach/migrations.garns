@@ -1,6 +1,6 @@
 // Independently expressed public persistence facts; see inventory.json and mapping.json.
 import "postgres.garns" as SQL select { OutreachPostgres }
-export module OutreachMigrationDDL<component Current: OutreachPostgres> {
+export module OutreachMigrationDDL[component Current: OutreachPostgres] {
     primitive Timestamp { }
     signature ServerDefaultClock { function now() : Timestamp }
     requires context serverDefaultClock: ServerDefaultClock
@@ -10,7 +10,7 @@ export module OutreachMigrationDDL<component Current: OutreachPostgres> {
     primitive ObjectId { }
     requires pure function encodeObjectId(value: ObjectId) : Text
     value JsonDocument = null | Text | Boolean | ExactNumber
-        | list::<JsonDocument> | object::<Text, JsonDocument>
+        | list[JsonDocument] | object[Text, JsonDocument]
 
     // backend/alembic/versions/20260714_postgres_authority.sql:3; organizations.
     record MigrationOrganizationsRow {

@@ -23,7 +23,7 @@ class ConceptsAnalysisTests(unittest.TestCase):
         return analyze_resolved(documents, path)[1]
 
     def test_unused_generic_pending_requirements_do_not_block_selected_world(self):
-        body = ('public type Positive<value N:Integer> requires evaluate(N>0) =Integer requires $>=N public recipe read Run<value N:Integer> requires evaluate(N>0) {} public concept C<value N:Integer> = evaluate(N>0) public alias Alias<value N:Integer> = C::<N>;')
+        body = ('public type Positive[value N:Integer] requires evaluate(N>0) =Integer requires $>=N public recipe read Run[value N:Integer] requires evaluate(N>0) {} public concept C[value N:Integer] = evaluate(N>0) public alias Alias[value N:Integer] = C[N];')
         report = self.analyze(body)
         self.assertEqual(report['diagnostics'], [])
         self.assertTrue(report['complete'])
@@ -34,12 +34,12 @@ class ConceptsAnalysisTests(unittest.TestCase):
         self.assertTrue(whole_file['dependent_obligations'])
 
     def test_independent_definition_errors_are_still_validated(self):
-        report = self.analyze('public type Bad<type T> =Unknown;')
+        report = self.analyze('public type Bad[type T] =Unknown;')
         self.assertFalse(report['complete'])
         self.assertIn('E_NAME', {diagnostic['code'] for diagnostic in report['diagnostics']})
 
     def test_needed_concrete_false_requirement_still_fails(self):
-        report = self.analyze('public type Positive<value N:Integer> requires evaluate(N>0) =Integer; public alias Bound=Positive::<0>;')
+        report = self.analyze('public type Positive[value N:Integer] requires evaluate(N>0) =Integer; public alias Bound=Positive[0];')
         self.assertFalse(report['complete'])
         self.assertIn('E_TEMPLATE_REQUIREMENT', {d['code'] for d in report['diagnostics']})
 

@@ -27,16 +27,16 @@ export module T2Persistence {
         creationDate: optional MillisecondInstant
         units: Int32
         userId: optional ColumnSessionKey
-        identity item: optional identity::<InventoryItems> { inverse reservations }
+        identity item: optional identity[InventoryItems] { inverse reservations }
     }
     public resource Reservations of Reservation { identity(id) generated }
-    public predicate HasReservations(item: identity::<
-        InventoryItems>) = present(item.reservations.id)
+    public predicate HasReservations(item: identity[
+        InventoryItems]) = present(item.reservations.id)
 
     // The map stays embedded; it does not create a line-item collection.
     public record CartItem {
         id: SessionKey
-        content: optional object::<Text, Int32>
+        content: optional object[Text, Int32]
         creationDate: optional MillisecondInstant
         _class: optional Text
     }
@@ -52,7 +52,7 @@ export module T2Persistence {
     // Context is host-bound; clients cannot supply an authoritative creation timestamp.
     public signature ClockProvider { function now(): MillisecondInstant }
     requires context clock: ClockProvider
-    operation create_cart(session: SessionKey, content: object::<Text, Int32>) {
+    operation create_cart(session: SessionKey, content: object[Text, Int32]) {
         effects {
             new CartItems {
                 id=session, content=content, creationDate=clock.now(),
@@ -69,13 +69,13 @@ export module T2Persistence {
         }
     }
     operation create_reservation(units: Int32, session: ColumnSessionKey,
-                                 item: identity::<InventoryItems>) {
+                                 item: identity[InventoryItems]) {
         effects {
             new Reservations { units=units, userId=session, item=item, creationDate=clock.now() }
         }
     }
 
-    public record CartContent { content: optional object::<Text, Int32> }
+    public record CartContent { content: optional object[Text, Int32] }
     public record Product {
         id: optional ProductKey
         name: optional Text
@@ -102,7 +102,7 @@ export module T2Persistence {
         sessionId: optional SessionKey
     }
     // This Java field is serialized as content.
-    public record UpdateCartRequest { difference: optional object::<Text, Int32> }
+    public record UpdateCartRequest { difference: optional object[Text, Int32] }
 
     // Operational JSON values are transient process data, never extra collections.
     public primitive DurationNanos { unit nanosecond }
@@ -135,7 +135,7 @@ export module T2Persistence {
         description: optional Text
         units: Int32
         price: Float64
-        reservations: list::<ReservationDraft>
+        reservations: list[ReservationDraft]
     }
     public record ReservationDraft {
         id: Int32
@@ -146,7 +146,7 @@ export module T2Persistence {
     }
     public record CartDraft {
         id: optional SessionKey
-        content: optional object::<Text, Int32>
+        content: optional object[Text, Int32]
         creationDate: optional MillisecondInstant
     }
     public record OrderDraft {
@@ -162,7 +162,7 @@ export module T2Persistence {
                          units: Int32, price: Float64): InventoryDraft
         function inventoryWithReservations(id: optional ProductKey, name: optional Text,
             description: optional Text, units: Int32, price: Float64,
-            reservations: list::<ReservationDraft>): InventoryDraft
+            reservations: list[ReservationDraft]): InventoryDraft
         function reservationNoArgs(): ReservationDraft
         function reservation(units: Int32, userId: optional SessionKey,
                            item: optional InventoryDraft): ReservationDraft
@@ -171,14 +171,14 @@ export module T2Persistence {
         function cartNoArgs(): CartDraft
         function cartForSession(id: optional SessionKey): CartDraft
         function cartWithContent(id: optional SessionKey,
-                                 content: optional object::<Text, Int32>): CartDraft
-        function cartFromStoredValue(id: optional SessionKey, content: optional object::<Text,
-            Int32>,
+                                 content: optional object[Text, Int32]): CartDraft
+        function cartFromStoredValue(id: optional SessionKey, content: optional object[Text,
+            Int32],
                                   creationDate: optional MillisecondInstant): CartDraft
         function orderNoArgs(): OrderDraft
         function orderForSession(session: optional SessionKey): OrderDraft
         function cartContentNoArgs(): CartContent
-        function cartContent(content: optional object::<Text, Int32>): CartContent
+        function cartContent(content: optional object[Text, Int32]): CartContent
         function productNoArgs(): Product
         function product(id: optional ProductKey, name: optional Text, description: optional Text,
                        units: Int32, price: Float64): Product
@@ -197,7 +197,7 @@ export module T2Persistence {
         function orderRequest(cardNumber: optional Text, cardOwner: optional Text,
                             checksum: optional Text, sessionId: optional SessionKey): OrderRequest
         function updateRequestNoArgs(): UpdateCartRequest
-        function updateRequest(content: optional object::<Text, Int32>): UpdateCartRequest
+        function updateRequest(content: optional object[Text, Int32]): UpdateCartRequest
         function cpuUsageNoArgs(): CPUUsage
         function cpuUsage(timeUnit: optional Text, intervalLength: Int64,
                           minCPUPercentage: Float64): CPUUsage
@@ -222,10 +222,10 @@ export module T2Persistence {
     query order_by_id(id: OrderKey) {
         from OrderItems as order where order.orderId == id show order
     }
-    operation reject_order(order: identity::<OrderItems>) {
+    operation reject_order(order: identity[OrderItems]) {
         effects { set order.status = OrderStatus.FAILURE }
     }
-    operation delete_cart(cart: identity::<CartItems>) {
+    operation delete_cart(cart: identity[CartItems]) {
         effects { remove cart }
     }
     // Source service obligations: checkout creates an order, pays, commits reservations,

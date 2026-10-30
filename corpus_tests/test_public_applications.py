@@ -156,7 +156,7 @@ class PublicApplicationCorpusTests(unittest.TestCase):
         application = contract.parent / "capture-probe.garns"
         sources = {
             contract: contract.read_text(encoding="utf-8"),
-            application: ('import "field-contracts.garns" as fields create fields.DjangoFieldContract::<Text, Integer> as words create fields.DjangoFieldContract::<Integer, Text> as numbers'),
+            application: ('import "field-contracts.garns" as fields create fields.DjangoFieldContract[Text, Integer] as words create fields.DjangoFieldContract[Integer, Text] as numbers'),
         }
         documents = {
             path: tree_document(parse_text(source, self.parser), source, str(path))

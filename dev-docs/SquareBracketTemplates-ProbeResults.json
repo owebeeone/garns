@@ -1,0 +1,19 @@
+{
+  "strict_conflict_free": true,
+  "engine": "python-only",
+  "translated_inputs": 593,
+  "tests": 190,
+  "failures": [
+    {
+      "test": "test_concepts_parser.ConceptsParserTests.test_applied_member_positions_and_call_arguments",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 85, in test_applied_member_positions_and_call_arguments\n    visit(document[\"root\"])\n    ~~~~~^^^^^^^^^^^^^^^^^^\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 84, in visit\n    visit(child)\n    ~~~~~^^^^^^^\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 84, in visit\n    visit(child)\n    ~~~~~^^^^^^^\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 84, in visit\n    visit(child)\n    ~~~~~^^^^^^^\n  [Previous line repeated 5 more times]\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 80, in visit\n    self.assertEqual(source[span[\"start\"]:span[\"end\"]], node[\"text\"])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ':' != '['\n- :\n+ [\n\n"
+    },
+    {
+      "test": "test_concepts_parser.ConceptsParserTests.test_field_name_role_preserves_optional_and_anonymous_rule_tokens",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\projects\\limbo\\garns-wz\\garns\\tests\\test_concepts_parser.py\", line 113, in test_field_name_role_preserves_optional_and_anonymous_rule_tokens\n    self.assertEqual(len(list(tree.find_data('optional_generic'))),1)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0 != 1\n"
+    }
+  ],
+  "errors": [],
+  "skipped": [],
+  "limitation": "Whitespace-padded fixture translation preserves offsets; token widths/CST shapes need interpretation; native requests forced to Python."
+}

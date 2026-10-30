@@ -3,17 +3,17 @@ import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_django_model_utils_0 {
     create
-        F.DjangoFieldContract::<DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
+        F.DjangoFieldContract[DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
             Instant, DjangoModelUtils0Schema.
-        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant> as TimeStampedModel_createdField
+        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant] as TimeStampedModel_createdField
     create
-        F.DjangoFieldContract::<DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
+        F.DjangoFieldContract[DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
             Instant, DjangoModelUtils0Schema.
-        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant> as TimeStampedModel_modifiedField
+        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant] as TimeStampedModel_modifiedField
 
     create
-        F.DjangoFieldContract::<DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
+        F.DjangoFieldContract[DjangoModelUtils0Schema.OpenEdxDjangoModelUtilsModelUtilsOwner.
             Instant, DjangoModelUtils0Schema.
-        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant> as StatusModel_status_changedField
-    create F.DjangoFieldContract::<Text, Text> as UUIDModel_idField
+        OpenEdxDjangoModelUtilsModelUtilsOwner.Instant] as StatusModel_status_changedField
+    create F.DjangoFieldContract[Text, Text] as UUIDModel_idField
 }

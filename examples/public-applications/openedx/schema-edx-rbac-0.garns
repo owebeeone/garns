@@ -8,7 +8,7 @@ export module OpenEdxEdxRbacEdxRbac {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record UserRole {
         created: Instant default djangoDefaultClock.now() assigned
@@ -16,7 +16,7 @@ export module OpenEdxEdxRbacEdxRbac {
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserRole.next_modified() on create, change
         column_name: Valid_UserRole_column_name_Length
-        description: optional::<Text>
+        description: optional[Text]
     }
     public intent Valid_UserRole_column_name_Length: Text requires length($) <= 255
 
@@ -27,8 +27,8 @@ export module OpenEdxEdxRbacEdxRbac {
         modified: Instant default
             djangoDefaultClock.now() assigned
             lifecycle_UserRoleAssignment.next_modified() on create, change
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse userroleassignment_set
         applies_to_all_contexts: Boolean default false
     }

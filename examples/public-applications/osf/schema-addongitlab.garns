@@ -1,7 +1,7 @@
 import "schema-types.garns" as TypePackage select { OsfTypes as T }
 import "schema-core.garns" as CorePackage
 
-export module OsfAddonGitlab<component Core: CorePackage.OsfCore> {
+export module OsfAddonGitlab[component Core: CorePackage.OsfCore] {
     // Current time supplied at each write/default evaluation, never a module-lifetime seed.
     requires value now: T.Timestamp
     requires context identities: T.ObjectIdentifiers
@@ -12,17 +12,17 @@ export module OsfAddonGitlab<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional::<T.Timestamp>
-        identity owner: optional::<identity::<Core.AbstractNodeRows>> { inverse
+        deleted: optional[T.Timestamp]
+        identity owner: optional[identity[Core.AbstractNodeRows]] { inverse
             addons_gitlab_node_settings deletion cascade }
-        identity external_account: optional::<identity::<Core.ExternalAccountRows>> { inverse
+        identity external_account: optional[identity[Core.ExternalAccountRows]] { inverse
             addons_gitlab_node_settings deletion cascade }
-        user: optional::<Text>
-        repo: optional::<Text>
-        repo_id: optional::<Text>
-        hook_id: optional::<Text>
-        hook_secret: optional::<Text>
-        identity user_settings: optional::<identity::<GitlabUserSettingsRows>> { inverse
+        user: optional[Text]
+        repo: optional[Text]
+        repo_id: optional[Text]
+        hook_id: optional[Text]
+        hook_secret: optional[Text]
+        identity user_settings: optional[identity[GitlabUserSettingsRows]] { inverse
             nodesettings_set deletion cascade }
         id: T.Signed32
     }
@@ -37,9 +37,9 @@ export module OsfAddonGitlab<component Core: CorePackage.OsfCore> {
         modified: T.Timestamp assigned now on create, update
         _id: T.BoundedText24 default identities.generate_object_id()
         is_deleted: Boolean default false
-        deleted: optional::<T.Timestamp>
-        identity owner: optional::<identity::<
-            Core.OSFUserRows>> { inverse addons_gitlab_user_settings
+        deleted: optional[T.Timestamp]
+        identity owner: optional[identity[
+            Core.OSFUserRows]] { inverse addons_gitlab_user_settings
             deletion cascade }
         oauth_grants: T.DateTimeAwareDocument default {}
         id: T.Signed32

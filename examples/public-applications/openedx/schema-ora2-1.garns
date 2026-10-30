@@ -3,68 +3,68 @@ export module OpenEdxOra2OpenassessmentXblockOpenassessmentblock {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record OpenAssessmentBlock {
-        editor_assessments_order: optional::<list::<JsonValue>> default
+        editor_assessments_order: optional[list[JsonValue]] default
             sourceDefaults_OpenAssessmentBlock.
         default_OpenAssessmentBlock_editor_assessments_order()
-        display_name: optional::<Text> default "Open Response Assessment"
-        column_start: optional::<Instant> default null
-        due: optional::<Instant> default null
-        weight: optional::<Float64> default null
-        column_name: optional::<Text> default null
-        tags: optional::<list::<JsonValue>> default []
-        parent: optional::<Text> default null
+        display_name: optional[Text] default "Open Response Assessment"
+        column_start: optional[Instant] default null
+        due: optional[Instant] default null
+        weight: optional[Float64] default null
+        column_name: optional[Text] default null
+        tags: optional[list[JsonValue]] default []
+        parent: optional[Text] default null
         allow_latex: Boolean default false
         allow_file_upload: Boolean default false
         allow_multiple_files: Boolean default true
         allow_learner_resubmissions: Boolean default false
-        date_config_type: optional::<Text> default
+        date_config_type: optional[Text] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_date_config_type()
-        file_upload_response_raw: optional::<Text> default null
-        file_upload_type_raw: optional::<Text> default null
+        file_upload_response_raw: optional[Text] default null
+        file_upload_type_raw: optional[Text] default null
         has_saved: Boolean default false
-        leaderboard_show: optional::<Integer> default 0
+        leaderboard_show: optional[Integer] default 0
         no_peers: Boolean default false
-        prompt: optional::<Text> default sourceDefaults_OpenAssessmentBlock.
+        prompt: optional[Text] default sourceDefaults_OpenAssessmentBlock.
         default_OpenAssessmentBlock_prompt()
-        prompts_type: optional::<Text> default "text"
-        resubmissions_grace_period: optional::<Text> default ""
-        rubric_criteria: optional::<list::<JsonValue>> default
+        prompts_type: optional[Text] default "text"
+        resubmissions_grace_period: optional[Text] default ""
+        rubric_criteria: optional[list[JsonValue]] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_rubric_criteria()
-        rubric_feedback_prompt: optional::<Text> default
+        rubric_feedback_prompt: optional[Text] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_rubric_feedback_prompt()
-        rubric_feedback_default_text: optional::<Text> default
+        rubric_feedback_default_text: optional[Text] default
             sourceDefaults_OpenAssessmentBlock.
         default_OpenAssessmentBlock_rubric_feedback_default_text()
-        rubric_assessments: optional::<list::<JsonValue>> default
+        rubric_assessments: optional[list[JsonValue]] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_rubric_assessments()
-        saved_files_descriptions: optional::<Text> default ""
-        saved_files_names: optional::<Text> default ""
-        saved_files_sizes: optional::<Text> default ""
-        saved_response: optional::<Text> default ""
-        selected_teamset_id: optional::<Text> default ""
+        saved_files_descriptions: optional[Text] default ""
+        saved_files_names: optional[Text] default ""
+        saved_files_sizes: optional[Text] default ""
+        saved_response: optional[Text] default ""
+        selected_teamset_id: optional[Text] default ""
         show_rubric_during_response: Boolean default false
-        submission_due: optional::<Text> default
+        submission_due: optional[Text] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_submission_due()
-        submission_start: optional::<Text> default
+        submission_start: optional[Text] default
             sourceDefaults_OpenAssessmentBlock.default_OpenAssessmentBlock_submission_start()
-        submission_uuid: optional::<Text> default null
+        submission_uuid: optional[Text] default null
         teams_enabled: Boolean default false
-        text_response_raw: optional::<Text> default "required"
-        text_response_editor: optional::<Text> default "text"
-        title: optional::<Text> default "Open Response Assessment"
-        white_listed_file_types: optional::<list::<JsonValue>> default []
+        text_response_raw: optional[Text] default "required"
+        text_response_editor: optional[Text] default "text"
+        title: optional[Text] default "Open Response Assessment"
+        white_listed_file_types: optional[list[JsonValue]] default []
     }
     signature SourceDefaults_OpenAssessmentBlock {
-        function default_OpenAssessmentBlock_editor_assessments_order() : list::<JsonValue>
+        function default_OpenAssessmentBlock_editor_assessments_order() : list[JsonValue]
         function default_OpenAssessmentBlock_date_config_type() : Text
         function default_OpenAssessmentBlock_prompt() : Text
-        function default_OpenAssessmentBlock_rubric_criteria() : list::<JsonValue>
+        function default_OpenAssessmentBlock_rubric_criteria() : list[JsonValue]
         function default_OpenAssessmentBlock_rubric_feedback_prompt() : Text
         function default_OpenAssessmentBlock_rubric_feedback_default_text() : Text
-        function default_OpenAssessmentBlock_rubric_assessments() : list::<JsonValue>
+        function default_OpenAssessmentBlock_rubric_assessments() : list[JsonValue]
         function default_OpenAssessmentBlock_submission_due() : Text
         function default_OpenAssessmentBlock_submission_start() : Text
     }
@@ -75,14 +75,14 @@ export module OpenEdxOra2OpenassessmentXblockStudioMixin {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record StudioMixin {
-        editor_assessments_order: optional::<list::<JsonValue>> default
+        editor_assessments_order: optional[list[JsonValue]] default
             sourceDefaults_StudioMixin.default_StudioMixin_editor_assessments_order()
     }
     signature SourceDefaults_StudioMixin {
-        function default_StudioMixin_editor_assessments_order() : list::<JsonValue>
+        function default_StudioMixin_editor_assessments_order() : list[JsonValue]
     }
     requires context sourceDefaults_StudioMixin: SourceDefaults_StudioMixin
 }

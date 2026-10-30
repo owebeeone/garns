@@ -1,4 +1,4 @@
-"""Collect candidate module structures from garns.cst.v2 positioned syntax trees.
+"""Collect candidate module structures from garns.cst.v3 positioned syntax trees.
 
 This is a declaration pass, not resolution: it neither loads imports, chooses
 specializations, binds arguments, evaluates expressions nor creates components.
@@ -316,8 +316,8 @@ class Collector:
 def collect_modules(documents: Mapping[Path, Mapping[str, object]]) -> Collection:
     collector = Collector()
     for filename, document in documents.items():
-        if document.get('schema') != 'garns.cst.v2' or document.get('root', {}).get('node') != 'start':
-            raise ValueError('collect_modules requires positioned garns.cst.v2 documents')
+        if document.get('schema') != 'garns.cst.v3' or document.get('root', {}).get('node') != 'start':
+            raise ValueError('collect_modules requires positioned garns.cst.v3 documents')
         path = Path(filename).resolve()
         file = CollectedFile(path, document['root'])
         collector.result.files[path] = file

@@ -19,14 +19,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record BlackboardGlobalConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_BlackboardGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse blackboardglobalconfiguration_set
         enabled: Boolean default false
         app_key: Valid_BlackboardGlobalConfiguration_app_key_Length default ""
@@ -48,10 +48,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_BlackboardEnterpriseCustomerConfiguration.next_modified() on create, change
-        deleted_at: optional::<Instant>
+        deleted_at: optional[Instant]
         display_name: Valid_BlackboardEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-        EnterpriseCustomerRows> inverse blackboardenterprisecustomerconfiguration_set deletion
+        enterprise_customer: identity[EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows] inverse blackboardenterprisecustomerconfiguration_set deletion
         cascade
         idp_id: Valid_BlackboardEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -62,13 +62,13 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         VarcharBound_e9c3537e2036ac default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional::<Instant>
-        last_content_sync_attempted_at: optional::<Instant>
-        last_learner_sync_attempted_at: optional::<Instant>
-        last_sync_errored_at: optional::<Instant>
-        last_content_sync_errored_at: optional::<Instant>
-        last_learner_sync_errored_at: optional::<Instant>
-        last_modified_at: optional::<Instant> assigned
+        last_sync_attempted_at: optional[Instant]
+        last_content_sync_attempted_at: optional[Instant]
+        last_learner_sync_attempted_at: optional[Instant]
+        last_sync_errored_at: optional[Instant]
+        last_content_sync_errored_at: optional[Instant]
+        last_learner_sync_errored_at: optional[Instant]
+        last_modified_at: optional[Instant] assigned
             lifecycle_BlackboardEnterpriseCustomerConfiguration.next_last_modified_at() on create,
             change
         decrypted_client_id: Text default ""
@@ -107,37 +107,37 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional::<Text>
+        enterprise_customer_uuid: optional[Text]
         user_email:
-        optional::<VarcharBound_8f7daa09908221>
-        plugin_configuration_id: optional::<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
+        optional[VarcharBound_8f7daa09908221]
+        plugin_configuration_id: optional[StoredMySQLIntegerField]
+        enterprise_course_enrollment_id: optional[StoredMySQLIntegerField]
         course_id: VarcharBound_1035f375d1910d
         content_title:
-        optional::<VarcharBound_dbf2d6084b2b93>
+        optional[VarcharBound_dbf2d6084b2b93]
         default null
         course_completed: Boolean default true
         progress_status:
         VarcharBound_ce49bdbf0d07f4
-        completed_timestamp: optional::<Instant>
+        completed_timestamp: optional[Instant]
         instructor_name:
         VarcharBound_9bea0cfb7b6a8b
-        grade: optional::<Float64>
-        total_hours: optional::<Float64>
+        grade: optional[Float64]
+        total_hours: optional[Float64]
         subsection_id:
-        optional::<VarcharBound_b202df219c7467>
+        optional[VarcharBound_b202df219c7467]
         subsection_name:
-        optional::<VarcharBound_9cd5f811d081de>
+        optional[VarcharBound_9cd5f811d081de]
         column_status:
-        optional::<VarcharBound_90dd234a5e4f0a>
-        error_message: optional::<Text>
+        optional[VarcharBound_90dd234a5e4f0a]
+        error_message: optional[Text]
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional::<VarcharBound_f912b73504e786> default null
+        optional[VarcharBound_f912b73504e786] default null
         api_record:
-            optional::<identity::<EdxEnterprise3Schema.
+            optional[identity[EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
-        ApiResponseRecordRows>> deletion cascade inverse
+        ApiResponseRecordRows]] deletion cascade inverse
         blackboardlearnerassessmentdatatransmissionaudit
         blackboard_user_email:
         VarcharBound_85397c9992f026
@@ -180,36 +180,36 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_BlackboardLearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional::<Text>
-        user_email: optional::<Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional::<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional[Text]
+        user_email: optional[Valid_BlackboardLearnerDataTransmissionAudit_user_email_Length]
+        plugin_configuration_id: optional[StoredMySQLIntegerField]
+        enterprise_course_enrollment_id: optional[StoredMySQLIntegerField]
         course_id: Valid_BlackboardLearnerDataTransmissionAudit_course_id_Length
-        content_title: optional::<Valid_BlackboardLearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional[Valid_BlackboardLearnerDataTransmissionAudit_content_title_Length]
         default null
         course_completed: Boolean default true
         progress_status: Valid_BlackboardLearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional::<Instant>
+        completed_timestamp: optional[Instant]
         instructor_name: Valid_BlackboardLearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional::<Float64>
-        total_hours: optional::<Float64>
-        subsection_id: optional::<Valid_BlackboardLearnerDataTransmissionAudit_subsection_id_Length>
+        grade: optional[Float64]
+        total_hours: optional[Float64]
+        subsection_id: optional[Valid_BlackboardLearnerDataTransmissionAudit_subsection_id_Length]
         subsection_name:
-        optional::<Valid_BlackboardLearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional::<Valid_BlackboardLearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional::<Text>
+        optional[Valid_BlackboardLearnerDataTransmissionAudit_subsection_name_Length]
+        column_status: optional[Valid_BlackboardLearnerDataTransmissionAudit_column_status_Length]
+        error_message: optional[Text]
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional::<VarcharBound_39c45dca801889>
+        optional[VarcharBound_39c45dca801889]
         default null
         api_record:
-            optional::<identity::<EdxEnterprise3Schema.
+            optional[identity[EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
-        ApiResponseRecordRows>> deletion cascade inverse blackboardlearnerdatatransmissionaudit
+        ApiResponseRecordRows]] deletion cascade inverse blackboardlearnerdatatransmissionaudit
         blackboard_user_email:
         VarcharBound_6e2e05bef4eab6
         blackboard_completed_timestamp:
-        optional::<VarcharBound_44682b4612effe>
+        optional[VarcharBound_44682b4612effe]
     }
     public resource BlackboardLearnerDataTransmissionAuditRows of
         BlackboardLearnerDataTransmissionAudit {
@@ -250,7 +250,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsBlackboard {
     signature Lifecycle_BlackboardEnterpriseCustomerConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional::<Instant>
+        function next_last_modified_at() : optional[Instant]
     }
     requires context lifecycle_BlackboardEnterpriseCustomerConfiguration:
         Lifecycle_BlackboardEnterpriseCustomerConfiguration
@@ -300,7 +300,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CanvasEnterpriseCustomerConfiguration {
         id: StoredMySQLAutoField key
@@ -310,10 +310,10 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CanvasEnterpriseCustomerConfiguration.next_modified() on create, change
-        deleted_at: optional::<Instant>
+        deleted_at: optional[Instant]
         display_name: Valid_CanvasEnterpriseCustomerConfiguration_display_name_Length default ""
-        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-        EnterpriseCustomerRows> inverse canvasenterprisecustomerconfiguration_set deletion cascade
+        enterprise_customer: identity[EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows] inverse canvasenterprisecustomerconfiguration_set deletion cascade
         idp_id: Valid_CanvasEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
         dry_run_mode_enabled: Boolean default false
@@ -323,18 +323,18 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         VarcharBound_0999daaf30f535 default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional::<Instant>
-        last_content_sync_attempted_at: optional::<Instant>
-        last_learner_sync_attempted_at: optional::<Instant>
-        last_sync_errored_at: optional::<Instant>
-        last_content_sync_errored_at: optional::<Instant>
-        last_learner_sync_errored_at: optional::<Instant>
-        last_modified_at: optional::<Instant> assigned
+        last_sync_attempted_at: optional[Instant]
+        last_content_sync_attempted_at: optional[Instant]
+        last_learner_sync_attempted_at: optional[Instant]
+        last_sync_errored_at: optional[Instant]
+        last_content_sync_errored_at: optional[Instant]
+        last_learner_sync_errored_at: optional[Instant]
+        last_modified_at: optional[Instant] assigned
             lifecycle_CanvasEnterpriseCustomerConfiguration.next_last_modified_at() on create,
             change
-        decrypted_client_id: optional::<Text> default ""
-        decrypted_client_secret: optional::<Text> default ""
-        canvas_account_id: optional::<StoredMySQLBigIntegerField>
+        decrypted_client_id: optional[Text] default ""
+        decrypted_client_secret: optional[Text] default ""
+        canvas_account_id: optional[StoredMySQLBigIntegerField]
         canvas_base_url: Valid_CanvasEnterpriseCustomerConfiguration_canvas_base_url_Length default
         ""
         refresh_token: Valid_CanvasEnterpriseCustomerConfiguration_refresh_token_Length
@@ -369,35 +369,35 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerAssessmentDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional::<Text>
-        user_email: optional::<Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional::<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional[Text]
+        user_email: optional[Valid_CanvasLearnerAssessmentDataTransmissionAudit_user_email_Length]
+        plugin_configuration_id: optional[StoredMySQLIntegerField]
+        enterprise_course_enrollment_id: optional[StoredMySQLIntegerField]
         course_id: Valid_CanvasLearnerAssessmentDataTransmissionAudit_course_id_Length
         content_title:
-        optional::<VarcharBound_5c2db363af8757> default
+        optional[VarcharBound_5c2db363af8757] default
         null
         course_completed: Boolean default true
         progress_status: VarcharBound_562ccea3da41d5
-        completed_timestamp: optional::<Instant>
+        completed_timestamp: optional[Instant]
         instructor_name: VarcharBound_0d7f82e96536d0
-        grade: optional::<Float64>
-        total_hours: optional::<Float64>
+        grade: optional[Float64]
+        total_hours: optional[Float64]
         subsection_id:
-        optional::<VarcharBound_5eb85d13500669>
+        optional[VarcharBound_5eb85d13500669]
         subsection_name:
-        optional::<VarcharBound_a5bead452d055b>
+        optional[VarcharBound_a5bead452d055b]
         column_status:
-        optional::<VarcharBound_f82c9027e25fc1>
-        error_message: optional::<Text>
+        optional[VarcharBound_f82c9027e25fc1]
+        error_message: optional[Text]
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional::<VarcharBound_40a3f7103459d0>
+        optional[VarcharBound_40a3f7103459d0]
         default null
         api_record:
-            optional::<identity::<EdxEnterprise3Schema.
+            optional[identity[EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
-        ApiResponseRecordRows>> deletion cascade inverse
+        ApiResponseRecordRows]] deletion cascade inverse
         canvaslearnerassessmentdatatransmissionaudit
         canvas_user_email:
         VarcharBound_23cf3be9c8dace
@@ -438,34 +438,34 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CanvasLearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional::<Text>
-        user_email: optional::<Valid_CanvasLearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional::<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional[Text]
+        user_email: optional[Valid_CanvasLearnerDataTransmissionAudit_user_email_Length]
+        plugin_configuration_id: optional[StoredMySQLIntegerField]
+        enterprise_course_enrollment_id: optional[StoredMySQLIntegerField]
         course_id: Valid_CanvasLearnerDataTransmissionAudit_course_id_Length
-        content_title: optional::<Valid_CanvasLearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional[Valid_CanvasLearnerDataTransmissionAudit_content_title_Length]
         default null
         course_completed: Boolean default true
         progress_status: Valid_CanvasLearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional::<Instant>
+        completed_timestamp: optional[Instant]
         instructor_name: Valid_CanvasLearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional::<Valid_CanvasLearnerDataTransmissionAudit_grade_Length>
-        total_hours: optional::<Float64>
-        subsection_id: optional::<Valid_CanvasLearnerDataTransmissionAudit_subsection_id_Length>
-        subsection_name: optional::<Valid_CanvasLearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional::<Valid_CanvasLearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional::<Text>
+        grade: optional[Valid_CanvasLearnerDataTransmissionAudit_grade_Length]
+        total_hours: optional[Float64]
+        subsection_id: optional[Valid_CanvasLearnerDataTransmissionAudit_subsection_id_Length]
+        subsection_name: optional[Valid_CanvasLearnerDataTransmissionAudit_subsection_name_Length]
+        column_status: optional[Valid_CanvasLearnerDataTransmissionAudit_column_status_Length]
+        error_message: optional[Text]
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional::<VarcharBound_cfbee5a53b510b> default
+        optional[VarcharBound_cfbee5a53b510b] default
         null
         api_record:
-            optional::<identity::<EdxEnterprise3Schema.
+            optional[identity[EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
-        ApiResponseRecordRows>> deletion cascade inverse canvaslearnerdatatransmissionaudit
+        ApiResponseRecordRows]] deletion cascade inverse canvaslearnerdatatransmissionaudit
         canvas_user_email: Valid_CanvasLearnerDataTransmissionAudit_canvas_user_email_Length
         canvas_completed_timestamp:
-        optional::<VarcharBound_81a645c0e18b00>
+        optional[VarcharBound_81a645c0e18b00]
     }
     public resource CanvasLearnerDataTransmissionAuditRows of CanvasLearnerDataTransmissionAudit {
         identity(id) generated
@@ -500,7 +500,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCanvas {
     signature Lifecycle_CanvasEnterpriseCustomerConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional::<Instant>
+        function next_last_modified_at() : optional[Instant]
     }
     requires context lifecycle_CanvasEnterpriseCustomerConfiguration:
         Lifecycle_CanvasEnterpriseCustomerConfiguration
@@ -544,14 +544,14 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record CornerstoneGlobalConfiguration {
         id: StoredMySQLAutoField key
         change_date: Instant assigned lifecycle_CornerstoneGlobalConfiguration.next_change_date() on
             create
-        changed_by: optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        changed_by: optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
         deletion restrict inverse cornerstoneglobalconfiguration_set
         enabled: Boolean default false
         completion_status_api_path:
@@ -582,11 +582,11 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_modified() on create, change
-        deleted_at: optional::<Instant>
+        deleted_at: optional[Instant]
         display_name: Valid_CornerstoneEnterpriseCustomerConfiguration_display_name_Length default
         ""
-        enterprise_customer: identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-        EnterpriseCustomerRows> inverse cornerstoneenterprisecustomerconfiguration_set deletion
+        enterprise_customer: identity[EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+        EnterpriseCustomerRows] inverse cornerstoneenterprisecustomerconfiguration_set deletion
         cascade
         idp_id: Valid_CornerstoneEnterpriseCustomerConfiguration_idp_id_Length default ""
         active: Boolean
@@ -597,19 +597,19 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         VarcharBound_7802efebeefbfe default ""
         catalogs_to_transmit: Text default ""
         disable_learner_data_transmissions: Boolean default false
-        last_sync_attempted_at: optional::<Instant>
-        last_content_sync_attempted_at: optional::<Instant>
-        last_learner_sync_attempted_at: optional::<Instant>
-        last_sync_errored_at: optional::<Instant>
-        last_content_sync_errored_at: optional::<Instant>
-        last_learner_sync_errored_at: optional::<Instant>
-        last_modified_at: optional::<Instant> assigned
+        last_sync_attempted_at: optional[Instant]
+        last_content_sync_attempted_at: optional[Instant]
+        last_learner_sync_attempted_at: optional[Instant]
+        last_sync_errored_at: optional[Instant]
+        last_content_sync_errored_at: optional[Instant]
+        last_learner_sync_errored_at: optional[Instant]
+        last_modified_at: optional[Instant] assigned
             lifecycle_CornerstoneEnterpriseCustomerConfiguration.next_last_modified_at() on create,
             change
         cornerstone_base_url:
         VarcharBound_ecf9e7e284d053
         session_token: Valid_CornerstoneEnterpriseCustomerConfiguration_session_token_Length
-        session_token_modified: optional::<Instant>
+        session_token_modified: optional[Instant]
         disable_subject_metadata_transmission: Boolean default false
     }
     public resource CornerstoneEnterpriseCustomerConfigurationRows of
@@ -635,37 +635,37 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
         modified: Instant default
             djangoDefaultClock.now() assigned
         lifecycle_CornerstoneLearnerDataTransmissionAudit.next_modified() on create, change
-        enterprise_customer_uuid: optional::<Text>
-        user_email: optional::<Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length>
-        plugin_configuration_id: optional::<StoredMySQLIntegerField>
-        enterprise_course_enrollment_id: optional::<StoredMySQLIntegerField>
+        enterprise_customer_uuid: optional[Text]
+        user_email: optional[Valid_CornerstoneLearnerDataTransmissionAudit_user_email_Length]
+        plugin_configuration_id: optional[StoredMySQLIntegerField]
+        enterprise_course_enrollment_id: optional[StoredMySQLIntegerField]
         course_id: Valid_CornerstoneLearnerDataTransmissionAudit_course_id_Length
-        content_title: optional::<
-            Valid_CornerstoneLearnerDataTransmissionAudit_content_title_Length>
+        content_title: optional[
+            Valid_CornerstoneLearnerDataTransmissionAudit_content_title_Length]
         default null
         course_completed: Boolean default false
         progress_status: Valid_CornerstoneLearnerDataTransmissionAudit_progress_status_Length
-        completed_timestamp: optional::<Instant>
+        completed_timestamp: optional[Instant]
         instructor_name: Valid_CornerstoneLearnerDataTransmissionAudit_instructor_name_Length
-        grade: optional::<Valid_CornerstoneLearnerDataTransmissionAudit_grade_Length>
-        total_hours: optional::<Float64>
-        subsection_id: optional::<
-            Valid_CornerstoneLearnerDataTransmissionAudit_subsection_id_Length>
+        grade: optional[Valid_CornerstoneLearnerDataTransmissionAudit_grade_Length]
+        total_hours: optional[Float64]
+        subsection_id: optional[
+            Valid_CornerstoneLearnerDataTransmissionAudit_subsection_id_Length]
         subsection_name:
-        optional::<Valid_CornerstoneLearnerDataTransmissionAudit_subsection_name_Length>
-        column_status: optional::<
-            Valid_CornerstoneLearnerDataTransmissionAudit_column_status_Length>
-        error_message: optional::<Text>
+        optional[Valid_CornerstoneLearnerDataTransmissionAudit_subsection_name_Length]
+        column_status: optional[
+            Valid_CornerstoneLearnerDataTransmissionAudit_column_status_Length]
+        error_message: optional[Text]
         is_transmitted: Boolean default false
         friendly_status_message:
-        optional::<VarcharBound_7dab2449537514>
+        optional[VarcharBound_7dab2449537514]
         default null
         api_record:
-            optional::<identity::<EdxEnterprise3Schema.
+            optional[identity[EdxEnterprise3Schema.
                 OpenEdxEdxEnterpriseIntegratedChannelsIntegratedChannelOwner.
-        ApiResponseRecordRows>> deletion cascade inverse cornerstonelearnerdatatransmissionaudit
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        ApiResponseRecordRows]] deletion cascade inverse cornerstonelearnerdatatransmissionaudit
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse
         cornerstone_transmission_audit
         user_guid: Valid_CornerstoneLearnerDataTransmissionAudit_user_guid_Length
@@ -728,7 +728,7 @@ export module OpenEdxEdxEnterpriseIntegratedChannelsCornerstone {
     signature Lifecycle_CornerstoneEnterpriseCustomerConfiguration {
         function next_created() : Instant
         function next_modified() : Instant
-        function next_last_modified_at() : optional::<Instant>
+        function next_last_modified_at() : optional[Instant]
     }
     requires context lifecycle_CornerstoneEnterpriseCustomerConfiguration:
         Lifecycle_CornerstoneEnterpriseCustomerConfiguration

@@ -6,12 +6,12 @@ module FieldProfiles_django_waffle_0 {
 
 
     create
-        F.DjangoFieldContract::<identity::<
-            DjangoWaffle0Schema.OpenEdxDjangoWaffleWaffleOwner.FlagRows>,
-        identity::<DjangoWaffle0Schema.OpenEdxDjangoWaffleWaffleOwner.FlagRows>> as groups_flagField
+        F.DjangoFieldContract[identity[
+            DjangoWaffle0Schema.OpenEdxDjangoWaffleWaffleOwner.FlagRows],
+        identity[DjangoWaffle0Schema.OpenEdxDjangoWaffleWaffleOwner.FlagRows]] as groups_flagField
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>,
-        identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>> as groups_groupField
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows],
+        identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows]] as groups_groupField
 }

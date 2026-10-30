@@ -50,26 +50,26 @@ this feature introduces no copied IR or backend lowering decisions.
 ## Proposed declaration and application syntax
 
 ```garns
-concept Positive<value N:Integer> = evaluate(N > 0)
+concept Positive[value N:Integer] = evaluate(N > 0)
 
-module Buffer<value N:Integer> requires evaluate(Positive<N>) {
+module Buffer[value N:Integer] requires evaluate(Positive<N>) {
 }
 
-module InlineBuffer<value N:Integer> requires evaluate(N > 0) {
+module InlineBuffer[value N:Integer] requires evaluate(N > 0) {
 }
 ```
 
 The two requirement scopes are explicit:
 
 ```garns
-module BufferFamily<value N:Integer>
+module BufferFamily[value N:Integer]
     requires all evaluate(N >= 0)
     requires evaluate(N > 0)
 {
     // Primary candidate: positive counts only.
 }
 
-specialize module BufferFamily<0> {
+specialize module BufferFamily[0] {
     // Zero satisfies the family rule, despite failing the primary's local guard.
 }
 ```
@@ -89,20 +89,20 @@ before its existing definition tail. Apply that position uniformly to primary,
 full and partial declaration forms. For example:
 
 ```garns
-module Storage<type T> {
+module Storage[type T] {
 }
 
-specialize<type T> module Storage<list<T>> requires supports(T.Key) {
+specialize[type T] module Storage[list<T]> requires supports(T.Key) {
 }
 
-alias CheckedBuffer<value N:Integer> requires evaluate(N > 0) = Buffer<N>;
+alias CheckedBuffer[value N:Integer] requires evaluate(N > 0) = Buffer<N>;
 ```
 
 This placement also separates template eligibility from existing value predicates:
 
 ```garns
 module Types {
-    public intent Bounded<value N:Integer> requires evaluate(N > 0)
+    public intent Bounded[value N:Integer] requires evaluate(N > 0)
         = Integer requires $ >= 0 and $ <= N
 }
 ```
@@ -125,11 +125,11 @@ sites. The explicit modes apply equally inside concept definitions and in local
 or family-wide guards; parentheses alone never change the mode.
 
 ```garns
-concept HasKey<module M> = supports(M.Key)
-concept HasTextStore<module M> = supports(M.Store<Text>)
-concept Enabled<module M> = supports(M.enabled) and evaluate(M.enabled)
+concept HasKey[module M] = supports(M.Key)
+concept HasTextStore[module M] = supports(M.Store<Text>)
+concept Enabled[module M] = supports(M.enabled) and evaluate(M.enabled)
 
-module Consumer<module M, value N:Integer>
+module Consumer[module M, value N:Integer]
     requires evaluate(HasKey<M>) and evaluate(N > 0)
 {
 }
@@ -240,11 +240,11 @@ must not silently reopen or change the decisions above.
 Illustrative forms use the shared declaration/specialization signature:
 
 ```garns
-concept Eligible<type T> = supports(T.Key)
+concept Eligible[type T] = supports(T.Key)
 
-specialize concept Eligible<Text> = evaluate(true)
+specialize concept Eligible[Text] = evaluate(true)
 
-specialize<type T> concept Eligible<list<T>> = evaluate(Eligible<T>)
+specialize[type T] concept Eligible[list<T]> = evaluate(Eligible<T>)
 ```
 
 Selection of a concept definition uses ordinary pattern specificity. The selected

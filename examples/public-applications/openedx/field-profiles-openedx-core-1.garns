@@ -5,114 +5,114 @@ import "documents.garns" as Documents
 import "documents.garns" as DocumentsSchema
 module FieldProfiles_openedx_core_1 {
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore0Schema.
+        F.DjangoFieldContract[identity[OpenedxCore0Schema.
             OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerRows>,
-            identity::<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-                ContainerRows>> as Unit_containerField
+        ContainerRows],
+            identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+                ContainerRows]] as Unit_containerField
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore0Schema.
+        F.DjangoFieldContract[identity[OpenedxCore0Schema.
             OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerVersionRows>,
-        identity::<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
-        ContainerVersionRows>> as UnitVersion_container_versionField
+        ContainerVersionRows],
+        identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxContentAppletsContainersOwner.
+        ContainerVersionRows]] as UnitVersion_container_versionField
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
-        PublishableEntityRows>,
-        identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
-        PublishableEntityRows>> as Component_publishable_entityField
+        PublishableEntityRows],
+        identity[OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxContentBackcompatPublishingOwner.
+        PublishableEntityRows]] as Component_publishable_entityField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        TaxonomyRows>,
-            identity::<
-                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>> as
+        TaxonomyRows],
+            identity[
+                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows]] as
             CompetencyTaxonomy_taxonomy_ptrField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriteriaGroupRows>>,
-        optional::<identity::<OpenedxCore1Schema.
+        CompetencyCriteriaGroupRows]],
+        optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriteriaGroupRows>>> as CompetencyCriteriaGroup_parentField
+        CompetencyCriteriaGroupRows]]] as CompetencyCriteriaGroup_parentField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-            TagRows>,
-        identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>> as
+            TagRows],
+        identity[OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows]] as
             CompetencyCriteriaGroup_tagField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore0Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore0Schema.
             OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
-        CourseRunRows>>,
-            optional::<identity::<OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
-                CourseRunRows>>> as CompetencyCriteriaGroup_courseField
+        CourseRunRows]],
+            optional[identity[OpenedxCore0Schema.OpenEdxOpenedxCoreOpenedxCatalogCourseRunOwner.
+                CourseRunRows]]] as CompetencyCriteriaGroup_courseField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner.
-        CompetencyTaxonomyRows>>,
-            optional::<identity::<OpenedxCore1Schema.
+        CompetencyTaxonomyRows]],
+            optional[identity[OpenedxCore1Schema.
                 OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCompetencyTaxonomyOwner.
-        CompetencyTaxonomyRows>>> as CompetencyRuleProfile_competency_taxonomyField
-    create F.DjangoFieldContract::<Documents.OpenEdxDocuments.
-        GradeRulePayload, Text> as CompetencyRuleProfile_rule_payloadField
+        CompetencyTaxonomyRows]]] as CompetencyRuleProfile_competency_taxonomyField
+    create F.DjangoFieldContract[Documents.OpenEdxDocuments.
+        GradeRulePayload, Text] as CompetencyRuleProfile_rule_payloadField
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriteriaGroupRows>,
-        identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriteriaGroupRows>> as CompetencyCriterion_groupField
+        CompetencyCriteriaGroupRows],
+        identity[OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+        CompetencyCriteriaGroupRows]] as CompetencyCriterion_groupField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        ObjectTagRows>,
-            identity::<
-                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.ObjectTagRows>> as
+        ObjectTagRows],
+            identity[
+                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.ObjectTagRows]] as
             CompetencyCriterion_object_tagField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyRuleProfileRows>>,
-        optional::<identity::<OpenedxCore1Schema.
+        CompetencyRuleProfileRows]],
+        optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyRuleProfileRows>>> as CompetencyCriterion_rule_profileField
-    create F.DjangoFieldContract::<optional::<Documents.OpenEdxDocuments.
-        GradeRulePayload>, optional::<Text>> as CompetencyCriterion_rule_payload_overrideField
+        CompetencyRuleProfileRows]]] as CompetencyCriterion_rule_profileField
+    create F.DjangoFieldContract[optional[Documents.OpenEdxDocuments.
+        GradeRulePayload], optional[Text]] as CompetencyCriterion_rule_payload_overrideField
 
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
-        CompetencyMasteryStatusRows>,
-            identity::<OpenedxCore1Schema.
+        CompetencyMasteryStatusRows],
+            identity[OpenedxCore1Schema.
                 OpenEdxOpenedxCoreOpenedxLearningAppletsCbeLearnerStatusOwner.
-        CompetencyMasteryStatusRows>> as StudentCompetencyStatus_statusField
+        CompetencyMasteryStatusRows]] as StudentCompetencyStatus_statusField
 
     create
-        F.DjangoFieldContract::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriterionRows>,
-        identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
-        CompetencyCriterionRows>> as StudentCompetencyCriterionStatus_criterionField
+        CompetencyCriterionRows],
+        identity[OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxLearningAppletsCbeCriteriaOwner.
+        CompetencyCriterionRows]] as StudentCompetencyCriterionStatus_criterionField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        TaxonomyRows>>,
-            optional::<identity::<OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-                TaxonomyRows>>> as history_competency_taxonomyField
+        TaxonomyRows]],
+            optional[identity[OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
+                TaxonomyRows]]] as history_competency_taxonomyField
     create
-        F.DjangoFieldContract::<optional::<identity::<OpenedxCore1Schema.
+        F.DjangoFieldContract[optional[identity[OpenedxCore1Schema.
             OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        TagRows>>,
-            optional::<identity::<
-                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows>>
-                > as Tag_parentField
+        TagRows]],
+            optional[identity[
+                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TagRows]]
+                ] as Tag_parentField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.
-        TaxonomyRows>,
-            identity::<
-                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows>> as
+        TaxonomyRows],
+            identity[
+                OpenedxCore1Schema.OpenEdxOpenedxCoreOpenedxTaggingBaseOwner.TaxonomyRows]] as
             TagImportTask_taxonomyField
 
 

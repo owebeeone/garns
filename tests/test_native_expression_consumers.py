@@ -33,9 +33,9 @@ class NativeExpressionConsumersTests(unittest.TestCase):
             self.assertEqual(node['node'], 'boolean_sequence')
             self.assertEqual(boolean_chain(node)[1], ())
             self.assertEqual(evaluate(node, lambda path: None), expected)
-        applied = scalar(self.expression('F::<[true,false]>'))
+        applied = scalar(self.expression('F[[true,false]]'))
         argument = reference_spine(applied).steps[0].arguments[0]
-        self.assertEqual(argument['node'], 'argument_boolean')
+        self.assertEqual(argument['node'], 'boolean_sequence')
         self.assertEqual(evaluate(argument, lambda path: None).element_type, ValueKind.BOOLEAN)
         self.assertEqual(probe_expression(argument, lambda node: NotImplemented).kind, ('list', ValueKind.BOOLEAN))
 
@@ -120,7 +120,7 @@ class NativeExpressionConsumersTests(unittest.TestCase):
         seen = []
         self.assertEqual(self.value('M.enabled', lambda path: seen.append(path) or BooleanValue(False)), BooleanValue(False))
         self.assertEqual(seen, [('M', 'enabled')])
-        for source, kind in [('Store::<Integer>', 'application'), ('factory(1)', 'call'), ('items[0]', 'index')]:
+        for source, kind in [('Store[Integer]', 'bracket'), ('factory(1)', 'call'), ('items[0]', 'bracket')]:
             with self.subTest(source=source), self.assertRaises(EvaluationError) as raised:
                 self.value(source, lambda path: self.fail('suffix was flattened into name lookup'))
             self.assertIs(raised.exception.code, EvaluationErrorCode.UNSUPPORTED)
@@ -128,7 +128,7 @@ class NativeExpressionConsumersTests(unittest.TestCase):
         self.assertEqual(self.value('from', lambda path: IntegerValue(3) if path == ('from',) else None), IntegerValue(3))
 
     def test_native_reference_dependence_includes_only_receiver_and_actual_operands(self):
-        node = self.expression('M.Make::<N>.enabled')
+        node = self.expression('M.Make[N].enabled')
         references = {('M',): frozenset({'receiver'}), ('N',): frozenset({'actual'}),
                       ('unrelated',): frozenset({'other'})}
         self.assertEqual(expression_dependence(node, references), frozenset({'receiver', 'actual'}))
@@ -154,14 +154,14 @@ class NativeExpressionConsumersTests(unittest.TestCase):
 
     def test_native_modes_keep_operand_raw_and_dispatch_applications_once(self):
         probes, applications = [], []
-        node = self.condition('supports(Store::<Integer>) and evaluate(Ready::<1>) implies evaluate(false)')
+        node = self.condition('supports(Store[Integer]) and evaluate(Ready[1]) implies evaluate(false)')
         result = evaluate_condition(node, lookup=lambda path: self.fail('lookup'),
             supports=lambda operand: probes.append(operand) or True,
             application=lambda operand: applications.append(operand) or BooleanValue(False))
         self.assertEqual(result, BooleanValue(True))
         self.assertEqual(len(probes), 1)
         self.assertEqual(probes[0]['node'], 'boolean_sequence')
-        self.assertEqual(reference_spine(scalar(probes[0])).steps[-1].kind, 'application')
+        self.assertEqual(reference_spine(scalar(probes[0])).steps[-1].kind, 'bracket')
         self.assertEqual(len(applications), 1)
         self.assertEqual(applications[0]['node'], 'path')
         for source in ['evaluate(true) or false', 'supports(M) implies true']:

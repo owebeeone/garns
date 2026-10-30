@@ -22,7 +22,7 @@ module PersistedContractValues {
         inviterName: optional Text
         inviterEmail: Text
         meta: SendDocumentDeletedEmailsJobDefinitionSchemaMeta | null
-        recipients: list::<SendDocumentDeletedEmailsJobDefinitionSchemaRecipients>
+        recipients: list[SendDocumentDeletedEmailsJobDefinitionSchemaRecipients]
     }
 
     public record SendDocumentCancelledEmailsJobDefinitionSchema {
@@ -74,7 +74,7 @@ module PersistedContractValues {
     public record SendTeamDeletedEmailJobDefinitionSchema {
         organisationId: Text
         team: SendTeamDeletedEmailJobDefinitionSchemaTeam
-        members: list::<SendTeamDeletedEmailJobDefinitionSchemaMembersItem>
+        members: list[SendTeamDeletedEmailJobDefinitionSchemaMembersItem]
     }
     public type Ip = Text
 
@@ -383,8 +383,8 @@ module PersistedContractValues {
         templateId: ExactNumber | null
         source: V.DocumentSource
         documentMeta: WebhookDocumentMeta | null
-        recipients: list::<WebhookRecipient>
-        Recipient: list::<WebhookRecipient>
+        recipients: list[WebhookRecipient]
+        Recipient: list[WebhookRecipient]
     }
 
     public record WebhookPayload {

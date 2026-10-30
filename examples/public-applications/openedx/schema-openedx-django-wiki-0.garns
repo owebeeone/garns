@@ -8,14 +8,14 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record NotificationType {
         column_key: Valid_NotificationType_column_key_Length key
-        label: optional::<Valid_NotificationType_label_Length>
-        content_type: optional::<identity::<
+        label: optional[Valid_NotificationType_label_Length]
+        content_type: optional[identity[
             Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.
-        ContentTypeRows>>
+        ContentTypeRows]]
             deletion cascade inverse notificationtype_set
     }
     public resource NotificationTypeRows of NotificationType {
@@ -27,8 +27,8 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
 
     public record Settings {
         id: StoredMySQLAutoField key
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse settings_set
         interval: StoredMySQLSmallIntegerField default sourceDefaults_Settings.
         default_Settings_interval()
@@ -43,12 +43,12 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
 
     public record Subscription {
         subscription_id: StoredMySQLAutoField key
-        settings: identity::<OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.SettingsRows> deletion
+        settings: identity[OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.SettingsRows] deletion
         cascade inverse subscription_set
-        notification_type: identity::<OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        NotificationTypeRows>
+        notification_type: identity[OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
+        NotificationTypeRows]
             deletion cascade inverse subscription_set
-        object_id: optional::<Valid_Subscription_object_id_Length>
+        object_id: optional[Valid_Subscription_object_id_Length]
         send_emails: Boolean default true
     }
     public resource SubscriptionRows of Subscription {
@@ -58,11 +58,11 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
 
     public record Notification {
         id: StoredMySQLAutoField key
-        subscription: optional::<identity::<OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
-        SubscriptionRows>>
+        subscription: optional[identity[OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.
+        SubscriptionRows]]
             deletion detach inverse notification_set
         message: Text
-        url: optional::<Valid_Notification_url_ConstructorLength>
+        url: optional[Valid_Notification_url_ConstructorLength]
         is_viewed: Boolean default false
         is_emailed: Boolean default false
         created: Instant assigned lifecycle_Notification.next_created() on create
@@ -75,7 +75,7 @@ export module OpenEdxOpenedxDjangoWikiDjangoNotify {
     }
     requires context lifecycle_Notification: Lifecycle_Notification
 
-    signature Choices_Settings_interval { function values() : list::<Integer> }
+    signature Choices_Settings_interval { function values() : list[Integer] }
 
     requires context choices_Settings_interval: Choices_Settings_interval
 
@@ -97,21 +97,21 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Article {
         id: StoredMySQLAutoField key
         current_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRevisionRows>>
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRevisionRows]]
         deletion
             cascade inverse current_set
         created: Instant assigned lifecycle_Article.next_created() on create
         modified: Instant assigned lifecycle_Article.next_modified() on create, change
-        owner: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        owner: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse owned_articles
         column_group:
-            optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows>>
+            optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.GroupRows]]
         deletion
             cascade inverse article_set
         group_read: Boolean default true
@@ -126,10 +126,10 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
 
     public record ArticleForObject {
         id: StoredMySQLAutoField key
-        article: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows> deletion
+        article: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows] deletion
         cascade inverse articleforobject_set
         content_type:
-            identity::<Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows>
+            identity[Django0Schema.OpenEdxDjangoDjangoContribContenttypesOwner.ContentTypeRows]
         deletion
             cascade inverse content_type_set_for_articleforobject
         object_id: StoredMySQLPositiveIntegerField
@@ -144,13 +144,13 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
         revision_number: StoredMySQLIntegerField
         user_message: Text
         automatic_log: Text
-        ip_address: optional::<Text>
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        ip_address: optional[Text]
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse baserevisionmixin_set
         modified: Instant assigned lifecycle_BaseRevisionMixin.next_modified() on create, change
         created: Instant assigned lifecycle_BaseRevisionMixin.next_created() on create
-        previous_revision: optional::<Integer> deletion cascade inverse baserevisionmixin_set
+        previous_revision: optional[Integer] deletion cascade inverse baserevisionmixin_set
         deleted: Boolean default false
         locked: Boolean default false
     }
@@ -160,19 +160,19 @@ export module OpenEdxOpenedxDjangoWikiWikiArticle {
         revision_number: StoredMySQLIntegerField
         user_message: Text
         automatic_log: Text
-        ip_address: optional::<Text>
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        ip_address: optional[Text]
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse articlerevision_set
         modified: Instant assigned lifecycle_ArticleRevision.next_modified() on create, change
         created: Instant assigned lifecycle_ArticleRevision.next_created() on create
         previous_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRevisionRows>>
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRevisionRows]]
         deletion
             cascade inverse articlerevision_set
         deleted: Boolean default false
         locked: Boolean default false
-        article: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows> deletion
+        article: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows] deletion
         cascade inverse articlerevision_set
         content: Text
         title: Valid_ArticleRevision_title_Length
@@ -211,11 +211,11 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ArticlePlugin {
         id: StoredMySQLAutoField key
-        article: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows> deletion
+        article: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows] deletion
         cascade inverse articleplugin_set
         deleted: Boolean default false
         created: Instant assigned lifecycle_ArticlePlugin.next_created() on create
@@ -225,8 +225,8 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
     }
 
     public record ReusablePlugin {
-        articleplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ArticlePluginRows> key
+        articleplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ArticlePluginRows] key
             deletion cascade inverse reusableplugin
     }
     public resource ReusablePluginRows of ReusablePlugin {
@@ -235,11 +235,11 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
     }
 
     public record SimplePlugin {
-        articleplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ArticlePluginRows> key
+        articleplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ArticlePluginRows] key
             deletion cascade inverse simpleplugin
-        article_revision: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.
-        ArticleRevisionRows> deletion
+        article_revision: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.
+        ArticleRevisionRows] deletion
             cascade inverse simpleplugin_set
     }
     public resource SimplePluginRows of SimplePlugin {
@@ -248,12 +248,12 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
     }
 
     public record RevisionPlugin {
-        articleplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ArticlePluginRows> key
+        articleplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ArticlePluginRows] key
             deletion cascade inverse revisionplugin
         current_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        RevisionPluginRevisionRows]]
             deletion cascade inverse plugin_set
     }
     public resource RevisionPluginRows of RevisionPlugin {
@@ -267,20 +267,20 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
         revision_number: StoredMySQLIntegerField
         user_message: Text
         automatic_log: Text
-        ip_address: optional::<Text>
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        ip_address: optional[Text]
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse revisionpluginrevision_set
         modified: Instant assigned lifecycle_RevisionPluginRevision.next_modified() on create,
             change
         created: Instant assigned lifecycle_RevisionPluginRevision.next_created() on create
         previous_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRevisionRows>>
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        RevisionPluginRevisionRows]]
             deletion cascade inverse revisionpluginrevision_set
         deleted: Boolean default false
         locked: Boolean default false
-        plugin: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.RevisionPluginRows>
+        plugin: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.RevisionPluginRows]
         deletion cascade inverse revision_set
     }
     public resource RevisionPluginRevisionRows of RevisionPluginRevision {
@@ -289,10 +289,10 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
 
     public record ReusablePlugin_articles {
         id: StoredMySQLAutoField key
-        reusableplugin: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ReusablePluginRows> deletion
+        reusableplugin: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ReusablePluginRows] deletion
             cascade
-        article: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows> deletion
+        article: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows] deletion
         cascade
     }
     public resource ReusablePlugin_articlesRows of ReusablePlugin_articles {
@@ -311,7 +311,7 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginbase {
     requires context lifecycle_RevisionPluginRevision: Lifecycle_RevisionPluginRevision
 
     public query ReusablePlugin_articles_Navigation(owner:
-        identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.ReusablePluginRows>) {
+        identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.ReusablePluginRows]) {
         from OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.ReusablePlugin_articlesRows as edge
         where edge.reusableplugin == owner
         show member = edge.article
@@ -328,17 +328,17 @@ export module OpenEdxOpenedxDjangoWikiWikiUrlpath {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record URLPath {
         id: StoredMySQLAutoField key
-        article: identity::<OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows> deletion
+        article: identity[OpenEdxOpenedxDjangoWikiWikiArticleOwner.ArticleRows] deletion
         cascade inverse urlpath_set
-        slug: optional::<SourceValidated_URLPath_slug_max_length>
-        site: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows> deletion cascade
+        slug: optional[SourceValidated_URLPath_slug_max_length]
+        site: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows] deletion cascade
             inverse urlpath_set
-        parent: optional::<identity::<OpenEdxOpenedxDjangoWikiWikiUrlpathOwner.URLPathRows>>
+        parent: optional[identity[OpenEdxOpenedxDjangoWikiWikiUrlpathOwner.URLPathRows]]
         deletion cascade inverse children
         lft: StoredMySQLPositiveIntegerField
         rght: StoredMySQLPositiveIntegerField
@@ -362,16 +362,16 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Attachment {
-        reusableplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ReusablePluginRows> key
+        reusableplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ReusablePluginRows] key
             deletion cascade inverse attachment
         current_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>> deletion cascade inverse current_set
-        original_filename: optional::<Valid_Attachment_original_filename_Length>
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
+        AttachmentRevisionRows]] deletion cascade inverse current_set
+        original_filename: optional[Valid_Attachment_original_filename_Length]
     }
     public resource AttachmentRows of Attachment {
         identity(reusableplugin_ptr) supplied
@@ -385,19 +385,19 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsAttachments {
         revision_number: StoredMySQLIntegerField
         user_message: Text
         automatic_log: Text
-        ip_address: optional::<Text>
-        user: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        ip_address: optional[Text]
+        user: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             deletion
         cascade inverse attachmentrevision_set
         modified: Instant assigned lifecycle_AttachmentRevision.next_modified() on create, change
         created: Instant assigned lifecycle_AttachmentRevision.next_created() on create
         previous_revision:
-            optional::<identity::<OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRevisionRows>> deletion cascade inverse attachmentrevision_set
+            optional[identity[OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
+        AttachmentRevisionRows]] deletion cascade inverse attachmentrevision_set
         deleted: Boolean default false
         locked: Boolean default false
-        attachment: identity::<OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
-        AttachmentRows> deletion
+        attachment: identity[OpenEdxOpenedxDjangoWikiWikiPluginsAttachmentsOwner.
+        AttachmentRows] deletion
             cascade inverse attachmentrevision_set
         file: Valid_AttachmentRevision_file_ConstructorLength
         description: Text
@@ -422,11 +422,11 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsImages {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record Image {
-        revisionplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        RevisionPluginRows> key
+        revisionplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        RevisionPluginRows] key
             deletion cascade inverse image
     }
     public resource ImageRows of Image {
@@ -436,12 +436,12 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsImages {
 
     public record ImageRevision {
         revisionpluginrevision_ptr:
-            identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.RevisionPluginRevisionRows>
+            identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.RevisionPluginRevisionRows]
         key deletion
             cascade inverse imagerevision
-        image: optional::<Valid_ImageRevision_image_Length>
-        width: optional::<StoredMySQLSmallIntegerField>
-        height: optional::<StoredMySQLSmallIntegerField>
+        image: optional[Valid_ImageRevision_image_Length]
+        width: optional[StoredMySQLSmallIntegerField]
+        height: optional[StoredMySQLSmallIntegerField]
     }
     public resource ImageRevisionRows of ImageRevision {
         identity(revisionpluginrevision_ptr) supplied
@@ -454,13 +454,13 @@ export module OpenEdxOpenedxDjangoWikiWikiPluginsNotifications {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record ArticleSubscription {
-        articleplugin_ptr: identity::<OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
-        ArticlePluginRows> key
+        articleplugin_ptr: identity[OpenEdxOpenedxDjangoWikiWikiPluginbaseOwner.
+        ArticlePluginRows] key
             deletion cascade inverse articlesubscription
-        subscription_ptr: identity::<OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.SubscriptionRows>
+        subscription_ptr: identity[OpenEdxOpenedxDjangoWikiDjangoNotifyOwner.SubscriptionRows]
 
             deletion cascade inverse articlesubscription
     }

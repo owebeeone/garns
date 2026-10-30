@@ -11,7 +11,7 @@ export module OpenEdxEdxWhenEdxWhen {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record DatePolicy {
         id: StoredMySQLAutoField key
@@ -19,8 +19,8 @@ export module OpenEdxEdxWhenEdxWhen {
             lifecycle_DatePolicy.next_created() on create
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_DatePolicy.next_modified() on create, change
-        abs_date: optional::<Instant>
-        rel_date: optional::<Duration>
+        abs_date: optional[Instant]
+        rel_date: optional[Duration]
     }
     public resource DatePolicyRows of DatePolicy {
         identity(id) generated
@@ -29,12 +29,12 @@ export module OpenEdxEdxWhenEdxWhen {
     public record ContentDate {
         id: StoredMySQLAutoField key
         course_id: Valid_ContentDate_course_id_Length
-        policy: identity::<OpenEdxEdxWhenEdxWhenOwner.DatePolicyRows> deletion cascade inverse
+        policy: identity[OpenEdxEdxWhenEdxWhenOwner.DatePolicyRows] deletion cascade inverse
             contentdate_set
-        location: optional::<Valid_ContentDate_location_Length> default null
+        location: optional[Valid_ContentDate_location_Length] default null
         column_field: Valid_ContentDate_column_field_Length default ""
         active: Boolean default true
-        block_type: optional::<Valid_ContentDate_block_type_Length>
+        block_type: optional[Valid_ContentDate_block_type_Length]
         assignment_title: Valid_ContentDate_assignment_title_Length default ""
         course_name: Valid_ContentDate_course_name_Length default ""
         subsection_name: Valid_ContentDate_subsection_name_Length default ""
@@ -57,20 +57,20 @@ export module OpenEdxEdxWhenEdxWhen {
             lifecycle_UserDate.next_created() on create
         modified: Instant default djangoDefaultClock.now() assigned
             lifecycle_UserDate.next_modified() on create, change
-        user: identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows> deletion cascade
+        user: identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows] deletion cascade
             inverse userdate_set
-        content_date: identity::<
-            OpenEdxEdxWhenEdxWhenOwner.ContentDateRows> deletion cascade inverse
+        content_date: identity[
+            OpenEdxEdxWhenEdxWhenOwner.ContentDateRows] deletion cascade inverse
         userdate_set
-        abs_date: optional::<Instant>
-        rel_date: optional::<Duration>
+        abs_date: optional[Instant]
+        rel_date: optional[Duration]
         reason: Text default ""
-        actor: optional::<identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>>
+        actor: optional[identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]]
             default null
         deletion
             cascade inverse actor
-        first_component_block_id: optional::<Valid_UserDate_first_component_block_id_Length>
+        first_component_block_id: optional[Valid_UserDate_first_component_block_id_Length]
         is_content_gated: Boolean default false
     }
     public resource UserDateRows of UserDate {

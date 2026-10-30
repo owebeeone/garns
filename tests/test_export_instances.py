@@ -16,8 +16,8 @@ class ExportInstanceTests(unittest.TestCase):
         cls.parser = fixtures.syntax.make_parser()
 
     def test_parse_exported_instance(self):
-        tree = fixtures.syntax.parse_text('export create Missing::<Text> as selected', self.parser)
-        document = fixtures.syntax.tree_document(tree, 'export create Missing::<Text> as selected',
+        tree = fixtures.syntax.parse_text('export create Missing[Text] as selected', self.parser)
+        document = fixtures.syntax.tree_document(tree, 'export create Missing[Text] as selected',
                                                 '/virtual/test.garns')
         self.assertEqual(document['root']['children'][0]['node'], 'exported_decl')
 
@@ -30,7 +30,7 @@ class ExportInstanceTests(unittest.TestCase):
 
     def test_parameterized_instance_aliases_preserve_identity_and_substitution(self):
         resolver, report = self.accepted({
-            'base.garns': 'module Box<type T> {public type Item=T} export create Box::<Text> as words export create Box::<Integer> as numbers',
+            'base.garns': 'module Box[type T] {public type Item=T} export create Box[Text] as words export create Box[Integer] as numbers',
             'middle.garns': 'import "base.garns" as base select {export words as Renamed} '
                             'export base.words as Again',
             'app.garns': 'import "middle.garns" as middle select {Renamed, Again} '
@@ -67,7 +67,7 @@ class ExportInstanceTests(unittest.TestCase):
                                     'module C {type T=p.selected.Secret}'}, 'E_VISIBILITY')
 
     def test_exported_instance_keeps_arity_and_duplicate_checks(self):
-        self.rejected('module Box<type T> {} export create Box as selected', 'E_ARITY')
+        self.rejected('module Box[type T] {} export create Box as selected', 'E_ARITY')
         self.rejected('module M {} export create M as selected export selected',
                       'E_DUPLICATE_EXPORT')
 

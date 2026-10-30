@@ -8,26 +8,26 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
     public primitive Instant { epoch unix unit microsecond zone utc }
     public primitive Duration { unit microsecond }
     public type JsonValue = Text | ExactNumber | Boolean | null
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
 
     public record TaskResult {
         id: StoredMySQLAutoField key
         task_id: Text
-        periodic_task_name: optional::<Valid_TaskResult_periodic_task_name_Length>
-        task_name: optional::<Text>
-        task_args: optional::<Text>
-        task_kwargs: optional::<Text>
+        periodic_task_name: optional[Valid_TaskResult_periodic_task_name_Length]
+        task_name: optional[Text]
+        task_args: optional[Text]
+        task_kwargs: optional[Text]
         column_status: Valid_TaskResult_column_status_Length default sourceDefaults_TaskResult.
         default_TaskResult_column_status()
-        worker: optional::<Valid_TaskResult_worker_Length> default null
+        worker: optional[Valid_TaskResult_worker_Length] default null
         content_type: Valid_TaskResult_content_type_Length
         content_encoding: Valid_TaskResult_content_encoding_Length
-        result: optional::<Text> default null
+        result: optional[Text] default null
         date_created: Instant assigned lifecycle_TaskResult.next_date_created() on create
-        date_started: optional::<Instant> default null
+        date_started: optional[Instant] default null
         date_done: Instant assigned lifecycle_TaskResult.next_date_done() on create, change
-        traceback: optional::<Text>
-        meta: optional::<Text> default null
+        traceback: optional[Text]
+        meta: optional[Text] default null
     }
     public resource TaskResultRows of TaskResult {
         identity(id) generated
@@ -61,7 +61,7 @@ export module OpenEdxDjangoCeleryResultsDjangoCeleryResults {
         date_done: Instant assigned lifecycle_GroupResult.next_date_done() on create, change
         content_type: Valid_GroupResult_content_type_Length
         content_encoding: Valid_GroupResult_content_encoding_Length
-        result: optional::<Text> default null
+        result: optional[Text] default null
     }
     public resource GroupResultRows of GroupResult {
         identity(id) generated

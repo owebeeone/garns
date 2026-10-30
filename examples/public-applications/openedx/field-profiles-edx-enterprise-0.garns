@@ -3,24 +3,24 @@ import "schema-edx-enterprise-1.garns" as EdxEnterprise1Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_enterprise_0 {
-    create F.DjangoFieldContract::<EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
+    create F.DjangoFieldContract[EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
         EdxEnterprise0Schema.
         OpenEdxEdxEnterpriseConsentOwner.
-        Instant> as Consent_createdField
-    create F.DjangoFieldContract::<EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
+        Instant] as Consent_createdField
+    create F.DjangoFieldContract[EdxEnterprise0Schema.OpenEdxEdxEnterpriseConsentOwner.Instant,
         EdxEnterprise0Schema.
         OpenEdxEdxEnterpriseConsentOwner.
-        Instant> as Consent_modifiedField
-    create F.DjangoFieldContract::<identity::<
+        Instant] as Consent_modifiedField
+    create F.DjangoFieldContract[identity[
         EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-        EnterpriseCustomerRows>,
-            identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-                EnterpriseCustomerRows>> as Consent_enterprise_customerField
-    create F.DjangoFieldContract::<identity::<
+        EnterpriseCustomerRows],
+            identity[EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows]] as Consent_enterprise_customerField
+    create F.DjangoFieldContract[identity[
         EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-        EnterpriseCustomerRows>,
-            identity::<EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
-                EnterpriseCustomerRows>> as DataSharingConsentTextOverrides_enterprise_customerField
+        EnterpriseCustomerRows],
+            identity[EdxEnterprise1Schema.OpenEdxEdxEnterpriseEnterpriseOwner.
+                EnterpriseCustomerRows]] as DataSharingConsentTextOverrides_enterprise_customerField
 
 
 }

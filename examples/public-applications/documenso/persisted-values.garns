@@ -1,7 +1,7 @@
 module PersistedValues {
     public primitive Instant { epoch unix unit millisecond zone utc }
     public type JsonValue = null | Boolean | ExactNumber | Text
-        | list::<JsonValue> | object::<Text, JsonValue>
+        | list[JsonValue] | object[Text, JsonValue]
     public format JsonDocument : JsonValue {
         unique_text_keys
         preserve_unknown

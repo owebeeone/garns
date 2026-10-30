@@ -4,65 +4,65 @@ import "schema-edx-platform-2.garns" as EdxPlatform2Schema
 import "field-contracts.garns" as F
 import "documents.garns" as Documents
 module FieldProfiles_edx_platform_1 {
-    create F.DjangoFieldContract::<Text, Text> as CourseMode_courseField
+    create F.DjangoFieldContract[Text, Text] as CourseMode_courseField
 
 
 
 
 
     create
-        F.DjangoFieldContract::<optional::<identity::<
+        F.DjangoFieldContract[optional[identity[
             Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.
-        SiteRows>>, optional::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows>>>
+        SiteRows]], optional[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribSitesOwner.SiteRows]]]
             as CourseEntitlementPolicy_siteField
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.Instant,
         EdxPlatform1Schema.
-        OpenEdxEdxPlatformCommonEntitlementsOwner.Instant> as CourseEntitlement_createdField
+        OpenEdxEdxPlatformCommonEntitlementsOwner.Instant] as CourseEntitlement_createdField
     create
-        F.DjangoFieldContract::<
+        F.DjangoFieldContract[
             EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.Instant,
         EdxPlatform1Schema.
-        OpenEdxEdxPlatformCommonEntitlementsOwner.Instant> as CourseEntitlement_modifiedField
+        OpenEdxEdxPlatformCommonEntitlementsOwner.Instant] as CourseEntitlement_modifiedField
     create
-        F.DjangoFieldContract::<identity::<
-            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>,
-        identity::<Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows>> as
+        F.DjangoFieldContract[identity[
+            Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows],
+        identity[Django0Schema.OpenEdxDjangoDjangoContribAuthOwner.UserRows]] as
             AbstractGrant_userField
 
 
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform2Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform2Schema.
             OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>>,
-        optional::<identity::<
+        CourseEnrollmentRows]],
+        optional[identity[
             EdxPlatform2Schema.OpenEdxEdxPlatformCommonStudentCourseEnrollmentOwner.
-        CourseEnrollmentRows>>> as CourseEntitlement_enrollment_course_runField
+        CourseEnrollmentRows]]] as CourseEntitlement_enrollment_course_runField
     create
-        F.DjangoFieldContract::<optional::<identity::<EdxPlatform1Schema.
+        F.DjangoFieldContract[optional[identity[EdxPlatform1Schema.
             OpenEdxEdxPlatformCommonEntitlementsOwner.
-        CourseEntitlementPolicyRows>>,
-        optional::<identity::<EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.
-        CourseEntitlementPolicyRows>>> as CourseEntitlement__policyField
+        CourseEntitlementPolicyRows]],
+        optional[identity[EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.
+        CourseEntitlementPolicyRows]]] as CourseEntitlement__policyField
     create
-        F.DjangoFieldContract::<identity::<
+        F.DjangoFieldContract[identity[
             EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.
-        CourseEntitlementRows>,
-            identity::<EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.
-                CourseEntitlementRows>> as CourseEntitlementSupportDetail_entitlementField
-    create F.DjangoFieldContract::<optional::<Text>, optional::<
-        Text>> as history_enterprise_customerField
+        CourseEntitlementRows],
+            identity[EdxPlatform1Schema.OpenEdxEdxPlatformCommonEntitlementsOwner.
+                CourseEntitlementRows]] as CourseEntitlementSupportDetail_entitlementField
+    create F.DjangoFieldContract[optional[Text], optional[
+        Text]] as history_enterprise_customerField
 
 
 
-    create F.DjangoFieldContract::<identity::<
+    create F.DjangoFieldContract[identity[
         EdxPlatform1Schema.OpenEdxEdxPlatformCommonStatusOwner.
-        GlobalStatusMessageRows>,
-            identity::<
-                EdxPlatform1Schema.OpenEdxEdxPlatformCommonStatusOwner.GlobalStatusMessageRows>
-                > as CourseMessage_global_messageField
+        GlobalStatusMessageRows],
+            identity[
+                EdxPlatform1Schema.OpenEdxEdxPlatformCommonStatusOwner.GlobalStatusMessageRows]
+                ] as CourseMessage_global_messageField
 
 
 

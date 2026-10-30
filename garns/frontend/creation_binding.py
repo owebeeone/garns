@@ -93,7 +93,7 @@ class CreationBinder:
         if any(step.kind in {'call', 'index', 'without'} for step in view.steps):
             raise EvaluationError(EvaluationErrorCode.UNSUPPORTED,
                                   'unsupported constant reference operation')
-        if not any(step.kind == 'application' for step in view.steps):
+        if not any(step.kind == 'bracket' for step in view.steps):
             return NotImplemented
         argument = self.resolve_reference(view, scope, environment, origin, frame)
         if references is not None:
@@ -187,7 +187,7 @@ class CreationBinder:
             result = self.resolve(root, scope, environment, origin, frame)
         else:
             arguments = ()
-            if steps and steps[0].kind == 'application':
+            if steps and steps[0].kind == 'bracket':
                 arguments, index = steps[0].arguments, 1
             result = self._resolve_named(view.name, arguments, view.syntax, scope, environment,
                 origin, frame, argument_context=actual, _record_root=_record_root,
@@ -198,7 +198,7 @@ class CreationBinder:
                 self.fail('unsupported reference operation: '+step.kind, origin, DiagnosticCode.UNSUPPORTED)
             index += 1
             arguments = ()
-            if index < len(steps) and steps[index].kind == 'application':
+            if index < len(steps) and steps[index].kind == 'bracket':
                 arguments = steps[index].arguments
                 index += 1
             result = self._resolve_member(result, step.name, arguments, view.syntax,
