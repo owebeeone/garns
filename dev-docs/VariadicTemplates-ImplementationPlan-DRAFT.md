@@ -43,7 +43,7 @@ implementation starts. Nothing is silently dropped.
 
 ## 2. Closing rules for every open decision
 
-Numbering D1–D8 follows the draft's open-decision list; H1–H5 are holes found in the
+Numbering D1–D8 follows the draft's open-decision list; H1–H6 are holes found in the
 code that the draft does not mention.
 
 ### D1. Syntax (draft decision 1)
@@ -453,9 +453,11 @@ syntax, so the shape alone no longer separates them. Each bracket step is resolv
 through its receiver, left to right, exactly as the accepted switch does elsewhere:
 
 - **Template family:** an application, classified by its selected result.
-- **Indexable value:** runtime indexing. Compile-time indexing is outside the
-  constant-evaluation whitelist (SquareBracketTemplates-Verdict.md), so the element
-  gives `E_PACK_ELEMENT_RUNTIME`.
+- **Compile-time constant list:** constant indexing (H6). The element is the selected
+  list element, a constant value. If the index is not a compile-time constant, the
+  element gives `E_PACK_ELEMENT_RUNTIME`.
+- **Any other indexable value** (a runtime list, a catalogue): runtime indexing, so
+  the element gives `E_PACK_ELEMENT_RUNTIME`.
 - **Pending receiver:** the element stays pending with its syntax and environment. It is
   classified once the receiver is bound and is never guessed in the meantime.
 
@@ -511,6 +513,55 @@ acceptance failure, not a skip. Expansion sites include every template `bracket_
 position: references, `create`, `inherits` base specs, alias targets, field types,
 guards and specialization patterns.
 
+### H6. Compile-time constant list indexing (found in `values/evaluator`)
+
+Operator decision (31 October 2026): **add list indexing to the constant-evaluation
+whitelist.** This closes the item the square-bracket switch left outside the
+whitelist (SquareBracketTemplates-Verdict.md; TEMPLATES.md). Without it, H3 would reject
+`Limits[0]` as runtime even when `Limits` is a known constant.
+
+The rule is language-wide, not pack-only. There is one constant evaluator, shared by
+both routes, and it serves value template arguments, `requires` clauses and guards,
+concept clauses and pack elements. `xs[i]` is a compile-time constant in all of them
+or in none. A pack-only rule would accept `Tuple[Limits[0]]` but reject
+`F[Limits[0]]` for `module F[value N: Integer]`.
+
+**Evaluation.** In a constant context, a bracket step is decided by its receiver,
+left to right, as in H3:
+
+- template family: application, as today;
+- a receiver that evaluates to a constant list: indexing;
+- anything else: the existing outcome (`E_CONSTANT_RUNTIME`, or pending).
+
+**Rules.**
+1. **Lists only.** The receiver must be a `list` constant. Strings are not indexable
+   (there is no character type), and catalogues have no compile-time constant form.
+2. **Index type.** The index must be a compile-time Integer constant. Any other type is
+   `E_INDEX_TYPE`, the code runtime list indexing already uses.
+3. **Range.** 0-based. A negative or out-of-range index is `E_CONSTANT_INVALID_VALUE`,
+   with no counting from the end. This matches `Args...[I]` (D5).
+4. **Exactly one index.** `xs[]` is `E_INDEX_EMPTY` (D1) and `xs[0, 1]` is `E_ARITY`,
+   both as at runtime.
+5. **Result.** The selected element, with the list's element type, checked against
+   any expected type as usual. Chained indexing (`m[0][1]`) works.
+6. **Dependence.** If the list or the index is pending, the result is pending.
+   Dependence comes from both operands; `expression_dependence` already looks inside
+   bracket arguments.
+7. **Failure boundary.** The existing rule applies: an index failure caused by a
+   substituted argument during immediate substitution rejects that candidate
+   (`can_reject`). Otherwise it is a hard error.
+8. **Identity.** The result is an ordinary constant, so `F[Limits[0]]` and `F[10]` are
+   the same instance. There is no new identity kind.
+9. **Runtime agreement.** Compile-time and runtime list indexing must agree on 0-based
+   positions and on rejecting negative indexes. Phase 0 confirms the runtime rule in
+   the backends. Any disagreement is a blocking finding before Gate A, not something
+   to work around.
+
+*Changed existing behavior.* Programs that index a constant list in a constant context
+currently fail with `E_CONSTANT_UNSUPPORTED` ("nested application needs binder
+resolution") or `E_CONSTANT_RUNTIME`. Under H6 they are accepted. No accepted program
+changes meaning. TEMPLATES.md's whitelist paragraph is updated (Phase 8).
+
 ## 3. Pack-specific diagnostics
 
 New codes, each positioned at the offending token or element, with notes for the formal
@@ -521,7 +572,9 @@ and the element's origin: `E_PACK_POSITION`, `E_PACK_MULTIPLE`, `E_PACK_DEFAULT`
 `E_INDEX_EMPTY` (empty brackets on an indexable value, D1). Misplaced `...` and a spaced
 `... [` are parse errors with the existing positioned syntax diagnostics.
 
-Reused unchanged: `E_ARITY`, `E_ARGUMENT_KIND`, `E_CONSTRAINT`, `E_CONSTANT_*`,
+Reused unchanged: `E_ARITY`, `E_ARGUMENT_KIND`, `E_CONSTRAINT`, `E_CONSTANT_*`
+(including `E_CONSTANT_INVALID_VALUE` for an out-of-range constant index, H6),
+`E_INDEX_TYPE` (non-Integer constant index, H6),
 `E_FAMILY_SIGNATURE`, `E_NO_SPECIALIZATION` (with retained rejection evidence),
 `E_SPECIALIZATION_AMBIGUOUS`, `E_TEMPLATE_REQUIREMENT`, the alias/concept cycle and
 budget diagnostics. Python and native frontends must produce identical codes and positions.
@@ -534,6 +587,8 @@ Expected editable components once implementation is authorized:
   runtime if the lexer needs it;
 - `garns/cst.py` and the CLI entry point `garns/__main__.py` (H4 option);
 - the shared `frontend/template_core.py` and `substitution_context.py`;
+- the shared constant evaluator `values/evaluator.py` and `frontend/constant_values.py`
+  (H6);
 - promoted-route adapters: `templates.py`, `specialization.py`, `concepts.py`,
   `composition.py`, `module_collector.py`;
 - candidate-route adapters: `creation_binding.py`, `creation_selection.py`,
@@ -553,6 +608,8 @@ route may own its own sequence matching, ordering or classification algorithm.
   entry, rollback, identity and publication.
 - Measure the guard entries, Python frames and native stack bytes used per specialization
   level, in both routes (H4). Record the stack size needed for 65,536 levels.
+- Confirm the backends' runtime list-indexing rule (0-based, negative rejected) for H6
+  rule 9, citing the code. Record any disagreement as a blocking finding.
 - Scan the corpus and tests for family formals that declare defaults, and record each
   program whose meaning changes under H2 completion (formal default wins).
 
@@ -613,6 +670,9 @@ route may own its own sequence matching, ordering or classification algorithm.
   points onto the same operation.
 - Receiver dispatch for empty brackets (`E_INDEX_EMPTY`) and for `...` inside an index
   bracket (D1/D3).
+- H6: in the constant evaluator's extension, dispatch each bracket step on its
+  receiver; index constant lists under H6's rules; carry dependence from both operands.
+  Both routes reach it through the one evaluator, so neither route owns its own copy.
 
 **Phase 7 — Graph API.**
 - Add the `Pack` view. Make `bindings`/`arguments` pack-aware, and update the
@@ -624,6 +684,8 @@ route may own its own sequence matching, ordering or classification algorithm.
   and the H1 divergence, expansion, ordering, builtins, limits and graph views.
 - Grammar quick reference, CST contract and graph API docs.
 - Update the draft's open-decision list to point to the approved rules.
+- TEMPLATES.md constant-evaluation whitelist: replace "does not add compile-time
+  indexing" with the H6 rule.
 
 ## 5. Acceptance evidence
 
@@ -690,6 +752,19 @@ with matching diagnostics.
   substitution (nonviable).
 - `Args...[0]` is not an unexpanded use.
 - Builtins shadowed by a user declaration, while `...[` keeps working.
+- H6 constant list indexing, in both routes and in every constant context: value
+  template argument, `requires` clause, guard, concept clause and pack element.
+  Each context covers:
+  - first, last and chained (`m[0][1]`) index;
+  - negative and out-of-range (`E_CONSTANT_INVALID_VALUE`), Text index (`E_INDEX_TYPE`),
+    `xs[]` (`E_INDEX_EMPTY`) and `xs[0, 1]` (`E_ARITY`);
+  - each error explicit (hard) and inside immediate substitution (nonviable);
+  - pending list and pending index stay pending, then resolve;
+  - the element type checked against an expected type (`E_CONSTANT_OPERAND_TYPE` on
+    mismatch);
+  - a runtime list or catalogue receiver in a pack element stays
+    `E_PACK_ELEMENT_RUNTIME`; a string receiver is rejected.
+- `F[Limits[0]]` and `F[10]` are the same instance.
 
 ### 5.5 Representation and graph
 
