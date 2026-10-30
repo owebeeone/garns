@@ -3,7 +3,7 @@ import json
 
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, Ref, Scope, Symbol, children,
                     first, spelling, tokens)
-from .templates import canonical, compatible, resolve_type
+from .templates import canonical, compatible, resolve_type, reference_head
 from .conditions import GUARDS
 from ..cst import scalar, boolean_chain, reference_spine, binding_parts, declared_syntax, declaration_body, conformance_types
 
@@ -127,7 +127,8 @@ def _expression(r, node, scope, env, expected=None):
             if enum and enum.symbol.members and view.name in enum.symbol.members.names:
                 ref = r.member(enum, view.name, scope, view.root)
             else:
-                ref = r.lookup(view.name, scope, env, view.root)
+                ref = reference_head(r, view.name, scope, env, view.root,
+                    bracketed=bool(view.steps and view.steps[0].kind == 'bracket'))
             observe_step(ref, view.root)
         from .templates import apply, is_template_family
         for step in view.steps:

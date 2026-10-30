@@ -58,6 +58,8 @@ class SquareBracketTests(unittest.TestCase):
             'module M {public predicate p(identity:list[Integer]) = supports(identity[0]+1)} export create M as x',
             ('module M {public record Row {id:Text} public resource Rows of Row {identity(id) supplied}'
              ' public record Link {target:identity[Rows]}} export create M as x'),
+            ('module Data {public record S {id:Text} public resource R of S {identity(id) supplied}} '
+             'create Data as identity module Uses {public type Ref=identity[identity.R]}'),
         ]
         for engine in ('python', 'native'):
             for source in sources:

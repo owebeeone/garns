@@ -12,6 +12,11 @@ an indexable value. There is no double-colon application marker. Comparisons
 inside argument lists, such as `Enabled[N > 0]`, need no extra parentheses.
 Optional types support `optional Text` and `optional[Text]`.
 
+The existing `identity[identity.Rows]` idiom remains valid when the inner
+`identity` names a selected component: a component is not a template definition,
+so the outer constructor still denotes the builtin identity type. A local
+indexable value named `identity` instead uses ordinary value indexing.
+
 ## Declaration families
 
 The same binding, deduction, substitution and full/partial ordering services

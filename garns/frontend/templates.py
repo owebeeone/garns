@@ -11,6 +11,21 @@ def expression_type(resolver, node, scope, env):
     return expression(resolver, node, scope, env)
 
 
+def reference_head(r, name, scope, env, node, *, bracketed=False):
+    """Look up lexical values/families before the retained identity constructor.
+
+    A selected component is not an indexable value or a template definition.
+    The existing identity[identity.Resource] idiom permits that component name
+    beside the builtin constructor. Ordinary local values still shadow it.
+    """
+    ref = r.lookup(name, scope, env, node)
+    if name == 'identity' and bracketed:
+        from .composition import selected
+        if selected(r, r.dereference(ref, scope, node)):
+            return r.builtins.names['identity']
+    return ref
+
+
 def resolve_type(r, node, scope, env, purpose):
     result = _resolve_type(r, node, scope, env, purpose)
     if getattr(r, 'references', None):
@@ -113,7 +128,8 @@ def resolve_reference(r, node, scope, env, purpose='argument', *, steps=None):
     if view.name is None:
         ref = resolve_type(r, view.root, scope, env, purpose)
     else:
-        ref = r.lookup(view.name, scope, env, view.root)
+        ref = reference_head(r, view.name, scope, env, view.root,
+                             bracketed=bool(steps and steps[0].kind == 'bracket'))
     world_access(r, r.dereference(ref, scope, view.root), scope, view.root)
     def omitted(current, following, syntax):
         if (current.symbol.formals and purpose in {'instantiate', 'inherit', 'type'} and

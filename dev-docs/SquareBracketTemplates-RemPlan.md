@@ -24,3 +24,24 @@ argument error. TacticalRMM passes the current inventory check.
 No new scope is adopted. Both original reviewers independently re-run their
 counterexamples and check the focused diff on the new pinned tuple. Lane merges
 remain deferred until GO/GO and final verification.
+
+## Remediation round 2 — retained constructor compatibility
+
+The first corrected full suite ran 781 tests and exposed one existing-case
+failure after the focused GO/GO: test_identity_identifier_does_not_capture_instance.
+Its source creates a selected component named identity and uses
+identity[identity.R] as a type constructor. Removing both old shortcuts also
+removed this supported distinction between a selected component and a template
+definition. This is a bounded continuation of Code P2-1, not a new architecture.
+
+The shared reference_head helper performs lexical lookup first. Ordinary local
+values and template families retain that binding. Only when a bracketed identity
+head denotes a selected component (not an indexable value or template definition)
+does the existing builtin identity constructor remain available. Both semantic
+paths use that helper. The exact existing full-suite source is now also tested
+through both engines alongside local identity list indexing and supports.
+
+Twelve bracket/migration methods and 35 frontend methods pass. The grammar,
+native runtime/table, catalogue correction and migration-trivia correction are
+unchanged. Both original reviewers examine this changed range and the exact
+compatibility case. This is the second and final allowed remediation round.
