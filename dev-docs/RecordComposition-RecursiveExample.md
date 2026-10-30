@@ -5,7 +5,7 @@ This uses existing shared specialization as the recursion driver. Structural
 include, computed identifier positions and decimal conversion remain proposals.
 
 ```garns
-module Fields<value N:Integer>
+module Fields<value N:Integer>;
 
 specialize module Fields::<0> {
     public record Row {}
