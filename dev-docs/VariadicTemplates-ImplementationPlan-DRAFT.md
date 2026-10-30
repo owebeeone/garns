@@ -345,11 +345,94 @@ Operator decision (31 October 2026): **keep this divergence.**
 
 ### H2. Family formals and variadic families (found in `specialization.match_family`)
 
-`match_family` compares parameter counts. Closing rule: family signatures must
-match exactly, including pack-ness. A variadic family satisfies a family formal only
-if that formal also declares a trailing pack at the same position with the same
-fixed-prefix kinds. A fixed-signature family does not satisfy a variadic family formal,
-or the reverse (`E_FAMILY_SIGNATURE`). No C++ P0522-style relaxed matching.
+`match_family` compares parameter counts, so it has no answer once one side has a pack.
+Probing the current compiler also found four existing holes that this rule closes:
+
+- nested family formals (`module M[module G[type T]]`) are never compared;
+- a specialization pattern variable's family signature is never checked;
+- the candidate route compares kinds only, ignores defaults, and cannot apply a
+  family parameter at all ("not yet supported");
+- when a family formal declares a default, the *supplied* family's default value is
+  used, and the formal's value is ignored.
+
+Operator decision (31 October 2026): **relaxed family matching**, in the spirit of C++
+P0522. It is defined by one relation, used everywhere a family is checked against a
+family signature.
+
+**The relation.** Family A *satisfies* signature S when every argument list a body can
+write against S, completed with S's defaults, is an argument list A accepts. With
+S = `s1..sn [, ...P]` and A = `a1..am [, ...Q]`, A satisfies S exactly when all of
+these hold:
+
+1. **Length.**
+   - If S has a pack, A has a pack, and A's pack starts at or before S's (`m <= n`).
+   - If S has no pack, A has a pack or `m >= n`.
+   - A's fixed parameters past position `n` all have defaults.
+2. **Kinds.** For each `i <= n`, A's slot at `i` (`ai`, or `Q` once `i > m`) accepts
+   `si`'s kind under `accepts_kind`. A pack slot accepts every kind. S's pack
+   elements map only to A's pack.
+3. **Constraints.** A's slot is unconstrained or token-identical to `si`'s
+   constraint. This is today's conservative proof, kept unchanged. Pack slots are
+   unconstrained (D7).
+4. **Nested families.** When `si` and A's slot are both family formals, the check
+   recurses with the direction reversed: S's nested signature (as the supplied side)
+   must satisfy A's nested signature (as the formal). Recursion follows the syntax
+   depth of the headers, so it terminates.
+
+A failure of any rule is `E_FAMILY_SIGNATURE`, naming the rule and the position. The
+family-versus-instance check (`E_FAMILY_ARGUMENT_KIND`) is unchanged.
+
+**Completion.** A body's application `M[...]` of a family formal is first completed
+against **the formal's** signature: missing trailing arguments take S's defaults, and
+the length is checked against S (`E_ARITY`). The completed list is then passed to the
+supplied family. So `M[Boolean]` means the same thing whichever family is passed. When
+the list contains an expansion whose length is pending, completion and the length
+check run once the length is concrete; until then the application stays pending (D3).
+
+*Changed existing behavior.* Today the supplied family's default wins. For example,
+with `module C[module M[type T, type U=Text]]` and `Pair[type T, type U=Integer]`,
+`M[Boolean]` currently gives `Pair[Boolean, Integer]`. Under this rule it gives
+`Pair[Boolean, Text]`. Phase 0 scans the corpus and tests for family formals with
+defaults and records every program whose meaning changes.
+
+**Where the relation is used.**
+- `match_family` at binding, in both routes. The candidate route gains family-parameter
+  application and default handling; these are no longer "not yet supported".
+- Structural surface checks (`structural`) that compare family-kinded requirements.
+- Specialization pattern variables of family kind: a family matches a pattern
+  variable `N[sig]` only if it satisfies `sig`.
+- **Ordering.** When one family matches several family-pattern candidates, a candidate
+  whose signature S1 satisfies another candidate's signature S2 is at least as
+  specific. A family whose own signature is a candidate's signature therefore always
+  selects that candidate, so programs that select today keep their selection.
+  Equivalent signatures tie, and the tie is `E_SPECIALIZATION_AMBIGUOUS`.
+
+**Result contracts.** `module M[sig]: Surface[...]` contracts (`expected_surface`) bind
+the formal's own parameters from the completed list. That includes a pack formal of S,
+bound as a pack (D6).
+
+**Not provable at binding, unchanged.** The supplied family's own `requires` clauses
+are still checked when the body's application is selected (`E_NO_SPECIALIZATION` /
+`E_TEMPLATE_REQUIREMENT`), exactly as today (section 8).
+
+Worked outcomes, each one a test (`Box[type T]`, `Pair[type T, type U]`,
+`Opt[type T, type U=Text]`, `Tuple[...Items]`, `Head[type T, ...Rest]`):
+
+| Formal | Supplied | Result |
+|---|---|---|
+| `module M[type T]` | `Box` | satisfies |
+| `module M[type T]` | `Tuple` | satisfies (`M[X]` → `Tuple[X]`) |
+| `module M[type T]` | `Opt` | satisfies (A's extra parameter is defaulted) |
+| `module M[type T]` | `Pair` | `E_FAMILY_SIGNATURE` (A's extra parameter has no default) |
+| `module M[type T, type U=Text]` | `Tuple` | satisfies (`M[X]` → `Tuple[X, Text]`) |
+| `module M[...Xs]` | `Tuple` | satisfies |
+| `module M[...Xs]` | `Head` | `E_FAMILY_SIGNATURE` (`M[]` is not accepted by `Head`) |
+| `module M[type T, ...Xs]` | `Head` | satisfies |
+| `module M[...Xs]` | `Box` | `E_FAMILY_SIGNATURE` (no pack) |
+| `module M[target T]` | `Box` | `E_FAMILY_SIGNATURE` (kind) |
+| `module M[module G[type T]]` | `W[module G[type T, type U]]` | `E_FAMILY_SIGNATURE` (nested, reversed: `G[type T]` does not satisfy `G[type T, type U]`) |
+| `module M[module G[type T, type U]]` | `W[module G[type T]]` | `E_FAMILY_SIGNATURE` (nested, reversed: `G[type T, type U]` does not satisfy `G[type T]`) |
+| `module M[module G[...Xs]]` | `W[module G[type T]]` | satisfies (`G[...Xs]` satisfies `G[type T]`) |
 
 ### H3. Classification algorithm by syntax shape (makes the amendment executable)
 
@@ -470,6 +553,8 @@ route may own its own sequence matching, ordering or classification algorithm.
   entry, rollback, identity and publication.
 - Measure the guard entries, Python frames and native stack bytes used per specialization
   level, in both routes (H4). Record the stack size needed for 65,536 levels.
+- Scan the corpus and tests for family formals that declare defaults, and record each
+  program whose meaning changes under H2 completion (formal default wins).
 
 **Phase 1 — Grammar and CST.**
 - Apply the D1 grammar. Regenerate the table with `tools/generate_native_parser.py`
@@ -502,6 +587,11 @@ route may own its own sequence matching, ordering or classification algorithm.
 - Pack Refs (D6); consumption uses the admission-only path (D8/H1).
 - `specialization`: `term`, `unify`, `subsumes`, `pattern_arguments`, `select`,
   `register_specializations` and `match_family` (H2).
+- H2: add the shared `satisfies(signature, family)` relation to `template_core`, with
+  nested reversal. Use it in `match_family`, `structural`, family-kind pattern
+  variables and specialization ordering. Complete family-formal applications against
+  the formal's signature before passing them to the supplied family, and let
+  `expected_surface` bind from the completed list.
 - Deferral through `_dependent_application`, concept clauses with packs, and alias
   forwarding.
 - Implement the H4 depth setting, worker-thread stack sizing (or the work-loop
@@ -510,6 +600,10 @@ route may own its own sequence matching, ordering or classification algorithm.
 **Phase 5 — Candidate route.**
 - `PackValue`/`DependentPack`, `argument_kind`, `check_kind`, `bind`, `deduce`, `match`,
   `subsumes` and `substitute_environment`, all through the shared core.
+- H2: replace the kinds-only family check with the shared `satisfies` relation,
+  implement family-parameter application (removing the "not yet supported"
+  failure), apply completion against the formal's defaults, and support nested
+  family constraints.
 - The same diagnostics and H4 limits as the promoted route.
 
 **Phase 6 — Indexing and builtins.**
@@ -607,7 +701,20 @@ with matching diagnostics.
 ### 5.6 Consumption
 
 - The H1 family-in-pack-to-module mismatch next to the unchanged scalar auto-apply.
-- H2 signature cases in all four directions.
+- Every H2 worked row, in both routes.
+- H2 completion: `M[Boolean]` through `module M[type T, type U=Text]` gives
+  `Pair[Boolean, Text]` for `Pair[type T, type U=Integer]`, and gives `Tuple[Boolean, Text]`
+  for `Tuple`; also with a pending expansion `M[Xs...]`, where completion waits for the
+  length.
+- A body writing beyond the formal's signature (`M[Text, Text]` against
+  `module M[type T]`) is `E_ARITY` even when the supplied family would accept it.
+- H2 ordering: `specialize[module N[type T]] X[N]` with `specialize[module N[...Xs]] X[N]`.
+  `Box` selects the first, `Tuple` selects the second (more specific), and two
+  equivalent signatures are `E_SPECIALIZATION_AMBIGUOUS`.
+- A family-kind pattern variable whose signature the family does not satisfy is not
+  viable (retained rejection evidence).
+- A supplied family's failing `requires` clause is still reported at selection.
+- `structural` surface checks with family-kinded requirements use `satisfies`.
 - D8 intent consumption: success, `E_CONSTRAINT` and an unsupported constraint giving a
   hard `E_CONSTANT_UNSUPPORTED`.
 - The D7 `Typed[[]].V` route next to the untyped-empty-list error.
@@ -665,7 +772,7 @@ the design authority, with the draft.
 | Runtime variadic functions/predicates; packs in function parameters | No syntax exists | Draft boundary: functions do not gain template headers. |
 | Named template arguments, skip markers | No syntax exists | Draft defaults rule. |
 | Qualifier / type-ascription syntax | No syntax exists | D7. |
-| Relaxed variadic family matching | `E_FAMILY_SIGNATURE` | H2. |
+| Proving constraint implication beyond token identity (family signatures) | `E_FAMILY_SIGNATURE` | H2 rule 3: today's conservative proof is kept. |
 
 ## 8. Unchanged existing behavior that packs inherit
 
@@ -677,4 +784,6 @@ the design authority, with the draft.
 - Requirements: candidate-local `requires`, primary-only `requires all`, filtering before
   ordering, no condition-strength ranking.
 - Specialization ownership by the family's source package; aliases do not transfer it.
+- A supplied family's own `requires` clauses are checked at selection, not when the
+  family is bound to a family formal (H2).
 - Separate creations stay separate instances; authored ASTs are shared and immutable.
