@@ -1,7 +1,9 @@
 # Schema elaboration
 
 Status: exploratory design draft, 30 October 2026. Documentation only; not
-implemented, independently reviewed or accepted. Proposed spelling is illustrative.
+implemented or implementation-ready. Initial exploratory GO is recorded in
+Elaboration-ReviewVerdict.md; the linked post-review argument-classification
+amendment requires a new dual review. Proposed spelling is illustrative.
 
 ## Purpose and original direction
 
@@ -78,8 +80,14 @@ positions to rewrite.
 
 ### 1. Bind, select and determine structure/names
 
-Bind scalar/pack arguments and select specializations through existing shared
-services. Determine included chunks and evaluate dependent declaration names.
+Form scalar/pack arguments and select specializations through shared services.
+The VariadicTemplates-DRAFT.md classification amendment requires one stable kind
+per concrete pack element, ordinary lexical lookup without reinterpretation, and
+existing hard errors for concrete explicit nested-application failures. Typed
+unpacking checks those bindings; it does not assign whichever kind a candidate
+prefers. Pending kinds retain their captured environments. No qualifier syntax
+is assumed or required by the example. Formation and selected-body work remain
+subject to the existing cycle/resource and speculative-publication boundaries. Determine included chunks and evaluate dependent declaration names.
 Retain authored declarations by stable binder identity even before names exist;
 formal bindings and already-known lexical declarations remain available.
 

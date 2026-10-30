@@ -1,8 +1,10 @@
 # Variadic template parameters
 
-Status: exploratory specification draft, 30 October 2026. Not implemented,
-reviewed or accepted. All ellipsis syntax below is proposed. This is a separate
-extension to the existing shared template system.
+Status: exploratory specification draft, 30 October 2026. The initial exploratory
+direction received dual GO at the tuple in VariadicTemplates-ReviewVerdict.md.
+The post-review classification amendment below requires its own dual review.
+Nothing is implemented or certified implementation-ready. Ellipsis spellings
+remain proposed. This is separate from the elaboration specification.
 
 ## Purpose and boundary
 
@@ -77,7 +79,7 @@ handling require grammar verification before acceptance.
 3. Pack capture preserves all supported argument kinds without requiring them
    to match one common kind. It still validates argument formation: unresolved
    names and invalid independent expressions cannot be hidden in a pack. Type
-   entities and evaluated Integer/String/Boolean/List values remain distinct;
+   entities and evaluated Integer/Text/Boolean/list values remain distinct;
    bound modules, module families and existing components retain their existing
    category and identity distinctions. Capture does not allocate components or
    implicitly apply a family to guessed arguments. In a specialization or
@@ -97,6 +99,118 @@ handling require grammar verification before acceptance.
 These are proposed first-version restrictions, not claims of full C++ compatibility.
 All previously templatable declaration kinds should reach the same pack services;
 unsupported routes must be explicit acceptance gaps, not successful skips.
+
+## Argument classification: binding amendment
+
+The operator approved classification by evaluation/resolution and typed consumption,
+including separate Integer-value, Boolean-value and module-consuming specializations.
+This section makes that direction binding. Optional qualifier syntax is NOT selected.
+
+### One classification, no reinterpretation
+
+Every concrete element captured by a heterogeneous pack has one classification
+and canonical identity established independently of the outer family's candidate
+order. Candidate matching tests compatibility; it MUST NOT reinterpret a type as
+a value, a value as a type, or a family as an application to make a pattern succeed.
+No retry with a different category, alternate alias target, outer lexical binding,
+implicit default application or runtime execution is permitted after mismatch.
+
+Normal typed scalar binding outside packs retains its existing rules. This is a
+new context-independent formation rule for heterogeneous capture, not a claim
+that the existing formal-directed binder already implements it.
+
+Classification proceeds in the captured lexical/substitution environment:
+
+1. Literal/value expressions are formed and evaluated by the shared constant
+   evaluator. The result has its actual language type: Integer, Text, Boolean or
+   a supported typed list. There is no truthiness or Integer/Boolean conflation.
+2. For a name or qualified reference, perform ordinary lexical/member resolution
+   once, follow transparent aliases and inspect the actual entity. A known
+   compile-time value yields its validated value and type. A type entity remains
+   a type even if it shares an underlying representation with a value.
+3. An explicit application resolves the referenced family and its arguments using
+   ordinary shared selection. Its selected result determines whether it supplies
+   a type entity, a value, a bound module application, an existing component or
+   another already-supported argument entity. An alias preserves its target's
+   category; an application-shaped AST is not itself a type discriminator.
+4. An unapplied generic module/template remains a family. A module declaration
+   without formals is distinguishable from an applied generic module. Neither
+   capture nor forwarding allocates components. Existing components retain their
+   selected-instance identity.
+5. A binding genuinely dependent on unbound parameters stays pending with its
+   syntax, environment, known category constraints and causal evidence. A concrete
+   element cannot be published until its classification/identity is stable.
+   Candidate matching cannot manufacture a completed kind for a pending element.
+
+A context-dependent literal needing unavailable type information is not guessed.
+For example, an empty list without a known element type cannot become a completed
+canonical pack value merely because a later candidate prefers a type. A supported
+already-typed value binding can provide that information; otherwise report a
+positioned unresolved-type/unsupported-formation diagnostic at concrete capture.
+The exact future type-ascription syntax, if needed, remains an open decision.
+
+Language Text values use the implementation StringValue representation. Use Text
+for language admission rules; StringValue/ValueKind.STRING are implementation
+terms, not a second public language type.
+
+### Names and ambiguity
+
+Ordinary declarations use one name map in a scope. A type, value and module cannot
+independently occupy the same local declaration slot; duplicate declarations are
+errors under the existing rules. A specialization registry is one family binding,
+not several unrelated entities for classification to try.
+
+Existing lexical shadowing still selects the nearest binding. Classification
+cannot skip that binding because a candidate expects another kind. Inherited or
+imported resolution that produces an existing ambiguity remains an error. If
+multiple valid meanings cannot be resolved by ordinary rules, reject the concrete
+argument; no tie is broken by candidate order or expected-kind preference.
+
+### Family versus explicit empty application
+
+```garns
+module Arguments<...Args> {}
+module Generic<...Items> {}
+create Arguments::<Generic, Generic::<>> as distinct
+```
+
+The first element is an unapplied family; the second is an explicit application
+with zero elements. Their category/application state and canonical identity MUST
+remain distinct. A declaration whose formals happen to have defaults is not
+silently applied during pack capture. Explicit application, including an empty
+application using ordinary defaults where allowed, follows the family rules.
+
+### Applications, side effects and failure ownership
+
+Classifying an explicit application can select/instantiate a nested definition.
+It is not an effect-free token inspection. Use the existing speculative-reference,
+applied-definition and cache owners; never publish a partial/failed application
+as an available pack element. Valid reuse and per-use provenance follow the
+existing successful-application policy, not a new pack-specific transaction.
+
+At a concrete external call site, failure while forming an explicit nested
+application is a hard argument error before outer candidate filtering. The outer
+pack is not an SFINAE shield. A genuinely dependent application remains pending;
+when resolution is permitted within an existing immediate substitution context,
+its causal failure permission follows that context. Once a nested non-alias body
+is selected/entered, its existing hard-error barrier applies. Ambiguity, cycles,
+invalid independent definitions and exhausted budgets are never ordinary mismatch.
+Use existing cycle/depth/resource accounting for capture, alias expansion and
+nested applications; do not reset the budget on entry to a pack element.
+
+Only permitted compile-time evaluation runs. A callable/host expression cannot be
+executed merely to discover which kind might be returned at runtime. Rejected
+speculative work retains no published references or successful pending caches.
+
+### Qualifiers remain an open design decision
+
+Earlier discussion suggested `type`, `value`, `module` or `family` qualifiers.
+There is no demonstrated ambiguity requiring them under the single-binding rules
+above, so this amendment does not introduce qualifier grammar or rely on it.
+If a concrete case needs context that ordinary resolution cannot provide, specify
+that case, the intended identity and syntax as a separate policy decision. Until
+then, unresolved/ambiguous concrete formation reports an error rather than using
+an unspecified escape hatch. Qualifiers cannot revive duplicate local declarations.
 
 ## Forwarding and expansion
 
@@ -122,7 +236,42 @@ positional zip semantics; Cartesian products and nested expansion are not
 implicitly specified. Multiple independent argument-list expansions also need
 an explicit deduction/ordering rule before admission.
 
+### Defaults before a trailing pack
+
+```garns
+module FixedPrefix<type A, type B = Integer, ...Rest> {}
+create FixedPrefix::<Text> as defaulted
+create FixedPrefix::<Text, Boolean> as explicitSecond
+create FixedPrefix::<Text, Boolean, "tail"> as withRemainder
+```
+
+The first binds A=Text, B=Integer and an empty Rest. The second binds B=Boolean
+and still has an empty Rest. The third binds B=Boolean and Rest=("tail").
+With this positional API, B's default is used only when that fixed slot has no
+actual; the pack cannot be nonempty while an earlier missing fixed slot is skipped.
+`FixedPrefix::<Text, "tail">` does not put "tail" into Rest: it fails the type B
+admission. A skip/default marker or named template arguments are not added here.
+
 ## Full and partial specialization
+
+### Extension to the existing scalar pattern-arity rule
+
+TEMPLATES.md's existing rule says a specialization pattern names every family
+parameter. For nonvariadic families that scalar rule remains unchanged. For a
+variadic primary, this proposal extends it as follows:
+
+- Every fixed primary slot is represented by one pattern argument.
+- The primary's one trailing pack slot is represented by the remaining ordered
+  sequence pattern, which may be empty, fixed-length, or a fixed prefix followed
+  by the one permitted trailing pack expansion.
+- Deduced formals declared after `specialize` bind positions within that sequence;
+  they do not become extra primary parameter slots.
+
+Thus `Pairs::<T, Label, Rest...>` describes the contents of the single primary
+pack Args, not three primary parameters. Patterns cannot absorb missing fixed
+primary slots into the pack. Before implementation, supported-language docs must
+be updated alongside the grammar; this draft does not retroactively claim that
+variadic patterns are already accepted by TEMPLATES.md.
 
 A specialization nominates the kinds of the arguments it consumes. For example,
 this family consumes repeated type/string pairs:
@@ -183,6 +332,35 @@ reject a candidate only under existing causal-context rules. Expansion syntax
 errors, ambiguity, cycles and exhausted budgets cannot silently become empty
 packs or successful requirements. Evaluation must not execute runtime functions.
 
+### Typed consumption: mismatch and selected-body failure
+
+A well-formed element classified as Integer can match `value N:Integer` but not
+`value Flag:Boolean` or `module M`. Those are different pattern eligibility tests
+against the same captured binding, not three interpretations. A type entity
+Integer is distinct from an Integer value such as 42.
+
+| Context | Outcome of a needed kind/constraint mismatch |
+|---|---|
+| Deduction of a specialization's typed position | Candidate nonviability under the existing immediate matching rules; other candidates may participate. |
+| Explicit argument at the concrete caller | Hard argument-admission error if the receiving fixed formal rejects it. |
+| Forwarding `Args...` into typed formals inside a selected non-alias body | Hard error; do not retry the outer specialization or reinterpret captured elements. |
+| Genuinely dependent consumption | Remains pending or rejects only where the existing causal context permits; never invent a successful binding. |
+
+For example, forwarding a captured Text value into `Destination<type T>` from
+inside an already selected module body is hard, whereas a type-consuming outer
+pattern simply does not match that Text value during candidate deduction.
+
+A constrained value formal must perform all supported value-admission checks at
+consumption, including any supported refined/intent contract; merely matching an
+underlying Integer representation is insufficient. This amendment does not add
+new intent-predicate execution support. The current shared constant-type owner
+admits Text, Integer, Boolean and recursively typed lists; unsupported intent
+admission reports the existing unsupported-type/operation hard diagnostic rather
+than silently stripping the constraint. Whether to add compile-time intent
+predicate validation is a separate open extension. If added, false supported
+predicates must follow the context table; runtime-only checks cannot be claimed
+proved. Classification itself remains unchanged by consumption.
+
 ## Identity, graph and diagnostics
 
 Canonical applied identity includes the pack's length, ordered element identities
@@ -200,7 +378,7 @@ encoding or public API signature is frozen by this draft.
 ## Minimum acceptance examples
 
 - Zero, one and many actuals; fixed prefix with and without defaults.
-- Mixed type/module/value sequences; type, String, Integer and Boolean kinds
+- Mixed type/module/value sequences; type entities, Text, Integer and Boolean values
   remain distinct during capture, forwarding and typed unpacking.
 - Integer versus Boolean, canonical string values, and dependent value elements.
 - Forwarding nonempty/empty packs through direct and alias-mediated applications.
@@ -218,6 +396,35 @@ encoding or public API signature is frozen by this draft.
   positioned invalid ellipsis/arity errors, and long-pack bounded behavior.
 - Parity across every promised templatable node kind and both frontend routes.
 
+### Amendment-specific closure cases
+
+- A captured type, Integer value, Boolean value and module each have competing
+  consuming patterns. Reversing declaration order changes no classification;
+  mismatch must not trigger a second-kind formation attempt (instrument or spy
+  on the shared formation owner, not merely compare final selected results).
+- A near-scope value shadows an outer type of the same spelling; no fallback to
+  the outer type after a type-pattern mismatch. Duplicate local type/value/module
+  declarations and inherited/import ambiguities remain positioned errors.
+- Transparent aliases preserve type/value/module/family/component categories;
+  `Foo::<X>` returns the selected category, not a category guessed from AST shape.
+- Capture an unapplied family and its explicit empty application together; their
+  bindings, identity and later admissible consuming formals stay distinct.
+- A failing concrete nested application inside an explicit pack is hard even if
+  an outer fallback candidate would accept a different category. A dependent
+  nested application stays pending, then rechecks; selected-body failure, cycle
+  and resource-budget probes preserve their barriers and do not reset counters.
+- Untyped empty list versus already-typed empty-list binding: no later candidate
+  can retroactively assign a different canonical element identity.
+- Defaults: all three FixedPrefix applications plus the wrong-kind second actual.
+- Pairs matches zero/two/four elements through its one primary pack slot; a fixed
+  primary prefix cannot be omitted or replaced by a sequence pattern.
+- A pattern rejection and selected-body forwarding rejection of the same Text
+  element have their different required outcomes. Unsupported intent admission
+  is hard, never silently accepted as the base scalar type.
+- Grammar additions: `::<>` where type_arguments currently requires one argument;
+  `Args...` adjacent to ordinary `M.enabled`/`.` tokens, whitespace and closing
+  application delimiters. Require strict LALR and exact native/Python CST parity.
+
 Additional focused tests are welcome; this list is a minimum, not a ceiling.
 
 ## Decisions still to settle
@@ -231,8 +438,10 @@ Additional focused tests are welcome; this list is a minimum, not a ceiling.
    including repeated pack occurrences and non-deduced contexts.
 5. Pack-length and indexed access surface; whether either is required initially.
 6. How dependent/unknown-length packs are represented and exposed in graph APIs.
-7. How consuming scalar module/family/component formals preserve their existing
-   distinctions when the source is a heterogeneous pack.
+7. Any additional qualifier/type-ascription syntax, only with a concrete use case;
+   consuming module/family/component distinctions follow resolved classification.
+8. Whether compile-time intent/refined-value predicate validation is extended
+   beyond the currently supported constant-type admission service.
 
 ## C++ reference, not imported semantics
 
