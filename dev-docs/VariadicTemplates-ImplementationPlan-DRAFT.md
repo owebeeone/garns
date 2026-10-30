@@ -104,14 +104,18 @@ postfix_part: "." name | bracket_arguments | PACK_INDEX_OPEN expr "]" -> pack_in
   `bracket_arguments` state and the `pack_index` postfix against the existing
   `list_literal` and index states.
 
-### D2. One trailing pack, no pack default (draft decision 2)
+### D2. One trailing pack per primary header, several per specialization, no pack default (draft decision 2)
 
 Confirmed as the rule:
 
 - A primary/family header has at most one pack formal, and it is last
   (`E_PACK_POSITION`, `E_PACK_MULTIPLE`). A pack formal has no default (`E_PACK_DEFAULT`).
-- A partial specialization's own header has at most one pack formal. It may appear
-  only as the trailing expansion of a sequence pattern (D4).
+- A partial specialization's own header may declare **several** pack formals
+  (operator decision). Each one may appear only as the trailing expansion of a
+  sequence pattern, and each sequence has at most one such tail (D4). For example,
+  `specialize[...A, ...B] module F[Tuple[A...], Tuple[B...]]` is valid: each pack is
+  deduced from its own sequence. A specialization pack may sit anywhere in the
+  specialization's own header, because those formals are deduced, not bound by position.
 - Binding (draft rule 2, kept): fixed formals bind first, positionally, with their
   defaults. Remaining actuals bind the pack. A pack is never "missing".
 - A module-family formal header may declare a pack: `module M[...Xs]`. Signature
@@ -148,7 +152,8 @@ Restrictions, each with a defined diagnostic:
 - A pack name already under an inner `...` cannot be expanded again by an outer one
   (`E_PACK_NESTED_EXPANSION`). This is the only nesting rule; it is listed in section 7.
 - In a **specialization pattern** (a deduction context), the only expansion allowed is
-  one bare trailing pack name per sequence (D4). An elementwise pattern there gives
+  one bare trailing pack name per sequence (D4). Different sequences in the same
+  pattern may each end in their own pack. An elementwise pattern there gives
   `E_PACK_PATTERN`, because `Box[T]...` cannot be deduced from a sequence by
   first-order matching.
 
@@ -175,6 +180,13 @@ Matching a sequence pattern `(p1..pk, tail)` against a concrete sequence `(a1..a
   This extends the existing repeated-capture equality.
 - Sequence terms may appear at any nesting depth, e.g. `F[Box[Head, Tail...]]`.
   The rule is the same at every level.
+- A candidate may contain several pack variables, each the tail of a different
+  sequence term, e.g. `F[Tuple[A...], Tuple[B...]]`. Each sequence is matched on its
+  own, so its pack's binding never depends on another sequence's length. Every
+  pack formal in the specialization header must occur as such a tail. Otherwise it
+  is unused and reuses the existing unused-capture error.
+- Two tails in one sequence (`F[A..., B...]`) or a tail that is not last
+  (`Tuple[A..., Integer]`) is `E_PACK_PATTERN`: the split point is not deducible.
 - On a failed match, captures are discarded; existing rollback owns this.
 
 Subsumption (G is at least as general as S), used by the existing `most_specific`:
@@ -196,6 +208,12 @@ Worked outcomes (each one becomes a test):
 | `[Integer, Rest...]` vs `[T, U]` | `[Integer, Text]` | ambiguous (neither subsumes) |
 | `[]` vs `[T, Rest...]` | `[]` | `[]` (the other does not match) |
 | `[T, Label, Rest...]` vs `[T, Rest...]` | `[A, "x"]` | `[T, Label, Rest...]` |
+| `[Tuple[A...], Tuple[B...]]` vs `[Tuple[A...], Tuple[Integer, B...]]` | `[Tuple[Text], Tuple[Integer]]` | `[Tuple[A...], Tuple[Integer, B...]]` |
+| `[Tuple[Integer, A...], Tuple[B...]]` vs `[Tuple[A...], Tuple[Integer, B...]]` | `[Tuple[Integer], Tuple[Integer]]` | ambiguous (neither subsumes) |
+
+In the last two rows, `F` is `module F[type X, type Y]` and `Tuple` is
+`module Tuple[...Items]`. Subsumption applies sequence by sequence: G subsumes S only
+if it does so in every sequence.
 
 Non-deduced contexts: value-expression positions in patterns keep the existing
 `deferred` replay. A value expression *inside* a sequence's fixed prefix is replayed
@@ -554,8 +572,13 @@ with matching diagnostics.
 
 ### 5.3 Ordering
 
-- The five D4 table rows.
+- The seven D4 table rows.
 - Nested sequence patterns `F[Box[H, T...]]`.
+- Several specialization packs: `specialize[...A, ...B] module F[Tuple[A...], Tuple[B...]]`
+  with empty, one-element and many-element bindings for each, independently. Also
+  the same pack variable in two sequences (equality), a declared pack that occurs in
+  no sequence (unused-capture error), and `F[A..., B...]` / `Tuple[A..., Integer]` in a
+  pattern (`E_PACK_PATTERN`).
 - Repeated pack-variable equality.
 - Duplicate-pattern registration via sequence subsumption.
 
@@ -629,7 +652,8 @@ the design authority, with the draft.
 
 | Form | Outcome | Reason |
 |---|---|---|
-| More than one pack in a primary header | `E_PACK_MULTIPLE` | Positional binding would be ambiguous. |
+| More than one pack in a primary or family-formal header | `E_PACK_MULTIPLE` | Positional binding would be ambiguous. (Specialization headers may declare several; D2.) |
+| Two pack tails in one pattern sequence, or a tail that is not last | `E_PACK_PATTERN` | The split point is not deducible. |
 | Pack default | `E_PACK_DEFAULT` | An empty pack is already the "nothing supplied" case. |
 | `public ...Args` | `E_PACK_PUBLIC` | Packs are not members; index with `Args...[I]`. |
 | Re-expanding a pack inside an already expanded pattern | `E_PACK_NESTED_EXPANSION` | The meaning (Cartesian or nested) is not first-order. |
