@@ -2,8 +2,9 @@
 
 Status: exploratory specification draft, 30 October 2026. The initial exploratory
 direction received dual GO at the tuple in VariadicTemplates-ReviewVerdict.md.
-The post-review classification amendment below requires its own dual review.
-Nothing is implemented or certified implementation-ready. Ellipsis spellings
+The post-review classification amendment below then received its own dual GO
+at the tuple in VariadicsElaboration-ClassificationVerdict.md, at exploratory
+scope. Nothing is implemented or certified implementation-ready. Ellipsis spellings
 remain proposed. This is separate from the elaboration specification.
 
 ## Purpose and boundary
