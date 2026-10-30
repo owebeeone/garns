@@ -280,18 +280,40 @@ default application performed for `'instantiate'`/`'inherit'`/`'type'` (in
 
 `substitution_context.ExpansionGuard` limits nesting to 32. Peeling one element per
 specialization nests once per element, so a 40-field elaboration record would fail
-with a budget error. Closing requirement, numeric so it can be tested:
+with a budget error. Closing requirement (operator decision, 30 October 2026):
 
-- **Supported pack-recursion depth: 256 levels** in both routes (proposed value for
-  operator approval). Phase 0 measures how many guard entries and Python frames one
-  level consumes. Phase 4/5 raises the shared guard limit and sets a bounded,
-  entry-point-scoped Python recursion limit as needed to reach 256 without
-  `RecursionError`.
-- Beyond the limit: the existing hard budget diagnostic, positioned at the recursion
-  site, never a Python exception. The budget is shared across capture, alias expansion
+- **Configurable depth, default 2\*\*16 = 65,536 levels.** One setting governs the
+  shared `ExpansionGuard` nesting for specialization, alias and concept expansion
+  in both routes. Alias and concept expansion therefore also move from 32 to the
+  configured value; cycle detection (a repeated key) is unchanged and still
+  reports immediately at any depth.
+- **Surface.** Add `--max-template-depth N` to `python -m garns parse`, `check` and
+  `analyze`, plus a `max_template_depth` keyword on the graph-API and candidate-route
+  entry points. Both routes read the same value. `N` must be a positive integer;
+  zero, a negative or a non-integer value is a usage error before any input is read.
+  `parse` accepts the option for a uniform CLI but does not need it.
+- **The default must be reachable without crashing.** The resolver is recursive
+  Python, and calls through C (`any()`, generators, context managers) use the native
+  stack, which `sys.setrecursionlimit` does not protect. Required design:
+  - Run semantic resolution on a dedicated worker thread whose stack size
+    (`threading.stack_size`) and recursion limit are derived from the configured
+    depth, using the per-level cost that Phase 0 measures.
+  - If the stack 65,536 levels need exceeds what the platform allows for one thread,
+    convert the recursive specialization-selection path to an explicit work loop.
+    That conversion then becomes part of this feature. Lowering the default is not
+    an acceptable fallback.
+  - A value set above what the platform can support is refused with a usage error
+    that names the supportable maximum. It must never become a stack overflow.
+- **Beyond the limit:** the existing hard budget diagnostic, positioned at the recursion
+  site, naming the configured limit and the option that raises it. It is never a Python
+  exception or a process crash. The budget is shared across capture, alias expansion
   and nested applications and is never reset per element (amendment).
-- Capture itself is iterative over elements. Long flat packs (tested at 4,096 elements)
-  must not recurse per element.
+- **Runaway recursion cost.** Recursion that grows its arguments never repeats a key,
+  so only the depth limit stops it. Phase 4/5 records the time and peak memory for a
+  growing-argument runaway to reach the default limit, in both routes. If either is
+  impractical, the cost per level is reduced; the default stays.
+- **Flat packs.** Capture is iterative over elements. Flat packs of 65,536 elements are
+  captured and forwarded without recursing per element.
 
 ### H5. Every templatable kind and both routes
 
@@ -321,7 +343,7 @@ Expected editable components once implementation is authorized:
 
 - `garns/grammar.lark`, the generated `native/parser/table.json`, and the native
   runtime if the lexer needs it;
-- `garns/cst.py`;
+- `garns/cst.py` and the CLI entry point `garns/__main__.py` (H4 option);
 - the shared `frontend/template_core.py` and `substitution_context.py`;
 - promoted-route adapters: `templates.py`, `specialization.py`, `concepts.py`,
   `composition.py`, `module_collector.py`;
@@ -340,7 +362,8 @@ route may own its own sequence matching, ordering or classification algorithm.
 - Build the call-site matrix for parse/check/analyze and the candidate route:
   collection, binding, formation, candidate entry, family admission, selected-body
   entry, rollback, identity and publication.
-- Measure the guard entries and frames used per specialization level (H4).
+- Measure the guard entries, Python frames and native stack bytes used per specialization
+  level, in both routes (H4). Record the stack size needed for 65,536 levels.
 
 **Phase 1 — Grammar and CST.**
 - Apply the D1 grammar. Regenerate the table with `tools/generate_native_parser.py`
@@ -373,7 +396,8 @@ route may own its own sequence matching, ordering or classification algorithm.
   `register_specializations` and `match_family` (H2).
 - Deferral through `_dependent_application`, concept clauses with packs, and alias
   forwarding.
-- Raise the H4 limits.
+- Implement the H4 depth setting, worker-thread stack sizing (or the work-loop
+  conversion if Phase 0 requires it) and the CLI/API option.
 
 **Phase 5 — Candidate route.**
 - `PackValue`/`DependentPack`, `argument_kind`, `check_kind`, `bind`, `deduce`, `match`,
@@ -448,8 +472,13 @@ with matching diagnostics.
 
 ### 5.7 Limits
 
-- 256-level recursion succeeds; 257 levels gives the positioned budget diagnostic.
-- A 4,096-element flat pack is captured and forwarded without per-element recursion.
+- With the default, 65,536-level recursion succeeds and 65,537 gives the positioned
+  budget diagnostic, in both routes, with no Python exception or crash.
+- `--max-template-depth 100` changes the cutoff to 100 levels; `0`, `-1` and `abc` are
+  usage errors; a value above the supportable maximum is refused by name.
+- A repeated-key cycle is still reported immediately at the default limit.
+- Growing-argument runaway: time and peak memory to reach the limit are recorded.
+- A 65,536-element flat pack is captured and forwarded without per-element recursion.
 
 ### 5.8 Elaboration seam
 
