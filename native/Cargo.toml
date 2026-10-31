@@ -1,0 +1,14 @@
+# GARNS native crates (Rust resolver plan, section 4):
+# - syntax: the table-driven LALR parser runtime and its CST types, shared;
+# - resolver: the resolver as a pure Rust library (no PyO3);
+# - parser: the PyO3 bindings that build the single `_garns_native` extension.
+[workspace]
+resolver = "3"
+members = ["syntax", "resolver", "parser"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+debug = false

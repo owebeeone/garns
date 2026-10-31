@@ -1,71 +1,77 @@
+//! GARNS table-driven LALR parser runtime and concrete syntax tree.
+//!
+//! Shared by the Python bindings (`_garns_native`) and the Rust resolver. The table
+//! (`native/parser/table.json`) is generated from `garns/grammar.lark` by
+//! `tools/generate_native_parser.py`; the grammar fingerprint is checked at startup.
+#![allow(dead_code)]
 use fancy_regex::Regex;
 use serde::Deserialize;
-use std::{collections::HashMap, time::Instant};
+use std::collections::HashMap;
 
 #[derive(Deserialize)]
-struct Terminal {
-    name: usize,
-    pattern: String,
-    ignore: bool,
-    first: Vec<usize>,
+pub struct Terminal {
+    pub name: usize,
+    pub pattern: String,
+    pub ignore: bool,
+    pub first: Vec<usize>,
 }
 #[derive(Deserialize)]
-struct Rule {
-    origin: usize,
-    kind: usize,
-    expand1: bool,
-    rhs: Vec<(usize, bool)>,
+pub struct Rule {
+    pub origin: usize,
+    pub kind: usize,
+    pub expand1: bool,
+    pub rhs: Vec<(usize, bool)>,
 }
 #[derive(Deserialize)]
-struct Table {
-    symbols: Vec<String>,
-    terminals: Vec<Terminal>,
-    lexers: Vec<Vec<usize>>,
-    states: Vec<Vec<[usize; 3]>>,
-    rules: Vec<Rule>,
-    start: usize,
-    end: usize,
-    eof: usize,
-    grammar_sha256: String,
-    format_version: u32,
-    generator_lark_version: String,
+pub struct Table {
+    pub symbols: Vec<String>,
+    pub terminals: Vec<Terminal>,
+    pub lexers: Vec<Vec<usize>>,
+    pub states: Vec<Vec<[usize; 3]>>,
+    pub rules: Vec<Rule>,
+    pub start: usize,
+    pub end: usize,
+    pub eof: usize,
+    pub grammar_sha256: String,
+    pub format_version: u32,
+    pub generator_lark_version: String,
 }
 #[derive(Clone, Copy)]
-struct Position {
-    offset: usize,
-    line: usize,
-    column: usize,
+pub struct Position {
+    pub offset: usize,
+    pub line: usize,
+    pub column: usize,
 }
 #[derive(Clone, Copy)]
-struct Span {
-    start: Position,
-    end: Position,
+pub struct Span {
+    pub start: Position,
+    pub end: Position,
 }
 #[derive(Clone)]
-struct Token {
-    kind: usize,
-    text: String,
-    span: Span,
+pub struct Token {
+    pub kind: usize,
+    pub text: String,
+    pub span: Span,
 }
-const MAX_CST_DEPTH: usize = 128;
+pub const MAX_CST_DEPTH: usize = 128;
 
-struct Node {
-    depth: usize,
-    kind: usize,
-    children: Vec<Value>,
-    span: Option<Span>,
-    container: Option<Span>,
+pub struct Node {
+    pub depth: usize,
+    pub kind: usize,
+    pub children: Vec<Value>,
+    pub span: Option<Span>,
+    pub container: Option<Span>,
 }
-enum Value {
+pub enum Value {
     Token(Token),
     Tree(Node),
 }
 #[derive(Default)]
-struct Stats {
-    tokens: usize,
-    reductions: usize,
-    tree_nodes_constructed: usize,
-    depth_limit: bool,
+pub struct Stats {
+    pub tokens: usize,
+    pub reductions: usize,
+    pub tree_nodes_constructed: usize,
+    pub depth_limit: bool,
 }
 impl Value {
     fn container(&self) -> Option<Span> {
@@ -75,7 +81,7 @@ impl Value {
         }
     }
 }
-enum Failure {
+pub enum Failure {
     Syntax { message: String, byte: usize },
     Internal(String),
     Limit,
@@ -85,16 +91,16 @@ impl From<String> for Failure {
         Self::Internal(message)
     }
 }
-struct Parser {
-    table: Table,
-    regexes: Vec<Regex>,
-    buckets: Vec<Vec<Vec<usize>>>,
-    state_lexer: Vec<usize>,
+pub struct Parser {
+    pub table: Table,
+    pub regexes: Vec<Regex>,
+    pub buckets: Vec<Vec<Vec<usize>>>,
+    pub state_lexer: Vec<usize>,
 }
 impl Parser {
-    fn new(expected_sha256: &str) -> Result<Self, String> {
+    pub fn new(expected_sha256: &str) -> Result<Self, String> {
         let table: Table =
-            serde_json::from_str(include_str!("../table.json")).map_err(|e| e.to_string())?;
+            serde_json::from_str(include_str!("../../parser/table.json")).map_err(|e| e.to_string())?;
         if table.format_version != 1 {
             return Err("unsupported native table format".to_owned());
         }
@@ -138,7 +144,7 @@ impl Parser {
             state_lexer,
         })
     }
-    fn positions(source: &str) -> Vec<Position> {
+    pub fn positions(source: &str) -> Vec<Position> {
         let mut result = vec![
             Position {
                 offset: 0,
@@ -245,11 +251,17 @@ impl Parser {
         } else {
             None
         };
+        // The deepest child is tracked while children are collected. An inlined private
+        // helper (own depth 0) already carries the depth of everything it holds, so a
+        // long comma list never rescans its growing child vector: rescanning it at every
+        // reduction made flat lists quadratic.
         let mut filtered = Vec::new();
+        let mut deepest_child = 0usize;
         for (child, (_, expand)) in children.into_iter().zip(rule.rhs.iter()) {
             if *expand {
                 match child {
                     Value::Tree(mut node) => {
+                        deepest_child = deepest_child.max(node.depth);
                         if filtered.is_empty() {
                             filtered = node.children;
                         } else {
@@ -261,6 +273,9 @@ impl Parser {
                     }
                 }
             } else {
+                if let Value::Tree(node) = &child {
+                    deepest_child = deepest_child.max(node.depth);
+                }
                 filtered.push(child);
             }
         }
@@ -274,15 +289,7 @@ impl Parser {
         // Private helpers are inlined by their owning rule and do not add a
         // retained CST level. expand1 has already returned its sole child.
         let own_depth = usize::from(!self.table.symbols[rule.kind].starts_with('_'));
-        let depth = own_depth
-            + filtered
-                .iter()
-                .map(|value| match value {
-                    Value::Token(_) => 0,
-                    Value::Tree(node) => node.depth,
-                })
-                .max()
-                .unwrap_or(0);
+        let depth = own_depth + deepest_child;
         if depth > MAX_CST_DEPTH {
             stats.depth_limit = true;
             // Continue LR recognition to keep syntax errors ahead of limits.
@@ -298,7 +305,7 @@ impl Parser {
             container,
         }))
     }
-    fn parse(&self, source: &str) -> Result<(Value, Stats), Failure> {
+    pub fn parse(&self, source: &str) -> Result<(Value, Stats), Failure> {
         let positions = Self::positions(source);
         let mut states = vec![self.table.start];
         let mut values = Vec::new();
@@ -356,5 +363,29 @@ impl Parser {
                 }
             }
         }
+    }
+}
+
+impl Parser {
+    /// A parser over the embedded table, trusting its own grammar fingerprint. Python
+    /// callers use `Parser::new` with the fingerprint of the grammar they loaded.
+    pub fn embedded() -> Result<Self, String> {
+        #[derive(Deserialize)]
+        struct Fingerprint {
+            grammar_sha256: String,
+        }
+        let fingerprint: Fingerprint = serde_json::from_str(include_str!("../../parser/table.json"))
+            .map_err(|e| e.to_string())?;
+        Self::new(&fingerprint.grammar_sha256)
+    }
+
+    /// The grammar symbol (rule or terminal) name for a node or token kind.
+    pub fn symbol(&self, kind: usize) -> &str {
+        &self.table.symbols[kind]
+    }
+
+    /// The grammar fingerprint embedded in the table.
+    pub fn grammar_sha256(&self) -> &str {
+        &self.table.grammar_sha256
     }
 }

@@ -425,13 +425,19 @@ def compare(base_path, new_path, limit=20):
     base_header, base = load(base_path)
     new_header, new = load(new_path)
     problems = 0
+    added = []
     for test in sorted(set(base_header['outcomes']) | set(new_header['outcomes'])):
         before, after = base_header['outcomes'].get(test), new_header['outcomes'].get(test)
-        if before != after:
+        if before is None and after in ('ok', 'skip'):
+            added.append(test)   # a test written after the baseline; not a difference
+        elif before != after:
             problems += 1
             print(f'OUTCOME {test}: {before} -> {after}')
+    if added:
+        print(f'{len(added)} test(s) added since the baseline (passing; not compared)')
     missing = sorted(set(base) - set(new))
-    extra = sorted(set(new) - set(base))
+    added_tests = set(added)
+    extra = sorted(key for key in set(new) - set(base) if key[0] not in added_tests)
     for key in missing[:limit]:
         print(f'MISSING call {key}')
     for key in extra[:limit]:

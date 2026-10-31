@@ -29,7 +29,17 @@ Start a fresh Python process after changing the optional installation; already
 imported native modules remain loaded in an existing process.
 
 The isolated wheel builds with maturin and Rust (Cargo); GARNS itself retains its
-Python dependency installation. `Cargo.lock` pins native dependencies. The
+Python dependency installation. This crate is a member of the Cargo workspace in
+`native/` (`native/Cargo.toml`, with the lock file `native/Cargo.lock` pinning native
+dependencies):
+
+- `native/syntax` (`garns_syntax`): the table-driven LALR runtime and its CST types,
+  shared by the bindings and the Rust resolver;
+- `native/resolver` (`garns_resolver`): the Rust resolver (pure Rust; see
+  `dev-docs/RustResolver-ImplementationPlan-DRAFT.md`);
+- `native/parser` (this crate): the PyO3 bindings that build `_garns_native`.
+
+Rust-only checks run from `native/`: `cargo test --release`. The
 extension is `_garns_native`, while `garns.native_parser` owns compatibility and
 syntax error translation. No Rust toolchain is needed to use a prebuilt wheel.
 

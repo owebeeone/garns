@@ -1,5 +1,7 @@
 #![allow(dead_code)]
-include!("runtime.rs");
+use garns_syntax::*;
+mod prototype;
+use std::time::Instant;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule, PyString};
@@ -178,6 +180,9 @@ fn _garns_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module.py().get_type::<NativeLimitError>(),
     )?;
     module.add("MAX_CST_DEPTH", MAX_CST_DEPTH)?;
+    // Gate 0 prototype of the Rust resolver (dev-docs/RustResolver-ImplementationPlan-DRAFT.md).
+    module.add_class::<prototype::ResolvedPrototype>()?;
+    module.add_function(wrap_pyfunction!(prototype::prototype_resolve, module)?)?;
     module.add("API_VERSION", 2)?;
     Ok(())
 }

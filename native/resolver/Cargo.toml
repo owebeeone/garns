@@ -1,0 +1,8 @@
+[package]
+name = "garns_resolver"
+version.workspace = true
+edition.workspace = true
+description = "GARNS resolver with variadic templates (pure Rust)"
+
+[dependencies]
+garns_syntax = { path = "../syntax" }
