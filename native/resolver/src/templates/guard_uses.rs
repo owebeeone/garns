@@ -108,26 +108,7 @@ impl<'a> Session<'a> {
         let Some(source) = diagnostic.source_node else {
             return false;
         };
-        if !matches!(
-            diagnostic.code,
-            "E_NAME"
-                | "E_MEMBER"
-                | "E_VISIBILITY"
-                | "E_ARITY"
-                | "E_ARGUMENT_KIND"
-                | "E_FAMILY_ARGUMENT_KIND"
-                | "E_FAMILY_SIGNATURE"
-                | "E_CONSTRAINT"
-                | "E_NO_SPECIALIZATION"
-                | "E_TEMPLATE_REQUIREMENT"
-                | "E_CONSTANT_INVALID_VALUE"
-                | "E_CONSTANT_OPERAND_TYPE"
-                | "E_CONSTANT_RUNTIME"
-                | "E_INDEX_TYPE"
-                | "E_INDEX_EMPTY"
-                | "E_PACK_INDEX"
-                | "E_PACK_LENGTH_MISMATCH"
-        ) {
+        if !rules::permits_rejection(diagnostic.code) {
             return false;
         }
         if !self.guard_proofs.guard_sites.contains_key(&primary) {

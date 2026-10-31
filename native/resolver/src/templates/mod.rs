@@ -23,6 +23,7 @@ mod failed_uses;
 mod family_uses;
 mod guard_uses;
 mod guard_proofs;
+mod rules;
 mod guard_projection;
 mod guard_pack_projection;
 mod capture_uses;

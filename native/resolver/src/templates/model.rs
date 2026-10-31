@@ -1,10 +1,10 @@
 //! Interned semantic identities. Child terms and pack slices are IDs, so neither
 //! equality nor hashing recursively walks an instance's arguments (R1).
 
-use crate::declarations::model::SymbolId;
+use crate::declarations::model::{Id, SymbolId};
 use crate::intern::{Interner, Map, map};
 use crate::packs::Packs;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 macro_rules! ids {
     ($($name:ident;)*) => {$(
@@ -177,6 +177,201 @@ struct Environment {
     bindings: Vec<(SymbolId, TermId)>,
 }
 
+/// Indexed lookup over interned environment layers (convergence review F2), shared by
+/// semantic and use environments: a persistent lookup map per layer, as that review's
+/// second approach proposes.
+///
+/// A layer with bindings starts as a leaf whose own bindings are searched directly.
+/// When a binding layer first extends it, directly or through layers without bindings,
+/// the leaf is mapped: its map is its base's map with its own bindings added by path
+/// copying in a radix trie of fixed depth over symbol IDs. A leaf's base is always
+/// mapped or absent, so a lookup searches at most one leaf and one map, whatever the
+/// shape of the environment tree. Side branches of any length, under the newest layer
+/// or behind it, never lengthen another layer's lookup, and nothing is ever moved.
+///
+/// Each binding of a mapped layer costs one entry and `LEVELS` node copies, so
+/// construction and retained state are linear. A map never changes once made, so an
+/// environment ID keeps its meaning, and every answer is the parent walk's: the
+/// nearest binding of the symbol on the layer's ancestor path. No layer copies an
+/// earlier layer's bindings; maps share every node they do not change.
+pub(super) struct LayerIndex<V> {
+    places: Vec<Place>,
+    /// Trie nodes, `FANOUT` slots each: node indices, or entry indices at the last level.
+    nodes: Vec<[u32; FANOUT]>,
+    /// The bindings of mapped layers: the bound value and the binding layer.
+    entries: Vec<(V, u32)>,
+}
+
+#[derive(Clone, Copy)]
+enum Place {
+    /// A layer without bindings sees what its nearest binding ancestor sees.
+    Through(Option<u32>),
+    /// A binding layer that no binding layer extends yet, and its nearest binding ancestor.
+    Leaf(Option<u32>),
+    /// A binding layer and the root of its map.
+    Mapped(u32),
+}
+
+const FANOUT: usize = 16;
+const DIGIT_BITS: u32 = 4;
+/// Enough four-bit digits for every 32-bit symbol ID, so no map ever grows deeper.
+const LEVELS: usize = 8;
+const EMPTY: u32 = u32::MAX;
+
+/// Comparisons made by a binary search over `length` sorted items.
+fn probes(length: usize) -> u64 {
+    u64::from(usize::BITS - length.leading_zeros())
+}
+
+/// The trie slot of `symbol` at `level`, most significant digit first.
+fn digit(symbol: SymbolId, level: usize) -> usize {
+    let key = u32::try_from(symbol.index()).expect("symbol IDs fit in u32");
+    ((key >> (DIGIT_BITS * (LEVELS - 1 - level) as u32)) & (FANOUT as u32 - 1)) as usize
+}
+
+impl<V: Copy> LayerIndex<V> {
+    pub(super) fn new() -> Self {
+        Self {
+            places: Vec::new(),
+            nodes: Vec::new(),
+            entries: Vec::new(),
+        }
+    }
+
+    /// Trie nodes and entries held: the retained index state.
+    pub(super) fn retained(&self) -> u64 {
+        (self.nodes.len() + self.entries.len()) as u64
+    }
+
+    /// Indexes the layer just interned as `layer`; `local` gives an earlier layer's own
+    /// bindings. Returns the work done, including mapping a leaf it extends.
+    pub(super) fn add<'a>(
+        &mut self,
+        layer: u32,
+        parent: Option<u32>,
+        binds: bool,
+        local: impl Fn(u32) -> &'a [(SymbolId, V)],
+    ) -> u64
+    where
+        V: 'a,
+    {
+        assert_eq!(
+            layer as usize,
+            self.places.len(),
+            "layers are indexed in interning order"
+        );
+        let base = parent.and_then(|parent| self.nearest(parent));
+        if !binds {
+            self.places.push(Place::Through(base));
+            return 1;
+        }
+        let mut work = 1;
+        if let Some(base) = base
+            && let Place::Leaf(_) = self.places[base as usize]
+        {
+            work += self.map(base, local(base));
+        }
+        self.places.push(Place::Leaf(base));
+        work
+    }
+
+    fn nearest(&self, layer: u32) -> Option<u32> {
+        match self.places[layer as usize] {
+            Place::Through(nearest) => nearest,
+            Place::Leaf(_) | Place::Mapped(_) => Some(layer),
+        }
+    }
+
+    /// Maps a leaf: its base's map with its own bindings added.
+    fn map(&mut self, layer: u32, bindings: &[(SymbolId, V)]) -> u64 {
+        let Place::Leaf(base) = self.places[layer as usize] else {
+            unreachable!("only a leaf is mapped");
+        };
+        let mut root = match base.map(|base| self.places[base as usize]) {
+            None => EMPTY,
+            Some(Place::Mapped(root)) => root,
+            Some(_) => unreachable!("a leaf's base is mapped when the leaf is made"),
+        };
+        for &(symbol, value) in bindings {
+            let entry = u32::try_from(self.entries.len()).expect("index entries fit in u32");
+            self.entries.push((value, layer));
+            root = self.insert(root, symbol, entry);
+        }
+        self.places[layer as usize] = Place::Mapped(root);
+        1 + bindings.len() as u64 * (1 + 2 * LEVELS as u64)
+    }
+
+    /// The map `root` with `symbol` bound to `entry`, copying only the nodes on its path.
+    fn insert(&mut self, root: u32, symbol: SymbolId, entry: u32) -> u32 {
+        let mut path = [EMPTY; LEVELS];
+        let mut node = root;
+        for (level, step) in path.iter_mut().enumerate() {
+            *step = node;
+            if node != EMPTY {
+                node = self.nodes[node as usize][digit(symbol, level)];
+            }
+        }
+        let mut child = entry;
+        for level in (0..LEVELS).rev() {
+            let mut copy = if path[level] == EMPTY {
+                [EMPTY; FANOUT]
+            } else {
+                self.nodes[path[level] as usize]
+            };
+            copy[digit(symbol, level)] = child;
+            child = u32::try_from(self.nodes.len()).expect("index nodes fit in u32");
+            self.nodes.push(copy);
+        }
+        child
+    }
+
+    /// The nearest binding of `symbol` visible from `layer`, with the layer that binds
+    /// it, and the work done: layers searched, comparisons and trie nodes visited.
+    pub(super) fn find<'a>(
+        &self,
+        layer: u32,
+        symbol: SymbolId,
+        local: impl Fn(u32) -> &'a [(SymbolId, V)],
+    ) -> (Option<(V, u32)>, u64)
+    where
+        V: 'a,
+    {
+        let mut current = self.nearest(layer);
+        let mut steps = 0;
+        while let Some(at) = current {
+            steps += 1;
+            match self.places[at as usize] {
+                Place::Leaf(base) => {
+                    let bindings = local(at);
+                    steps += probes(bindings.len());
+                    if let Ok(index) = bindings.binary_search_by_key(&symbol, |&(key, _)| key) {
+                        return (Some((bindings[index].1, at)), steps);
+                    }
+                    current = base;
+                }
+                Place::Mapped(root) => {
+                    let mut node = root;
+                    for level in 0..LEVELS {
+                        if node == EMPTY {
+                            break;
+                        }
+                        steps += 1;
+                        node = self.nodes[node as usize][digit(symbol, level)];
+                    }
+                    if node == EMPTY {
+                        return (None, steps);
+                    }
+                    return (Some(self.entries[node as usize]), steps);
+                }
+                Place::Through(_) => {
+                    unreachable!("lookups visit binding layers only");
+                }
+            }
+        }
+        (None, steps)
+    }
+}
+
 #[derive(Default, Clone, Debug)]
 pub struct Counters {
     pub constraint_pairs: u64,
@@ -193,6 +388,11 @@ pub struct Counters {
     pub ordering_pairs: u64,
     pub normalization_steps: u64,
     pub frames: u64,
+    /// Semantic environment lookup work, the counterpart of `Uses::environment_steps`:
+    /// per interned layer its index update, including the entries and trie node copies
+    /// of a leaf it maps; per uncached lookup the layers searched, comparisons and trie
+    /// nodes visited, and the cached answer.
+    pub environment_steps: Cell<u64>,
 }
 
 /// A semantic failure. The syntax adapter supplies the source position and notes.
@@ -226,6 +426,7 @@ pub struct Store {
     pack_dependence: Vec<Vec<usize>>,
     pack_replay: Vec<Vec<usize>>,
     environments: Interner<Environment>,
+    layers: LayerIndex<TermId>,
     binding_cache: RefCell<Map<(EnvironmentId, SymbolId), Option<TermId>>>,
     instances: Interner<InstanceKey>,
     creations: Interner<Option<(CreationId, SymbolId)>>,
@@ -259,6 +460,8 @@ impl Store {
                 })
                 .0,
         );
+        let mut layers = LayerIndex::new();
+        layers.add(empty_environment.0, None, false, |_| &[]);
         let mut creations = Interner::default();
         let root_creation = CreationId(creations.intern(None).0);
         Ok(Self {
@@ -271,6 +474,7 @@ impl Store {
             pack_dependence: Vec::new(),
             pack_replay: Vec::new(),
             environments,
+            layers,
             instances: Interner::default(),
             creations,
             signatures: Interner::default(),
@@ -488,34 +692,44 @@ impl Store {
             bindings,
         });
         self.counters.environments += u64::from(fresh);
+        if fresh {
+            let environments = &self.environments;
+            let entry = environments.get(id);
+            let work = self.layers.add(
+                id,
+                entry.parent.map(|parent| parent.0),
+                !entry.bindings.is_empty(),
+                |layer| &environments.get(layer).bindings,
+            );
+            let steps = &self.counters.environment_steps;
+            steps.set(steps.get() + work);
+        }
         EnvironmentId(id)
     }
 
+    /// The nearest binding of `symbol` visible from `environment`, as a walk over parent
+    /// layers finds it. A first lookup searches at most one leaf layer and one trie map,
+    /// whatever the shape of the environment tree; the answer is cached for the queried
+    /// environment.
     pub fn binding(&self, environment: EnvironmentId, symbol: SymbolId) -> Option<TermId> {
-        let mut current = environment;
-        let mut traversed = Vec::new();
-        let result = loop {
-            if let Some(&cached) = self.binding_cache.borrow().get(&(current, symbol)) {
-                break cached;
-            }
-            traversed.push(current);
-            let entry = self.environments.get(current.0);
-            if let Ok(i) = entry
-                .bindings
-                .binary_search_by_key(&symbol, |&(key, _)| key)
-            {
-                break Some(entry.bindings[i].1);
-            }
-            let Some(parent) = entry.parent else {
-                break None;
-            };
-            current = parent;
-        };
-        let mut cache = self.binding_cache.borrow_mut();
-        for environment in traversed {
-            cache.insert((environment, symbol), result);
+        if let Some(&cached) = self.binding_cache.borrow().get(&(environment, symbol)) {
+            return cached;
         }
+        let (found, work) = self.layers.find(environment.0, symbol, |layer| {
+            &self.environments.get(layer).bindings
+        });
+        let result = found.map(|(term, _)| term);
+        self.binding_cache
+            .borrow_mut()
+            .insert((environment, symbol), result);
+        let steps = &self.counters.environment_steps;
+        steps.set(steps.get() + work + 1);
         result
+    }
+
+    /// Retained environment lookup state: index nodes and entries, and cached answers.
+    pub fn environment_lookup_state(&self) -> u64 {
+        self.layers.retained() + self.binding_cache.borrow().len() as u64
     }
 
     pub fn bindings(&self, environment: EnvironmentId) -> &[(SymbolId, TermId)] {

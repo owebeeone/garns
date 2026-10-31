@@ -200,7 +200,7 @@ impl Store {
                 };
                 match self.satisfies(other, signature) {
                     Ok(()) => Ok(self.capture(&mut state.captures, symbol, actual)),
-                    Err(error) if error.code == "E_FAMILY_SIGNATURE" => Ok(false),
+                    Err(error) if super::rules::family_signature_non_match(error.code) => Ok(false),
                     Err(error) => Err(error),
                 }
             }

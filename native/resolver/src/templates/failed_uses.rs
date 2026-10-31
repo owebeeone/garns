@@ -28,9 +28,7 @@ impl<'a> Session<'a> {
             if let Err(error) =
                 self.form_actual_use(argument, None, scope, environment, context, depth + 1)
             {
-                if error.diagnostic.code == "E_CONSTANT_INVALID_VALUE"
-                    && error.diagnostic.message == "empty list requires expected element type"
-                {
+                if rules::untyped_empty_list(error.diagnostic.code, &error.diagnostic.message) {
                     continue;
                 }
                 if let Some(error) = self.independent_failure(error) {
@@ -140,9 +138,10 @@ impl<'a> Session<'a> {
                         index = argument;
                     }
                     Err(error) => {
-                        let empty_hint = error.diagnostic.code == "E_CONSTANT_INVALID_VALUE"
-                            && error.diagnostic.message
-                                == "empty list requires expected element type";
+                        let empty_hint = rules::untyped_empty_list(
+                            error.diagnostic.code,
+                            &error.diagnostic.message,
+                        );
                         if list.is_some()
                             && self.literal_list(argument).is_some()
                             && (empty_hint || self.independent_failure(error.clone()).is_none())
@@ -158,9 +157,10 @@ impl<'a> Session<'a> {
                         }
                         // An unreached template may supply an empty list's type.
                         if list.is_none()
-                            && error.diagnostic.code == "E_CONSTANT_INVALID_VALUE"
-                            && error.diagnostic.message
-                                == "empty list requires expected element type"
+                            && rules::untyped_empty_list(
+                                error.diagnostic.code,
+                                &error.diagnostic.message,
+                            )
                         {
                             continue;
                         }

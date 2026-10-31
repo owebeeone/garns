@@ -116,6 +116,10 @@ pub struct Uses {
     membership: Map<(EvidenceId, Token), bool>,
     closed: EvidenceId,
     environments: Interner<UseEnvironment>,
+    /// Lookup index, depth and nearest decorated ancestor-or-self of each layer (F2).
+    layers: super::model::LayerIndex<UseId>,
+    depths: Vec<u32>,
+    decorated_layers: Vec<Option<UseEnvironmentId>>,
     bindings: Map<(UseEnvironmentId, SymbolId), Option<UseId>>,
     pack_proofs: Map<u32, ArrayProofs>,
     decorated: Map<(UseId, EvidenceId), UseId>,
@@ -137,6 +141,8 @@ impl Default for Uses {
             inherited: closed,
             projection: None,
         });
+        let mut layers = super::model::LayerIndex::new();
+        layers.add(0, None, false, |_| &[]);
         Self {
             sites: Interner::default(),
             arguments: Vec::new(),
@@ -147,6 +153,9 @@ impl Default for Uses {
             membership: map(),
             closed,
             environments,
+            layers,
+            depths: vec![0],
+            decorated_layers: vec![None],
             bindings: map(),
             pack_proofs: map(),
             decorated: map(),
@@ -236,18 +245,39 @@ impl Uses {
     pub fn environment_evidence(&self, environment: UseEnvironmentId) -> EvidenceId {
         self.environments.get(environment.0).inherited
     }
+    /// Interns a layer and, on first sight, indexes it: its binding position, its depth
+    /// and its nearest decorated ancestor-or-self, so lookups never rescan parents.
+    fn intern_environment(&mut self, environment: UseEnvironment) -> UseEnvironmentId {
+        let (id, fresh) = self.environments.intern(environment);
+        if fresh {
+            let environments = &self.environments;
+            let view = environments.get(id);
+            let parent = view.parent;
+            self.environment_steps += self.layers.add(
+                id,
+                parent.map(|parent| parent.0),
+                !view.bindings.is_empty(),
+                |layer| &environments.get(layer).bindings,
+            );
+            let nearest = if view.decoration == self.closed {
+                parent.and_then(|parent| self.decorated_layers[parent.0 as usize])
+            } else {
+                Some(UseEnvironmentId(id))
+            };
+            let depth = parent.map_or(0, |parent| self.depths[parent.0 as usize] + 1);
+            self.depths.push(depth);
+            self.decorated_layers.push(nearest);
+        }
+        UseEnvironmentId(id)
+    }
     pub(super) fn projected_environment(&mut self, source: u32) -> UseEnvironmentId {
-        UseEnvironmentId(
-            self.environments
-                .intern(UseEnvironment {
-                    parent: None,
-                    bindings: Vec::new(),
-                    decoration: self.closed,
-                    inherited: self.closed,
-                    projection: Some((source, self.closed)),
-                })
-                .0,
-        )
+        self.intern_environment(UseEnvironment {
+            parent: None,
+            bindings: Vec::new(),
+            decoration: self.closed,
+            inherited: self.closed,
+            projection: Some((source, self.closed)),
+        })
     }
     pub(super) fn projection(&self, environment: UseEnvironmentId) -> Option<(u32, EvidenceId)> {
         self.environments.get(environment.0).projection
@@ -272,17 +302,13 @@ impl Uses {
         let projection = self
             .projection(parent)
             .map(|(source, prior)| (source, self.join(prior, decoration)));
-        UseEnvironmentId(
-            self.environments
-                .intern(UseEnvironment {
-                    parent: Some(parent),
-                    bindings: Vec::new(),
-                    decoration,
-                    inherited,
-                    projection,
-                })
-                .0,
-        )
+        self.intern_environment(UseEnvironment {
+            parent: Some(parent),
+            bindings: Vec::new(),
+            decoration,
+            inherited,
+            projection,
+        })
     }
     pub(super) fn fallback_environment(
         &mut self,
@@ -294,17 +320,13 @@ impl Uses {
         }
         let inherited = self.join(self.environment_evidence(parent), evidence);
         let projection = self.projection(parent);
-        UseEnvironmentId(
-            self.environments
-                .intern(UseEnvironment {
-                    parent: Some(parent),
-                    bindings: Vec::new(),
-                    decoration: self.closed,
-                    inherited,
-                    projection,
-                })
-                .0,
-        )
+        self.intern_environment(UseEnvironment {
+            parent: Some(parent),
+            bindings: Vec::new(),
+            decoration: self.closed,
+            inherited,
+            projection,
+        })
     }
     pub fn decorate_argument(&mut self, argument: UseId, decoration: EvidenceId) -> UseId {
         if decoration == self.closed {
@@ -356,21 +378,90 @@ impl Uses {
             return parent;
         }
         bindings.sort_unstable_by_key(|&(symbol, _)| symbol);
+        // As for semantic layers: one binding per symbol, so a layer's answer is the same
+        // whether its own bindings are searched or its map is.
+        assert!(bindings.windows(2).all(|pair| pair[0].0 != pair[1].0));
         let inherited = self.environment_evidence(parent);
         let projection = self.projection(parent);
-        UseEnvironmentId(
-            self.environments
-                .intern(UseEnvironment {
-                    parent: Some(parent),
-                    bindings,
-                    decoration: self.closed,
-                    inherited,
-                    projection,
-                })
-                .0,
-        )
+        self.intern_environment(UseEnvironment {
+            parent: Some(parent),
+            bindings,
+            decoration: self.closed,
+            inherited,
+            projection,
+        })
     }
+    /// A layer's parent, own bindings and decoration: read-only views for audits.
+    pub fn parent_environment(&self, environment: UseEnvironmentId) -> Option<UseEnvironmentId> {
+        self.environments.get(environment.0).parent
+    }
+    pub fn local_bindings(&self, environment: UseEnvironmentId) -> &[(SymbolId, UseId)] {
+        &self.environments.get(environment.0).bindings
+    }
+    pub fn decoration(&self, environment: UseEnvironmentId) -> EvidenceId {
+        self.environments.get(environment.0).decoration
+    }
+    /// Retained environment lookup state: index nodes and entries, and cached answers.
+    pub fn environment_lookup_state(&self) -> u64 {
+        self.layers.retained() + self.bindings.len() as u64
+    }
+    /// The nearest explicit binding of `symbol` visible from `environment`, decorated by
+    /// each decorated layer between it and `environment`: exactly what the walk over
+    /// parent layers returns. A first lookup searches at most one leaf layer and one trie
+    /// map, then applies only that binding's decorations, resuming from the nearest
+    /// decorated layer whose answer is known. A projected layer without an explicit
+    /// binding keeps the walk, so a projected fallback cached on an ancestor still
+    /// reaches it.
     pub fn binding(&mut self, environment: UseEnvironmentId, symbol: SymbolId) -> Option<UseId> {
+        if let Some(&answer) = self.bindings.get(&(environment, symbol)) {
+            return answer;
+        }
+        let (found, work) = self.layers.find(environment.0, symbol, |layer| {
+            &self.environments.get(layer).bindings
+        });
+        self.environment_steps += work;
+        let Some((argument, layer)) = found else {
+            if self.projection(environment).is_some() {
+                return self.projected_binding(environment, symbol);
+            }
+            self.environment_steps += 1;
+            self.bindings.insert((environment, symbol), None);
+            return None;
+        };
+        let depth = self.depths[layer as usize];
+        let mut answer = argument;
+        let mut pending = Vec::new();
+        let mut current = self.decorated_layers[environment.0 as usize];
+        while let Some(decorated) = current
+            && self.depths[decorated.0 as usize] > depth
+        {
+            self.environment_steps += 1;
+            if let Some(&Some(known)) = self.bindings.get(&(decorated, symbol)) {
+                answer = known;
+                break;
+            }
+            pending.push(decorated);
+            current = self
+                .environments
+                .get(decorated.0)
+                .parent
+                .and_then(|parent| self.decorated_layers[parent.0 as usize]);
+        }
+        for decorated in pending.into_iter().rev() {
+            let decoration = self.environments.get(decorated.0).decoration;
+            answer = self.decorate_argument(answer, decoration);
+            self.environment_steps += 1;
+            self.bindings.insert((decorated, symbol), Some(answer));
+        }
+        self.environment_steps += 1;
+        self.bindings.insert((environment, symbol), Some(answer));
+        Some(answer)
+    }
+    fn projected_binding(
+        &mut self,
+        environment: UseEnvironmentId,
+        symbol: SymbolId,
+    ) -> Option<UseId> {
         let mut current = environment;
         let mut path = Vec::new();
         let mut answer = loop {
@@ -673,28 +764,148 @@ impl Substitution {
         };
         // Neither resource failures nor unsupported semantic services are evidence
         // that an authored candidate is invalid for a particular supplied argument.
-        if !matches!(
-            failure.code,
-            "E_NAME"
-                | "E_MEMBER"
-                | "E_VISIBILITY"
-                | "E_ARITY"
-                | "E_ARGUMENT_KIND"
-                | "E_FAMILY_ARGUMENT_KIND"
-                | "E_FAMILY_SIGNATURE"
-                | "E_CONSTRAINT"
-                | "E_NO_SPECIALIZATION"
-                | "E_TEMPLATE_REQUIREMENT"
-                | "E_CONSTANT_INVALID_VALUE"
-                | "E_CONSTANT_OPERAND_TYPE"
-                | "E_CONSTANT_RUNTIME"
-                | "E_INDEX_TYPE"
-                | "E_INDEX_EMPTY"
-                | "E_PACK_LENGTH_MISMATCH"
-                | "E_PACK_INDEX"
-        ) {
+        if !super::rules::permits_rejection(failure.code) {
             return Ok(false);
         }
         uses.contains(evidence, token, budget)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::declarations::model::Id;
+    use crate::templates::{Category, Term};
+
+    /// Projected trees: two identical constructions, one through `binding` and one
+    /// through the walk it replaced, sharing one cache with `cache_binding` as before.
+    /// Each lookup is also tried as guard projection's `use_binding` does: an explicit
+    /// binding first, else the projected fallback, cached where it was asked for.
+    fn projected_lookups(seed: u64, indexed: bool) -> Vec<Option<(UseId, EvidenceId)>> {
+        let mut state = seed;
+        let mut below = |bound: usize| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((state >> 33) % bound as u64) as usize
+        };
+        let mut store = Store::new(4096).unwrap();
+        let term = store.intern(Term::Nominal {
+            symbol: SymbolId::from_index(100),
+            category: Category::Module,
+        });
+        let mut uses = Uses::default();
+        let site = uses.site(Site {
+            file: "/p/synthetic.garns".to_owned(),
+            line: 1,
+            column: 1,
+        });
+        let mut substitution = Substitution::default();
+        let evidence: Vec<EvidenceId> = (0..5)
+            .map(|_| {
+                let token = substitution.fresh_token();
+                uses.token(token)
+            })
+            .collect();
+        let arguments: Vec<UseId> = evidence
+            .iter()
+            .map(|&evidence| uses.argument(term, site, evidence))
+            .collect();
+        let mut walked: Map<(UseEnvironmentId, SymbolId), Option<UseId>> = map();
+        let mut projected: Map<(u32, SymbolId), UseId> = map();
+        let mut environments = vec![uses.empty_environment()];
+        for source in 0..3 {
+            environments.push(uses.projected_environment(source));
+        }
+        let mut answers = Vec::new();
+        for _ in 0..50 {
+            let parent = if below(4) == 0 {
+                environments[below(environments.len())]
+            } else {
+                environments[environments.len() - 1 - below(environments.len().min(3))]
+            };
+            let extra = evidence[below(evidence.len())];
+            let environment = match below(5) {
+                0 => uses.decorate_environment(parent, extra),
+                1 => uses.fallback_environment(parent, extra),
+                _ => {
+                    let symbol = SymbolId::from_index(below(4));
+                    let argument = arguments[below(arguments.len())];
+                    uses.extend_environment(parent, vec![(symbol, argument)])
+                }
+            };
+            environments.push(environment);
+            for _ in 0..3 {
+                let environment = environments[below(environments.len())];
+                let symbol = SymbolId::from_index(below(5));
+                let mut found = if indexed {
+                    uses.binding(environment, symbol)
+                } else {
+                    walk(&mut uses, &mut walked, environment, symbol)
+                };
+                if found.is_none()
+                    && below(2) == 0
+                    && let Some((source, decoration)) = uses.projection(environment)
+                {
+                    let argument = *projected
+                        .entry((source, symbol))
+                        .or_insert_with(|| uses.argument(term, site, evidence[0]));
+                    let argument = uses.decorate_argument(argument, decoration);
+                    if indexed {
+                        uses.cache_binding(environment, symbol, argument);
+                    } else {
+                        walked.insert((environment, symbol), Some(argument));
+                    }
+                    found = Some(argument);
+                }
+                answers.push(found.map(|found| (found, uses.get(found).evidence)));
+            }
+        }
+        answers
+    }
+
+    /// `Uses::binding` before the index: walk parents, decorate top-down, cache each layer.
+    fn walk(
+        uses: &mut Uses,
+        cache: &mut Map<(UseEnvironmentId, SymbolId), Option<UseId>>,
+        environment: UseEnvironmentId,
+        symbol: SymbolId,
+    ) -> Option<UseId> {
+        let mut current = environment;
+        let mut path = Vec::new();
+        let mut answer = loop {
+            if let Some(&answer) = cache.get(&(current, symbol)) {
+                break answer;
+            }
+            path.push(current);
+            let view = uses.environments.get(current.0);
+            if let Ok(index) = view
+                .bindings
+                .binary_search_by_key(&symbol, |&(symbol, _)| symbol)
+            {
+                break Some(view.bindings[index].1);
+            }
+            let Some(parent) = view.parent else {
+                break None;
+            };
+            current = parent;
+        };
+        for environment in path.into_iter().rev() {
+            let decoration = uses.environments.get(environment.0).decoration;
+            answer = answer.map(|argument| uses.decorate_argument(argument, decoration));
+            cache.insert((environment, symbol), answer);
+        }
+        answer
+    }
+
+    #[test]
+    fn projected_trees_keep_explicit_bindings_first_and_cached_fallbacks_exact() {
+        for seed in 0..300 {
+            assert_eq!(
+                projected_lookups(seed, true),
+                projected_lookups(seed, false),
+                "seed {seed}"
+            );
+        }
     }
 }

@@ -149,12 +149,7 @@ impl<'a> Session<'a> {
                     diagnostic: self.diagnostic(failure, at, scope),
                     evidence: closed,
                 })?;
-            let argument = self.uses.get(argument);
-            let cause = match facet {
-                Facet::Kind => argument.kind_evidence,
-                Facet::Shape => argument.shape_evidence,
-                _ => argument.evidence,
-            };
+            let cause = facet.project(&self.uses.get(argument));
             evidence = self.uses.join(evidence, cause);
         }
         if !recipe.matched {

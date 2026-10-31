@@ -247,11 +247,19 @@ impl<'a> Session<'a> {
                 evidence: closed,
             });
         };
+        // An input closed in every facet carries no token that a selection could borrow.
+        let closed_in_every_facet = |argument: &ArgumentUse| {
+            rules::ALL_FACETS
+                .iter()
+                .all(|facet| facet.project(argument) == closed)
+        };
         let mut evidence = receiver.evidence;
+        let mut closed_inputs = closed_in_every_facet(&receiver);
         for index in 0..self.uses.len(supplied) {
             let argument = self.use_element(supplied, index).unwrap();
             let argument = self.uses.get(argument);
             evidence = self.uses.join(evidence, argument.evidence);
+            closed_inputs = closed_inputs && closed_in_every_facet(&argument);
         }
         let (term, selected, bound) = self
             .instantiate_application(family, symbol, outer, arguments, local, at, scope)
@@ -271,11 +279,19 @@ impl<'a> Session<'a> {
                 )
             })?;
         let site = self.use_site(at, scope);
-        let single_registry = self
+        // A selected specialization, a single candidate's decision, and a primary fallback
+        // among several candidates whose inputs carry evidence are explained only by the
+        // rejection decisions of the selected-capture recipe. With several candidates that
+        // recipe reports its missing service, so the joined argument evidence never
+        // explains a fallback (F1 containment, ledger row P3-011). When the receiver and
+        // every supplied argument are closed in every facet, no token can be borrowed and
+        // the fallback keeps its closed `c46fa30` explanation.
+        let candidates = self
             .registries
             .get(&symbol)
-            .is_some_and(|registry| registry.candidates().len() == 1);
-        let (bound_context, member_evidence) = if selected != symbol || single_registry {
+            .map_or(0, |registry| registry.candidates().len());
+        let recipe = selected != symbol || candidates == 1 || (candidates > 1 && !closed_inputs);
+        let (bound_context, member_evidence) = if recipe {
             let (context, selection) = self.selected_context_use(
                 term,
                 symbol,
@@ -288,14 +304,7 @@ impl<'a> Session<'a> {
             )?;
             (context, self.uses.join(receiver.member_evidence, selection))
         } else {
-            (
-                bound_context,
-                if self.registries.contains_key(&symbol) {
-                    evidence
-                } else {
-                    receiver.member_evidence
-                },
-            )
+            (bound_context, receiver.member_evidence)
         };
         let constructor = self.uses.derived(receiver);
         let constructor = self.uses.link(constructor);

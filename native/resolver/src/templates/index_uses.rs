@@ -1,6 +1,7 @@
 //! Constant indexing consumes formed operands through the shared index policy.
 //! Range failure uses length evidence, never unrelated element payloads.
 use super::reference_uses::{UseContext, UseFailure};
+use super::rules::IndexOperand;
 use super::uses::{ArgumentUse, UseId};
 use super::*;
 use crate::declarations::model::ScopeId;
@@ -104,18 +105,15 @@ impl<'a> Session<'a> {
         let index = self.uses.get(index);
         let selected = self.constant_index_terms(receiver.term, index.term, arguments[0], at, scope, depth + 1)
             .map_err(|diagnostic| {
-                let evidence = match diagnostic.code {
-                    "E_INDEX_TYPE" => index.type_evidence,
-                    "E_CONSTANT_OPERAND_TYPE" => receiver.type_evidence,
-                    "E_CONSTANT_INVALID_VALUE" => {
-                        if self.constant_value(index.term).is_some_and(|value| matches!(value, Constant::Integer(value) if value < &Default::default())) {
-                            index.evidence
-                        } else {
-                            self.uses.join(receiver.shape_evidence, index.evidence)
-                        }
-                    }
-                    _ => closed,
-                };
+                let negative = || self.constant_value(index.term).is_some_and(|value| matches!(value, Constant::Integer(value) if value < &Default::default()));
+                let mut evidence = closed;
+                for &(operand, facet) in rules::index_failure_facets(diagnostic.code, negative) {
+                    let argument = match operand {
+                        IndexOperand::Receiver => &receiver,
+                        IndexOperand::Index => &index,
+                    };
+                    evidence = self.uses.join(evidence, facet.project(argument));
+                }
                 UseFailure { diagnostic, evidence }
             })?;
         if let Some(Constant::Integer(value)) = self.constant_value(index.term)

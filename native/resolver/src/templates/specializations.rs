@@ -310,8 +310,7 @@ impl<'a> Session<'a> {
                 };
                 let term = match formed {
                     Err(error)
-                        if error.code == "E_CONSTANT_INVALID_VALUE"
-                            && error.message == "empty list requires expected element type"
+                        if rules::untyped_empty_list(error.code, &error.message)
                             && matches!(&slot, Slot::Fixed { constraint: Some(ty), .. } if self.store.contains_dependent(*ty)) =>
                     {
                         self.defer_constant(arguments[i], scope, self.store.empty_environment())
@@ -789,16 +788,7 @@ impl<'a> Session<'a> {
                 actual
             };
             if let Err(error) = self.admit_source(&slot, actual, at, scope) {
-                if captured.is_some()
-                    && matches!(
-                        error.code,
-                        "E_ARGUMENT_KIND"
-                            | "E_FAMILY_ARGUMENT_KIND"
-                            | "E_FAMILY_SIGNATURE"
-                            | "E_CONSTANT_OPERAND_TYPE"
-                            | "E_CONSTRAINT"
-                    )
-                {
+                if captured.is_some() && rules::captured_admission_rejects(error.code) {
                     return Ok(None);
                 }
                 return Err(error);

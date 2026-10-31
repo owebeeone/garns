@@ -37,6 +37,9 @@ impl<'a> Core<'a> {
             unsupported: Vec::new(),
             counters: Counters::default(),
             lookup_cache: std::cell::RefCell::new(map()),
+            lookup_names: std::cell::RefCell::new(map()),
+            prefixes: map(),
+            prefix_chains: Vec::new(),
             stack_top: 0,
             deepest_link: 0,
             link_stack_bytes: 0,
@@ -175,7 +178,7 @@ impl<'a> Core<'a> {
         });
         self.insert(scope, symbol, node);
         if !view.formals.is_empty() {
-            let mut prefix = self.new_scope(Some(scope), ScopeRole::Owned(symbol));
+            let mut prefix = self.formal_prefix(scope, symbol);
             for formal_view in &view.formals {
                 let formal = self.make_formal(formal_view, members, prefix, file);
                 let name = &formal_view.name;
@@ -184,9 +187,7 @@ impl<'a> Core<'a> {
                 }
                 self.symbols[symbol].formals.push(formal);
                 self.bind(members, name, formal);
-                let next = self.new_scope(Some(prefix), ScopeRole::Owned(symbol));
-                self.bind(next, name, formal);
-                prefix = next;
+                prefix = self.next_prefix(prefix, symbol, name, formal);
             }
         }
         self.validate_clauses(&view.requires, &view.requires_all, scope);
@@ -229,14 +230,12 @@ impl<'a> Core<'a> {
             entity: Entity::Formal(Formal { role, constraint: view.constraint, default: view.default, constraint_scope: prefix }),
         });
         if let FormalRole::Family { members } = role {
-            let mut inner = self.new_scope(Some(prefix), ScopeRole::Owned(formal));
+            let mut inner = self.formal_prefix(prefix, formal);
             for nested in &view.nested {
                 let item = self.make_formal(nested, members, inner, file);
                 self.symbols[formal].formals.push(item);
                 self.bind(members, &nested.name, item);
-                let next = self.new_scope(Some(inner), ScopeRole::Owned(formal));
-                self.bind(next, &nested.name, item);
-                inner = next;
+                inner = self.next_prefix(inner, formal, &nested.name, item);
             }
             if let Entity::Formal(family) = &mut self.symbols[formal].entity {
                 family.constraint_scope = inner;

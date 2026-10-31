@@ -520,8 +520,7 @@ impl<'a> Session<'a> {
                         };
                     Some(match value {
                         Err(error)
-                            if error.code == "E_CONSTANT_INVALID_VALUE"
-                                && error.message == "empty list requires expected element type"
+                            if rules::untyped_empty_list(error.code, &error.message)
                                 && constraint
                                     .is_some_and(|ty| self.store.contains_dependent(ty)) =>
                         {

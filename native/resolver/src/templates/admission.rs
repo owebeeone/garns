@@ -178,7 +178,7 @@ impl<'a> Session<'a> {
             let supplied =
                 match self.member(public, &name, actual_environment, at, scope, depth + 1) {
                     Ok(term) => term,
-                    Err(error) if error.code == "E_MEMBER" => {
+                    Err(error) if rules::structural_member_non_match(error.code) => {
                         return Ok(false);
                     }
                     Err(error) => {
@@ -189,7 +189,7 @@ impl<'a> Session<'a> {
                 let slot = self.slot_for(requirement, bindings, at, scope, depth + 1)?;
                 match self.admit_source(&slot, supplied, at, scope) {
                     Ok(()) => {}
-                    Err(error) if error.code == "E_CONSTRAINT" => {
+                    Err(error) if rules::structural_constraint_non_match(error.code) => {
                         return Ok(false);
                     }
                     Err(error) => {

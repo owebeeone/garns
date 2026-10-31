@@ -87,7 +87,7 @@ impl<'a> Session<'a> {
         let result = self
             .pack_builtin_result(builtin, &packs)
             .map_err(|failure| {
-                let evidence = if failure.code == "E_ARITY" {
+                let evidence = if rules::reads_shape(failure.code) {
                     shape
                 } else if let Some(first) = first {
                     match self.pack_index_value(first.term) {

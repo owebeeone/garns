@@ -1,0 +1,10 @@
+# Rust resolver continuation: findings outside the authorized scope
+
+Each finding records the observation and evidence, its practical impact, a suggested change, and whether it blocks the current work. Recording a finding does not authorize work on it.
+
+| ID | Observation and evidence | Impact | Suggested change | Blocks current work |
+|---|---|---|---|---|
+| X-1 | P0-1 rule 5 says the Python reference accepted declared-type cycles silently and must be fixed (RustResolver-Phase0-Log.md 183-185). Commit `239197f` reports such cycles as `E_ALIAS_CYCLE`; whether that commit changed the Python reference, the Rust core or both was not verified (second review O2) | If only Rust changed, the reference baseline still accepts the cycle and parity comparisons will show a difference that is an approved rule, not a defect | Verify which route `239197f` changed and record the expected difference if the reference was not fixed | No |
+| X-2 | The v2 exploration documents (GarnsV2DesignCheckpoint.md, LanguageChangeRegister.md, geymsla-garns-v2) exist only in `garns-old-wz/garns-old/dev-docs` on the Mac, not in this workspace (second review O3) | Work in this workspace cannot read the program's stated direction | Place or link the checkpoint where the lane can read it | No |
+| X-3 | `garns_values` declares NFC table checksums (`CHECK_SINGLE`, `CHECK_PAIRS`, `CHECK_REORDER`) that no code reads; cargo reports them as dead code (second review O5) | Table corruption would go unnoticed | Verify the tables against the checksums in a test or at startup | No |
+| X-4 | 25 `garns` commits from `e179482` (30 October 2026) to `dd0e87a` (31 October 2026), including all seven Gate 0 commits, carry a `Co-Authored-By: Claude` trailer (`git log --grep='Co-Authored-By: Claude' -i`); none since `c46fa30` do. Raised by the Gate 0 Consistency reviewer | Contradicts the operator's standing rule against AI attribution trailers; the history is pushed | Check the attribution setting in the environment that made those commits (likely the Windows lane's agent configuration). Rewriting published history is a separate operator decision | No |

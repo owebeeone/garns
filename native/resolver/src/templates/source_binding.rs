@@ -248,13 +248,7 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
             && let Some(argument) = causal.current
         {
             let argument = self.session.uses.get(argument);
-            causal.failure = if matches!(error.code, "E_ARGUMENT_KIND" | "E_FAMILY_ARGUMENT_KIND") {
-                argument.kind_evidence
-            } else if error.code == "E_CONSTANT_OPERAND_TYPE" {
-                argument.type_evidence
-            } else {
-                argument.evidence
-            };
+            causal.failure = rules::admission_failure_facet(error.code).project(&argument);
         }
         result
     }
@@ -275,9 +269,7 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
 }
 
 fn untyped_pack_error(mut error: Diagnostic) -> Diagnostic {
-    if error.code == "E_CONSTANT_INVALID_VALUE"
-        && error.message == "empty list requires expected element type"
-    {
+    if rules::untyped_empty_list(error.code, &error.message) {
         error.code = "E_PACK_ELEMENT_UNTYPED";
     }
     error
@@ -418,7 +410,7 @@ impl<'a> Session<'a> {
         if result
             .as_ref()
             .err()
-            .is_some_and(|diagnostic| diagnostic.code == "E_ARITY")
+            .is_some_and(|diagnostic| rules::reads_shape(diagnostic.code))
         {
             causal.failure = causal.length_evidence;
         }
@@ -528,21 +520,10 @@ impl<'a> Session<'a> {
                     default: None,
                 };
                 self.admit_source(&slot, argument.term, at, scope)
-                    .map_err(|diagnostic| {
-                        let evidence = if matches!(
-                            diagnostic.code,
-                            "E_ARGUMENT_KIND" | "E_FAMILY_ARGUMENT_KIND"
-                        ) {
-                            argument.kind_evidence
-                        } else if diagnostic.code == "E_CONSTANT_OPERAND_TYPE" {
-                            argument.type_evidence
-                        } else {
-                            argument.evidence
-                        };
-                        UseFailure {
-                            diagnostic,
-                            evidence,
-                        }
+                    .map_err(|diagnostic| UseFailure {
+                        evidence: rules::admission_failure_facet(diagnostic.code)
+                            .project(&argument),
+                        diagnostic,
                     })
             });
             if let Err(error) = result {

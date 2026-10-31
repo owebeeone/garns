@@ -90,7 +90,7 @@ impl<'a> Session<'a> {
                     Ok(()) => {
                         state.proof(true, &[(path, Facet::Kind), (path, Facet::Type)]);
                     }
-                    Err(error) if error.code == "E_FAMILY_SIGNATURE" => {
+                    Err(error) if rules::family_signature_non_match(error.code) => {
                         return Ok(state.proof(false, &[(path, Facet::Type)]));
                     }
                     Err(error) => return Err(error),

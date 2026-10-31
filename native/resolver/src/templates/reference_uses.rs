@@ -555,14 +555,7 @@ impl<'a> Session<'a> {
                 if let Err(diagnostic) =
                     self.reference_step(receiver.term, step, scope, environment, depth)
                     && (diagnostic.source_node == Some(*at as *const Value as usize)
-                        || matches!(
-                            diagnostic.code,
-                            "E_INTERNAL"
-                                | "E_ALIAS_LIMIT"
-                                | "E_CONCEPT_LIMIT"
-                                | "E_CONSTANT_UNSUPPORTED"
-                                | "E_SPECIALIZATION_AMBIGUOUS"
-                        ))
+                        || rules::always_hard(diagnostic.code))
                 {
                     let evidence = if diagnostic.source_node == Some(*at as *const Value as usize) {
                         receiver.member_evidence

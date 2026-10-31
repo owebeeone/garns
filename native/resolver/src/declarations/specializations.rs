@@ -92,7 +92,7 @@ impl<'a> Core<'a> {
             .map(|header| FormalView::decode_header(self.grammar, header))
             .transpose()?
             .unwrap_or_default();
-        let mut prefix = self.new_scope(Some(scope), ScopeRole::Owned(id));
+        let mut prefix = self.formal_prefix(scope, id);
         for view in formals {
             let formal = self.make_formal(&view, members, prefix, file);
             if self.names(members).contains(&view.name) {
@@ -106,9 +106,7 @@ impl<'a> Core<'a> {
             }
             self.symbols[id].formals.push(formal);
             self.bind(members, &view.name, formal);
-            let next = self.new_scope(Some(prefix), ScopeRole::Owned(id));
-            self.bind(next, &view.name, formal);
-            prefix = next;
+            prefix = self.next_prefix(prefix, id, &view.name, formal);
         }
         let context = Declaring {
             visibility: Visibility::Public,

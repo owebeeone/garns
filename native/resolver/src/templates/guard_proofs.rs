@@ -4,13 +4,13 @@ use super::guard_pack_projection::ProjectionPack;
 use super::guard_projection::{InputPath, ProjectionCaller, ProjectionEnvironment, ProjectionSeed};
 use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Memo;
-use super::uses::{Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
+use super::uses::{ArgumentUse, Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
 use super::*;
 use crate::declarations::model::{Diagnostic, SymbolId};
 use crate::intern::{Interner, Map, map};
 use garns_syntax::Value;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(super) enum Facet {
     Value,
     Kind,
@@ -18,6 +18,21 @@ pub(super) enum Facet {
     Validity,
     Shape,
     Member,
+}
+impl Facet {
+    /// The argument-use property this facet names. Every consumer projects a facet
+    /// through this one exhaustive match (ledger row P3-012), so no facet can fall into
+    /// another property's evidence.
+    pub(super) fn project(self, argument: &ArgumentUse) -> EvidenceId {
+        match self {
+            Facet::Value => argument.evidence,
+            Facet::Kind => argument.kind_evidence,
+            Facet::Type => argument.type_evidence,
+            Facet::Validity => argument.validity_evidence,
+            Facet::Shape => argument.shape_evidence,
+            Facet::Member => argument.member_evidence,
+        }
+    }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) struct RecipeId(u32);
@@ -242,15 +257,7 @@ impl<'a> Session<'a> {
             Recipe::Closed => self.uses.closed(),
             Recipe::Input(path, facet) => {
                 let argument = self.guard_projected_input(path, caller, depth + 1)?;
-                let argument = self.uses.get(argument);
-                match facet {
-                    Facet::Value => argument.evidence,
-                    Facet::Kind => argument.kind_evidence,
-                    Facet::Type => argument.type_evidence,
-                    Facet::Validity => argument.validity_evidence,
-                    Facet::Shape => argument.shape_evidence,
-                    Facet::Member => argument.member_evidence,
-                }
+                facet.project(&self.uses.get(argument))
             }
             Recipe::Join(left, right) => {
                 let left = self.instantiate_guard_proof(left, caller, visited, depth + 1)?;
