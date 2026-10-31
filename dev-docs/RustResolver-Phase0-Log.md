@@ -156,6 +156,16 @@ is needed before Phase 3 (templates) and Phase 4 (concepts), not before.
 Case 5 looks like a defect in the promoted route either way. Until the decision is
 taken, the carry-over test pins the promoted outcomes, marked `routes_disagree`.
 
+**Decisions (operator):**
+
+1. **Rule 1, 31 October 2026: the promoted rule.** A probe whose failure is certain from
+   declared kinds or arity, for every possible binding, is a hard error at the
+   declaration (`E_ARGUMENT_KIND`, `E_ARITY`), reported even with no `create`. Only
+   failures that depend on the actual arguments make a probe false and drop the
+   candidate, as with `supports(M.Key)`. Same reasoning as C++: substitution failure is
+   soft, but a requirement that would always fail makes the program ill-formed, and
+   compilers diagnose kind and arity mismatches at the definition.
+
 ## 6. Baseline
 
 Recorded at lane commit `2382018` (Python 3.13.5 in the lane `.venv`, Lark 1.3.1,
