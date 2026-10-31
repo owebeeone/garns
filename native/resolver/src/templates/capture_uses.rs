@@ -59,7 +59,7 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<(UseContext, EvidenceId), UseFailure> {
-        if self.retained_selections.contains_key(&term) {
+        if self.retained_selection_reusable(term) {
             return self.retained_context_use(
                 term,
                 selected,

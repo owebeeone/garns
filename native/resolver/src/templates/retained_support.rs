@@ -1,7 +1,6 @@
 //! Positive scalar module support probes split preparation from child selection.
 //! The shared runtime supplies the child result; these leaves never run a driver.
 use super::capture_uses::CandidateState;
-use super::guard_projection::ProjectionCaller;
 use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Answer;
 use super::retained_candidate::{
@@ -11,7 +10,6 @@ use super::retained_requirements::RequirementOutcome;
 use super::uses::EvidenceId;
 use super::*;
 use crate::declarations::model::{Diagnostic, ScopeId, SymbolId};
-use crate::intern::map;
 use garns_syntax::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +36,7 @@ pub(super) struct PreparedSupport<'a> {
     pub environment: EnvironmentId,
     pub context: UseContext,
     pub formation: EvidenceId,
+    pub parent_seed: u32,
     pub source: &'a Value,
     pub scope: ScopeId,
     pub caller_environment: EnvironmentId,
@@ -89,6 +88,7 @@ impl<'a> Session<'a> {
             frame.environment,
             context,
             depth,
+            frame.seed,
         );
         let result = match prepared {
             Ok(prepared) if self.store.contains_dependent(prepared.application) => {
@@ -97,11 +97,14 @@ impl<'a> Session<'a> {
                 // selection record or supported-body result is manufactured.
                 Ok(SupportPreparation::Complete(SupportResult {
                     stage: RetainedStage {
+                        execution_complete: true,
                         state: CandidateState::Pending,
                         outcome: Some(RetainedOutcome::Pending),
                         evidence: prepared.formation,
+                        canonical_cause: None,
                         failure: None,
                         failure_at_callsite: false,
+                        contextual_failure: false,
                         obligations: vec![RetainedObligation {
                             stage: CandidateState::GuardRejected,
                             source: source as *const Value as usize,
@@ -139,6 +142,7 @@ impl<'a> Session<'a> {
         caller_environment: EnvironmentId,
         context: UseContext,
         depth: usize,
+        parent_seed: u32,
     ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
         let closed = self.uses.closed();
         let formed = self
@@ -242,6 +246,7 @@ impl<'a> Session<'a> {
             environment,
             context,
             formation,
+            parent_seed,
             source,
             scope,
             caller_environment,
@@ -274,22 +279,18 @@ impl<'a> Session<'a> {
         };
         if let Err(diagnostic) = child_result {
             let original = diagnostic.clone();
-            let failure = self
-                .retained_application_failure_use(
-                    prepared.family,
-                    prepared.primary,
-                    prepared.arguments,
-                    prepared.environment,
-                    prepared.context,
-                    diagnostic,
-                    prepared.source,
-                    prepared.scope,
-                    depth + 1,
-                )
-                .unwrap_or_else(|| UseFailure {
-                    diagnostic: original.clone(),
-                    evidence: self.uses.closed(),
-                });
+            let recipe = self
+                .retained_failure_recipe(prepared.application)
+                .unwrap_or(self.guard_proofs.closed_recipe());
+            let (cause, dependent) = self.retained_support_compose(&prepared, recipe, depth + 1)?;
+            let failure = UseFailure {
+                diagnostic,
+                evidence: if dependent {
+                    self.uses.token(prepared.context.token)
+                } else {
+                    self.uses.closed()
+                },
+            };
             let mut result = self.retained_support_failure(
                 failure,
                 Some(child),
@@ -297,11 +298,24 @@ impl<'a> Session<'a> {
                 prepared.scope,
                 prepared.caller_environment,
             )?;
+            // The hard inner boundary closes both the permission channel and the
+            // canonical cause imported by an enclosing support operation.
+            result.stage.evidence = self.uses.closed();
+            result.stage.canonical_cause = Some(if result.outcome == SupportOutcome::False {
+                cause
+            } else {
+                self.guard_proofs.closed_recipe()
+            });
             result.child_failure = Some(original);
             return Ok(result);
         }
         let pending = self.retained_selection_pending(prepared.application);
-        let evidence = self.retained_support_interface_proof(&prepared, pending, depth + 1)?;
+        let child_recipe = self.retained_support_interface_recipe(&prepared, pending)?;
+        let (child_cause, _) = self.retained_support_compose(&prepared, child_recipe, depth + 1)?;
+        let formation = self.retained_support_formation_recipe(&prepared, depth + 1)?;
+        let cause = self.guard_proofs.join(child_cause, formation);
+        self.sync_retained_set_metrics();
+        let evidence = self.uses.closed();
         let (outcome, state, candidate_outcome, obligations) = if pending {
             (
                 SupportOutcome::Pending,
@@ -324,11 +338,14 @@ impl<'a> Session<'a> {
         };
         Ok(SupportResult {
             stage: RetainedStage {
+                execution_complete: true,
                 state,
                 outcome: candidate_outcome,
                 evidence,
+                canonical_cause: Some(cause),
                 failure: None,
                 failure_at_callsite: false,
+                contextual_failure: false,
                 obligations,
             },
             child_failure: None,
@@ -342,12 +359,11 @@ impl<'a> Session<'a> {
 
     /// Project actual interface/selection witnesses, never the selected member's
     /// provenance or a union of supplied value identities.
-    fn retained_support_interface_proof(
+    fn retained_support_interface_recipe(
         &mut self,
         prepared: &PreparedSupport<'a>,
         pending: bool,
-        depth: usize,
-    ) -> Answer<EvidenceId> {
+    ) -> Answer<super::guard_proofs::RecipeId> {
         let recipe =
             if let Some(&recipe) = self.retained_interface_proofs.get(&prepared.application) {
                 recipe
@@ -410,17 +426,8 @@ impl<'a> Session<'a> {
                     .insert(prepared.application, recipe);
                 recipe
             };
-        let caller = ProjectionCaller {
-            context: prepared.context,
-            semantic: prepared.environment,
-            site: self.use_site(prepared.source, prepared.scope),
-        };
-        let mut memo = map();
-        self.store.counters.selection_projections += 1;
-        let proof = self
-            .instantiate_guard_proof(recipe, caller, &mut memo, depth + 1)
-            .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))?;
-        Ok(self.uses.join(prepared.formation, proof))
+        self.sync_retained_set_metrics();
+        Ok(recipe)
     }
 
     fn retained_support_failure(
@@ -438,6 +445,7 @@ impl<'a> Session<'a> {
             .map_err(|error| self.diagnostic(error, source, scope))?;
         Ok(SupportResult {
             stage: RetainedStage {
+                execution_complete: true,
                 state: CandidateState::GuardRejected,
                 outcome: Some(if rejected {
                     RetainedOutcome::Rejected
@@ -451,8 +459,10 @@ impl<'a> Session<'a> {
                 } else {
                     self.uses.closed()
                 },
+                canonical_cause: None,
                 failure: (!rejected).then(|| failure.diagnostic.clone()),
                 failure_at_callsite: false,
+                contextual_failure: false,
                 obligations: Vec::new(),
             },
             child_failure: Some(failure.diagnostic),

@@ -7,6 +7,7 @@ use crate::declarations::model::{Diagnostic, ScopeId};
 
 pub(super) struct SupportObservation {
     pub evidence: EvidenceId,
+    pub canonical_cause: Option<RecipeId>,
     source: usize,
     scope: ScopeId,
     environment: EnvironmentId,
@@ -31,6 +32,7 @@ impl SupportObservation {
     pub(super) fn from_result(result: &SupportResult<'_>) -> Self {
         Self {
             evidence: result.stage.evidence,
+            canonical_cause: result.stage.canonical_cause,
             source: result.source as *const garns_syntax::Value as usize,
             scope: result.scope,
             environment: result.environment,

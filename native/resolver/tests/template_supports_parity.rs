@@ -19,12 +19,16 @@ fn source(name: &str) -> String {
 }
 
 fn observe(source: &str, names: &[&str]) -> Vec<Value> {
+    observe_with_depth(source, names, 65_536)
+}
+
+fn observe_with_depth(source: &str, names: &[&str], max_depth: usize) -> Vec<Value> {
     let file = "<virtual>/supports.garns";
     let queries: Vec<_> = names.iter().enumerate().map(|(index, name)| {
         let start = source.find(&format!("alias {name} =")).unwrap();
         json!({"index": index, "file": file, "entry_alias": format!("{file}:{start}:name_alias:{name}")})
     }).collect();
-    replay_plain(&json!({"observe_selection_decisions": true, "programs": [{
+    replay_plain(&json!({"observe_selection_decisions": true, "max_depth": max_depth, "programs": [{
         "files": [{"path": "/virtual/supports.garns", "stable": file, "source": source}], "queries": queries
     }]})).unwrap()
 }
@@ -83,6 +87,101 @@ fn child<'a>(row: &'a Value, operation: &Value) -> &'a Value {
         edge["environment"]
     );
     selected
+}
+
+#[test]
+fn persistent_input_sets_share_observer_nodes_without_semantic_work() {
+    let source = "module Outer[value A:Boolean, value B:Boolean] {
+        public module Child[value N:Integer] requires all evaluate(A and B) {}
+        public module Parent[value N:Integer, value Tag:Integer] {}
+        specialize[value K:Integer, value T:Integer] module Parent[K,T] requires supports(Child[K]) {}
+        public alias First = Parent[1,0]
+        public alias Second = Parent[1,1]
+    }
+    module Test {public alias Cold = Outer[true,true].First; public alias Warm = Outer[true,true].Second}";
+    let rows = observe(source, &["Cold", "Warm", "Cold"]);
+    for row in &rows {
+        assert_eq!(row["observation"]["observer_work_unchanged"], true);
+        assert_eq!(row["observation"]["outcome"]["kind"], "success");
+        assert_eq!(
+            row["observation"]["work"]["recipe_sets"],
+            row["observation"]["work"]["retained_set_counters"]
+        );
+        for application in row["observation"]["retained"]["applications"]
+            .as_array()
+            .unwrap()
+        {
+            assert_eq!(application["reusable"], true);
+            assert_eq!(application["contextual_limit"], false);
+        }
+    }
+    let operations = supports(&rows[1]);
+    assert_eq!(operations.len(), 2);
+    assert!(
+        rows[1]["observation"]["work"]["recipe_sets"]["nodes_allocated"]
+            .as_u64()
+            .unwrap()
+            > 0,
+        "exercise persistent sets, not only legacy join recipes"
+    );
+    assert_eq!(
+        operations[0].1["cause"], operations[1].1["cause"],
+        "identical canonical input sets must share one snapshot root"
+    );
+    assert_eq!(leaves(&rows[1], &operations[0].1["cause"]).len(), 2);
+    assert_eq!(
+        rows[1]["observation"]["work"]["recipe_sets"],
+        rows[2]["observation"]["work"]["recipe_sets"],
+        "warm observer must not convert or traverse semantic sets"
+    );
+}
+
+#[test]
+fn observer_distinguishes_reusable_cycle_retirement_from_contextual_depth_abort() {
+    let cycle = "module Loop[value N:Integer];
+        specialize[value K:Integer] module Loop[K] requires supports(Loop[K]) {}
+        module Test {public alias Bad = Loop[1]}";
+    let rows = observe(cycle, &["Bad"]);
+    assert_eq!(rows[0]["observation"]["outcome"]["code"], "E_ALIAS_CYCLE");
+    let cycle_records = rows[0]["observation"]["retained"]["applications"]
+        .as_array()
+        .unwrap();
+    assert!(!cycle_records.is_empty());
+    for record in cycle_records {
+        assert_eq!(record["execution_complete"], false);
+        assert_eq!(record["reusable"], true);
+        assert_eq!(record["contextual_limit"], false);
+        assert!(record["candidates"]["unavailable"].is_string());
+        assert!(record["requirements"]["unavailable"].is_string());
+    }
+    let countdown = "module Loop[value N:Integer,value More:Boolean];
+        specialize[value K:Integer] module Loop[K,false] {}
+        specialize[value K:Integer] module Loop[K,true] requires supports(Loop[K-1,K>1]) {}
+        module Test {public alias Deep = Loop[96,true]; public alias Shallow = Loop[48,true]}";
+    let rows = observe_with_depth(countdown, &["Deep", "Shallow", "Deep"], 64);
+    assert_eq!(rows[0]["observation"]["outcome"]["code"], "E_ALIAS_LIMIT");
+    let incomplete: Vec<_> = rows[0]["observation"]["retained"]["applications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|record| record["execution_complete"] == false)
+        .collect();
+    assert!(!incomplete.is_empty());
+    for record in incomplete {
+        assert_eq!(record["reusable"], false);
+        assert_eq!(record["contextual_limit"], true);
+        assert!(record["candidates"]["unavailable"].is_string());
+        assert!(record["requirements"]["unavailable"].is_string());
+    }
+    for row in &rows {
+        assert_eq!(row["observation"]["observer_work_unchanged"], true);
+        assert_eq!(
+            row["observation"]["work"]["recipe_sets"],
+            row["observation"]["work"]["retained_set_counters"]
+        );
+    }
+    assert_eq!(rows[1]["observation"]["outcome"]["kind"], "success");
+    assert_eq!(rows[2]["observation"]["outcome"]["kind"], "success");
 }
 
 fn unchanged_work(before: &Value, after: &Value) {

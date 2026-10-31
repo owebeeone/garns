@@ -115,11 +115,11 @@ fn dependent_child_argument_waits_without_scheduling_a_child_selection() {
     }
 }
 
-/// This is an exclusion check, not production depth/cycle acceptance. The outer
-/// nested-support operation remains legacy; its eligible Mid-to-Leaf suboperation
-/// may migrate once. A self-support target has no eligible retained suboperation.
+/// I4 migration of the original I3 exclusion control: both nested support
+/// operations now share one driver, and the self-cycle is retained and cached.
+/// The source outcomes are unchanged; deeper/resource coverage is separate.
 #[test]
-fn nested_and_self_support_do_not_start_an_ineligible_retained_parent() {
+fn nested_and_self_support_migrate_to_one_retained_driver() {
     program("module Leaf[value N:Integer] requires evaluate(N > 0) {}
         module Mid[value N:Integer] {}
         specialize[value K:Integer] module Mid[K] requires supports(Leaf[K]) {}
@@ -131,8 +131,8 @@ fn nested_and_self_support_do_not_start_an_ineligible_retained_parent() {
             assert_eq!(resolve(session, scope, name).unwrap(), expected);
         }
         assert_eq!(session.store.counters.retained_runs, 1);
-        assert_eq!(session.store.counters.retained_supports, 1);
-        assert_eq!(session.store.counters.retained_child_requests, 1);
+        assert_eq!(session.store.counters.retained_supports, 2);
+        assert_eq!(session.store.counters.retained_child_requests, 2);
     });
     program(
         "module Loop[value N:Integer] {}
@@ -146,9 +146,9 @@ fn nested_and_self_support_do_not_start_an_ineligible_retained_parent() {
                 );
                 resolve(session, scope, "Healthy").unwrap();
             }
-            assert_eq!(session.store.counters.retained_runs, 0);
-            assert_eq!(session.store.counters.retained_supports, 0);
-            assert_eq!(session.store.counters.retained_child_requests, 0);
+            assert_eq!(session.store.counters.retained_runs, 1);
+            assert_eq!(session.store.counters.retained_supports, 1);
+            assert_eq!(session.store.counters.retained_child_requests, 1);
         },
     );
 }

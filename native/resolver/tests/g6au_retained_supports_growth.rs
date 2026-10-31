@@ -15,6 +15,13 @@ fn measured(session: &Session<'_>) -> Vec<(&'static str, u64)> {
         ("child requests", c.retained_child_requests),
         ("supports", c.retained_supports),
         ("support formation slots", c.support_formation_slots),
+        ("support rebase slots", c.support_rebase_slots),
+        ("set node visits", c.retained_set_node_visits),
+        ("set nodes", c.retained_set_nodes),
+        ("set unions", c.retained_set_unions),
+        ("set lookups", c.retained_set_lookups),
+        ("set iterations", c.retained_set_iterations),
+        ("set conversions", c.retained_set_conversions),
         ("support interface visits", c.support_interface_visits),
         ("child publication rows", c.retained_publication_rows),
         ("polls", c.retained_polls),
@@ -221,8 +228,11 @@ fn positive_work(count: usize) -> Vec<(&'static str, u64)> {
             ("support formation slots", count as u64),
             ("support interface visits", count as u64 + 2),
             ("child publication rows", count as u64),
-            ("instantiations", count as u64),
-            ("projections", count as u64),
+            // I4 checks six facets of the one child formal per consumer,
+            // rebasing the aggregate set without flattening it.
+            ("support rebase slots", count as u64 * 6),
+            ("instantiations", 0),
+            ("projections", 0),
             ("records", count as u64 + 1),
             ("ordering pairs", 0),
         ] {
@@ -232,6 +242,7 @@ fn positive_work(count: usize) -> Vec<(&'static str, u64)> {
                 "{name}"
             );
         }
+        assert!(amount(&cold, "set node visits") > amount(&initial, "set node visits"));
         for index in (0..count).rev() {
             assert_eq!(
                 resolve(session, scope, &format!("Warm{index}")).unwrap(),

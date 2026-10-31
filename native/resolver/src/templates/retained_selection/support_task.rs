@@ -1,5 +1,7 @@
 //! One positive support guard awaits its child on the existing selection driver.
-use super::super::retained_support::{SupportPreparation, SupportResult};
+use super::super::retained_support::{
+    SupportChild, SupportOutcome, SupportPreparation, SupportResult,
+};
 use super::super::retained_support_records::SupportObservation;
 use super::*;
 
@@ -24,11 +26,14 @@ pub(super) async fn run<'run, 'a: 'run>(
         let mut session = host.borrow_mut();
         if !session.retained_expression_available(frame, support.source, spec.scope) {
             return Output::Check(Ok(RetainedStage {
+                execution_complete: true,
                 state: CandidateState::GuardRejected,
                 outcome: None,
                 evidence: session.uses.closed(),
+                canonical_cause: None,
                 failure: None,
                 failure_at_callsite: false,
+                contextual_failure: false,
                 obligations: Vec::new(),
             }));
         }
@@ -55,10 +60,7 @@ pub(super) async fn run<'run, 'a: 'run>(
             session.retained_failure(prepared.application, prepared.source, prepared.scope)
         {
             Some(Err(error))
-        } else if session
-            .retained_selections
-            .contains_key(&prepared.application)
-        {
+        } else if session.retained_selection_reusable(prepared.application) {
             Some(Ok(session.selected[&prepared.application]))
         } else {
             None
@@ -72,24 +74,61 @@ pub(super) async fn run<'run, 'a: 'run>(
         let child = if let Some(job) = existing {
             job
         } else {
+            // Only new expansion consumes contextual depth. Completed cache hits
+            // and existing active jobs retain lookup-before-enter semantics.
+            let depth = plan.depth.saturating_add(1);
+            let budget = host
+                .borrow_mut()
+                .budget(depth, prepared.source, prepared.scope);
+            if let Err(error) = budget {
+                let mut session = host.borrow_mut();
+                session.store.counters.retained_context_limits += 1;
+                return complete(
+                    SupportResult {
+                        stage: RetainedStage {
+                            execution_complete: false,
+                            state: CandidateState::GuardRejected,
+                            outcome: Some(RetainedOutcome::Hard),
+                            evidence: session.uses.closed(),
+                            canonical_cause: None,
+                            failure: Some(error.clone()),
+                            failure_at_callsite: false,
+                            contextual_failure: true,
+                            obligations: Vec::new(),
+                        },
+                        child_failure: Some(error),
+                        outcome: SupportOutcome::Hard,
+                        child: Some(SupportChild {
+                            application: prepared.application,
+                            primary: prepared.primary,
+                            environment: prepared.environment,
+                        }),
+                        source: prepared.source,
+                        scope: prepared.scope,
+                        environment: prepared.caller_environment,
+                    },
+                    &frames,
+                    index,
+                );
+            }
+            {
+                let mut session = host.borrow_mut();
+                session.store.counters.retained_max_depth =
+                    session.store.counters.retained_max_depth.max(depth as u64);
+            }
             let result = host.borrow_mut().retained_job(
                 prepared.application,
                 prepared.primary,
                 prepared.environment,
                 prepared.source,
                 prepared.scope,
+                depth,
             );
             let job = match result {
                 Ok(job) => job,
                 Err(error) => return Output::Check(Err(error)),
             };
-            // Full source preflight admitted an I2 leaf, never another support path.
-            assert!(
-                job.plan
-                    .candidates
-                    .iter()
-                    .all(|candidate| candidate.support.is_none())
-            );
+            // The complete reachable source graph was certified before this run.
             jobs.borrow_mut().insert(prepared.application, job.clone());
             job
         };
@@ -111,11 +150,21 @@ pub(super) async fn run<'run, 'a: 'run>(
             prepared.scope,
         )
     };
+    let (contextual_failure, execution_complete) = host
+        .borrow()
+        .retained_selections
+        .get(&prepared.application)
+        .map(|record| (!record.reusable, record.execution_complete))
+        .unwrap_or((false, false));
     let finished = host
         .borrow_mut()
         .retained_support_finish(prepared, result, 0);
     match finished {
-        Ok(result) => complete(result, &frames, index),
+        Ok(mut result) => {
+            result.stage.contextual_failure = contextual_failure;
+            result.stage.execution_complete = execution_complete;
+            complete(result, &frames, index)
+        }
         Err(error) => Output::Check(Err(error)),
     }
 }

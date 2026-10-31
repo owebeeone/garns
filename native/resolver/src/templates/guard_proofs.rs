@@ -2,6 +2,7 @@
 //! Probe-local tokens are discarded; each caller supplies its own use evidence.
 use super::guard_pack_projection::ProjectionPack;
 use super::guard_projection::{InputPath, ProjectionCaller, ProjectionEnvironment, ProjectionSeed};
+use super::recipe_sets::{Atom, Metrics as SetMetrics, RecipeSets, SetId, SetNode};
 use super::reference_uses::{UseContext, UseFailure};
 use super::resolve::Memo;
 use super::uses::{ArgumentUse, Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
@@ -46,10 +47,14 @@ pub(super) enum Recipe {
     Closed,
     Input(u32, Facet),
     Join(RecipeId, RecipeId),
+    Set(SetId),
 }
 
 pub(super) struct GuardProofs {
     nodes: Interner<Recipe>,
+    sets: RecipeSets,
+    input_sets: Map<RecipeId, SetId>,
+    root_sets: Map<SetId, bool>,
     cache: Map<(SymbolId, EnvironmentId), Memo<RecipeId>>,
     pub(super) paths: Interner<InputPath>,
     pub(super) projections: Interner<ProjectionEnvironment>,
@@ -74,6 +79,9 @@ impl Default for GuardProofs {
         nodes.intern(Recipe::Closed);
         Self {
             nodes,
+            sets: RecipeSets::default(),
+            input_sets: map(),
+            root_sets: map(),
             cache: map(),
             paths: Interner::default(),
             projections: Interner::default(),
@@ -99,12 +107,118 @@ impl GuardProofs {
     pub(super) fn closed_recipe(&self) -> RecipeId {
         RecipeId(0)
     }
+    pub(super) fn set_metrics(&self) -> SetMetrics {
+        self.sets.metrics
+    }
+    /// Shared-node observer access; callers must memoize SetIds rather than
+    /// flattening a set separately for every retained recipe.
+    pub(super) fn set_node(&self, set: SetId) -> SetNode {
+        self.sets.node(set)
+    }
+    pub(super) fn set_len(&self, set: SetId) -> u32 {
+        self.sets.len(set)
+    }
+    pub(super) fn set_contains(&mut self, set: SetId, atom: Atom) -> bool {
+        self.sets.contains(set, atom)
+    }
+    pub(super) fn recipe_from_set(&mut self, set: SetId) -> RecipeId {
+        if self.sets.len(set) == 0 {
+            return self.closed_recipe();
+        }
+        let recipe = RecipeId(self.nodes.intern(Recipe::Set(set)).0);
+        self.input_sets.insert(recipe, set);
+        recipe
+    }
+    /// Convert each old DAG node once. The explicit postorder stack is bounded
+    /// by live DAG depth, never by the Rust call stack.
+    pub(super) fn recipe_set(&mut self, recipe: RecipeId) -> SetId {
+        let mut pending = vec![(recipe, false)];
+        while let Some((current, ready)) = pending.pop() {
+            self.sets.metrics.recipe_conversions += 1;
+            if self.input_sets.contains_key(&current) {
+                continue;
+            }
+            let set = match self.recipe_node(current) {
+                Recipe::Closed => self.sets.empty(),
+                Recipe::Input(path, facet) => self.sets.singleton(Atom { path, facet }),
+                Recipe::Set(set) => set,
+                Recipe::Join(left, right) => {
+                    if !ready {
+                        pending.push((current, true));
+                        pending.push((right, false));
+                        pending.push((left, false));
+                        continue;
+                    }
+                    self.sets
+                        .union(self.input_sets[&left], self.input_sets[&right])
+                }
+            };
+            self.input_sets.insert(current, set);
+        }
+        self.input_sets[&recipe]
+    }
+    /// Certify the composition boundary without scanning a shared suffix again
+    /// for each parent. General recipes remain valid outside this fast path.
+    pub(super) fn recipe_root_only(&mut self, recipe: RecipeId) -> bool {
+        let set = self.recipe_set(recipe);
+        let mut pending = vec![(set, false)];
+        while let Some((current, ready)) = pending.pop() {
+            self.sets.metrics.node_visits += 1;
+            if self.root_sets.contains_key(&current) {
+                continue;
+            }
+            let root_only = match self.sets.node(current) {
+                SetNode::Empty => true,
+                SetNode::Atom(atom) => matches!(self.paths.get(atom.path), InputPath::Root(_)),
+                SetNode::Branch { left, right, .. } => {
+                    if !ready {
+                        pending.push((current, true));
+                        pending.push((right, false));
+                        pending.push((left, false));
+                        continue;
+                    }
+                    self.root_sets[&left] && self.root_sets[&right]
+                }
+            };
+            self.root_sets.insert(current, root_only);
+        }
+        self.root_sets[&set]
+    }
+    /// Simultaneous substitution: remove matching original atoms first, then
+    /// union replacements. Newly introduced atoms are never substituted again.
+    /// Unmentioned atoms require the caller's certified ambient identity rule.
+    pub(super) fn rebase_recipe(
+        &mut self,
+        recipe: RecipeId,
+        substitutions: &[(Atom, RecipeId)],
+    ) -> RecipeId {
+        let original = self.recipe_set(recipe);
+        let mut remainder = original;
+        let mut replacements = self.sets.empty();
+        for &(atom, replacement) in substitutions {
+            if self.sets.contains(original, atom) {
+                remainder = self.sets.remove(remainder, atom);
+                let replacement = self.recipe_set(replacement);
+                replacements = self.sets.union(replacements, replacement);
+            }
+        }
+        let set = self.sets.union(remainder, replacements);
+        self.recipe_from_set(set)
+    }
     pub(super) fn join(&mut self, left: RecipeId, right: RecipeId) -> RecipeId {
         if left.0 == 0 {
             return right;
         }
         if right.0 == 0 || left == right {
             return left;
+        }
+        if matches!(self.recipe_node(left), Recipe::Set(_))
+            || matches!(self.recipe_node(right), Recipe::Set(_))
+        {
+            let left = self.recipe_set(left);
+            let right = self.recipe_set(right);
+            let set = self.sets.union(left, right);
+            return self.recipe_from_set(set);
         }
         let (left, right) = if left < right {
             (left, right)
@@ -116,6 +230,16 @@ impl GuardProofs {
 }
 
 impl<'a> Session<'a> {
+    pub(super) fn sync_retained_set_metrics(&mut self) {
+        let metrics = self.guard_proofs.set_metrics();
+        self.store.counters.retained_set_node_visits = metrics.node_visits;
+        self.store.counters.retained_set_nodes = metrics.nodes_allocated;
+        self.store.counters.retained_set_unions = metrics.unions;
+        self.store.counters.retained_set_lookups = metrics.lookups;
+        self.store.counters.retained_set_iterations = metrics.iteration_visits;
+        self.store.counters.retained_set_conversions = metrics.recipe_conversions;
+    }
+
     pub(super) fn can_cache_guard_proof(
         &mut self,
         primary: SymbolId,
@@ -277,6 +401,22 @@ impl<'a> Session<'a> {
                 let left = self.instantiate_guard_proof(left, caller, visited, depth + 1)?;
                 let right = self.instantiate_guard_proof(right, caller, visited, depth + 1)?;
                 self.uses.join(left, right)
+            }
+            Recipe::Set(set) => {
+                let result = (|| {
+                    let mut cursor = self.guard_proofs.sets.cursor(set);
+                    let mut proof = self.uses.closed();
+                    while let Some(atom) = self.guard_proofs.sets.next(&mut cursor) {
+                        self.store.counters.recipe_instantiations += 1;
+                        let argument = self.guard_projected_input(atom.path, caller, depth + 1)?;
+                        proof = self
+                            .uses
+                            .join(proof, atom.facet.project(&self.uses.get(argument)));
+                    }
+                    Ok(proof)
+                })();
+                self.sync_retained_set_metrics();
+                result?
             }
         };
         visited.insert(recipe, proof);

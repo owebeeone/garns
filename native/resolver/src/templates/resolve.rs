@@ -38,6 +38,7 @@ pub struct Session<'a> {
     pub(super) selected: Map<TermId, (SymbolId, EnvironmentId)>,
     pub(super) retained_family_eligibility: Map<(SymbolId, EnvironmentId, bool), bool>,
     pub(super) retained_interface_proofs: Map<TermId, super::guard_proofs::RecipeId>,
+    pub(super) retained_failure_proofs: Map<TermId, super::guard_proofs::RecipeId>,
     pub(super) registered: bool,
     pub(super) registration_failure: Option<Diagnostic>,
     pub(super) registration_diagnostics: Vec<Diagnostic>,
@@ -157,6 +158,7 @@ impl<'a> Session<'a> {
             selected: map(),
             retained_family_eligibility: map(),
             retained_interface_proofs: map(),
+            retained_failure_proofs: map(),
             registered: false,
             registration_failure: None,
             registration_diagnostics: Vec::new(),
@@ -218,6 +220,10 @@ impl<'a> Session<'a> {
 
     pub(super) fn leave(&mut self) {
         self.active_frames -= 1;
+    }
+
+    pub(super) fn retained_depth(&self) -> usize {
+        self.active_frames
     }
 
     pub fn resolve(

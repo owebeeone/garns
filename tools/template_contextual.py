@@ -168,7 +168,17 @@ def prepare(capture, pins=PINS):
         actual = hashlib.sha256((capture / name).read_bytes()).hexdigest()
         if actual != expected:
             raise ValueError(f"{name}: capture hash differs from its accepted pin")
-    records = read_rows(capture / "capture-records.jsonl")
+    with (capture / "gate-a-population.tsv").open(encoding="utf-8", newline="") as source:
+        manifest = list(csv.DictReader(source, delimiter="\t"))
+    selected_lines = {int(row["line"]) - 1 for row in manifest}
+    # The frozen JSONL is 178 MB. Preserve physical line indices while retaining
+    # only requested rows; every request still comes from the pinned population.
+    records, record_count = {}, 0
+    with (capture / "capture-records.jsonl").open(encoding="utf-8-sig") as source:
+        for index, line in enumerate(source):
+            record_count = index + 1
+            if index in selected_lines:
+                records[index] = json.loads(line)
     programs = json.loads((capture / "capture-programs.json").read_text(encoding="utf-8"))["programs"]
     by_program = {program["index"]: program for program in programs}
     if len(by_program) != len(programs):
@@ -176,14 +186,12 @@ def prepare(capture, pins=PINS):
     grouped = collections.defaultdict(list)
     for event in read_rows(capture / "capture-events.jsonl"):
         grouped[event["record"]].append(event)
-    with (capture / "gate-a-population.tsv").open(encoding="utf-8", newline="") as source:
-        manifest = list(csv.DictReader(source, delimiter="\t"))
     queries, seen = [], set()
     for row in manifest:
         # The frozen manifest uses physical, one-based JSONL line numbers. Capture
         # permission events and native result indices use zero-based record indices.
         index = int(row["line"]) - 1
-        if index in seen or not 0 <= index < len(records):
+        if index in seen or not 0 <= index < record_count:
             raise ValueError(f"duplicate or out-of-range manifest line {index + 1}")
         seen.add(index)
         record = records[index]

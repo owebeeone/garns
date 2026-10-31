@@ -32,6 +32,14 @@ pub(super) enum StallCause<K> {
     SchedulerInvariant,
 }
 
+/// A selective retirement policy declined a required cut. Completed work stays
+/// available, and the caller may resume the run with a different policy.
+#[derive(Clone, Debug)]
+pub(super) enum UnretiredStall<K> {
+    Cycle(Rc<[K]>),
+    SchedulerInvariant(K),
+}
+
 #[derive(Clone, Copy, Default, Debug)]
 pub(super) struct Metrics {
     pub unique_tasks: u64,
@@ -460,6 +468,23 @@ impl<'run, K: Clone + Eq + Hash + 'run, V: 'run> Runtime<'run, K, V> {
     /// cleanup is charged to previously registered slots. Multiple discovered
     /// stall waves are counted separately, not claimed to be globally linear.
     pub(super) fn run_closed(&mut self, mut terminal: impl FnMut(&K, StallCause<K>) -> V) {
+        let result = self.run_closed_selective(|key, cause| Some(terminal(key, cause)));
+        assert!(result.is_ok(), "all-root retirement must make progress");
+    }
+
+    /// Retire selected cyclic tasks, allowing other members of the same SCC to
+    /// resume their ordinary continuations. A policy must select at least one
+    /// member of every SCC and every invariant root not already retired. Cutting
+    /// only part of an SCC can leave smaller cycles; subsequent stall passes are
+    /// counted normally. The runtime never chooses a semantic fallback itself.
+    ///
+    /// A declined SCC/root returns immediately, without polling again. Earlier
+    /// SCCs may already have been retired; those results and queued continuations
+    /// remain intact for a later call. SCC keys are shared and unordered.
+    pub(super) fn run_closed_selective(
+        &mut self,
+        mut terminal: impl FnMut(&K, StallCause<K>) -> Option<V>,
+    ) -> Result<(), UnretiredStall<K>> {
         loop {
             self.drain();
             let (live, adjacency) = {
@@ -497,21 +522,32 @@ impl<'run, K: Clone + Eq + Hash + 'run, V: 'run> Runtime<'run, K, V> {
                     .iter()
                     .map(|&index| self.shared.state.borrow().nodes[live[index].0].key.clone())
                     .collect();
+                let mut retired = false;
                 for index in cycle {
                     let id = live[index];
                     let key = self.shared.state.borrow().nodes[id.0].key.clone();
-                    self.publish(id, terminal(&key, StallCause::Cycle(keys.clone())));
+                    if let Some(value) = terminal(&key, StallCause::Cycle(keys.clone())) {
+                        self.publish(id, value);
+                        retired = true;
+                    }
+                }
+                if !retired {
+                    return Err(UnretiredStall::Cycle(keys));
                 }
             }
             for index in report.invariant_roots {
                 let id = live[index];
                 if self.result(id).is_none() {
                     let key = self.shared.state.borrow().nodes[id.0].key.clone();
-                    self.publish(id, terminal(&key, StallCause::SchedulerInvariant));
+                    let Some(value) = terminal(&key, StallCause::SchedulerInvariant) else {
+                        return Err(UnretiredStall::SchedulerInvariant(key));
+                    };
+                    self.publish(id, value);
                 }
             }
         }
         assert_eq!(self.lifecycle(), Lifecycle::default());
+        Ok(())
     }
 }
 

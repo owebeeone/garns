@@ -159,39 +159,28 @@ pub(super) fn task<'run, 'a: 'run>(
                     save_stage_failure(&mut host.borrow_mut(), &frames, index, &result);
                 }
                 let environment = frames[index].borrow().as_ref().unwrap().environment;
-                let mut checks = (0..replay_count)
+                let checks = (0..replay_count)
                     .map(|check| Key {
                         environment,
                         operation: Operation::Replay(index, check),
                         ..key
                     })
                     .collect::<Vec<_>>();
-                if spec.guard.is_some() {
-                    checks.push(Key {
-                        environment,
-                        operation: Operation::Guard(index),
-                        ..key
-                    });
-                }
-                // Every ready replay/guard producer is requested before suspension.
-                // They publish independent deltas, reduced in authored order.
+                // All required replays are requested before suspension and reduced
+                // in authored order. A guard is conditional on surviving them.
                 let results = context.request_all(checks).await;
                 for result in results {
-                    let Output::Check(result) = &*result else {
-                        unreachable!()
-                    };
-                    match result {
-                        Ok(stage) => host.borrow_mut().retained_candidate_apply(
-                            frames[index].borrow_mut().as_mut().unwrap(),
-                            stage.clone(),
-                        ),
-                        Err(error) => save_stage_failure(
-                            &mut host.borrow_mut(),
-                            &frames,
-                            index,
-                            &Output::Stage(Err(error.clone())),
-                        ),
-                    }
+                    apply_check(&mut host.borrow_mut(), &frames, index, &result);
+                }
+                let needs_guard = spec.guard.is_some() && !matches!(
+                    frames[index].borrow().as_ref().unwrap().outcome,
+                    Some(RetainedOutcome::Rejected | RetainedOutcome::Hard)
+                );
+                if needs_guard {
+                    let result = context.request(Key {
+                        environment, operation: Operation::Guard(index), ..key
+                    }).await;
+                    apply_check(&mut host.borrow_mut(), &frames, index, &result);
                 }
                 let frame = frames[index].borrow_mut().take().unwrap();
                 Output::Candidate(
@@ -247,4 +236,14 @@ pub(super) fn task<'run, 'a: 'run>(
             }
         }
     })
+}
+
+fn apply_check(session: &mut Session<'_>, frames: &Frames, index: usize, result: &Output) {
+    let Output::Check(result) = result else { unreachable!() };
+    match result {
+        Ok(stage) => session.retained_candidate_apply(
+            frames[index].borrow_mut().as_mut().unwrap(), stage.clone(),
+        ),
+        Err(error) => save_stage_failure(session, frames, index, &Output::Stage(Err(error.clone()))),
+    }
 }

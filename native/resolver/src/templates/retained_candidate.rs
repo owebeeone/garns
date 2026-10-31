@@ -112,6 +112,7 @@ pub(super) struct RetainedObligation {
 
 #[derive(Clone)]
 pub(super) struct RetainedCandidate {
+    pub execution_complete: bool,
     pub candidate: SymbolId,
     pub environment: EnvironmentId,
     pub captures: Captures,
@@ -120,6 +121,7 @@ pub(super) struct RetainedCandidate {
     pub outcome: RetainedOutcome,
     pub failure: Option<Diagnostic>,
     pub failure_at_callsite: bool,
+    pub contextual_failure: bool,
     pub cause: RecipeId,
     pub defaults: Vec<RetainedBinding>,
     pub obligations: Vec<RetainedObligation>,
@@ -130,15 +132,19 @@ pub(super) struct RetainedCandidate {
 /// but their status and proof are merged only in authored order by the caller.
 #[derive(Clone)]
 pub(super) struct RetainedStage {
+    pub execution_complete: bool,
     pub state: CandidateState,
     pub outcome: Option<RetainedOutcome>,
     pub evidence: EvidenceId,
+    pub canonical_cause: Option<RecipeId>,
     pub failure: Option<Diagnostic>,
     pub failure_at_callsite: bool,
+    pub contextual_failure: bool,
     pub obligations: Vec<RetainedObligation>,
 }
 
 pub(super) struct CandidateFrame {
+    pub execution_complete: bool,
     pub candidate: SymbolId,
     pub environment: EnvironmentId,
     pub captures: Captures,
@@ -148,9 +154,11 @@ pub(super) struct CandidateFrame {
     pub state: CandidateState,
     pub outcome: Option<RetainedOutcome>,
     pub evidence: EvidenceId,
+    pub canonical_cause: Option<RecipeId>,
     pub defaults: Vec<(SymbolId, UseId)>,
     pub failure: Option<Diagnostic>,
     pub failure_at_callsite: bool,
+    pub contextual_failure: bool,
     pub obligations: Vec<RetainedObligation>,
     pub supports: Vec<super::retained_support_records::SupportObservation>,
     input_environment: EnvironmentId,
@@ -165,8 +173,10 @@ struct TerminalState {
     outcome: RetainedOutcome,
     state: CandidateState,
     evidence: EvidenceId,
+    canonical_cause: Option<RecipeId>,
     failure: Option<Diagnostic>,
     failure_at_callsite: bool,
+    contextual_failure: bool,
 }
 
 impl CandidateFrame {
@@ -175,8 +185,10 @@ impl CandidateFrame {
             outcome,
             state: self.state,
             evidence: self.evidence,
+            canonical_cause: self.canonical_cause,
             failure: self.failure.take(),
             failure_at_callsite: self.failure_at_callsite,
+            contextual_failure: self.contextual_failure,
         })
     }
 
@@ -188,22 +200,37 @@ impl CandidateFrame {
         {
             if previous.outcome == RetainedOutcome::Pending {
                 previous.evidence = self.evidence;
+                previous.canonical_cause = self.canonical_cause;
             }
             self.outcome = Some(previous.outcome);
             self.state = previous.state;
             self.evidence = previous.evidence;
+            self.canonical_cause = previous.canonical_cause;
             self.failure = previous.failure;
             self.failure_at_callsite = previous.failure_at_callsite;
+            self.contextual_failure = previous.contextual_failure;
         }
     }
 
     fn set_failure(&mut self, diagnostic: Diagnostic) {
+        self.contextual_failure = false;
         self.failure_at_callsite = diagnostic.source_node == Some(self.callsite);
         self.failure = Some(diagnostic);
     }
 }
 
 impl<'a> Session<'a> {
+    fn join_retained_causes(
+        &mut self,
+        left: Option<RecipeId>,
+        right: Option<RecipeId>,
+    ) -> Option<RecipeId> {
+        match (left, right) {
+            (Some(left), Some(right)) => Some(self.guard_proofs.join(left, right)),
+            (left, right) => left.or(right),
+        }
+    }
+
     /// Evaluates one ready check without publishing a partially aggregated result.
     /// No capture, environment, default list or marker table is copied here.
     pub(super) fn retained_candidate_check(
@@ -234,20 +261,26 @@ impl<'a> Session<'a> {
         };
         if !available {
             return Ok(RetainedStage {
+                execution_complete: true,
                 state,
                 outcome: None,
                 evidence: self.uses.closed(),
+                canonical_cause: None,
                 failure: None,
                 failure_at_callsite: false,
+                contextual_failure: false,
                 obligations: Vec::new(),
             });
         }
         let original = RetainedStage {
+            execution_complete: frame.execution_complete,
             state: frame.state,
             outcome: frame.outcome.take(),
             evidence: std::mem::replace(&mut frame.evidence, self.uses.closed()),
+            canonical_cause: frame.canonical_cause.take(),
             failure: frame.failure.take(),
             failure_at_callsite: std::mem::replace(&mut frame.failure_at_callsite, false),
+            contextual_failure: std::mem::replace(&mut frame.contextual_failure, false),
             obligations: std::mem::take(&mut frame.obligations),
         };
         let result = if let Some(index) = check {
@@ -257,18 +290,23 @@ impl<'a> Session<'a> {
             self.retained_candidate_guard(frame, node, local, 0)
         };
         let stage = RetainedStage {
+            execution_complete: frame.execution_complete,
             state: frame.state,
             outcome: frame.outcome,
             evidence: frame.evidence,
+            canonical_cause: frame.canonical_cause.take(),
             failure: frame.failure.take(),
             failure_at_callsite: frame.failure_at_callsite,
+            contextual_failure: frame.contextual_failure,
             obligations: std::mem::take(&mut frame.obligations),
         };
         frame.state = original.state;
         frame.outcome = original.outcome;
         frame.evidence = original.evidence;
+        frame.canonical_cause = original.canonical_cause;
         frame.failure = original.failure;
         frame.failure_at_callsite = original.failure_at_callsite;
+        frame.contextual_failure = original.contextual_failure;
         frame.obligations = original.obligations;
         result.map(|()| stage)
     }
@@ -283,6 +321,7 @@ impl<'a> Session<'a> {
         // Every executed unknown remains in the audit, including one later made
         // irrelevant by a rejection or by selection of a more specific candidate.
         frame.obligations.extend(stage.obligations);
+        frame.execution_complete &= stage.execution_complete;
         let replaces = match (frame.outcome, stage.outcome) {
             (Some(RetainedOutcome::Hard), _) => false,
             (_, Some(RetainedOutcome::Hard)) => true,
@@ -297,16 +336,24 @@ impl<'a> Session<'a> {
             } else {
                 stage.evidence
             };
+            frame.canonical_cause = if stage.outcome == Some(RetainedOutcome::Pending) {
+                self.join_retained_causes(frame.canonical_cause, stage.canonical_cause)
+            } else {
+                stage.canonical_cause
+            };
             frame.state = stage.state;
             frame.outcome = stage.outcome;
             frame.evidence = evidence;
             frame.failure = stage.failure;
             frame.failure_at_callsite = stage.failure_at_callsite;
+            frame.contextual_failure = stage.contextual_failure;
         } else if !matches!(
             frame.outcome,
             Some(RetainedOutcome::Hard | RetainedOutcome::Rejected)
         ) {
             frame.evidence = self.uses.join(frame.evidence, stage.evidence);
+            frame.canonical_cause =
+                self.join_retained_causes(frame.canonical_cause, stage.canonical_cause);
         }
     }
 
@@ -365,6 +412,7 @@ impl<'a> Session<'a> {
                 .collect(),
         );
         Ok(CandidateFrame {
+            execution_complete: true,
             candidate,
             environment,
             captures,
@@ -374,9 +422,11 @@ impl<'a> Session<'a> {
             state: CandidateState::PatternRejected,
             outcome,
             evidence,
+            canonical_cause: None,
             defaults: Vec::new(),
             failure: None,
             failure_at_callsite: false,
+            contextual_failure: false,
             obligations: Vec::new(),
             input_environment,
             supports: Vec::new(),
@@ -780,6 +830,12 @@ impl<'a> Session<'a> {
         let cause = self
             .abstract_guard_proof(frame.evidence, &markers, &mut visited, depth + 1)
             .map_err(|error| self.diagnostic(error, at, scope))?;
+        let cause = self.guard_proofs.join(
+            cause,
+            frame
+                .canonical_cause
+                .unwrap_or(self.guard_proofs.closed_recipe()),
+        );
         let mut defaults = Vec::with_capacity(frame.defaults.len());
         for (symbol, argument) in frame.defaults {
             let value = self.uses.get(argument);
@@ -808,9 +864,17 @@ impl<'a> Session<'a> {
             let cause = self
                 .abstract_guard_proof(observation.evidence, &markers, &mut visited, depth + 1)
                 .map_err(|error| self.diagnostic(error, at, scope))?;
+            let cause = self.guard_proofs.join(
+                cause,
+                observation
+                    .canonical_cause
+                    .unwrap_or(self.guard_proofs.closed_recipe()),
+            );
             supports.push(observation.retain(cause));
         }
+        self.sync_retained_set_metrics();
         Ok(RetainedCandidate {
+            execution_complete: frame.execution_complete,
             candidate: frame.candidate,
             environment,
             captures: frame.captures,
@@ -819,6 +883,7 @@ impl<'a> Session<'a> {
             outcome,
             failure: frame.failure,
             failure_at_callsite: frame.failure_at_callsite,
+            contextual_failure: frame.contextual_failure,
             cause,
             defaults,
             obligations: frame.obligations,

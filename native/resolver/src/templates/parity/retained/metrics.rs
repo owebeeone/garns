@@ -4,6 +4,7 @@ use crate::declarations::model::Counters;
 
 pub(super) fn work(session: &Session<'_>) -> Json {
     let c = &session.store.counters;
+    let set = session.guard_proofs.set_metrics();
     let Counters {
         lookups,
         provenance,
@@ -13,7 +14,7 @@ pub(super) fn work(session: &Session<'_>) -> Json {
         pack_lookups,
         specialization_nodes,
     } = session.core.counters();
-    json!({"tasks": c.retained_tasks, "polls": c.retained_polls,
+    let mut work = json!({"tasks": c.retained_tasks, "polls": c.retained_polls,
         "defaults": c.retained_defaults, "admissions": c.retained_admissions,
         "replays": c.retained_replays, "guards": c.retained_guards,
         "entry_requirements": c.retained_entry_requirements, "fallback_requirements": c.retained_fallback_requirements,
@@ -31,9 +32,21 @@ pub(super) fn work(session: &Session<'_>) -> Json {
         "retained_runs": c.retained_runs, "retained_plan_entries": c.retained_plan_entries,
         "retained_plan_lookups": c.retained_plan_lookups, "retained_preflight_requests": c.retained_preflight_requests,
         "retained_preflight_headers": c.retained_preflight_headers, "retained_preflight_nodes": c.retained_preflight_nodes.get(),
+        "retained_preflight_edges": c.retained_preflight_edges,
+        "retained_preflight_propagations": c.retained_preflight_propagations,
+        "retained_failure_recipe_visits": c.retained_failure_recipe_visits,
+        "retained_context_limits": c.retained_context_limits, "retained_max_depth": c.retained_max_depth,
         "retained_child_requests": c.retained_child_requests, "retained_supports": c.retained_supports,
         "retained_publication_rows": c.retained_publication_rows,
         "recipe_abstractions": c.recipe_abstractions, "recipe_instantiations": c.recipe_instantiations,
         "support_formation_slots": c.support_formation_slots,
-        "support_interface_visits": c.support_interface_visits})
+        "support_rebase_slots": c.support_rebase_slots,
+        "support_interface_visits": c.support_interface_visits});
+    work["recipe_sets"] = json!({"node_visits": set.node_visits, "nodes_allocated": set.nodes_allocated,
+        "unions": set.unions, "lookups": set.lookups, "iteration_visits": set.iteration_visits,
+        "recipe_conversions": set.recipe_conversions});
+    work["retained_set_counters"] = json!({"node_visits": c.retained_set_node_visits, "nodes_allocated": c.retained_set_nodes,
+        "unions": c.retained_set_unions, "lookups": c.retained_set_lookups, "iteration_visits": c.retained_set_iterations,
+        "recipe_conversions": c.retained_set_conversions});
+    work
 }

@@ -1,11 +1,20 @@
-//! Preflight for atomic selection and one positive support edge to an atomic leaf.
+//! Cycle-safe preflight for atomic selection and positive scalar support graphs.
 //! Every required source path is checked before any retained producer starts.
 use super::resolve::Answer;
 use super::*;
 use crate::declarations::kinds::{Kind, ParameterKind};
 use crate::declarations::model::{Entity, FormalRole, Id, ScopeId, SymbolId};
 use crate::declarations::references::{Step, spine};
+use crate::intern::{Map, map};
 use garns_syntax::Value;
+
+type EligibilityKey = (SymbolId, EnvironmentId, bool);
+
+struct FamilyNode {
+    key: EligibilityKey,
+    parents: Vec<usize>,
+    eligible: bool,
+}
 
 pub(super) struct SupportGuard<'a> {
     pub primary: SymbolId,
@@ -37,34 +46,97 @@ impl<'a> Session<'a> {
         {
             return Ok(false);
         }
-        self.retained_family_eligible(primary, environment, true)
+        self.retained_family_eligible(primary, environment)
     }
 
     fn retained_family_eligible(
         &mut self,
         primary: SymbolId,
         environment: EnvironmentId,
-        allow_support: bool,
     ) -> Answer<bool> {
         self.store.counters.retained_preflight_requests += 1;
-        let key = (primary, environment, allow_support);
+        // The final component remains for cache compatibility; every certified
+        // family now permits the same recursively positive support domain.
+        let key = (primary, environment, true);
         if let Some(&eligible) = self.retained_family_eligibility.get(&key) {
             return Ok(eligible);
         }
-        let result = self.retained_family_eligible_uncached(primary, environment, allow_support)?;
-        self.retained_family_eligibility.insert(key, result);
+        let mut indices: Map<EligibilityKey, usize> = map();
+        indices.insert(key, 0);
+        let mut nodes = vec![FamilyNode {
+            key,
+            parents: Vec::new(),
+            eligible: true,
+        }];
+        let mut invalid = Vec::new();
+        let mut cursor = 0;
+        while cursor < nodes.len() {
+            self.retained_preflight_node();
+            let (family, environment, _) = nodes[cursor].key;
+            if cursor != 0 {
+                self.store.counters.retained_preflight_requests += 1;
+            }
+            let dependencies = match self.retained_family_eligibility.get(&nodes[cursor].key) {
+                Some(true) => Some(Vec::new()),
+                Some(false) => None,
+                None => self.retained_family_dependencies(family, environment)?,
+            };
+            if let Some(dependencies) = dependencies {
+                for (child, outer) in dependencies {
+                    let child_key = (child, outer, true);
+                    let child_index = *indices.entry(child_key).or_insert_with(|| {
+                        let index = nodes.len();
+                        nodes.push(FamilyNode {
+                            key: child_key,
+                            parents: Vec::new(),
+                            eligible: true,
+                        });
+                        index
+                    });
+                    nodes[child_index].parents.push(cursor);
+                }
+            } else {
+                nodes[cursor].eligible = false;
+                invalid.push(cursor);
+            }
+            cursor += 1;
+        }
+        // Local success is provisional until every reachable header is known.
+        // Propagate each invalid node once through its incoming edges, including
+        // back edges. An SCC containing any unsupported dependency is all false.
+        while let Some(index) = invalid.pop() {
+            self.retained_preflight_node();
+            for parent in std::mem::take(&mut nodes[index].parents) {
+                self.store.counters.retained_preflight_propagations += 1;
+                if nodes[parent].eligible {
+                    nodes[parent].eligible = false;
+                    invalid.push(parent);
+                }
+            }
+        }
+        let result = nodes[0].eligible;
+        for node in nodes {
+            self.retained_preflight_node();
+            self.retained_family_eligibility
+                .insert(node.key, node.eligible);
+        }
         Ok(result)
     }
 
-    fn retained_family_eligible_uncached(
+    fn retained_preflight_node(&self) {
+        let counter = &self.store.counters.retained_preflight_nodes;
+        counter.set(counter.get() + 1);
+    }
+
+    fn retained_family_dependencies(
         &mut self,
         primary: SymbolId,
         environment: EnvironmentId,
-        allow_support: bool,
-    ) -> Answer<bool> {
+    ) -> Answer<Option<Vec<(SymbolId, EnvironmentId)>>> {
         self.store.counters.retained_preflight_headers += 1;
+        let mut dependencies = Vec::new();
         if self.core.symbol(primary).kind() != Kind::Module {
-            return Ok(false);
+            return Ok(None);
         }
         let entry = self.guard_expression(primary, true)?;
         let fallback = self.guard_expression(primary, false)?;
@@ -74,7 +146,7 @@ impl<'a> Session<'a> {
             .map(|registry| registry.candidates().to_vec())
             .unwrap_or_default();
         if candidates.is_empty() && entry.is_none() && fallback.is_none() {
-            return Ok(false);
+            return Ok(None);
         }
         if let Some(guard) = entry {
             let view = self.core.symbol(primary);
@@ -82,7 +154,7 @@ impl<'a> Session<'a> {
             if !self.evaluated_guard_only(guard)
                 || !self.retained_scalar_syntax(guard, scope, environment)
             {
-                return Ok(false);
+                return Ok(None);
             }
         }
         for symbol in std::iter::once(primary).chain(
@@ -90,22 +162,20 @@ impl<'a> Session<'a> {
                 .iter()
                 .map(|c| SymbolId::from_index(c.id as usize)),
         ) {
+            self.retained_preflight_node();
             for &formal in &self.core.symbol(symbol).formals {
-                self.store
-                    .counters
-                    .retained_preflight_nodes
-                    .set(self.store.counters.retained_preflight_nodes.get() + 1);
+                self.retained_preflight_node();
                 let Entity::Formal(view) = &self.core.symbol(formal).entity else {
                     unreachable!()
                 };
                 if !matches!(view.role, FormalRole::Tagged(_)) {
-                    return Ok(false);
+                    return Ok(None);
                 }
                 // Default result recipes currently describe scalar values. Captured
                 // type uses retain their original paths; defaulted types can carry
                 // structural member contexts and stay on the existing route.
                 if view.default.is_some() && view.role != FormalRole::Tagged(ParameterKind::Value) {
-                    return Ok(false);
+                    return Ok(None);
                 }
                 if let Some(constraint) = view.constraint {
                     let Some(reference) = spine(self.core.grammar(), constraint).map_err(|e| {
@@ -116,7 +186,7 @@ impl<'a> Session<'a> {
                         )
                     })?
                     else {
-                        return Ok(false);
+                        return Ok(None);
                     };
                     if !reference.steps.is_empty()
                         || reference
@@ -129,13 +199,13 @@ impl<'a> Session<'a> {
                                 )
                             })
                     {
-                        return Ok(false);
+                        return Ok(None);
                     }
                 }
                 if view.default.is_some_and(|node| {
                     !self.retained_scalar_syntax(node, view.constraint_scope, environment)
                 }) {
-                    return Ok(false);
+                    return Ok(None);
                 }
             }
             if let Some(guard) = self.guard_expression(symbol, false)? {
@@ -146,22 +216,22 @@ impl<'a> Session<'a> {
                     .unwrap_or(self.core.symbol(symbol).scope);
                 if self.evaluated_guard_only(guard) {
                     if !self.retained_scalar_syntax(guard, scope, environment) {
-                        return Ok(false);
+                        return Ok(None);
                     }
                     continue;
                 }
-                if !allow_support || symbol == primary {
-                    return Ok(false);
+                if symbol == primary {
+                    return Ok(None);
                 }
                 let Some(support) = self.retained_support_guard(guard, scope) else {
-                    return Ok(false);
+                    return Ok(None);
                 };
                 if support
                     .arguments
                     .iter()
                     .any(|argument| !self.retained_scalar_syntax(argument, scope, environment))
                 {
-                    return Ok(false);
+                    return Ok(None);
                 }
                 // Candidate prefixes are ownerless until completion. Children
                 // declared inside that candidate require a later lexical migration.
@@ -171,17 +241,17 @@ impl<'a> Session<'a> {
                     .role
                     == crate::declarations::model::ScopeRole::Owned(symbol)
                 {
-                    return Ok(false);
+                    return Ok(None);
                 }
-                let outer = self.declaration_environment(support.primary, environment);
-                if !self.retained_family_eligible(support.primary, outer, false)? {
-                    return Ok(false);
-                }
+                let outer = self.retained_proof_environment(support.primary, environment);
+                self.store.counters.retained_preflight_edges += 1;
+                dependencies.push((support.primary, outer));
             }
         }
         for candidate in candidates {
             let mut pending = vec![candidate.pattern];
             while let Some(term) = pending.pop() {
+                self.retained_preflight_node();
                 match self.store.term(term) {
                     Term::Pack(pack) => pending.extend(self.store.elements(*pack)),
                     Term::Variable { .. } => {}
@@ -190,14 +260,37 @@ impl<'a> Session<'a> {
                     Term::PendingValue { syntax, .. } => {
                         let (node, scope) = self.syntax_nodes[*syntax as usize];
                         if !self.retained_scalar_syntax(node, scope, environment) {
-                            return Ok(false);
+                            return Ok(None);
                         }
                     }
-                    _ => return Ok(false),
+                    _ => return Ok(None),
                 }
             }
         }
-        Ok(true)
+        Ok(Some(dependencies))
+    }
+
+    /// This context carries only already-known bindings for syntax certification;
+    /// it is never used as the semantic environment of a child application. A
+    /// future lexical owner has no layer yet. Keep known ambient bindings rather
+    /// than treating them as absent: a referenced outer list must still exclude
+    /// the route. New child scalar bindings are checked at their argument sites.
+    fn retained_proof_environment(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+    ) -> EnvironmentId {
+        let lexical = self.declaration_environment(primary, environment);
+        if lexical == self.store.empty_environment()
+            && matches!(
+                self.core.scope(self.core.symbol(primary).scope).role,
+                crate::declarations::model::ScopeRole::Owned(_)
+            )
+        {
+            environment
+        } else {
+            lexical
+        }
     }
 
     pub(super) fn retained_support_guard(
@@ -263,10 +356,7 @@ impl<'a> Session<'a> {
     ) -> bool {
         let mut pending = vec![node];
         while let Some(node) = pending.pop() {
-            self.store
-                .counters
-                .retained_preflight_nodes
-                .set(self.store.counters.retained_preflight_nodes.get() + 1);
+            self.retained_preflight_node();
             if let Ok(Some(reference)) = spine(self.core.grammar(), node) {
                 if !reference.steps.is_empty() {
                     return false;

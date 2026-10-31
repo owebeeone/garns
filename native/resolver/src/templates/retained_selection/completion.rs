@@ -20,6 +20,8 @@ impl<'a> Session<'a> {
             return Err(self.retained_requirement_diagnostic(&work.entry, primary, at, scope));
         }
         if let Some(error) = results.iter().find(|c| c.outcome == RetainedOutcome::Hard) {
+            record.reusable = !error.contextual_failure;
+            record.execution_complete &= !error.contextual_failure;
             record.failure_cause = SelectionFailureCause::Candidate(error.candidate);
             let mut diagnostic = error
                 .failure

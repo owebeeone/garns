@@ -122,7 +122,10 @@ fn cached_no_implementation_projects_to_each_callers_boundary_without_rerunning(
                     }
                 }
             }
-            assert!(session.store.counters.recipe_instantiations > 0);
+            // I4 projects this migrated application probe through the shared
+            // canonical set; it no longer flattens that set into Evidence.
+            assert!(session.store.counters.support_rebase_slots > 0);
+            assert!(session.store.counters.retained_set_node_visits > 0);
         });
     }
 }

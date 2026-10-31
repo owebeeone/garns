@@ -1,5 +1,6 @@
 //! Phase-scoped replay of reference queries. This adapter emits the reference's
 //! identity tuple for comparison; it is not the public graph adapter or switchover.
+mod historical;
 mod retained;
 use super::capture_uses::{CandidateState, SelectionOutcome};
 use super::guard_projection::InputPath;
@@ -24,12 +25,21 @@ fn offset(node: &Value) -> usize {
 
 /// Replay a prepared program batch. Every query gets an outcome, including scopes
 /// or services not implemented yet; comparison must not silently discard failures.
-/// `observe_selection_decisions` adds source-entry snapshots for synthetic closure
-/// programs. It does not reconstruct historical captured environments or callers.
+/// `observe_selection_decisions` adds source-entry snapshots. An `entry_create`
+/// uses the explicitly bounded historical source-operation harness; plain/alias
+/// queries do not reconstruct captured environments or callers. Optional
+/// `max_depth` (1..=65536, default 65536) exercises real resource-limit records.
 pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
     let observe = batch["observe_selection_decisions"]
         .as_bool()
         .unwrap_or(false);
+    let max_depth = match batch.get("max_depth") {
+        None => 65_536,
+        Some(value) => value
+            .as_u64()
+            .filter(|depth| (1..=65_536).contains(depth))
+            .ok_or("max_depth must be an integer in 1..=65536")? as usize,
+    };
     let parser = Parser::embedded()?;
     crate::stack::run(65_536, || {
         let mut results = Vec::new();
@@ -58,7 +68,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
             }
             let mut core = Core::new(&parser, &documents)?;
             core.link_all();
-            let mut session = Session::new(core, 65_536).map_err(|error| error.message)?;
+            let mut session = Session::new(core, max_depth).map_err(|error| error.message)?;
             // A failed global registration is recorded for each affected query,
             // rather than being erased from the denominator.
             let _ = session.register_specializations();
@@ -141,7 +151,20 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                 let index = &query["index"];
                 // Opt-in source aliases are authored entry operations, not a
                 // reconstruction of an old speculative capture environment.
-                let entry = if observe {
+                let historical = if observe && query.get("entry_create").is_some() {
+                    match historical::entry(&session, query, &documents, &aliases, &uids, &by_uid) {
+                        Ok(entry) => Some(entry),
+                        Err(reason) => {
+                            results.push(json!({"index": index, "unavailable": reason}));
+                            continue;
+                        }
+                    }
+                } else {
+                    None
+                };
+                let entry = if let Some(entry) = &historical {
+                    Some((entry.scope, entry.node))
+                } else if observe {
                     query["entry_alias"].as_str().and_then(|uid| {
                         let symbol = session.core.symbol(*by_uid.get(uid)?);
                         Some((symbol.members()?, after_token(symbol.origin.node()?, "=")?))
@@ -164,19 +187,24 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                 // The capture records diagnostics added *during this call*. The
                 // Python run has already registered declarations before these
                 // queries. Keep setup diagnostics separately, not on every query.
-                let (mut row, outcome) = match session.resolve_at(
-                    node,
-                    scope,
-                    session.store.empty_environment(),
-                    0,
-                ) {
+                let resolved = if historical.is_some() {
+                    historical::execute(&mut session, node, scope)
+                } else {
+                    session.resolve_at(node, scope, session.store.empty_environment(), 0)
+                };
+                let (mut row, outcome) = match resolved {
                     Ok(term) => {
                         let kind = if session.store.contains_dependent(term) {
                             "pending"
                         } else {
                             "success"
                         };
-                        match identity(&session, term, &uids, 0, &mut 100_000) {
+                        let projected = if historical.is_some() {
+                            historical::reference_identity(&session, term, &uids)
+                        } else {
+                            identity(&session, term, &uids, 0, &mut 100_000)
+                        };
+                        match projected {
                             Some(identity) => {
                                 let outcome = if observe {
                                     json!({"kind": kind, "identity": identity, "resolved_identity": observed_identity(&session, session.store.unalias(term), &uids)})
@@ -225,6 +253,7 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                     row["observation"] = json!({
                         "schema": "garns-source-selection-v1",
                         "execution": "authored-source-entry",
+                        "limits": {"max_depth": max_depth},
                         "source": {"program": program_index, "entry_alias": query["entry_alias"], "file": query["file"], "node": source_node, "scope": query["scope"], "files": program["files"]},
                         "context": {"initial_environment": "empty", "nested_binding_uses": "established-by-source-execution", "historical_context_replay": false},
                         "outcome": outcome,
@@ -237,6 +266,14 @@ pub fn replay_plain(batch: &Json) -> std::result::Result<Vec<Json>, String> {
                         "work": work_after,
                         "observer_work_unchanged": work_before == work_after,
                     });
+                    if let Some(entry) = historical {
+                        row["observation"]["source"]["file"] =
+                            entry.context["target"]["file"].clone();
+                        row["observation"]["source"]["scope"] =
+                            entry.context["target"]["scope"].clone();
+                        row["observation"]["context"]["historical_context_replay"] = json!(true);
+                        row["observation"]["historical_operation"] = entry.context;
+                    }
                 }
                 results.push(row);
             }

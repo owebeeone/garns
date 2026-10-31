@@ -322,7 +322,10 @@ fn closed_local_failure_cannot_borrow_an_earlier_true_entry_cause() {
                 }
             }
             requirement_work(session, 2, 1);
-            assert!(session.store.counters.recipe_instantiations > 0);
+            // I4 consumes canonical sets directly, including the empty closed
+            // cause; legacy Evidence instantiation is no longer this route.
+            assert!(session.store.counters.retained_set_node_visits > 0);
+            assert!(session.store.counters.retained_set_conversions > 0);
         });
     }
 }
@@ -435,7 +438,9 @@ fn exhaustion_projects_both_rejection_and_primary_causes_without_rerunning() {
             assert_eq!(session.store.counters.retained_guards, 1 + 3);
             assert_eq!(session.store.counters.retained_supports, 3);
             assert_eq!(session.store.counters.retained_child_requests, 3);
-            assert!(session.store.counters.recipe_instantiations > 0);
+            // Both canonical witness sets reach their distinct caller inputs.
+            assert!(session.store.counters.support_rebase_slots > 0);
+            assert!(session.store.counters.retained_set_node_visits > 0);
         });
     }
 }

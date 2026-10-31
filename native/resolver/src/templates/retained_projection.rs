@@ -2,6 +2,7 @@
 //! No default, admission, replay or guard is evaluated on this path.
 use super::capture_uses::SelectionOutcome;
 use super::guard_projection::ProjectionCaller;
+use super::guard_proofs::RecipeId;
 use super::reference_uses::{UseContext, UseFailure};
 use super::retained_selection::SelectionFailureCause;
 use super::uses::{ArgumentUse, EvidenceId};
@@ -29,7 +30,7 @@ impl<'a> Session<'a> {
             arguments,
             category,
         });
-        let completed = self.retained_selections.get(&term)?.clone();
+        let recipe = self.retained_failure_recipe(term)?;
         let closed = self.uses.closed();
         let site = self.use_site(at, scope);
         let caller = ProjectionCaller {
@@ -38,48 +39,75 @@ impl<'a> Session<'a> {
             site,
         };
         let mut memo = map();
-        let mut evidence = closed;
-        // The producer records which operation failed. A true family entry never
-        // becomes a witness for a later independent local/candidate failure.
-        let mut causes = Vec::new();
-        match completed.failure_cause {
-            SelectionFailureCause::Closed => {}
-            SelectionFailureCause::EntryRequirement => causes.extend(completed.entry.cause),
-            SelectionFailureCause::PrimaryRequirement => causes.extend(completed.fallback.cause),
-            SelectionFailureCause::Candidate(symbol) => causes.extend(
-                completed
-                    .candidates
-                    .iter()
-                    .find(|candidate| candidate.candidate == symbol)
-                    .map(|candidate| candidate.cause),
-            ),
-            SelectionFailureCause::Exhaustion | SelectionFailureCause::ExhaustionPlusPrimary => {
-                causes.extend(completed.candidates.iter().map(|candidate| candidate.cause));
-                if completed.failure_cause == SelectionFailureCause::ExhaustionPlusPrimary {
-                    causes.extend(completed.fallback.cause);
-                }
+        self.store.counters.selection_projections += 1;
+        let evidence = match self.instantiate_guard_proof(recipe, caller, &mut memo, depth + 1) {
+            Ok(proof) => proof,
+            Err(failure) => {
+                return Some(UseFailure {
+                    diagnostic: self.diagnostic(failure, at, scope),
+                    evidence: closed,
+                });
             }
-        }
-        for cause in causes {
-            self.store.counters.selection_projections += 1;
-            match self.instantiate_guard_proof(cause, caller, &mut memo, depth + 1) {
-                Ok(proof) => evidence = self.uses.join(evidence, proof),
-                Err(failure) => {
-                    return Some(UseFailure {
-                        diagnostic: self.diagnostic(failure, at, scope),
-                        evidence: closed,
-                    });
-                }
-            }
-        }
+        };
         Some(UseFailure {
             diagnostic,
             evidence,
         })
     }
 
+    /// Failure witnesses are properties of the completed semantic application.
+    /// Join their shared recipes once; only projection depends on the caller.
+    pub(super) fn retained_failure_recipe(&mut self, term: TermId) -> Option<RecipeId> {
+        let completed = self.retained_selections.get(&term)?.clone();
+        if let Some(&recipe) = self.retained_failure_proofs.get(&term) {
+            return Some(recipe);
+        }
+        let mut recipe = self.guard_proofs.closed_recipe();
+        // The producer records which operation failed. A true family entry never
+        // becomes a witness for a later independent local/candidate failure.
+        match completed.failure_cause {
+            SelectionFailureCause::Closed => {}
+            SelectionFailureCause::EntryRequirement => {
+                self.store.counters.retained_failure_recipe_visits += 1;
+                if let Some(cause) = completed.entry.cause {
+                    recipe = cause;
+                }
+            }
+            SelectionFailureCause::PrimaryRequirement => {
+                self.store.counters.retained_failure_recipe_visits += 1;
+                if let Some(cause) = completed.fallback.cause {
+                    recipe = cause;
+                }
+            }
+            SelectionFailureCause::Candidate(symbol) => {
+                for candidate in &completed.candidates {
+                    self.store.counters.retained_failure_recipe_visits += 1;
+                    if candidate.candidate == symbol {
+                        recipe = candidate.cause;
+                        break;
+                    }
+                }
+            }
+            SelectionFailureCause::Exhaustion | SelectionFailureCause::ExhaustionPlusPrimary => {
+                for candidate in &completed.candidates {
+                    self.store.counters.retained_failure_recipe_visits += 1;
+                    recipe = self.guard_proofs.join(recipe, candidate.cause);
+                }
+                if completed.failure_cause == SelectionFailureCause::ExhaustionPlusPrimary {
+                    self.store.counters.retained_failure_recipe_visits += 1;
+                    if let Some(cause) = completed.fallback.cause {
+                        recipe = self.guard_proofs.join(recipe, cause);
+                    }
+                }
+            }
+        }
+        self.retained_failure_proofs.insert(term, recipe);
+        self.sync_retained_set_metrics();
+        Some(recipe)
+    }
+
     pub(super) fn retained_selection_pending(&self, term: TermId) -> bool {
-        self.retained_selections.contains_key(&term)
+        self.retained_selection_reusable(term)
             && self
                 .selection_decisions
                 .get(&term)

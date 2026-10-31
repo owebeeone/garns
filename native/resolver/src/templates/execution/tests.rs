@@ -423,6 +423,125 @@ fn cycle_roots_retire_then_downstream_continuations_resume() {
 }
 
 #[test]
+fn selective_cycle_cut_resumes_source_ordered_sibling_error_aggregation() {
+    for reverse in [false, true] {
+        let mut fixture = fixture(vec![
+            Op::All(vec![1, 2]),
+            Op::Fail(Failure::Body),
+            Op::Observe(0),
+        ]);
+        let root = fixture.runtime.demand(key(0));
+        fixture.runtime.poll_one();
+        if reverse {
+            fixture.runtime.shared.ready.lock().unwrap().stack.reverse();
+        }
+        fixture.runtime.drain();
+        assert_eq!(fixture.host.borrow().completed, vec![key(1)]);
+        let mut causes = Vec::new();
+        fixture
+            .runtime
+            .run_closed_selective(|key, cause| {
+                let StallCause::Cycle(keys) = &cause else {
+                    panic!("fixture has no invariant roots");
+                };
+                causes.push(keys.clone());
+                if key.operation == 2 {
+                    Some(terminal(key, cause))
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(causes.len(), 2);
+        assert!(Rc::ptr_eq(&causes[0], &causes[1]));
+        assert_eq!(
+            fixture.runtime.result(root).as_deref(),
+            Some(&Err(Failure::Body))
+        );
+        let host = fixture.host.borrow();
+        assert_eq!(host.completed, vec![key(1), key(0)]);
+        assert_eq!(host.observed[&key(0)][0].as_ref(), &Err(Failure::Body));
+        assert!(matches!(
+            host.observed[&key(0)][1].as_ref(),
+            Err(Failure::Cycle(_))
+        ));
+        drop(host);
+        assert_eq!(fixture.runtime.metrics().stall_passes, 1);
+        assert_retired(&fixture);
+    }
+}
+
+#[test]
+fn declining_a_cycle_returns_without_spinning_and_can_be_resumed() {
+    let mut fixture = fixture(vec![Op::Alias(0), Op::Observe(0)]);
+    let root = fixture.runtime.demand(key(1));
+    let error = fixture
+        .runtime
+        .run_closed_selective(|_, _| None)
+        .unwrap_err();
+    let UnretiredStall::Cycle(keys) = error else {
+        panic!("fixture has a self cycle");
+    };
+    assert_eq!(keys.as_ref(), &[key(0)]);
+    assert_eq!(fixture.runtime.metrics().stall_passes, 1);
+    assert_eq!(fixture.runtime.metrics().completed_tasks, 0);
+    assert!(fixture.runtime.result(root).is_none());
+    fixture.runtime.run_closed(terminal);
+    assert!(fixture.host.borrow().completed.contains(&key(1)));
+    assert_retired(&fixture);
+}
+
+#[test]
+fn selective_retirement_requires_a_cut_for_every_scc() {
+    let mut fixture = fixture(vec![Op::Alias(0), Op::Alias(1), Op::All(vec![0, 1])]);
+    let root = fixture.runtime.demand(key(2));
+    let mut declined = None;
+    let error = fixture
+        .runtime
+        .run_closed_selective(|key, cause| {
+            if declined.is_none() {
+                declined = Some(key.operation);
+                Some(terminal(key, cause))
+            } else {
+                None
+            }
+        })
+        .unwrap_err();
+    let UnretiredStall::Cycle(keys) = error else {
+        panic!("fixture has two self cycles");
+    };
+    assert_eq!(keys.len(), 1);
+    assert_ne!(keys[0].operation, declined.unwrap());
+    assert_eq!(fixture.runtime.metrics().completed_tasks, 1);
+    assert_eq!(fixture.runtime.metrics().stall_passes, 1);
+    assert!(fixture.runtime.result(root).is_none());
+    fixture.runtime.run_closed(terminal);
+    assert_retired(&fixture);
+}
+
+#[test]
+fn declining_an_invariant_root_returns_its_key_and_can_be_resumed() {
+    let mut fixture = fixture(vec![Op::Never, Op::Observe(0)]);
+    let root = fixture.runtime.demand(key(1));
+    let error = fixture
+        .runtime
+        .run_closed_selective(|_, _| None)
+        .unwrap_err();
+    let UnretiredStall::SchedulerInvariant(invariant) = error else {
+        panic!("fixture has no dependency for its pending leaf");
+    };
+    assert_eq!(invariant, key(0));
+    assert_eq!(fixture.runtime.metrics().stall_passes, 1);
+    assert!(fixture.runtime.result(root).is_none());
+    fixture.runtime.run_closed(terminal);
+    assert_eq!(
+        fixture.runtime.result(root).as_deref(),
+        Some(&Err(Failure::Invariant))
+    );
+    assert_retired(&fixture);
+}
+
+#[test]
 fn a_pending_task_without_dependency_is_invariant_failure_not_cycle() {
     let mut fixture = fixture(vec![Op::Never, Op::Alias(0)]);
     let root = fixture.runtime.demand(key(1));

@@ -1,10 +1,10 @@
 //! Read-only retained-route observations. Shared recipes are emitted once into a
 //! snapshot-local DAG; observing never projects evidence or resumes semantic work.
 mod metrics;
+mod recipes;
 mod supports;
 use super::*;
 use crate::declarations::model::ScopeRole;
-use crate::templates::guard_proofs::{Recipe, RecipeId};
 use crate::templates::retained_candidate::{
     RetainedCandidate, RetainedObligation, RetainedOutcome,
 };
@@ -12,7 +12,7 @@ use crate::templates::retained_requirements::{
     RequirementOutcome, RequirementPhase, RetainedRequirement,
 };
 use crate::templates::retained_selection::SelectionFailureCause;
-use std::collections::BTreeMap;
+use recipes::Recipes;
 
 pub(super) fn work(session: &Session<'_>) -> Json {
     metrics::work(session)
@@ -170,45 +170,6 @@ fn scope_lineage(
         }
     }
     lineage
-}
-
-struct Recipes {
-    ids: BTreeMap<RecipeId, usize>,
-    nodes: Vec<Json>,
-}
-
-impl Recipes {
-    fn insert(
-        &mut self,
-        session: &Session<'_>,
-        recipe: RecipeId,
-        uids: &Map<SymbolId, String>,
-    ) -> usize {
-        let mut pending = vec![(recipe, false)];
-        while let Some((current, ready)) = pending.pop() {
-            if self.ids.contains_key(&current) {
-                continue;
-            }
-            let node = match session.guard_proofs.recipe_node(current) {
-                Recipe::Closed => json!({"kind": "closed"}),
-                Recipe::Input(path, facet) => {
-                    json!({"kind": "input", "path": input_path(session, path, uids), "facet": format!("{facet:?}").to_lowercase()})
-                }
-                Recipe::Join(left, right) => {
-                    if !ready {
-                        pending.push((current, true));
-                        pending.push((right, false));
-                        pending.push((left, false));
-                        continue;
-                    }
-                    json!({"kind": "join", "left": self.ids[&left], "right": self.ids[&right]})
-                }
-            };
-            self.ids.insert(current, self.nodes.len());
-            self.nodes.push(node);
-        }
-        self.ids[&recipe]
-    }
 }
 
 fn candidate(
@@ -415,10 +376,7 @@ pub(super) fn snapshot(
         .enumerate()
         .map(|(index, (_, term, _))| (*term, index))
         .collect();
-    let mut recipes = Recipes {
-        ids: BTreeMap::new(),
-        nodes: Vec::new(),
-    };
+    let mut recipes = Recipes::new();
     let applications: Vec<_> = applications
         .into_iter()
         .map(|(application, term, selection)| {
@@ -428,7 +386,7 @@ pub(super) fn snapshot(
                     "file": aliases.get(&failure.file).unwrap_or(&failure.file), "line": failure.line, "column": failure.column,
                     "source": failure.source_node.map(|source| anchors.get(&source).cloned().unwrap_or_else(|| json!({"unavailable": "source anchor not in parsed documents"}))),
                 }));
-                return json!({"application": application, "execution_complete": false,
+                return json!({"application": application, "execution_complete": false, "reusable": selection.reusable, "contextual_limit": !selection.reusable,
                     "candidates": {"unavailable": "execution aborted before complete candidate trace"},
                     "requirements": {"unavailable": "execution aborted; placeholder metadata does not establish reachability"},
                     "failure_cause": {"kind": "unavailable"}, "failure": failure});
@@ -471,7 +429,7 @@ pub(super) fn snapshot(
                 SelectionFailureCause::Exhaustion => json!({"kind": "exhaustion"}),
                 SelectionFailureCause::ExhaustionPlusPrimary => json!({"kind": "exhaustion-plus-primary"}),
             };
-            json!({"application": application, "execution_complete": true, "candidates": candidates, "requirements": {"entry": entry, "fallback": fallback}, "failure_cause": failure_cause})
+            json!({"application": application, "execution_complete": true, "reusable": selection.reusable, "contextual_limit": !selection.reusable, "candidates": candidates, "requirements": {"entry": entry, "fallback": fallback}, "failure_cause": failure_cause})
         })
         .collect();
     json!({"applications": applications, "recipes": recipes.nodes,
