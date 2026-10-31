@@ -322,6 +322,6 @@ The operator approves sections 1–4 before Phase 0 starts.
    The Phase 0 freeze affects them and needs coordinating.
 5. **Merge timing:** merge the plans and harness to the root early, or only after
    Gate C.
-6. **P0-1, rule disagreements between the routes** (RustResolver-Phase0-Log.md
+6. **P0-1, rule disagreements between the routes: decided 31 October 2026** (RustResolver-Phase0-Log.md
    section 5): five rules where the retired candidate route and the promoted route
    differ. Needed before Phases 3 and 4.

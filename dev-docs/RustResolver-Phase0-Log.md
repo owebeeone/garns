@@ -165,6 +165,27 @@ taken, the carry-over test pins the promoted outcomes, marked `routes_disagree`.
    candidate, as with `supports(M.Key)`. Same reasoning as C++: substitution failure is
    soft, but a requirement that would always fail makes the program ill-formed, and
    compilers diagnose kind and arity mismatches at the definition.
+2. **Rule 2, 31 October 2026: the candidate rule.** Patterns are first-order terms; a
+   dependent path such as `X.Item` is the term "member `Item` of variable `X`", so
+   `X.Item` and `Y.Item` compare equal under unification and ordering proceeds on the
+   remaining arguments. In the example, `Specific` is selected. C++ partial ordering
+   agrees. **Listed difference:** the Python reference reports
+   `E_SPECIALIZATION_AMBIGUOUS`.
+3. **Rule 3, 31 October 2026: the candidate rule.** A primary's `public` formal is a
+   member of every instance of the family, bound to that instance's argument, whichever
+   body is selected. A selected body that also declares a member with that name is a
+   duplicate-member error. **Listed difference:** the Python reference reports
+   `E_MEMBER`.
+4. **Rule 4, 31 October 2026: the promoted rule.** A specialization parameter that is
+   not deducible (appearing only inside dependent paths such as `X.Item`) is a hard
+   `E_UNBOUND_SPECIALIZATION_PARAMETER` at the declaration, as in C++ ("template
+   parameters not deducible in partial specialization").
+5. **Rule 5, 31 October 2026: report the cycle.** A cycle of declared types
+   (`type X = Y`, `type Y = X`) is `E_ALIAS_CYCLE` at the declaration. The Python
+   reference currently accepts it silently, a defect to fix in the reference.
+
+Rules 1 and 4 share one principle: a declaration that can never apply is an error where
+it is written, never a candidate that silently drops out.
 
 ## 6. Baseline
 
