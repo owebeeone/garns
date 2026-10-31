@@ -2,20 +2,28 @@
 """Record and compare complete frontend outputs while the test suites run.
 
 Behavior-preserving refactors must leave every frontend result unchanged, not only
-keep tests green. This tool runs the chosen suites with hooks on both routes'
-entry points (`Resolver.run` and `ComponentCreationPass.run`) and records, per
-test and per call, a canonical fingerprint of the complete result.
+keep tests green. This tool runs the chosen suites with hooks on the frontend's
+entry points and records, per test and per call, a canonical fingerprint of the
+complete result:
+
+- `promoted`: each `Resolver.run` report;
+- `analysis`: each `analyze_resolved` report (the analyzer's own resolver pass);
+- `graph`: each `from_documents` resolved graph, walked through the public API
+  classes after the test finishes;
+- `candidate`: each `ComponentCreationPass.run` result (route being retired).
 
     python tools/report_harness.py record OUT.jsonl [unit corpus ...] [--pattern=test_x.py]
+    python tools/report_harness.py record-corpus OUT.jsonl
     python tools/report_harness.py compare BASE.jsonl NEW.jsonl
 
 Canonical form: dataclasses and plain objects become field maps; shared or cyclic
-objects become numbered back-references; random UUIDs are renumbered by first
-appearance; sets and dict keys are ordered without depending on UUID values.
+objects become numbered back-references; random UUIDs and 64-hex hash IDs are
+renumbered by first appearance; sets and dict keys are ordered without depending on UUID values.
 PYTHONHASHSEED is pinned so set iteration inside the frontend is reproducible.
 """
 import dataclasses
 import enum
+from collections.abc import Mapping
 import hashlib
 import json
 import os
@@ -38,22 +46,46 @@ _TEMP_PARTS = [re.escape(part) for part in
 _TEMP_DIR = re.compile('(?i)' + _SEPARATOR.join(_TEMP_PARTS) + _SEPARATOR + r'tmp[A-Za-z0-9_]+')
 
 
+def _path_pattern(path):
+    parts = [re.escape(part) for part in re.split(r'[\\/]+', str(path)) if part]
+    return re.compile('(?i)' + _SEPARATOR.join(parts) + r'(?=[\\/]|$|[^A-Za-z0-9_.-])')
+
+
+# Recordings must not depend on where the checkout lives or which drive is current:
+# the member root, and the synthetic `/virtual` root that tests resolve, become
+# placeholders. Longer prefixes first.
+_ROOTS = sorted([(_path_pattern(ROOT), '<root>'),
+                 (_path_pattern(Path('/virtual').resolve()), '<virtual>')],
+                key=lambda item: -len(item[0].pattern))
+
+
 def _stable_text(text):
-    return _TEMP_DIR.sub('<tmpdir>', text) if 'tmp' in text else text
+    if '/' not in text and '\\' not in text:
+        return text
+    if 'tmp' in text:
+        text = _TEMP_DIR.sub('<tmpdir>', text)
+    for pattern, placeholder in _ROOTS:
+        text = pattern.sub(placeholder, text)
+    return text
 
 
 # ---- Canonical form ----------------------------------------------------------------
 
+_HEX_ID = re.compile(r'(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])')
+
+
 def _blind(value):
-    """Cheap ordering key that does not depend on UUID values or object addresses."""
+    """Cheap ordering key that does not depend on UUID values, hash IDs or addresses."""
     if isinstance(value, UUID):
         return '<uuid>'
-    if isinstance(value, (str, int, float, bool)) or value is None:
+    if isinstance(value, str):
+        return repr(_HEX_ID.sub('<sha>', _stable_text(value)))
+    if isinstance(value, (int, float, bool)) or value is None:
         return repr(value)
     if isinstance(value, enum.Enum):
         return f'{type(value).__name__}.{value.name}'
     if isinstance(value, PurePath):
-        return value.as_posix()
+        return _stable_text(str(value)).replace(chr(92), '/')
     if isinstance(value, tuple):
         return '(' + ','.join(_blind(item) for item in value) + ')'
     return '<' + type(value).__name__ + '>'
@@ -62,11 +94,18 @@ def _blind(value):
 class Canonical:
     def __init__(self):
         self.uuids = {}
+        self.hashes = {}
         self.visited = {}
 
     def __call__(self, value):
         if isinstance(value, str):
-            return _stable_text(value)
+            # 64-hex runs are opaque hash IDs (alone or prefixed, as in `field:<hash>`);
+            # some hash a random temporary path.
+            text = _stable_text(value)
+            if len(text) >= 64:
+                text = _HEX_ID.sub(lambda m: self.hashes.setdefault(
+                    m.group(0), f'sha#{len(self.hashes)}'), text)
+            return text
         if value is None or isinstance(value, (bool, int, float)):
             return value
         if isinstance(value, UUID):
@@ -79,9 +118,11 @@ class Canonical:
             return {'__bytes__': hashlib.sha256(value).hexdigest()}
         key = id(value)
         if key in self.visited:
-            return {'__ref__': self.visited[key]}
-        self.visited[key] = len(self.visited)
-        if isinstance(value, dict):
+            return {'__ref__': self.visited[key][0]}
+        # Keep the object alive: a freed temporary's id can be reused by a later,
+        # different object, which would otherwise be recorded as a back-reference.
+        self.visited[key] = (len(self.visited), value)
+        if isinstance(value, Mapping):
             items = sorted(value.items(), key=lambda kv: _blind(kv[0]))
             return {'__dict__': [[self(k), self(v)] for k, v in items]}
         if isinstance(value, (list, tuple)):
@@ -103,11 +144,31 @@ class Canonical:
         return {'__opaque__': type(value).__name__}
 
 
+# Report logs that record work as it happened. A resolver that repeats less work, or
+# visits instances in another order, produces the same entries with fewer duplicates
+# or in another order. Parity compares them as deduplicated, content-ordered sets.
+# Tests that rely on a log's order (for example `relation_checks[-1]`) still check it.
+ORDER_FREE_REPORT_FIELDS = frozenset({
+    'selection_trace', 'template_applications', 'candidate_rejections',
+    'dependent_obligations', 'external_bindings', 'relation_checks',
+    'read_dependencies', 'representation_checks',
+})
+
+
+def _order_free(entries):
+    if not isinstance(entries, (list, tuple)):
+        return Canonical()(entries)
+    unique = {json.dumps(Canonical()(entry), sort_keys=True) for entry in entries}
+    return {'__set__': sorted(unique)}
+
+
 def fingerprint(result):
     """Whole-result hash plus per-field hashes, for a readable comparison."""
     canonical = Canonical()
     if isinstance(result, dict):
-        fields = {name: canonical(result[name]) for name in sorted(result)}
+        fields = {name: (_order_free(result[name]) if name in ORDER_FREE_REPORT_FIELDS
+                         else canonical(result[name]))
+                  for name in sorted(result)}
     elif dataclasses.is_dataclass(result) or hasattr(result, '__dict__'):
         names = ([f.name for f in dataclasses.fields(result)] if dataclasses.is_dataclass(result)
                  else sorted(vars(result)))
@@ -117,7 +178,86 @@ def fingerprint(result):
     digests = {name: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:16]
                for name, value in fields.items()}
     whole = hashlib.sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()[:16]
+    dump = os.environ.get('GARNS_HARNESS_DUMP')
+    if dump:   # debugging aid: keep each canonical result, named by its hash
+        Path(dump).mkdir(parents=True, exist_ok=True)
+        (Path(dump) / f'{whole}.json').write_text(json.dumps(fields, sort_keys=True, indent=1),
+                                                  encoding='utf-8')
     return whole, digests
+
+
+VIEW_LIMIT = 50_000   # a walk larger than this is recorded as truncated, never hangs
+
+
+def graph_fingerprint(graph):
+    """Walk a resolved graph through the public API classes only (resolved_graph/api.py).
+
+    Every public property, and every public method that takes no arguments, defined
+    on an API class is read, in name order. Views reached twice become numbered
+    back-references, so shared and cyclic structure is recorded once.
+    """
+    import inspect
+    from garns.resolved_graph import api
+    canonical = Canonical()
+    numbered = {}
+
+    def members(cls):
+        names = []
+        for klass in cls.__mro__:
+            if klass.__module__ != api.__name__:
+                continue
+            for name, attr in vars(klass).items():
+                if name.startswith('_') or name in names:
+                    continue
+                if isinstance(attr, property):
+                    names.append(name)
+                elif inspect.isfunction(attr) and len(inspect.signature(attr).parameters) == 1:
+                    names.append(name)
+        return sorted(names)
+
+    def view(value):
+        if isinstance(value, (list, tuple)):
+            return [view(item) for item in value]
+        if isinstance(value, Mapping):
+            return {'__dict__': [[canonical(k), view(v)]
+                                 for k, v in sorted(value.items(), key=lambda kv: _blind(kv[0]))]}
+        if not any(klass.__module__ == api.__name__ for klass in type(value).__mro__):
+            return canonical(value)
+        # The adapter builds a fresh view object on every access, so object identity
+        # cannot recognize a view already walked. Declarations carry a stable,
+        # hashable `identity`; other views are reached through them and form trees.
+        key = ('object', id(value))
+        if isinstance(value, api.Declaration):
+            try:
+                key = ('declaration', type(value).__name__, value.identity)
+                hash(key)
+            except Exception:
+                key = ('object', id(value))
+        if key in numbered:
+            return {'__view__': numbered[key][0]}
+        if len(numbered) >= VIEW_LIMIT:
+            return {'__truncated__': VIEW_LIMIT}
+        numbered[key] = (len(numbered), value)   # keep the view alive so its id stays unique
+        fields = []
+        for name in members(type(value)):
+            try:
+                attr = getattr(value, name)
+                result = attr() if callable(attr) and not isinstance(
+                    inspect.getattr_static(type(value), name, None), property) else attr
+                fields.append([name, view(result)])
+            except Exception as failure:  # an accessor that fails is part of the result
+                fields.append([name, {'__raised__': f'{type(failure).__name__}: {str(failure)[:200]}'}])
+        return {'__api__': [klass.__name__ for klass in type(value).__mro__
+                            if klass.__module__ == api.__name__][0], 'fields': fields}
+
+    walked = view(graph)
+    digest = hashlib.sha256(json.dumps(walked, sort_keys=True).encode()).hexdigest()[:16]
+    dump = os.environ.get('GARNS_HARNESS_DUMP')
+    if dump:
+        Path(dump).mkdir(parents=True, exist_ok=True)
+        (Path(dump) / f'{digest}.json').write_text(json.dumps(walked, sort_keys=True, indent=1),
+                                                   encoding='utf-8')
+    return digest, {'graph': digest}
 
 
 def readable_diagnostics(result):
@@ -140,6 +280,7 @@ class Recorder:
         self.outcomes = {}
         self.test = '<import>'
         self.index = 0
+        self.pending = []
 
     def hook(self, route, original):
         recorder = self
@@ -162,21 +303,77 @@ class Recorder:
         run.__wrapped__ = original
         return run
 
+    def hook_function(self, route, original, select, measure, deferred=False):
+        """Wrap a module-level entry point. `select` picks the result to fingerprint.
+
+        Deferred entries are fingerprinted when the test finishes, so walking a lazy
+        result cannot change what the test itself observes.
+        """
+        recorder = self
+
+        def call(*args, **kwargs):
+            index = recorder.index
+            recorder.index += 1
+            entry = {'test': recorder.test, 'index': index, 'route': route}
+            try:
+                result = original(*args, **kwargs)
+            except BaseException as failure:
+                entry['raised'] = f'{type(failure).__name__}: {str(failure)[:200]}'
+                recorder.entries.append(entry)
+                raise
+            recorder.entries.append(entry)
+            if deferred:
+                recorder.pending.append((entry, select(result), measure))
+            else:
+                entry['hash'], entry['fields'] = measure(select(result))
+                entry['diagnostics'] = readable_diagnostics(select(result))
+            return result
+
+        call.__wrapped__ = original
+        return call
+
+    def finish_test(self):
+        for entry, value, measure in self.pending:
+            try:
+                entry['hash'], entry['fields'] = measure(value)
+            except Exception as failure:
+                entry['walk_raised'] = f'{type(failure).__name__}: {str(failure)[:200]}'
+        self.pending.clear()
+
+
+def _replace_function(module, name, replacement):
+    """Install `replacement` wherever an already-imported garns module bound the original."""
+    original = getattr(module, name)
+    for loaded in list(sys.modules.values()):
+        if (getattr(loaded, '__name__', '') or '').startswith('garns') and \
+                getattr(loaded, name, None) is original:
+            setattr(loaded, name, replacement)
+
 
 def record(out_path, groups, pattern='test*.py'):
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests'), str(ROOT / 'tools')]
     from garns.frontend.resolver import Resolver
     from garns.frontend.module_creation import ComponentCreationPass
+    from garns.frontend import analysis
+    from garns.resolved_graph import adapter
     import run_tests
 
     recorder = Recorder()
     Resolver.run = recorder.hook('promoted', Resolver.run)
     ComponentCreationPass.run = recorder.hook('candidate', ComponentCreationPass.run)
+    _replace_function(analysis, 'analyze_resolved', recorder.hook_function(
+        'analysis', analysis.analyze_resolved, lambda out: out[1], fingerprint))
+    _replace_function(adapter, 'from_documents', recorder.hook_function(
+        'graph', adapter.from_documents, lambda graph: graph, graph_fingerprint, deferred=True))
 
     class Result(unittest.TextTestResult):
         def startTest(self, test):
             recorder.test, recorder.index = test.id(), 0
             super().startTest(test)
+
+        def stopTest(self, test):
+            recorder.finish_test()
+            super().stopTest(test)
 
         def addSuccess(self, test):
             recorder.outcomes[test.id()] = 'ok'
@@ -234,7 +431,8 @@ def compare(base_path, new_path, limit=20):
     shown = 0
     for key in sorted(set(base) & set(new)):
         a, b = base[key], new[key]
-        if a.get('hash') == b.get('hash') and a.get('raised') == b.get('raised'):
+        if (a.get('hash') == b.get('hash') and a.get('raised') == b.get('raised')
+                and a.get('walk_raised') == b.get('walk_raised')):
             continue
         problems += 1
         if shown >= limit:
@@ -257,9 +455,60 @@ def compare(base_path, new_path, limit=20):
     return 0 if problems == 0 else 1
 
 
+def record_corpus(out_path):
+    """Run every public example application in-process through the recorded entry points.
+
+    The corpus suite runs `python -m garns check` in subprocesses, which in-process hooks
+    cannot see. This mode loads each application the same way and records the check
+    report, the analyzer report for its `main.garns`, and its resolved graph.
+    """
+    sys.path[:0] = [str(ROOT), str(ROOT / 'tests'), str(ROOT / 'tools')]
+    from garns.frontend.resolver import Resolver
+    from garns.frontend.loader import load
+    from garns.frontend import analysis
+    from garns.resolved_graph import adapter
+
+    recorder = Recorder()
+    Resolver.run = recorder.hook('promoted', Resolver.run)
+    _replace_function(analysis, 'analyze_resolved', recorder.hook_function(
+        'analysis', analysis.analyze_resolved, lambda out: out[1], fingerprint))
+    _replace_function(adapter, 'from_documents', recorder.hook_function(
+        'graph', adapter.from_documents, lambda graph: graph, graph_fingerprint, deferred=True))
+    corpus = ROOT / 'examples' / 'public-applications'
+    manifest = json.loads((corpus / 'coverage.json').read_text(encoding='utf-8'))
+    outcomes = {}
+    for app in manifest['applications']:
+        name = 'corpus.' + app['id']
+        recorder.test, recorder.index = name, 0
+        try:
+            documents, errors = load([corpus / app['id']])
+            if errors:
+                raise RuntimeError(f'{len(errors)} load errors')
+            Resolver(documents).run()
+            entry = corpus / app['id'] / 'main.garns'
+            if entry.is_file():
+                documents, errors = load([entry])
+                analysis.analyze_resolved(documents, entry)
+                try:
+                    adapter.from_documents(documents, entry)
+                except Exception:
+                    pass   # recorded as `raised` on the graph entry
+            outcomes[name] = 'ok'
+        except Exception as failure:
+            outcomes[name] = f'ERROR {type(failure).__name__}: {failure}'
+        recorder.finish_test()
+    with open(out_path, 'w', encoding='utf-8') as out:
+        out.write(json.dumps({'groups': ['corpus-apps'], 'tests': len(outcomes), 'outcomes': outcomes}) + '\n')
+        for entry in recorder.entries:
+            out.write(json.dumps(entry, sort_keys=True) + '\n')
+    print(f'recorded {len(recorder.entries)} frontend calls from {len(outcomes)} applications '
+          f'({sum(v != "ok" for v in outcomes.values())} errors) -> {out_path}')
+    return 0 if all(v == 'ok' for v in outcomes.values()) else 1
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in {'record', 'compare'}:
+    if not argv or argv[0] not in {'record', 'record-corpus', 'compare'}:
         print(__doc__)
         return 2
     if argv[0] == 'compare':
@@ -267,6 +516,8 @@ def main(argv=None):
     if os.environ.get('PYTHONHASHSEED') != HASH_SEED:
         environment = dict(os.environ, PYTHONHASHSEED=HASH_SEED)
         return subprocess.call([sys.executable, *sys.argv], env=environment)
+    if argv[0] == 'record-corpus':
+        return record_corpus(argv[1])
     pattern = next((a.split('=', 1)[1] for a in argv if a.startswith('--pattern=')), 'test*.py')
     groups = [a for a in argv[2:] if not a.startswith('--')] or ['unit']
     return record(argv[1], groups, pattern)

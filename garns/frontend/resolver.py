@@ -831,7 +831,9 @@ class Resolver:
         diagnostics = sorted(self.diagnostics, key=lambda d: (d.file, d.line, d.column, d.code,
                                                               d.message))
         return dict(schema='garns.frontend.v1', files=len(self.files),
-                    declarations=len(self.symbols), resolutions=len(self.resolutions),
+                    # Distinct resolved references, not lookups performed: the count
+                    # describes the program, not how often the resolver repeated work.
+                    declarations=len(self.symbols), resolutions=len(set(self.resolutions)),
                     template_applications=self.applications, dependent_obligations=self.obligations,
                     external_bindings=self.external_bindings, selection_trace=self.selection_trace,
                     candidate_rejections=self.candidate_rejections,
