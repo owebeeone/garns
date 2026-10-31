@@ -9,7 +9,15 @@ The switch does affect pack design, because indexing and application now share o
 - H3 bracket-step classification;
 - the operator-selected `Pattern...[I]` indexing form (D5).
 
-Status: plan draft, 30 October 2026, written in the `variadic` local lane. Deliverable:
+**Implementation superseded (31 October 2026)** by RustResolver-ImplementationPlan-DRAFT.md:
+the resolver is redeveloped in Rust, with variadic from the first commit and one route.
+Section 2 (closing rules D1–D8, H1–H3, H6), section 3 (diagnostics), section 7
+(excluded by design) and section 8 (unchanged behavior) **remain the language
+authority**. Section 4 (Python implementation phases) and section 6 (gates) are
+replaced by that plan. H4 is replaced by its R4; H5 and every "both routes" here mean
+the single Rust resolver. Section 5 (acceptance tests) still applies, in that one route.
+
+Original status: plan draft, 30 October 2026, written in the `variadic` local lane. Deliverable:
 this document only. No source, grammar, table or test is changed by it, and no
 implementation is authorized by its existence. The operator asked for a design that
 closes every open hole in the draft, with an explicit statement of anything deferred.

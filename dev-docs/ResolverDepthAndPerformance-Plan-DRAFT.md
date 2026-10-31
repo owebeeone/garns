@@ -1,6 +1,13 @@
 # Resolver depth and performance: findings and plan
 
-Status: plan draft, 31 October 2026, written in the `variadic` local lane. This is a
+**Superseded as a plan (31 October 2026)** by RustResolver-ImplementationPlan-DRAFT.md:
+the resolver is redeveloped in Rust instead of fixed in Python. Section 1 (findings)
+remains the record of why, and is cited by that plan. Sections 2–6 below are kept for
+history and are not pursued, except the reference fixes (depth-2 member error,
+inheritance cycles by instance) and the harness baseline, which move to the Rust plan's
+Phase 0.
+
+Original status: plan draft, 31 October 2026, written in the `variadic` local lane. This is a
 separate project from variadic templates. It is done in this lane, and the lane merges
 to the root when this project is complete, **before any variadic implementation
 starts**. The variadic plan (VariadicTemplates-ImplementationPlan-DRAFT.md) depends on
@@ -112,6 +119,29 @@ reached.
   `await child()` chain crashes like plain recursion, because CPython resumes nested
   awaits recursively. Exceptions, `try` and `finally` propagate normally through the
   driver.
+
+### 1.5 Recursion depth in Rust
+
+A standalone benchmark (Rust 1.96, Windows, release build, standard library only)
+recursed through four non-inlined functions per level (`resolve_type` → `apply` →
+`select` → `member`) with typical locals (a small array, a heap string, a short vector,
+a hash-map insert). A heavy variant added 1 KiB of locals per level.
+
+| Stack | Depth | Result |
+|---|---|---|
+| main thread (default 1 MiB) | 1,000 | ok |
+| main thread | 10,000 | stack overflow, process aborted |
+| spawned thread, default (2 MiB) | 10,000 | stack overflow |
+| 64 MiB thread | 65,536 | ok, 0.05 s, 29 MiB used |
+| 1 GiB thread | 1,000,000 | ok, 0.8 s, 443 MiB used |
+| 8 GiB thread | 10,000,000 | ok, 9.0 s, 4.4 GiB used |
+| 64 MiB thread, heavy frames | 65,536 | overflow (needs 81 MiB) |
+| 256 MiB thread, heavy frames | 65,536 | ok, 0.09 s, 81 MiB used |
+
+Stack cost is predictable (about 460 bytes per level, 1.3 KB with heavy frames), and
+time is under 1 µs per level for this chain. Overflow aborts the whole process, so a
+Rust resolver needs a thread sized from the depth limit and a depth counter that
+reports the budget diagnostic first.
 
 ## 2. Requirements
 
