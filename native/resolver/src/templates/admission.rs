@@ -9,6 +9,23 @@ use crate::intern::{Map, map};
 use garns_syntax::Value;
 
 impl<'a> Session<'a> {
+    /// Inspect the constraint declaration without selecting a body or evaluating it.
+    /// Declared types keep their reference here: an intent's underlying scalar does
+    /// not erase its nominal admission contract.
+    pub(super) fn constraint_kind(&self, mut term: TermId) -> Option<Kind> {
+        loop {
+            term = self.store.unalias(term);
+            match *self.store.term(term) {
+                Term::Declared { reference, .. } => term = reference,
+                Term::Application { family, .. } => term = family,
+                Term::Nominal { symbol, .. }
+                | Term::Bound { symbol, .. }
+                | Term::Family { symbol, .. } => return Some(self.core.symbol(symbol).kind()),
+                _ => return None,
+            }
+        }
+    }
+
     pub(super) fn check_family_result(
         &mut self,
         formal: SymbolId,

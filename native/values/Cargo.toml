@@ -2,6 +2,7 @@
 name = "garns_values"
 version.workspace = true
 edition.workspace = true
+rust-version = "1.96"
 description = "GARNS compile-time constant values and evaluator (pure Rust)"
 
 [dependencies]

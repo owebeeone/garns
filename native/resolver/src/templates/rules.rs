@@ -1,7 +1,7 @@
 //! One owner for the diagnostic-code rule lists (causal contract section 4, ledger row
-//! P3-013). Each list reproduces the code it replaces at `c46fa30` exactly; changing a
-//! list's contents is a decision recorded against the causal contract after
-//! Checkpoint 1. The tests at the end pin every list.
+//! P3-013). D-14 and D-21 amend admission classification; other lists preserve the
+//! recorded baseline. The tests at the end pin the approved lists and selectors.
+use super::Failure;
 use super::guard_proofs::Facet;
 
 /// Failures that may reject a candidate when their evidence carries the current
@@ -53,12 +53,22 @@ pub(super) const ALWAYS_HARD_CODES: [&str; 5] = [
 /// The facet of the admitted argument that a failed admission read, by the failure's
 /// code (`SourceBinding::admit` and `check_independent_arguments`). A code not listed
 /// reads `ADMISSION_FAILURE_DEFAULT_FACET`.
-pub(super) const ADMISSION_FAILURE_FACETS: [(&str, Facet); 3] = [
+pub(super) const ADMISSION_FAILURE_FACETS: [(&str, Facet); 4] = [
     ("E_ARGUMENT_KIND", Facet::Kind),
     ("E_FAMILY_ARGUMENT_KIND", Facet::Kind),
+    ("E_FAMILY_SIGNATURE", Facet::Type),
     ("E_CONSTANT_OPERAND_TYPE", Facet::Type),
 ];
 pub(super) const ADMISSION_FAILURE_DEFAULT_FACET: Facet = Facet::Value;
+
+/// The operation producing E_CONSTRAINT matters: a module surface inspects members,
+/// whereas nominal value admission inspects the formed value's type, not its payload.
+#[derive(Clone, Copy)]
+pub(super) enum AdmissionContext {
+    General,
+    Structural,
+    Value,
+}
 
 /// Failures decided by a supplied sequence's length, which take that sequence's shape
 /// (length) evidence: binding arity (`bind_inputs_use`) and pack builtins
@@ -105,8 +115,7 @@ pub(super) const UNTYPED_EMPTY_LIST: (&str, &str) = (
 );
 
 /// A family-signature check failing with one of these codes makes a family pattern
-/// variable a non-match rather than an error, both in deduction (`Store::match_at`) and
-/// in its capture proof (`capture_pattern_use`), which must decide alike.
+/// variable a non-match rather than an error in the authoritative matcher.
 pub(super) const FAMILY_SIGNATURE_NON_MATCH_CODES: [&str; 1] = ["E_FAMILY_SIGNATURE"];
 
 /// In a structural module contract (`structural`), a required member whose lookup fails
@@ -116,7 +125,12 @@ pub(super) const STRUCTURAL_MEMBER_NON_MATCH_CODES: [&str; 1] = ["E_MEMBER"];
 /// In a structural module contract (`structural`), a supplied member whose admission to
 /// a required formal fails with one of these codes is a soft non-match rather than an
 /// error.
-pub(super) const STRUCTURAL_CONSTRAINT_NON_MATCH_CODES: [&str; 1] = ["E_CONSTRAINT"];
+pub(super) const STRUCTURAL_CONSTRAINT_NON_MATCH_CODES: [&str; 4] = [
+    "E_CONSTRAINT",
+    "E_ARGUMENT_KIND",
+    "E_FAMILY_ARGUMENT_KIND",
+    "E_CONSTANT_OPERAND_TYPE",
+];
 
 /// Every facet of an argument use. A primary fallback among several candidates keeps its
 /// closed explanation only when the receiver and every supplied argument are closed in
@@ -142,7 +156,20 @@ pub(super) fn always_hard(code: &str) -> bool {
     ALWAYS_HARD_CODES.contains(&code)
 }
 
-pub(super) fn admission_failure_facet(code: &str) -> Facet {
+pub(super) fn admission_failure_facet(code: &str, context: AdmissionContext) -> Facet {
+    // A family mismatch reached through a surface is a property of the supplied
+    // module's selected member, not the signature of the module argument itself.
+    if matches!(context, AdmissionContext::Structural)
+        && matches!(code, "E_CONSTRAINT" | "E_FAMILY_SIGNATURE")
+    {
+        return Facet::Member;
+    }
+    if code == "E_CONSTRAINT" {
+        match context {
+            AdmissionContext::Value => return Facet::Type,
+            AdmissionContext::General | AdmissionContext::Structural => {}
+        }
+    }
     ADMISSION_FAILURE_FACETS
         .iter()
         .find(|&&(listed, _)| listed == code)
@@ -173,6 +200,29 @@ pub(super) fn untyped_empty_list(code: &str, message: &str) -> bool {
     (code, message) == UNTYPED_EMPTY_LIST
 }
 
+pub(super) fn pack_element_error_code(code: &'static str, message: &str) -> &'static str {
+    if untyped_empty_list(code, message) {
+        "E_PACK_ELEMENT_UNTYPED"
+    } else {
+        code
+    }
+}
+
+pub(super) fn primary_requirement_failure(code: &str) -> bool {
+    code == "E_TEMPLATE_REQUIREMENT"
+}
+
+pub(super) fn specialization_pattern_failure(failure: Failure) -> Failure {
+    if failure.code == "E_ARGUMENT_KIND" {
+        Failure::new(
+            "E_SPECIALIZATION_KIND",
+            "pattern changes the kind of a family parameter",
+        )
+    } else {
+        failure
+    }
+}
+
 pub(super) fn family_signature_non_match(code: &str) -> bool {
     FAMILY_SIGNATURE_NON_MATCH_CODES.contains(&code)
 }
@@ -191,9 +241,9 @@ mod tests {
     use super::super::uses::{ArgumentUse, Site, Substitution, Uses};
     use super::*;
 
-    /// Each list as it stood at `c46fa30`; a change here is a recorded decision.
+    /// Baseline lists, with the operator-approved D-14 and D-21 amendments.
     #[test]
-    fn rule_lists_reproduce_their_c46fa30_contents() {
+    fn rule_lists_match_the_approved_contract() {
         assert_eq!(
             REJECTION_PERMISSION_CODES,
             [
@@ -241,6 +291,7 @@ mod tests {
             [
                 ("E_ARGUMENT_KIND", Facet::Kind),
                 ("E_FAMILY_ARGUMENT_KIND", Facet::Kind),
+                ("E_FAMILY_SIGNATURE", Facet::Type),
                 ("E_CONSTANT_OPERAND_TYPE", Facet::Type),
             ]
         );
@@ -275,7 +326,15 @@ mod tests {
         );
         assert_eq!(FAMILY_SIGNATURE_NON_MATCH_CODES, ["E_FAMILY_SIGNATURE"]);
         assert_eq!(STRUCTURAL_MEMBER_NON_MATCH_CODES, ["E_MEMBER"]);
-        assert_eq!(STRUCTURAL_CONSTRAINT_NON_MATCH_CODES, ["E_CONSTRAINT"]);
+        assert_eq!(
+            STRUCTURAL_CONSTRAINT_NON_MATCH_CODES,
+            [
+                "E_CONSTRAINT",
+                "E_ARGUMENT_KIND",
+                "E_FAMILY_ARGUMENT_KIND",
+                "E_CONSTANT_OPERAND_TYPE"
+            ]
+        );
     }
 
     /// `ALL_FACETS` lists each facet once, in declaration order. A new facet makes the
@@ -324,10 +383,32 @@ mod tests {
         assert!(!always_hard("E_MEMBER"));
         assert!(!captured_admission_rejects("E_MEMBER"));
         for (code, facet) in ADMISSION_FAILURE_FACETS {
-            assert_eq!(admission_failure_facet(code), facet, "{code}");
+            assert_eq!(
+                admission_failure_facet(code, AdmissionContext::General),
+                facet,
+                "{code}"
+            );
         }
-        assert_eq!(admission_failure_facet("E_CONSTRAINT"), Facet::Value);
-        assert_eq!(admission_failure_facet("E_FAMILY_SIGNATURE"), Facet::Value);
+        assert_eq!(
+            admission_failure_facet("E_CONSTRAINT", AdmissionContext::General),
+            Facet::Value
+        );
+        assert_eq!(
+            admission_failure_facet("E_CONSTRAINT", AdmissionContext::Structural),
+            Facet::Member
+        );
+        assert_eq!(
+            admission_failure_facet("E_CONSTRAINT", AdmissionContext::Value),
+            Facet::Type
+        );
+        assert_eq!(
+            admission_failure_facet("E_FAMILY_SIGNATURE", AdmissionContext::General),
+            Facet::Type
+        );
+        assert_eq!(
+            admission_failure_facet("E_FAMILY_SIGNATURE", AdmissionContext::Structural),
+            Facet::Member
+        );
         assert!(reads_shape("E_ARITY"));
         for (code, facets) in INDEX_FAILURE_FACETS {
             assert_eq!(index_failure_facets(code, || false), facets, "{code}");
@@ -368,7 +449,7 @@ mod tests {
             assert_eq!(family_signature_non_match(code), signature, "{code}");
             let member = code == "E_MEMBER";
             assert_eq!(structural_member_non_match(code), member, "{code}");
-            let constraint = code == "E_CONSTRAINT";
+            let constraint = matches!(code, "E_CONSTRAINT" | "E_ARGUMENT_KIND");
             assert_eq!(structural_constraint_non_match(code), constraint, "{code}");
         }
     }

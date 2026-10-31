@@ -71,6 +71,10 @@ pub struct Stats {
     pub tokens: usize,
     pub reductions: usize,
     pub tree_nodes_constructed: usize,
+    /// Children `reduce` visits to find a node's depth: each child of the reduced rule,
+    /// once (a work counter, Rust resolver plan R2). Linear in the input; rescanning a
+    /// node's whole child vector at every reduction made it quadratic for flat lists.
+    pub children_visited: usize,
     pub depth_limit: bool,
 }
 impl Value {
@@ -254,10 +258,12 @@ impl Parser {
         // The deepest child is tracked while children are collected. An inlined private
         // helper (own depth 0) already carries the depth of everything it holds, so a
         // long comma list never rescans its growing child vector: rescanning it at every
-        // reduction made flat lists quadratic.
+        // reduction made flat lists quadratic. Every child visited here counts in
+        // `Stats::children_visited`, which `tests/linear.rs` bounds.
         let mut filtered = Vec::new();
         let mut deepest_child = 0usize;
         for (child, (_, expand)) in children.into_iter().zip(rule.rhs.iter()) {
+            stats.children_visited += 1;
             if *expand {
                 match child {
                     Value::Tree(mut node) => {

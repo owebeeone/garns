@@ -1,8 +1,10 @@
 # Rust resolver causal contract: cells
 
-Status: **dated amendment to the causal contract accepted at Checkpoint 1** (1 November 2026, 05:21 AEDT), assembled at about 05:35 AEDT. The cells of every row of [the contract](RustResolver-CausalContract.md) section 3 (tables 3.1 to 3.3), drafted and then verified by a second agent against the sources at `c46fa30`, the ledger, the decision record and the Stage 1.2 capture. Cells were written per the recommended answer of any decision request open at the time (D-2 to D-9, all since decided as recommended). A cell that conflicts with an approved rule is a decision request, never a silent amendment; the conflicts the agents raised are listed at the end and are not yet filed. Row T-S21 (added pending D-12) has no cells yet.
+Status: **dated amendment to the causal contract accepted at Checkpoint 1** (1 November 2026, 05:21 AEDT), assembled at about 05:35 AEDT. The cells of every row of [the contract](RustResolver-CausalContract.md) section 3 (tables 3.1 to 3.3), drafted and then verified by a second agent against the sources at `c46fa30`, the ledger, the decision record and the Stage 1.2 capture. Cells were written per the recommended answer of any decision request open at the time (D-2 to D-9, all since decided as recommended). A cell that conflicts with an approved rule is a decision request, never a silent amendment. At assembly the conflicts were unfiled and T-S21 had no cells; they have since been grouped as D-14 through D-27 and decided by the G6AU operator amendment below, which also supplies T-S21's cells under D-12.
 
-Rows: 186. Verification verdicts: confirmed 6, corrected 180.
+Historical frozen rows: 186. Verification verdicts: confirmed 6, corrected 180. **Current amendment:** D-12 through D-27 were decided in G6AU on 1 November 2026; the dated amendment at the end governs conflicting cells and adds T-S21 (186 frozen + 1 added).
+
+**Subsequent mechanism amendment, 1 November 2026:** [D-28](RustResolver-DecisionRequests.md#d-28-retained-execution-for-stage-3-slice-3-1-november-2026) supersedes every historical D-3(b) production seeded-re-run instruction in these cells with retained async/contextual-frame execution. Differential checks remain during migration. Cell meanings, row ownership, closure cases and production growth obligations are unchanged; see causal contract section 10.
 
 Each row gives: the operation and property inspected; the semantic outcome; the permitted source of dependence and a contrasting case; the boundary and diagnostic origin; repetition, caller change and pending-to-concrete effects; the controlling rule and test; the Stage 1.2 reference observation; and the owning ledger row, the Stage 3 slice or closing stage, and any decision request the row depends on.
 
@@ -2148,3 +2150,37 @@ Each row gives: the operation and property inspected; the semantic outcome; the 
 
 90 conflicts. Decision requests the cells depend on: 1 Nov 2026 04:11 AEDT) (3 rows), D-12 (open (1 rows), D-2 (decided as recommended (1 rows), D-2 and D-9 decided 04:11 as recommended (1 rows), D-3 (6 rows), D-3 decided 04:11 as recommended) (1 rows), D-6 (decided as recommended (2 rows), D-9 (3 rows), D-9 (decided (a) at 04:11 (4 rows), D-9 decided 04:11 as recommended) (6 rows), accept (2 rows), filed 05:10 (1 rows), its approved-difference listing waits for the Stage 5 count) (4 rows), names T-S01) (1 rows), none open (D-2 (7 rows), option a (1 rows).
 
+
+
+## Approved cell amendments, 1 November 2026, G6AU
+
+The operator adopted the qualified decision-review recommendations. The following finite mapping applies [the recorded decisions](RustResolver-DecisionRequests.md#operator-decisions-and-continuation-in-g6au-1-november-2026) to the historical cells; it does not erase reference observations or imply implementation completion. The 21 defect/missing-test findings retain their existing Stage 3 or Stage 6 owner. Existing D-3 and D-9 rulings continue to govern their five previously decided findings.
+
+| Decision | Cells governed by the approved ruling |
+|---|---|
+| D-14 | T-L002, T-L011, T-L060, T-L061, T-L062, T-L063, T-L064, T-L065, T-L124, T-C01, T-C10 |
+| D-15 | T-L064, T-L065, T-L069, T-L070, T-L090 |
+| D-16 | T-L016, T-L023, T-L024, T-L053, T-L055, T-L076, T-L078, T-L080, T-L082, T-L103, T-L115, T-S09, T-C14 |
+| D-17 | T-L021, T-L037, T-L047, T-L052, T-L079 |
+| D-18 | T-L045, T-L048, T-L080 |
+| D-19 | T-L003, T-L133 |
+| D-20 | T-L089, T-L098, T-C24 |
+| D-21 | T-L071, T-C08, T-C10 |
+| D-22 | T-L073, T-L084, T-L110, T-L128, T-L129, T-S20 |
+| D-23 | T-L058, T-L095, T-L103, T-L109, T-L112, T-L129 |
+| D-24 | T-L025, T-L093, T-L094, T-L106, T-L110, T-L118 |
+| D-25 | T-L110, T-L112 |
+| D-26 | T-L104, T-L111, T-L120, T-S16 |
+| D-27 | T-L029, T-L030, T-L097 |
+
+D-14's additional result-surface obligation is P4-041. D-18 also governs P3-057, P3-088, P3-093 and P3-097 and the H6 Phase 4 rows. D-24's independent-sibling rule is not limited to reference capture coverage. D-23's final position/notes rule is owned by L-022; the affected Phase 3 cells retain origins and explicit temporary positioning limitations. D-26 keeps composite-row identities while recording their later-phase subcases separately. T-C23 is slice 3 under D-3(b); guard-stage entries in T-L089, T-L098 and T-L133 are also slice 3.
+
+### T-S21 (P3-011 containment; P3-001 final closure; added by D-12)
+
+- **Operation and property:** primary fallback after several candidates reject, where the receiver or supplied arguments carry evidence. Each authoritative rejection must retain the actual decisive path and facet; aggregate argument evidence is not a fallback cause.
+- **Temporary outcome:** an explicitly unsupported result is permitted only during containment. Closed-input fallback keeps its ordinary result/diagnostic. The unsupported result is not an accepted final language outcome.
+- **Final outcome and contrast:** valid programs recover their Text/Integer results; independent missing-member failures recover E_MEMBER. A dependent failure may reject only through the relevant input property and immediate boundary. An unrelated supplied argument or impossible candidate cannot change hardness.
+- **Origins and boundaries:** cache semantic paths and source anchors, not a caller token or positioned caller diagnostic; project through each caller. Aliases remain transparent and selected-body/resource/unsupported failures remain hard.
+- **Repetition and rechecking:** cold/warm, both candidate orders and distinct caller contexts must agree; pending obligations must be rechecked when bound.
+- **Closure:** P3-001, Stage 3 slice 1: restore F1 and all five other held correctness tests (D3, P13A, P17b, R1 and program 451), add P17, and measure the slice's candidate/record growth. P3-011 containment remains separately accepted.
+- **Reference population:** 11 of 458 records is the capture's upper bound for reaching this containment shape; Stage 5 determines the exact affected count. Keep the records in the denominator.

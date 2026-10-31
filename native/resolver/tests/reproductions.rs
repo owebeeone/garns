@@ -1,7 +1,7 @@
 //! Reproductions of the defects in dev-docs/RustResolver-ConvergenceReview-2026-11-01.md
 //! (F1, F2, F3). Each test asserts the required final behavior from the continuation
-//! instructions (revision 2, Stage 1.1) and stays behind `#[ignore]`, tagged with its
-//! ledger row, until the stage that closes the row. Run them with `--ignored`. The
+//! instructions (revision 2, Stage 1.1). Stage 3 slice 1 restores the required
+//! selection outcomes and keeps these reproductions in the normal suite. The
 //! P3-001 tests after F3 hold the `c46fa30` outcomes of valid programs that the Stages
 //! 2-4 reviews (Code P3-1, State P3-1) found reaching the F1 containment (seam T-S01).
 mod support;
@@ -14,7 +14,8 @@ const F1_SECOND_CANDIDATE: &str =
 fn f1_source(second_candidate: bool, second_first: bool) -> String {
     let first = "specialize[module Head, ...Tail] module Selected[Head, Tail...] {}\n";
     let candidates = match (second_candidate, second_first) {
-        (false, _) => first.to_owned(),
+        // Preserve diagnostic coordinates while changing the candidate set.
+        (false, _) => format!("{first}\n"),
         (true, false) => format!("{first}{F1_SECOND_CANDIDATE}"),
         (true, true) => format!("{F1_SECOND_CANDIDATE}{first}"),
     };
@@ -40,13 +41,15 @@ fn f1_outcome(source: &str) -> Option<(String, String, usize, usize)> {
 /// Row P3-001 (F1): an independent missing-member error stays hard whether or not a
 /// second, provably inapplicable candidate exists, and in either candidate order.
 #[test]
-#[ignore = "P3-001 F1: open until Stage 3 closes it (contained in Stage 2)"]
 fn f1_inapplicable_candidates_cannot_soften_an_independent_member_error() {
     let single = f1_outcome(&f1_source(false, false))
         .expect("the single-candidate variant must fail with E_MEMBER");
     assert_eq!(single.0, "E_MEMBER", "{single:?}");
     assert!(single.1.contains("Key"), "{single:?}");
-    for (label, second_first) in [("second candidate after", false), ("second candidate before", true)] {
+    for (label, second_first) in [
+        ("second candidate after", false),
+        ("second candidate before", true),
+    ] {
         let outcome = f1_outcome(&f1_source(true, second_first));
         assert_eq!(
             outcome.as_ref(),
@@ -57,7 +60,9 @@ fn f1_inapplicable_candidates_cannot_soften_an_independent_member_error() {
 }
 
 fn f2_source(per_group: usize) -> String {
-    let mut formals: Vec<String> = (0..per_group).map(|i| format!("type A{i}=Integer")).collect();
+    let mut formals: Vec<String> = (0..per_group)
+        .map(|i| format!("type A{i}=Integer"))
+        .collect();
     formals.extend((0..per_group).map(|i| format!("type B{i}=A{i}")));
     format!(
         "module Target[{}] {{}} \
@@ -159,7 +164,6 @@ fn choose_test(actual: &str) -> String {
 /// primary that declares `Key` beside two specializations, keeps `Choose[Boolean]`'s
 /// guarded specialization: `Text`, as at `c46fa30`.
 #[test]
-#[ignore = "P3-001: contained in Stage 2 (T-S01, P3-011); open until Stage 3 restores this outcome"]
 fn p3_001_d3_default_member_fallback_resolves_text() {
     let source = lines(&[
         "module Sel[type X] {public alias Key = Boolean}",
@@ -177,7 +181,6 @@ fn p3_001_d3_default_member_fallback_resolves_text() {
 /// because of `M` itself, so the missing `Key` rejects `Choose`'s candidate softly and
 /// `Choose[Boolean]` keeps its primary: `Integer`, as at `c46fa30`.
 #[test]
-#[ignore = "P3-001: contained in Stage 2 (T-S01, P3-011); open until Stage 3 restores this outcome"]
 fn p3_001_p13a_dependent_fallback_rejects_softly() {
     let guard = [
         "module Choose[type M] {public alias Result = Integer}",
@@ -193,7 +196,6 @@ fn p3_001_p13a_dependent_fallback_rejects_softly() {
 /// `Sel[Boolean, M]`, the independent missing member `Box.Missing` stays a hard
 /// `E_MEMBER` at its authored position, as at `c46fa30`.
 #[test]
-#[ignore = "P3-001: contained in Stage 2 (T-S01, P3-011); open until Stage 3 restores this outcome"]
 fn p3_001_p17b_later_independent_member_error_stays_hard() {
     let guard = [
         "module Box {}",
@@ -212,7 +214,6 @@ fn p3_001_p17b_later_independent_member_error_stays_hard() {
 /// fallback among two candidates that supplies `Key` keeps `Choose[Present]`'s guarded
 /// specialization: `Text`, as at `c46fa30`.
 #[test]
-#[ignore = "P3-001: contained in Stage 2 (T-S01, P3-011); open until Stage 3 restores this outcome"]
 fn p3_001_r1_existing_language_fallback_resolves_text() {
     let source = lines(&[
         "module Present {}",
@@ -234,7 +235,6 @@ fn p3_001_r1_existing_language_fallback_resolves_text() {
 /// `F[Integer].Missing` outside any probe is `E_MEMBER` "F has no member Missing" and
 /// `Probe[Integer]` keeps its guarded specialization, `Text`, as at `c46fa30`.
 #[test]
-#[ignore = "P3-001: contained in Stage 2 (T-S01, P3-011); open until Stage 3 restores this outcome"]
 fn p3_001_program_451_direct_missing_member_stays_e_member() {
     let source = lines(&[
         "concept C[type T] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type T] concept C[list[T]] = evaluate(true) module F[type T] requires supports(C[T]) {} world App {public create F[Integer] as primary public create F[Text] as exact public create F[list[Integer]] as partial} create App as app build mainBuild {world app}",
@@ -250,4 +250,20 @@ fn p3_001_program_451_direct_missing_member_stays_e_member() {
     );
     assert!(t.is_ok());
     assert_eq!(a, t);
+}
+
+/// P3-001, review P17: the independent wrong-kind sibling remains a hard error after
+/// an unguarded primary fallback. The application anchor is kept, as at the baseline.
+#[test]
+fn p3_001_p17_later_independent_kind_error_stays_hard() {
+    let guard = [
+        "module Box {}",
+        "module Pair[module X, type Y] {}",
+        "module Choose[type M] {public alias Result = Integer}",
+        "specialize[type M] module Choose[M] requires supports(Pair[Sel[Boolean, M], Box]) {public alias Result = Text}",
+    ];
+    let source = lines(&[&SEL_TWO_CANDIDATES[..], &guard[..]].concat()) + &choose_test("Integer");
+    let [a]: [Outcome; 1] = outcomes(&source, &["A"]).try_into().unwrap();
+    let a = a.expect_err("an independent kind mismatch is a hard error");
+    assert_eq!((a.0.as_str(), a.2, a.3), ("E_ARGUMENT_KIND", 7, 59));
 }

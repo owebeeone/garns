@@ -209,7 +209,7 @@ fn explicit_value_conditions_control_primary_and_candidate_requirements() {
             );
             assert_eq!(
                 resolve(s, scope, "E").unwrap_err().code,
-                "E_TEMPLATE_REQUIREMENT"
+                "E_NO_SPECIALIZATION"
             );
             let family = resolve(s, scope, "F").unwrap_err();
             assert_eq!(family.code, "E_TEMPLATE_REQUIREMENT");

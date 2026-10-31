@@ -142,7 +142,10 @@ All of the following are in scope:
    spelling.
 3. **Multiple packs in one pattern** `Pair[Keys, Values]...`: positional zip. Every
    pack named in the pattern must have the same length. A concrete mismatch is
-   `E_PACK_LENGTH_MISMATCH`. If any length is pending, the expansion stays pending.
+   `E_PACK_LENGTH_MISMATCH`. A mismatch already determined by known lengths is reported
+   without waiting for other pending lengths; hard versus soft follows the decisive
+   evidence and boundary. Otherwise an unknown required length keeps the expansion
+   pending (operator decision D-17, 1 November 2026).
 4. **Several expansions in one argument list** `F[A..., Integer, B...]`: in
    non-pattern (forwarding) positions they concatenate in order. No deduction is
    involved, so no ordering rule is needed.
@@ -221,14 +224,19 @@ Worked outcomes (each one becomes a test):
 | `[Tuple[A...], Tuple[B...]]` vs `[Tuple[A...], Tuple[Integer, B...]]` | `[Tuple[Text], Tuple[Integer]]` | `[Tuple[A...], Tuple[Integer, B...]]` |
 | `[Tuple[Integer, A...], Tuple[B...]]` vs `[Tuple[A...], Tuple[Integer, B...]]` | `[Tuple[Integer], Tuple[Integer]]` | ambiguous (neither subsumes) |
 
-In the last two rows, `F` is `module F[type X, type Y]` and `Tuple` is
+In the last two rows, `F` is `module F[module X, module Y]` and `Tuple` is
 `module Tuple[...Items]`. Subsumption applies sequence by sequence: G subsumes S only
-if it does so in every sequence.
+if it does so in every sequence. The module-formal correction is operator decision
+D-27, 1 November 2026; the type-formal domain is unchanged.
 
 Non-deduced contexts: value-expression positions in patterns keep the existing
 `deferred` replay. A value expression *inside* a sequence's fixed prefix is replayed
-by the same mechanism, once per position. The registration-time duplicate check
-(identical patterns in both directions) uses the same subsumption.
+by the same mechanism, once per position. **Operator amendment D-15, 1 November
+2026:** registration duplicates require alpha-identical patterns/signatures and
+identical normalized guards. Equivalent but non-identical family signatures tie
+at selection under H2 when both candidates are viable; mutual subsumption alone
+does not make them registration duplicates. Different guards remain permitted.
+Typed value formals retain their consuming type in the registration key.
 
 ### D5. Pack length and indexed access (draft decision 5)
 
@@ -323,9 +331,14 @@ projection. The fail-closed rule is adopted: where the receiving constraint cann
 checked by the supported constant-type service, the result is a positioned
 `E_CONSTANT_UNSUPPORTED`, never silent acceptance as the base scalar type.
 
-Compile-time evaluation of arbitrary intent predicates is not a pack question. A
-scalar `value N:Bounded[0]` formal has the same limitation today. Packs neither
-widen nor narrow it (section 8).
+**Operator amendment D-22, 1 November 2026:** nominal intent compatibility is a
+supported admission check, not arbitrary predicate evaluation. A formed Integer
+constant that does not satisfy the nominal intent gives `E_CONSTRAINT`, equally
+for scalar and captured arguments; a constrained candidate may be nonviable. An
+enclosing probe may soften a failure only when its decisive cause genuinely
+depends on that probe's substituted input (D-9). Reserve hard
+`E_CONSTANT_UNSUPPORTED` for checks the supported service cannot perform. No
+arbitrary intent-predicate evaluator is authorized by this amendment.
 
 ### H1. Consumption never re-forms (found in `templates.formal_argument`)
 
@@ -336,8 +349,10 @@ elements are already formed (amendment), so consumption must not call
 in TEMPLATES.md:
 
 - An unapplied family captured in a pack, consumed by a `module M` formal, is a kind
-  mismatch: nonviable in deduction, hard when forwarded into fixed formals in a
-  selected body. The spelling that works is `F[]`. A scalar `module M` actual written
+  mismatch: nonviable in deduction, hard at a concrete forwarding use or behind
+  a reached non-alias body barrier. A selected body's member alias is transparent
+  to evidence and can reject an enclosing probe when the mismatch is genuinely
+  dependent; the selected inner family is never retried (D-25, 1 November 2026). The spelling that works is `F[]`. A scalar `module M` actual written
   as bare `F` keeps its existing auto-apply behavior.
 
 Operator decision (31 October 2026): **keep this divergence.**
@@ -345,7 +360,11 @@ Operator decision (31 October 2026): **keep this divergence.**
 - Packs never auto-apply. Removing auto-apply everywhere, and applying it at capture,
   were both considered and rejected.
 - Diagnostic: when the mismatch is hard, the `E_ARGUMENT_KIND` message names the
-  family and suggests `F[]`, with a note at the element's capture site.
+  family and suggests `F[]`, with a note at the element's capture site. D-23
+  (1 November 2026) gives scalar and captured arguments the same final
+  first-provenance anchor and forwarding/formal/declaration notes; Phase 6 owns
+  complete presentation, and temporary Phase 3 bracket positions remain explicit
+  limitations rather than permanent pack-specific anchors.
 - Required tests (section 5.6):
   - the same family passed directly (`Uses[Store]`, auto-applied) and through a
     forwarding pack (error suggesting `Store[]`);
@@ -525,22 +544,28 @@ left to right, as in H3:
 
 - template family: application, as today;
 - a receiver that evaluates to a constant list: indexing;
-- anything else: the existing outcome (`E_CONSTANT_RUNTIME`, or pending).
+- a known string receiver: `E_CONSTANT_OPERAND_TYPE` (D-18, 1 November 2026);
+- other receivers: the appropriate existing outcome, with pending only where
+  unknown information is needed to determine it (D-17).
 
 **Rules.**
 1. **Lists only.** The receiver must be a `list` constant. Strings are not indexable
-   (there is no character type), and catalogues have no compile-time constant form.
+   (there is no character type); they report `E_CONSTANT_OPERAND_TYPE` (D-18).
+   Catalogues have no compile-time constant form.
 2. **Index type.** The index must be a compile-time Integer constant. Any other type is
    `E_INDEX_TYPE`, the code runtime list indexing already uses.
 3. **Range.** 0-based. A negative or out-of-range index is `E_CONSTANT_INVALID_VALUE`,
    with no counting from the end. This matches `Args...[I]` (D5).
 4. **Exactly one index.** `xs[]` is `E_INDEX_EMPTY` (D1) and `xs[0, 1]` is `E_ARITY`,
-   both as at runtime.
+   in constant and runtime contexts. Empty indexing is new syntax; the old
+   runtime arity check is not an existing-program compatibility exception (D-18).
 5. **Result.** The selected element, with the list's element type, checked against
    any expected type as usual. Chained indexing (`m[0][1]`) works.
-6. **Dependence.** If the list or the index is pending, the result is pending.
-   Dependence comes from both operands; `expression_dependence` already looks inside
-   bracket arguments.
+6. **Dependence.** Report a failure already determined by known operands now,
+   classifying hard versus soft by its decisive evidence and boundary. Otherwise,
+   when an unknown list or index is needed, retain a pending result and recheck
+   after binding (D-17, 1 November 2026). Dependence comes only from the operand
+   properties that decide the result; `expression_dependence` visits bracket arguments.
 7. **Failure boundary.** The existing rule applies: an index failure caused by a
    substituted argument during immediate substitution rejects that candidate
    (`can_reject`). Otherwise it is a hard error.

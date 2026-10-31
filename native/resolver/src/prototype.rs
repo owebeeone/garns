@@ -9,9 +9,14 @@
 //! Identities are interned (terms, packs, instances), each instance member is resolved
 //! once, and depth is plain recursion counted against `max_depth` (R4) on a thread the
 //! caller sizes. Work counters (R2) and the deepest stack position are recorded.
+//! Each creation is rendered as part of resolution, on that thread, so callers only read
+//! strings (Gate 0 Safety P2-6); `resolve` times parsing and resolution separately
+//! (Consistency P3-1).
 //!
 //! Prototype limits: integers are `i128`; only the forms above are understood; anything
 //! else is `E_UNSUPPORTED` with a position.
+
+use std::time::{Duration, Instant};
 
 use garns_syntax::{Parser, Value};
 
@@ -84,10 +89,37 @@ pub struct Diagnostic {
     pub column: usize,
 }
 
+/// Pack elements shown when a creation is rendered (`Outcome::render`).
+pub const SHOWN_PACK_ELEMENTS: usize = 4;
+
 #[derive(Clone, Debug)]
 pub struct Creation {
     pub name: String,
     pub instance: u32,
+    /// The created instance's term.
+    pub term: u32,
+    /// `Outcome::render` of `term`, made during resolution.
+    pub rendered: String,
+}
+
+/// Wall-clock durations of one `resolve` call (Gate 0 measurements, Consistency P3-1).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Timings {
+    /// Parsing the source into a syntax tree, on the caller's thread.
+    pub parse: Duration,
+    /// Resolution: starting the sized thread, resolving and rendering on it, and joining
+    /// it. The basis of the time per level and of the handoff percentages.
+    pub resolution: Duration,
+    /// Rendering for the Python summary, included in `resolution` and reported
+    /// separately so moving it to this thread does not hide handoff work (D-13).
+    pub rendering: Duration,
+    /// The part of `resolution` before the work starts on the new thread.
+    pub thread_start: Duration,
+    /// The part of `resolution` after the work ends: the thread exits and is joined.
+    pub join: Duration,
+    /// Releasing the syntax tree after resolution, on the caller's thread. Part of
+    /// neither `parse` nor `resolution`.
+    pub release: Duration,
 }
 
 pub struct Outcome {
@@ -101,28 +133,63 @@ pub struct Outcome {
     pub pack_arrays: Vec<Vec<u32>>,
     pub pack_layouts: Vec<(u32, u32, u32)>,
     pub names: Vec<String>,
+    /// Set by `resolve`; zero when `Resolver::run` is called directly.
+    pub timings: Timings,
+}
+
+/// A piece of rendered text still to be written.
+enum Piece {
+    Term(u32),
+    Text(&'static str),
+    More(usize),
+}
+
+/// Queue `items` on the pending stack so they are written in order, separated by commas.
+fn push_list(pending: &mut Vec<Piece>, items: &[u32]) {
+    for (index, &item) in items.iter().enumerate().rev() {
+        pending.push(Piece::Term(item));
+        if index > 0 {
+            pending.push(Piece::Text(", "));
+        }
+    }
 }
 
 impl Outcome {
-    /// A readable rendering of a term (packs abbreviated beyond `limit` elements).
+    /// A readable rendering of a term (packs abbreviated beyond `limit` elements). The
+    /// pieces still to be written are kept on the heap instead of recursing, so a term
+    /// nested as deeply as resolution can build needs no stack, and the cost is linear in
+    /// the length of the text.
     pub fn render(&self, term: u32, limit: usize) -> String {
-        match self.terms[term as usize] {
-            Term::Builtin(name) | Term::Family(name) => self.names[name as usize].clone(),
-            Term::Int(value) => value.to_string(),
-            Term::Instance(instance) => {
-                let (family, arguments) = &self.instances[instance as usize];
-                let rendered: Vec<String> = arguments.iter().map(|&a| self.render(a, limit)).collect();
-                format!("{}[{}]", self.names[*family as usize], rendered.join(", "))
-            }
-            Term::Pack(pack) => {
-                let (array, start, end) = self.pack_layouts[pack as usize];
-                let elements = &self.pack_arrays[array as usize][start as usize..end as usize];
-                let shown: Vec<String> =
-                    elements.iter().take(limit).map(|&e| self.render(e, limit)).collect();
-                let more = if elements.len() > limit { format!(", … {} more", elements.len() - limit) } else { String::new() };
-                format!("({}{})", shown.join(", "), more)
+        let mut text = String::new();
+        let mut pending = vec![Piece::Term(term)];
+        while let Some(piece) = pending.pop() {
+            match piece {
+                Piece::Text(literal) => text.push_str(literal),
+                Piece::More(count) => text.push_str(&format!(", … {count} more")),
+                Piece::Term(term) => match self.terms[term as usize] {
+                    Term::Builtin(name) | Term::Family(name) => text.push_str(&self.names[name as usize]),
+                    Term::Int(value) => text.push_str(&value.to_string()),
+                    Term::Instance(instance) => {
+                        let (family, arguments) = &self.instances[instance as usize];
+                        text.push_str(&self.names[*family as usize]);
+                        text.push('[');
+                        pending.push(Piece::Text("]"));
+                        push_list(&mut pending, arguments);
+                    }
+                    Term::Pack(pack) => {
+                        let (array, start, end) = self.pack_layouts[pack as usize];
+                        let elements = &self.pack_arrays[array as usize][start as usize..end as usize];
+                        text.push('(');
+                        pending.push(Piece::Text(")"));
+                        if elements.len() > limit {
+                            pending.push(Piece::More(elements.len() - limit));
+                        }
+                        push_list(&mut pending, &elements[..elements.len().min(limit)]);
+                    }
+                },
             }
         }
+        text
     }
 }
 
@@ -681,14 +748,15 @@ impl<'a, 'p> Resolver<'a, 'p> {
             let Some(path) = self.child(type_ref, self.k.path) else { continue };
             if let Ok(term) = self.path(path, &context) {
                 if let Term::Instance(instance) = *self.terms.get(term) {
-                    creations.push(Creation { name: first_text(name).unwrap_or("").to_owned(), instance });
+                    let name = first_text(name).unwrap_or("").to_owned();
+                    creations.push(Creation { name, instance, term, rendered: String::new() });
                 }
             }
         }
         self.counters.pack_comparisons = self.packs.comparisons;
         let mut diagnostics = self.diagnostics.clone();
         diagnostics.sort_by(|a, b| (a.line, a.column, a.code, &a.message).cmp(&(b.line, b.column, b.code, &b.message)));
-        Outcome {
+        let mut outcome = Outcome {
             diagnostics,
             creations,
             counters: self.counters.clone(),
@@ -704,18 +772,55 @@ impl<'a, 'p> Resolver<'a, 'p> {
             pack_arrays: (0..self.packs.array_count() as u32).map(|a| self.packs.array(a).to_vec()).collect(),
             pack_layouts: (0..self.packs.count() as u32).map(|p| self.packs.layout(p)).collect(),
             names: (0..self.names.len() as u32).map(|i| self.names.get(i).clone()).collect(),
+            timings: Timings::default(),
+        };
+        // Rendering is part of resolution: it runs on this thread, the sized one under
+        // `resolve`, and callers only read the strings.
+        let render_start = Instant::now();
+        let rendered: Vec<String> =
+            outcome.creations.iter().map(|c| outcome.render(c.term, SHOWN_PACK_ELEMENTS)).collect();
+        for (creation, text) in outcome.creations.iter_mut().zip(rendered) {
+            creation.rendered = text;
         }
+        outcome.timings.rendering = render_start.elapsed();
+        outcome
     }
 }
 
 pub use crate::stack::STACK_BYTES_PER_LEVEL;
 
-/// Parse and resolve `source` on a thread whose stack is sized from `max_depth` (R4).
+/// Parse `source` on the caller's thread, then resolve it on a thread whose stack is
+/// sized from `max_depth` (R4). Rendering the creations is part of resolution and runs on
+/// that thread. `Outcome::timings` holds the parse and resolution durations.
+///
+/// Errors: a syntax error or an over-deep syntax tree is bad input; an `E_INTERNAL`
+/// error is an internal failure (the parser's, a panic, or a resolution thread that
+/// cannot start).
 pub fn resolve(parser: &Parser, source: &str, max_depth: usize) -> Result<Outcome, String> {
+    let parse_start = Instant::now();
     let (root, _) = parser.parse(source).map_err(|failure| match failure {
         garns_syntax::Failure::Syntax { message, .. } => format!("syntax error: {message}"),
-        garns_syntax::Failure::Internal(message) => format!("internal parser error: {message}"),
+        garns_syntax::Failure::Internal(message) => format!("E_INTERNAL: internal parser error: {message}"),
         garns_syntax::Failure::Limit => "syntax tree exceeds the depth limit".to_owned(),
     })?;
-    crate::stack::run(max_depth, || Resolver::new(parser, max_depth).run(&root))
+    let parse = parse_start.elapsed();
+    let resolution_start = Instant::now();
+    let (mut outcome, work_start, work_end) = crate::stack::run(max_depth, || {
+        let work_start = resolution_start.elapsed();
+        let outcome = Resolver::new(parser, max_depth).run(&root);
+        (outcome, work_start, resolution_start.elapsed())
+    })?;
+    let resolution = resolution_start.elapsed();
+    let release_start = Instant::now();
+    drop(root);
+    let release = release_start.elapsed();
+    outcome.timings = Timings {
+        parse,
+        resolution,
+        rendering: outcome.timings.rendering,
+        thread_start: work_start,
+        join: resolution.saturating_sub(work_end),
+        release,
+    };
+    Ok(outcome)
 }

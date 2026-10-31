@@ -1,10 +1,6 @@
-//! Stage 2 containment of review finding F1 (continuation instructions, revision 2;
-//! ledger row P3-011). Until Stage 3 records rejection decisions, a primary fallback
-//! among several candidates whose inputs carry evidence has no representable
-//! explanation. It must then be a hard result: the final `E_MEMBER` of row P3-001 or the
-//! explicit unsupported service (seam T-S01), never a silent success and never a hard
-//! error the program does not have. A fallback whose receiver and supplied arguments are
-//! closed in every facet keeps its `c46fa30` explanation (Stages 2-4 review, Code P2-1).
+//! Stage 2's temporary containment is retired by Stage 3 slice 1. These cases retain
+//! the closed-input controls and now require the final selection outcomes rather
+//! than accepting an unsupported result. Rows P3-011 and P3-001.
 mod support;
 use garns_resolver::templates::TermId;
 use support::{program, resolve};
@@ -12,11 +8,6 @@ use support::{program, resolve};
 const MODULE_HEAD: &str = "specialize[module Head, ...Tail] module Selected[Head, Tail...] {}\n";
 const VALUE_HEAD: &str =
     "specialize[value Head:Integer, ...Tail] module Selected[Head, Tail...] {}\n";
-const UNSUPPORTED: (&str, &str) = (
-    "E_CONSTANT_UNSUPPORTED",
-    "multiple selected candidates need selection-use recipes",
-);
-
 /// The review's F1 program (ConvergenceReview-2026-11-01.md 59-74) with the given
 /// `Selected` candidates, in order, and the given second argument of the guard's
 /// `Selected[Integer, _]`.
@@ -85,10 +76,6 @@ fn failure(code: &str, message: &str, line: usize, column: usize) -> Outcome {
     Err((code.to_owned(), message.to_owned(), line, column))
 }
 
-fn unsupported(line: usize, column: usize) -> Outcome {
-    failure(UNSUPPORTED.0, UNSUPPORTED.1, line, column)
-}
-
 /// Row P3-011: the two-candidate F1 variant and its candidate-order permutation no longer
 /// resolve; both orders and warm repeats give one hard result. The single-candidate
 /// variant keeps its hard `E_MEMBER` at the authored member access.
@@ -106,18 +93,14 @@ fn p3_011_two_inapplicable_candidates_never_turn_f1_into_a_success() {
     assert_eq!(before, before_warm);
     assert_eq!(after, before, "candidate order changed the outcome");
     let outcome = (after.0.as_str(), after.1.as_str());
-    assert!(
-        outcome == UNSUPPORTED
-            || (outcome == ("E_MEMBER", "Selected has no member Key") && after.2 == 7),
-        "{after:?}"
-    );
+    assert_eq!(outcome, ("E_MEMBER", "Selected has no member Key"));
+    assert_eq!(after.2, 7);
 }
 
-/// Row P3-011 contrast: when a supplied argument does decide the fallback, containment
-/// reports the unsupported service rather than a hard error the program lacks. Stage 3
-/// may replace it with the correct soft rejection, which selects `Choose`'s primary.
+/// P3-001 contrast: a supplied argument decides fallback, so the missing member
+/// rejects the enclosing candidate and selects its primary.
 #[test]
-fn p3_011_a_dependent_fallback_is_unsupported_never_a_wrong_hard_error() {
+fn p3_001_a_dependent_fallback_rejects_without_losing_the_primary() {
     let source = "module Present {}\nmodule Absent {}\nmodule Selected[...Xs] {}\n\
          specialize[...Tail] module Selected[Present, Tail...] {public alias Key = Integer}\n\
          specialize[value Head:Integer, ...Tail] module Selected[Head, Tail...] {}\n\
@@ -127,14 +110,7 @@ fn p3_011_a_dependent_fallback_is_unsupported_never_a_wrong_hard_error() {
     program(source, |s, scope| {
         let integer = resolve(s, scope, "B").unwrap();
         for _ in 0..2 {
-            match resolve(s, scope, "A") {
-                Ok(term) => assert_eq!(term, integer, "a soft rejection selects the primary"),
-                Err(diagnostic) => assert_eq!(
-                    (diagnostic.code, diagnostic.message.as_str()),
-                    UNSUPPORTED,
-                    "{diagnostic:?}"
-                ),
-            }
+            assert_eq!(resolve(s, scope, "A").unwrap(), integer);
         }
     });
 }
@@ -190,14 +166,10 @@ fn p3_011_closed_input_fallbacks_keep_their_c46fa30_diagnostics() {
     }
 }
 
-/// Seam T-S01, rows P3-011 and P3-001 (Stages 2-4 review, State P3-1): program R1, an
-/// existing-language primary fallback among two candidates whose supplied argument
-/// carries evidence, is contained with or without the member access, cold and warm.
-/// `c46fa30` resolved `Test.A` to `Text`; the held-back
-/// `reproductions::p3_001_r1_existing_language_fallback_resolves_text` keeps that
-/// outcome for Stage 3. Direct resolution and the single-candidate control are unchanged.
+/// Former containment case R1: primary fallback supplies Key. Both the member and
+/// application probes now keep the guarded specialization, including cold/warm calls.
 #[test]
-fn t_s01_p3_011_p3_001_r1_fallback_is_contained() {
+fn p3_001_r1_fallback_restores_member_and_application_probes() {
     let r1 = lines(&[
         "module Present {}",
         "module Holder[module X] {}",
@@ -209,14 +181,15 @@ fn t_s01_p3_011_p3_001_r1_fallback_is_contained() {
         "module Test {public alias A = Choose[Present].Result; public alias B = Text; public alias I = Integer; public alias D = Selected[Present].Key}",
     ]);
     let [a, b, i, d]: [Outcome; 4] = outcomes(&r1, &["A", "B", "I", "D"]).try_into().unwrap();
-    assert_eq!(a, unsupported(7, 65));
+    assert_eq!(a, b);
     assert!(b.is_ok() && i.is_ok() && b != i);
     assert_eq!(
         d, i,
         "direct resolution of Selected[Present].Key is unchanged"
     );
     let no_member = r1.replace("supports(Selected[M].Key)", "supports(Selected[M])");
-    assert_eq!(outcomes(&no_member, &["A"]), [unsupported(7, 65)]);
+    let [a, b]: [Outcome; 2] = outcomes(&no_member, &["A", "B"]).try_into().unwrap();
+    assert_eq!(a, b);
     let one = r1.replace(
         "specialize[module X] module Selected[Holder[Holder[X]]] {}\n",
         "",
@@ -225,24 +198,29 @@ fn t_s01_p3_011_p3_001_r1_fallback_is_contained() {
     assert_eq!(a, b, "one candidate keeps the single-candidate route: Text");
 }
 
-/// Seam T-S01, rows P3-011 and P3-001 (Stages 2-4 review, State P3-1): context-free batch
-/// program 451, whose primary `F` requires `supports(C[T])` of a concept with two
-/// specializations, with the reviewer's probe aliases. The primary fallback of `C[T]` is
-/// contained for `F[Integer].Missing` outside any probe and inside `Probe[Integer]`, in
-/// both resolution orders, cold and warm. `c46fa30` gave `E_MEMBER` "F has no member
-/// Missing" and `Text`; the held-back
-/// `reproductions::p3_001_program_451_direct_missing_member_stays_e_member` keeps the
-/// former for Stage 3. `Probe[Text]` and `Probe[list[Integer]]` select a specialization
-/// among two candidates, which `c46fa30` already reported as unsupported.
+/// Former containment case 451: every Probe result is Text, while the direct
+/// missing-member query remains hard. The Python reference at 521a8b0 confirms all
+/// three cases: supports checks validity, including a false-valued concept result.
 #[test]
-fn t_s01_p3_011_p3_001_program_451_fallback_is_contained() {
+fn p3_001_program_451_restores_each_selection_in_both_query_orders() {
     let source = lines(&[
         "concept C[type T] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type T] concept C[list[T]] = evaluate(true) module F[type T] requires supports(C[T]) {} world App {public create F[Integer] as primary public create F[Text] as exact public create F[list[Integer]] as partial} create App as app build mainBuild {world app}",
         "module Probe[type T] {public alias R = Integer}",
         "specialize[type T] module Probe[T] requires supports(F[T]) {public alias R = Text}",
         "module Test {public alias A = Probe[Integer].R; public alias E = Probe[Text].R; public alias L = Probe[list[Integer]].R; public alias M = F[Integer].Missing; public alias I = Integer; public alias T = Text}",
     ]);
-    let contained = vec![unsupported(1, 172); 4];
-    assert_eq!(outcomes(&source, &["M", "A", "E", "L"]), contained);
-    assert_eq!(outcomes(&source, &["L", "E", "A", "M"]), contained);
+    for names in [["M", "A", "E", "L", "T"], ["L", "E", "A", "M", "T"]] {
+        let results = outcomes(&source, &names);
+        assert!(results[4].is_ok());
+        for (name, result) in names.into_iter().zip(results.iter()) {
+            if name == "M" {
+                assert_eq!(
+                    result,
+                    &failure("E_MEMBER", "F has no member Missing", 4, 149)
+                );
+            } else {
+                assert_eq!(result, &results[4]);
+            }
+        }
+    }
 }

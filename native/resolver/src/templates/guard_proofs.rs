@@ -36,8 +36,13 @@ impl Facet {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) struct RecipeId(u32);
+impl RecipeId {
+    pub(super) fn index(self) -> u32 {
+        self.0
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Recipe {
+pub(super) enum Recipe {
     Closed,
     Input(u32, Facet),
     Join(RecipeId, RecipeId),
@@ -87,7 +92,14 @@ impl Default for GuardProofs {
     }
 }
 impl GuardProofs {
-    fn join(&mut self, left: RecipeId, right: RecipeId) -> RecipeId {
+    /// Read-only canonical DAG inspection for replay evidence; never evaluates a cause.
+    pub(super) fn recipe_node(&self, recipe: RecipeId) -> Recipe {
+        *self.nodes.get(recipe.0)
+    }
+    pub(super) fn closed_recipe(&self) -> RecipeId {
+        RecipeId(0)
+    }
+    pub(super) fn join(&mut self, left: RecipeId, right: RecipeId) -> RecipeId {
         if left.0 == 0 {
             return right;
         }
@@ -220,6 +232,7 @@ impl<'a> Session<'a> {
         visited: &mut Map<EvidenceId, RecipeId>,
         depth: usize,
     ) -> Result<RecipeId> {
+        self.store.counters.recipe_abstractions += 1;
         if let Some(&recipe) = visited.get(&proof) {
             return Ok(recipe);
         }
@@ -249,6 +262,7 @@ impl<'a> Session<'a> {
         visited: &mut Map<RecipeId, EvidenceId>,
         depth: usize,
     ) -> Result<EvidenceId> {
+        self.store.counters.recipe_instantiations += 1;
         if let Some(&proof) = visited.get(&recipe) {
             return Ok(proof);
         }

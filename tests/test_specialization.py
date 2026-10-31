@@ -1,6 +1,7 @@
 """Specialization and family-argument tests use generic programs, not corpus answer dispatch."""
 import unittest
 
+from garns.frontend.substitution_context import ExpansionGuard
 import test_frontend as fixtures
 
 syntax = fixtures.syntax
@@ -117,6 +118,39 @@ class SpecializationTests(unittest.TestCase):
                 self.accepted(counted+'create Need[C['+str(depth)+'].T] as k')
         self.rejected('module M {public type A = B public type B = A} module Need[type V:Integer] {} '
                       'create Need[M.A] as k', 'E_CONSTRAINT')
+
+    def test_distinct_declared_type_chains_are_not_capped(self):
+        # Only steps that revisit a declaration already on the chain count toward the
+        # alias-expansion limit (32): distinct declarations resolve at any length, and a
+        # chain through one declaration resolves at the limit and stops one step past it.
+        limit = ExpansionGuard().limit
+        chain = ' '.join(['public type A0 = Integer'] +
+                         ['public type A%d = A%d' % (step, step - 1) for step in range(1, 41)])
+        distinct = 'module M {'+chain+'} module Need[type V:Integer] {} '
+        for steps in (limit, limit + 1, 40):
+            with self.subTest(distinct=steps):
+                self.accepted(distinct+'create Need[M.A%d] as k' % steps)
+        counted = ('module C[value N:Integer]; specialize module C[0] {public type T = Integer} '
+                   'specialize[value N:Integer] module C[N] {public type T = C[N-1].T} '
+                   'module Need[type V:Integer] {} ')
+        self.accepted(counted+'create Need[C[%d].T] as k' % limit)
+        self.rejected(counted+'create Need[C[%d].T] as k' % (limit + 1), 'E_CONSTRAINT')
+
+    def test_declared_field_type_follows_instances(self):
+        # A field typed C[N-1].Row reaches its underlying type through Row in other
+        # instances of C; the record constraint compares the field structurally.
+        def program(underlying):
+            return ('module C[value N:Integer]; '
+                    'specialize module C[0] {public type Row = %s public record Holder {item:%s}} '
+                    'specialize[value N:Integer] module C[N] {public type Row = C[N-1].Row '
+                    'public record Holder {item:C[N-1].Row}} '
+                    'module S {public record Shape {item:Integer}} module Need[type V:S.Shape] {} '
+                    % (underlying, underlying))
+        for depth in (2, 5, 30):
+            with self.subTest(depth=depth):
+                # The field of C[depth+1].Holder is typed C[depth].Row.
+                self.accepted(program('Integer')+'create Need[C[%d].Holder] as k' % (depth + 1))
+        self.rejected(program('Text')+'create Need[C[3].Holder] as k', 'E_CONSTRAINT')
 
     def test_declared_type_cycles_are_reported(self):
         # P0-1 rule 5 (RustResolver-Phase0-Log.md): a declared type that can never reach

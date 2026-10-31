@@ -33,6 +33,8 @@ becomes one event. Tokens are named by stack position ('current', 'outer-1', ...
     python tools/template_parity.py summarize EVENTS.jsonl SUMMARY.json
     python tools/template_parity.py compare-records BASE.jsonl NEW.jsonl [--unordered]
     python tools/template_parity.py compare-events BASE.jsonl NEW.jsonl
+    python tools/template_parity.py prepare-contextual CAPTURE_DIR BATCH.json
+    python tools/template_parity.py compare-contextual BATCH.json RESULTS.jsonl REPORT.json
 """
 import collections
 import json
@@ -841,6 +843,9 @@ def main(argv=None):
         return compare_records(argv[1], argv[2], unordered=argv[3:] == ['--unordered'])
     if argv[:1] == ['compare-events'] and len(argv) == 3:
         return compare_events(*argv[1:])
+    if argv[:1] in (['prepare-contextual'], ['compare-contextual']):
+        import template_contextual
+        return template_contextual.main([argv[0].removesuffix('-contextual'), *argv[1:]])
     if argv[:1] == ['prepare-plain'] and len(argv) == 4:
         return prepare_plain(*argv[1:])
     if argv[:1] == ['compare-plain'] and len(argv) == 4:

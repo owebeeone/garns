@@ -3,9 +3,10 @@
 The candidate route is being retired. These programs were only ever checked through it.
 Each case pins the promoted resolver's diagnostic codes at the Phase 0 baseline, so the
 behavior stays checked after the candidate route and its tests are removed. Cases marked
-`routes_disagree` are programs where the two routes implement different rules; their
-expected codes are the promoted reference until the open decision in
-dev-docs/RustResolver-Phase0-Log.md is taken.
+`routes_disagree` are programs where the two routes behave differently; their expected
+codes are the promoted reference's, and each records its `decision`: the operator's P0-1
+rule, or why the case is not a rule conflict (dev-docs/RustResolver-Phase0-Log.md,
+section 5).
 """
 import json
 from pathlib import Path
@@ -31,3 +32,13 @@ class CandidateCarryoverTests(unittest.TestCase):
                 _, report = self.resolve(case['source'])
                 codes = sorted({d['code'] for d in report['diagnostics']})
                 self.assertEqual(codes, case['promoted_codes'])
+
+    def test_disagreeing_cases_record_a_decision(self):
+        # Phase 3 has started, so every case where the routes disagree must record how it
+        # was decided (R3: decided P0-1 differences are listed, like R8 fixes).
+        disagreeing = [case for case in CASES if case['routes_disagree']]
+        self.assertTrue(disagreeing)
+        for case in disagreeing:
+            with self.subTest(origin=case['origin']):
+                decision = case.get('decision')
+                self.assertTrue(isinstance(decision, str) and decision.strip(), case['source'])

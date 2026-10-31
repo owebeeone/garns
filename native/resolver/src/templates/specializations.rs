@@ -1,6 +1,7 @@
 //! Source registration and selected-body environments. Primaries and candidates
 //! retain their authored scopes; matching never mutates the syntax or those scopes.
 
+use super::capture_uses::{CandidateDecision, CandidateState, SelectionDecision, SelectionOutcome};
 use super::resolve::{Answer, category};
 use super::*;
 use crate::cst::{child_tokens, children, nodes};
@@ -319,14 +320,7 @@ impl<'a> Session<'a> {
                 };
                 let term = self.store.unalias(term);
                 self.store.admit(&slot, term).map_err(|failure| {
-                    let failure = if failure.code == "E_ARGUMENT_KIND" {
-                        Failure::new(
-                            "E_SPECIALIZATION_KIND",
-                            "pattern changes the kind of a family parameter",
-                        )
-                    } else {
-                        failure
-                    };
+                    let failure = rules::specialization_pattern_failure(failure);
                     self.diagnostic(failure, arguments[i], scope)
                 })?;
                 context.insert(formal.symbol, term);
@@ -565,6 +559,9 @@ impl<'a> Session<'a> {
         if let Some(&selected) = self.selected.get(&term) {
             return Ok(selected);
         }
+        if let Some(failure) = self.retained_failure(term, at, scope) {
+            return Err(failure);
+        }
         if self.selecting.contains_key(&term) {
             return self.fail(
                 "E_ALIAS_CYCLE",
@@ -575,7 +572,25 @@ impl<'a> Session<'a> {
         }
         self.enter(at, scope)?;
         self.selecting.insert(term, ());
-        let result = self.select_body_uncached(term, primary, environment, at, scope);
+        let mut decision = SelectionDecision {
+            primary,
+            outcome: SelectionOutcome::Pending,
+            candidates: Vec::new(),
+        };
+        let result =
+            self.select_body_uncached(term, primary, environment, at, scope, &mut decision);
+        if let Err(diagnostic) = &result {
+            self.retain_selection_failure(term, diagnostic, at);
+            if !matches!(
+                decision.outcome,
+                SelectionOutcome::Ambiguous(_) | SelectionOutcome::NoImplementation
+            ) {
+                decision.outcome = SelectionOutcome::HardFailure(diagnostic.code);
+            }
+        }
+        self.store.counters.selection_records += 1;
+        self.selection_decisions
+            .insert(term, std::rc::Rc::new(decision));
         self.selecting.remove(&term);
         self.leave();
         if let Ok(selected) = &result {
@@ -591,11 +606,15 @@ impl<'a> Session<'a> {
         environment: EnvironmentId,
         at: &'a Value,
         scope: ScopeId,
+        decision: &mut SelectionDecision,
     ) -> Answer<(SymbolId, EnvironmentId)> {
         // A later binding can change which candidate is viable or most specific.
         // Keep the primary application open until its arguments are concrete.
         if self.store.contains_dependent(term) {
             return Ok((primary, environment));
+        }
+        if self.retained_selection_eligible(primary, term, environment)? {
+            return self.select_body_retained(term, primary, environment, at, scope, decision);
         }
         self.require_clause(primary, environment, true, at, scope)?;
         let Some(registry) = self.registries.get(&primary) else {
@@ -605,6 +624,7 @@ impl<'a> Session<'a> {
                 .declaration()
                 .is_some_and(|d| d.declaration_only)
             {
+                decision.outcome = SelectionOutcome::NoImplementation;
                 return self.fail(
                     "E_NO_SPECIALIZATION",
                     format!(
@@ -616,6 +636,7 @@ impl<'a> Session<'a> {
                 );
             }
             self.require_clause(primary, environment, false, at, scope)?;
+            decision.outcome = SelectionOutcome::Primary;
             return Ok((primary, environment));
         };
         let candidates = registry.candidates().to_vec();
@@ -624,22 +645,51 @@ impl<'a> Session<'a> {
         };
         let actual = self.store.intern(Term::Pack(arguments));
         let mut viable = Vec::new();
-        for candidate in candidates {
-            let Some(mut deduction) = self
-                .store
-                .deduce(candidate.pattern, actual)
-                .map_err(|e| self.diagnostic(e, at, scope))?
-            else {
+        let roots = self.core.symbol(primary).formals.clone();
+        for &candidate in &candidates {
+            let paths_before = self.guard_proofs.paths.len();
+            let attempt = self.store.deduce_recorded(
+                candidate.pattern,
+                actual,
+                &roots,
+                &mut self.guard_proofs.paths,
+            );
+            let (deduction, matching, failure) = match attempt {
+                Ok((deduction, matching)) => (deduction, matching, None),
+                Err((failure, matching)) => (None, matching, Some(failure)),
+            };
+            self.store.counters.selection_candidates += 1;
+            self.store.counters.selection_causes += matching.causes.len() as u64;
+            self.store.counters.selection_paths +=
+                (self.guard_proofs.paths.len() - paths_before) as u64;
+            let candidate_record = decision.candidates.len();
+            decision.candidates.push(CandidateDecision {
+                candidate: SymbolId::from_index(candidate.id as usize),
+                matching,
+                state: CandidateState::PatternRejected,
+                needed_for_choice: true,
+                failure: failure.as_ref().map(|failure| failure.code),
+            });
+            if let Some(failure) = failure {
+                return Err(self.diagnostic(failure, at, scope));
+            }
+            let Some(mut deduction) = deduction else {
                 continue;
             };
+            decision.candidates[candidate_record].state = CandidateState::AdmissionRejected;
             let mut valid = true;
-            let captured_environment = self.bind_captures(
-                SymbolId::from_index(candidate.id as usize),
-                &mut deduction.captures,
-                environment,
-                at,
-                scope,
-            )?;
+            let captured_environment = self
+                .bind_captures(
+                    SymbolId::from_index(candidate.id as usize),
+                    &mut deduction.captures,
+                    environment,
+                    at,
+                    scope,
+                )
+                .map_err(|diagnostic| {
+                    decision.candidates[candidate_record].failure = Some(diagnostic.code);
+                    diagnostic
+                })?;
             self.candidate_environments.insert(
                 (term, SymbolId::from_index(candidate.id as usize)),
                 captured_environment,
@@ -647,21 +697,29 @@ impl<'a> Session<'a> {
             let Some(captured_environment) = captured_environment else {
                 continue;
             };
+            decision.candidates[candidate_record].state = CandidateState::ReplayRejected;
             for (pattern, actual) in deduction.checks {
                 let substituted = self
                     .store
                     .substitute(pattern, &deduction.captures)
-                    .map_err(|e| self.diagnostic(e, at, scope))?;
+                    .map_err(|e| {
+                        decision.candidates[candidate_record].failure = Some(e.code);
+                        self.diagnostic(e, at, scope)
+                    })?;
                 let expected =
                     if let Term::PendingValue { syntax, .. } = *self.store.term(substituted) {
                         let (node, scope) = self.syntax_nodes[syntax as usize];
                         let expected = self
                             .constant_value(actual)
                             .map(|value| value.type_identity());
-                        self.constant(node, scope, captured_environment, expected, 0)?
+                        self.constant(node, scope, captured_environment, expected, 0)
                     } else {
-                        self.replay_term(substituted, captured_environment, at, scope, 0)?
-                    };
+                        self.replay_term(substituted, captured_environment, at, scope, 0)
+                    }
+                    .map_err(|diagnostic| {
+                        decision.candidates[candidate_record].failure = Some(diagnostic.code);
+                        diagnostic
+                    })?;
                 if !self.store.equivalent(expected, actual) {
                     valid = false;
                 }
@@ -669,14 +727,22 @@ impl<'a> Session<'a> {
             if !valid {
                 continue;
             }
-            if self.clauses(
-                SymbolId::from_index(candidate.id as usize),
-                captured_environment,
-                false,
-            )? == Some(false)
+            decision.candidates[candidate_record].state = CandidateState::GuardRejected;
+            if self
+                .clauses(
+                    SymbolId::from_index(candidate.id as usize),
+                    captured_environment,
+                    false,
+                )
+                .map_err(|diagnostic| {
+                    decision.candidates[candidate_record].failure = Some(diagnostic.code);
+                    diagnostic
+                })?
+                == Some(false)
             {
                 continue;
             }
+            decision.candidates[candidate_record].state = CandidateState::Viable;
             viable.push((candidate, deduction.captures));
         }
         let selection = self
@@ -689,6 +755,38 @@ impl<'a> Session<'a> {
                 captures,
             } => {
                 let symbol = SymbolId::from_index(candidate as usize);
+                let selected_pattern = candidates
+                    .iter()
+                    .find(|c| c.id == candidate)
+                    .expect("ranking returns a registered candidate")
+                    .pattern;
+                for (other, record) in candidates.iter().zip(&mut decision.candidates) {
+                    if other.id == candidate {
+                        continue;
+                    }
+                    // Ranking already established that each other viable candidate loses.
+                    // A rejected candidate also cannot affect the winner if its declared
+                    // pattern is strictly less specific. Compare declarations, never actuals.
+                    let dominated = if record.state == CandidateState::Viable {
+                        true
+                    } else if record.state == CandidateState::PatternRejected {
+                        // A pattern more general than the matching winner would also
+                        // have matched these actuals. Keep this rejection witness.
+                        false
+                    } else {
+                        self.store.counters.ordering_pairs += 1;
+                        let general = self
+                            .store
+                            .subsumes(other.pattern, selected_pattern)
+                            .map_err(|e| self.diagnostic(e, at, scope))?;
+                        let specific = self
+                            .store
+                            .subsumes(selected_pattern, other.pattern)
+                            .map_err(|e| self.diagnostic(e, at, scope))?;
+                        general && !specific
+                    };
+                    record.needed_for_choice = !dominated;
+                }
                 let environment = self.store.owned_environment(
                     environment,
                     symbol,
@@ -711,9 +809,11 @@ impl<'a> Session<'a> {
                         );
                     }
                 }
+                decision.outcome = SelectionOutcome::Selected(symbol);
                 (symbol, environment)
             }
-            Selection::Ambiguous(_) => {
+            Selection::Ambiguous(candidates) => {
+                decision.outcome = SelectionOutcome::Ambiguous(candidates);
                 return self.fail(
                     "E_SPECIALIZATION_AMBIGUOUS",
                     format!(
@@ -731,6 +831,7 @@ impl<'a> Session<'a> {
                     .declaration()
                     .is_some_and(|d| d.declaration_only)
                 {
+                    decision.outcome = SelectionOutcome::NoImplementation;
                     return self.fail(
                         "E_NO_SPECIALIZATION",
                         format!(
@@ -742,6 +843,7 @@ impl<'a> Session<'a> {
                     );
                 }
                 self.require_clause(primary, environment, false, at, scope)?;
+                decision.outcome = SelectionOutcome::Primary;
                 (primary, environment)
             }
         };

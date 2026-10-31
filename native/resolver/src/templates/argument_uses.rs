@@ -269,6 +269,19 @@ impl<'a> Session<'a> {
                     symbol,
                     self.store.bindings(local).to_vec(),
                 );
+                if let Some(failure) = self.retained_application_failure_use(
+                    family,
+                    symbol,
+                    arguments,
+                    bound,
+                    bound_context,
+                    diagnostic.clone(),
+                    at,
+                    scope,
+                    depth + 1,
+                ) {
+                    return failure;
+                }
                 self.primary_guard_failure_use(
                     diagnostic,
                     symbol,
@@ -279,13 +292,25 @@ impl<'a> Session<'a> {
                 )
             })?;
         let site = self.use_site(at, scope);
-        // A selected specialization, a single candidate's decision, and a primary fallback
-        // among several candidates whose inputs carry evidence are explained only by the
-        // rejection decisions of the selected-capture recipe. With several candidates that
-        // recipe reports its missing service, so the joined argument evidence never
-        // explains a fallback (F1 containment, ledger row P3-011). When the receiver and
-        // every supplied argument are closed in every facet, no token can be borrowed and
-        // the fallback keeps its closed `c46fa30` explanation.
+        if matches!(self.store.term(term), Term::PendingApplication { .. }) {
+            return Ok(self.uses.derived(ArgumentUse {
+                term,
+                site,
+                evidence,
+                kind_evidence: receiver.kind_evidence,
+                type_evidence: receiver.type_evidence,
+                validity_evidence: evidence,
+                member_evidence: evidence,
+                shape_evidence: evidence,
+                environment: bound_context.environment,
+                pack: None,
+                family: None,
+                target: None,
+            }));
+        }
+        // Project the authoritative selection record for both primary fallback and
+        // specialization success. No candidate is matched again to explain the choice.
+        // The closed-input shortcut remains valid: no facet can carry a caller token.
         let candidates = self
             .registries
             .get(&symbol)

@@ -5,7 +5,7 @@ from .collections import frames
 from .collection_types import selected as describe
 from .composition import concrete_world, selected, shared_bases
 from .model import Ref, children, first, tokens
-from .resolver import Resolver
+from .resolver import Resolver, reject_pack_syntax
 from .references import References
 from .semantics import check_symbol
 from .specialization import dependent, register_specializations
@@ -99,6 +99,7 @@ def analyze_resolved(documents, entry):
     scope = r.files[entry]
     for path in r.files:
         r.attempt(r.link_file, path)
+    reject_pack_syntax(r)
     register_specializations(r)
     r.references = References(r)
     targets = []

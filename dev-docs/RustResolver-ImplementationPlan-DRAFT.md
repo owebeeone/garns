@@ -1,7 +1,30 @@
 # Rust resolver with variadic templates: implementation plan
 
-Status: **approved by the operator in full, 31 October 2026.** Phase 0 is recorded in
-RustResolver-Phase0-Log.md. Written in the `variadic` local lane.
+Status: **approved by the operator in full, 31 October 2026** (the plan as of `ad0cc73`).
+Phase 0 is recorded in RustResolver-Phase0-Log.md. Written in the `variadic` local lane.
+
+**Amendments after the approval**, each also marked where it is made. Operator decisions
+D-7 to D-11 are recorded in RustResolver-DecisionRequests.md; Gate 0 roots (G0-1 to G0-7)
+and findings in RustResolver-Gate0-Verdict.md.
+- `46c327e`, 31 October 2026, three lane amendments: `E_INHERITANCE_LIMIT` in R4; the
+  Phase 0 canonicalization moved from the report into the harness and widened from five
+  logs to eight; open decision 6 (P0-1). Ratified by the operator 1 November 2026
+  (D-8 (1)).
+- `3478d8b`, 31 October 2026: open decision 6 marked decided, recording the operator's
+  P0-1 decisions of that day (RustResolver-Phase0-Log.md section 5).
+- `dd0e87a`, 31 October 2026: the `garns_values` crate in section 4. Ratified by the
+  operator 1 November 2026 (D-11).
+- Gate 0 remediation, round 1, 1 November 2026: R3 and section 6's R3 bullet gain the
+  decided P0-1 differences (operator decision D-8 (2)); the Phase 0 canonicalization
+  narrows from eight logs to seven (D-7 (a), G0-4), and section 8 refers to it instead
+  of restating it (D-8 (1)); R4 gains the stack-sizing rule (D-7 (a), G0-6) and the
+  spawn-failure behavior (D-7 (a), Gate 0 Safety P3-5); section 4's Python boundary
+  covers traversals of results (D-7 (a), G0-7); open decision 4 refers to the freeze
+  record (D-7 (a), Gate 0 Consistency P3-6).
+- G6AU continuation, 1 November 2026: D-12 through D-27 approved by the
+  operator after the decision review. R3 below lists the added baseline differences;
+  the Variadic plan and causal contract carry the precise language and phase rulings.
+  Full Phases 4-7 still require the Gate A operator decision.
 
 This plan replaces the Python implementation parts of two earlier plans:
 - VariadicTemplates-ImplementationPlan-DRAFT.md: its **language rules stay the
@@ -88,13 +111,54 @@ This plan replaces the Python implementation parts of two earlier plans:
 baseline:
 - all existing tests pass unchanged, except the listed categories: retired candidate-
   route tests (Phase 0 inventory), tests that pin the old depth limits (they pass a
-  small `--max-template-depth`), and the R8 correctness fixes;
+  small `--max-template-depth`), the R8 correctness fixes, and the dated operator
+  differences listed below;
 - `report_harness.py compare` reports 0 differences against the Python baseline on
   every promoted-route call, resolved-graph walk and analyzer report, except the listed
-  R8 differences. The baseline is taken after the Phase 0 report canonicalization, so
-  results that record work done rather than outcomes cannot differ merely because the
-  Rust resolver repeats less work. Candidate-route recordings are not compared; that
-  route is retired.
+  R8 differences and the dated operator differences below. The baseline is taken after the
+  Phase 0 report canonicalization, so results that record work done rather than
+  outcomes cannot differ merely because the Rust resolver repeats less work.
+  Candidate-route recordings are not compared; that route is retired.
+- **Decided P0-1 differences, listed like R8** (amended 1 November 2026, operator
+  decision D-8 (2)): the P0-1 rules the operator decided (RustResolver-Phase0-Log.md
+  section 5) whose expected outcome differs from the `2382018` baseline. In that
+  original record rules 1 and 4 kept the promoted rule; the later causal-precision
+  decisions D-9 and D-14 below record the affected differences explicitly.
+  - Rule 2, equivalent dependent paths unify and ordering continues on the other
+    arguments: the Python reference reports `E_SPECIALIZATION_AMBIGUOUS`; the
+    carry-over fixture records the Rust expectation (`rust_expected_codes`).
+  - Rule 3, a primary's `public` formal is a member of every instance: the Python
+    reference reports `E_MEMBER`; the Rust expectation is likewise in
+    `rust_expected_codes`.
+  - Rule 5, a cycle of declared types is `E_ALIAS_CYCLE` at the declaration: `239197f`
+    made the same change in the Python reference (`garns/frontend/semantics.py`,
+    `templates.py`), so both resolvers differ from the baseline, on the two cyclic-type
+    programs.
+
+**Additional dated operator differences, 1 November 2026, G6AU.** The operator
+approved the qualified decisions in RustResolver-DecisionRequests.md, not every
+historical recommendation as originally worded. Only the following named behavior
+classes are added to R3's exceptions; each still needs direct tests and an exact
+Stage 5 record inventory. An unknown count is not permission to discard records.
+
+| Decision | Expected difference from the reference | Completion evidence |
+|---|---|---|
+| D-9 | An independent failure stays hard even when Python carries an unused argument's token through the instance. | Count every affected existing-language record under the already approved causal rule. |
+| D-14 | Family-admission kind/signature failures may reject when their decisive property genuinely depends on the current argument; fixed declared signatures remain closed. | Dependent/closed direct controls and the exact affected record count; later result-surface proofs remain Phase 4 P4-041. |
+| D-15 | H2 nested family checks and family-pattern admission apply to existing scalar programs; typed value candidates register distinctly. Alpha-identical patterns/signatures plus identical normalized guards are duplicates; equivalent non-identical signatures tie at selection. | Tests for all four classes and affected existing-program counts. Guard normalization uses the supported token representation, not a new logical-equivalence evaluator. |
+| D-20 | An unknown guard that can change selection keeps it pending instead of establishing a concrete winner or ambiguity. | The executed nested-family one-guard/opposite-guard cases, true/false rebinding, repeated queries and both query orders; enumerate affected reference records. |
+| D-21 | A structural family mismatch reports its one E_FAMILY_SIGNATURE diagnostic, without the redundant E_CONSTRAINT recorded by Python for the same fault. | Direct single-diagnostic test, independent-sibling controls and affected-record count; D-14 still determines dependent rejection. |
+
+D-16's receiver-dependent arity, D-19's exhausted-specializations code and D-22's
+nominal intent admission repair reference parity rather than adding exceptions.
+D-18 clarifies new indexing syntax. D-23 gives scalar and captured actuals the same
+final provenance rule; complete diagnostics remain Phase 6 L-022. D-24 normalizes
+internal event categories without requiring a second matching traversal; it cannot
+hide independent validation. D-25 retains alias transparency. D-26 moves only named
+subcases to their later owners, retaining their record IDs and counts. D-27 corrects
+an example's module formals. D-12's containment is temporary incomplete behavior,
+not a final accepted difference; D-13 interprets the incremental handoff numerator
+without granting a Gate 0 verdict.
 
 Variadic is additive: no existing test or corpus program uses `...`, `F[]`, family-
 formal defaults or constant indexing (checked 31 October 2026). One test must stay as it
@@ -106,11 +170,27 @@ is: `module C[module Maker[]] {}` remains a parse error (empty formal header).
   the Python entry points. It replaces the alias and concept limits (32) and the owned-
   creation limit (12). Each path keeps its diagnostic code, positioned at the recursion
   site, naming the limit and the option. Inheritance, which has no limit code today,
-  gets `E_INHERITANCE_LIMIT`. Zero, negative or non-integer values are usage
-  errors before input is read.
+  gets `E_INHERITANCE_LIMIT` (lane amendment, `46c327e`, 31 October 2026; ratified by
+  the operator 1 November 2026 (D-8 (1)); evidence: runaway inheritance growth hangs the
+  Python reference, RustResolver-Phase0-Log.md sections 2 and 8). Zero, negative or
+  non-integer values are usage errors before input is read.
 - Resolution runs on a dedicated thread whose stack is sized from the limit and the
   measured stack cost per level, with margin. A depth counter raises the budget
   diagnostic before the stack can run out.
+- **Sizing rule** (amended 1 November 2026, D-7 (a), G0-6): the reservation is at least
+  the limit times the worst-case stack per counted level, plus margin. The worst case
+  includes the deepest source-shaped nesting between two counted entries (bounded by the
+  parser's `MAX_CST_DEPTH`, 128), and it is measured in debug and in release builds.
+  The Gate 0 document (RustResolver-Gate0-Checkpoint.md, decision 3) records the
+  measurement and the resulting reservation.
+- **Spawn failure** (amended 1 November 2026, D-7 (a), Gate 0 Safety P3-5): if the sized
+  thread cannot start, resolution returns `E_INTERNAL` with a message naming the
+  reservation in bytes, the limit and `--max-template-depth`, with no panic and no
+  abort. Platform assumption: a 64-bit address space with lazily committed thread
+  stacks; an address-space limit below the reservation, strict overcommit or a 32-bit
+  target gives that diagnostic. The option keeps no upper bound. The Cargo manifests
+  declare `rust-version = "1.96"`, and a test pins the behavior on the toolchain that
+  runs it.
 - A stack overflow aborts the process in Rust, so it must be impossible by
   construction. A test drives every recursion path to the limit.
 - Cycle detection uses instance identity: a request already in progress is a cycle.
@@ -152,7 +232,8 @@ is implemented as the corresponding area is built, with its acceptance tests.
   - `garns_resolver`: the resolver as a pure Rust library (no PyO3), testable on its own;
   - `garns_values`: the compile-time constant evaluator (Phase 4, including H6), a pure
     library over `garns_syntax` that the resolver depends on. It is a separate crate so
-    it can be built in parallel with Phases 2–3 (amended 31 October 2026);
+    it can be built in parallel with Phases 2–3 (amended 31 October 2026 in `dd0e87a`;
+    ratified by the operator 1 November 2026 (D-11));
   - `garns_python`: the PyO3 bindings, still building the single `_garns_native`
     extension and wheel.
 - **Syntax.** The resolver consumes the Rust CST directly. Python dict CSTs are still
@@ -183,6 +264,11 @@ is implemented as the corresponding area is built, with its acceptance tests.
 - **Python boundary.**
   - The resolver runs on its own thread with the GIL released; Python objects are built
     afterwards.
+  - Every recursive traversal of resolver results (rendering, copying, adapter
+    accessors) runs inside the same sized, panic-catching boundary as resolution, where
+    a panic becomes `E_INTERNAL` (R8). The caller's thread is not sized from the depth
+    limit, so the limit does not make recursion there safe (amended 1 November 2026,
+    D-7 (a), G0-7).
   - The graph adapter implements the existing API classes. Whether it copies the
     results into Python objects or wraps Rust objects in PyO3 classes is decided at
     Gate 0 by measurement.
@@ -201,11 +287,25 @@ is implemented as the corresponding area is built, with its acceptance tests.
   - `resolutions` counts every name lookup (`resolver.py:436`); it becomes the number
     of distinct resolved references;
   - the logs appended each time something is checked (`selection_trace`,
-    `template_applications`, `candidate_rejections`, `dependent_obligations`,
-    `external_bindings`, `relation_checks`, `read_dependencies`,
-    `representation_checks`) keep their order in the report, because tests rely on it;
-    the harness compares them as deduplicated, content-ordered sets.
-  The field set and schema name stay the same.
+    `template_applications`, `candidate_rejections`, `external_bindings`,
+    `relation_checks`, `read_dependencies`, `representation_checks`) keep their order
+    in the report, because tests rely on it; the harness compares these seven as
+    deduplicated, content-ordered sets;
+  - `dependent_obligations` also keeps its order in the report, and the harness compares
+    it as the exact list in report order: the CLI emits one `E_INCOMPLETE` per
+    obligation in that order (R6), and the Python reference records each obligation
+    once, when it is first found.
+  The field set and schema name stay the same. Section 8 refers to this rule rather than
+  restating it.
+
+  Provenance: lane amendment, `46c327e`, 31 October 2026; ratified by the operator
+  1 November 2026 (D-8 (1)). It moved the rule from the report (five logs deduplicated
+  and ordered by content) into the harness and widened it to eight logs. Evidence: tests
+  read log order (`report['relation_checks'][-1]`, RustResolver-Phase0-Log.md section
+  3). No evidence was recorded for adding `selection_trace`, `template_applications` and
+  `candidate_rejections`; the ratification was given without it. Narrowed from eight
+  logs to seven on 1 November 2026 (D-7 (a), G0-4): `dependent_obligations` left the set
+  comparison.
 - **Extend the harness** to record, besides each promoted-route `Resolver.run` report:
   - a canonical walk of the resolved graph through the public API classes
     (`resolve_garns` / `from_documents`), the contract the backends use;
@@ -282,7 +382,8 @@ remaining. Complexity tests (R2) are added as each dimension becomes reachable.
 ## 6. Acceptance
 
 - **Existing language (R3):** all existing tests pass except the listed categories;
-  0 harness differences against the baseline except the listed R8 differences.
+  0 harness differences against the baseline except the listed R8 differences and the
+  decided P0-1 differences (amended 1 November 2026, D-8 (2)).
 - **Variadic (R7):** every test in VariadicTemplates-ImplementationPlan-DRAFT.md
   section 5 (5.1–5.8), in the single route.
 - **Complexity (R2):** every dimension in the table, with counters and wall-clock
@@ -309,9 +410,9 @@ The operator approves sections 1–4 before Phase 0 starts.
 
 - Language changes beyond the variadic rules.
 - Changes to the backends, the resolved-graph API or the report schema. The one
-  exception is the Phase 0 report canonicalization: the same fields and schema name,
-  with work-dependent logs deduplicated and ordered by content and `resolutions`
-  counting distinct references. It is made in Python before the baseline and listed.
+  exception is the Phase 0 report canonicalization, stated once in section 5 (Phase 0),
+  including its rule for `dependent_obligations`. (Restated by reference 1 November
+  2026, D-8 (1): this item had kept the rule as it stood before `46c327e`.)
 - Elaboration (Elaboration-DRAFT.md); its FieldsFrom seam is tested as in variadic
   section 5.8.
 
@@ -322,9 +423,20 @@ The operator approves sections 1–4 before Phase 0 starts.
 3. **The Python Lark parser:** keep it as the parity reference for `parse`, or retire
    it once the Rust parser is the only parser.
 4. **Other lanes:** the lowering and elaboration lanes build on the Python frontend.
-   The Phase 0 freeze affects them and needs coordinating.
+   The Phase 0 freeze affects them and needs coordinating. RustResolver-Phase0-Log.md
+   section 7 records the freeze: its paths, its allowed change classes (including
+   Phase 1's exception for the D1 grammar and CST roles) and every change since
+   `e3a3472`, and the Python frontend's interim behavior on pack syntax, which reports
+   `E_UNSUPPORTED_REFERENCE_CONTEXT` at every pack role until Phase 7 (amended
+   1 November 2026, D-7 (a), Gate 0 Consistency P3-6).
 5. **Merge timing:** merge the plans and harness to the root early, or only after
    Gate C.
 6. **P0-1, rule disagreements between the routes: decided 31 October 2026** (RustResolver-Phase0-Log.md
    section 5): five rules where the retired candidate route and the promoted route
-   differ. Needed before Phases 3 and 4.
+   differ. Needed before Phases 3 and 4. Lane amendment, `46c327e`, 31 October 2026;
+   ratified by the operator 1 November 2026 (D-8 (1)); evidence: the five rule
+   disagreements the candidate-route inventory found. Marked decided in `3478d8b`,
+   recording the operator's decisions (log section 5, "Decisions (operator)"): rules 1
+   and 4 keep the promoted rule, rules 2 and 3 take the candidate rule, and rule 5
+   reports the cycle as `E_ALIAS_CYCLE`. Rules 2, 3 and 5 are R3's decided P0-1
+   differences.

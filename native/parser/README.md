@@ -39,7 +39,8 @@ dependencies):
   `dev-docs/RustResolver-ImplementationPlan-DRAFT.md`);
 - `native/parser` (this crate): the PyO3 bindings that build `_garns_native`.
 
-Rust-only checks run from `native/`: `cargo test --release`. The
+Rust-only checks run from `native/`: `cargo test --release`. The crates require
+Rust 1.96 or newer (`rust-version` in their manifests). The
 extension is `_garns_native`, while `garns.native_parser` owns compatibility and
 syntax error translation. No Rust toolchain is needed to use a prebuilt wheel.
 
@@ -50,9 +51,19 @@ An unavailable/incompatible binary raises `NativeUnavailable`; callers may use
 Python for that case only. A syntax failure or internal native runtime failure
 propagates and must never trigger Python fallback.
 
-The extension returns ordinary Python dict/list/token/span CST data, releases the
-GIL during parsing, and does not execute semantic or runtime code. Table regex
-matching errors remain hard runtime errors. Regenerate with pinned Lark 1.3.1.
+The parser returns ordinary Python dict/list/token/span CST data and releases the
+GIL during parsing. Table regex matching errors remain hard runtime errors.
+Regenerate with pinned Lark 1.3.1.
+
+The extension also runs Rust resolver code, not only the parser: the Gate 0
+prototype resolver (`prototype_resolve` and its lazy `ResolvedPrototype` handle) and
+the Phase 2 parity entry point `core_dump`. Both resolve with the GIL released, on a
+thread whose stack is sized for their recursion bound (`garns_resolver::stack`). The
+prototype also renders its results on that thread; a panic, an internal parser
+failure or a resolution thread that cannot start raises `RuntimeError` with an
+`E_INTERNAL` message, never `PanicException`, and invalid input raises `ValueError`.
+`core_dump` raises `ValueError` for every error; a panic on its resolution thread
+carries an `E_INTERNAL` message.
 
 Standard PEP 517 tooling may also build `./native/parser` using its isolated
 `pyproject.toml` (maturin >=1.9,<2). Generated wheels are specific to the target

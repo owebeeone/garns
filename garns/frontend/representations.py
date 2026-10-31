@@ -68,19 +68,24 @@ def interval(node, name, quantum):
     return None
 
 
-def domain(r, ref, scope, node, seen=None):
+def domain(r, ref, scope, node, seen=None, declarations=None, revisits=0):
     seen = set() if seen is None else seen
+    declarations = set() if declarations is None else declarations
     ref = r.dereference(ref, scope, node)
     symbol = ref.symbol
     # Instance identity, as in templates.canonical: the same declaration with other
-    # bindings is a further step, not a cycle.
-    key = ref.identity()
-    if key in seen or len(seen) >= r.alias_expansion.limit:
+    # bindings is a further step, not a cycle. Only steps that revisit a declaration
+    # already on this chain count toward the alias-expansion limit.
+    key, declaration = ref.identity(), symbol.uid
+    if declaration in declarations:
+        revisits += 1
+    if key in seen or revisits >= r.alias_expansion.limit:
         r.error('E_REPRESENTATION_DOMAIN', 'cyclic or unproved numeric domain', node, scope, [ref])
     seen.add(key)
+    declarations.add(declaration)
     if symbol.kind in {'type', 'intent', 'format'} and symbol.declared_type:
         base = r.value_type(ref, scope, node)
-        result = domain(r, base, scope, node, seen)
+        result = domain(r, base, scope, node, seen, declarations, revisits)
         predicate = after_token(symbol.node, 'requires')
         if predicate is not None:
             names = static_names(predicate)

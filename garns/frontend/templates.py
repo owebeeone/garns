@@ -348,21 +348,27 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=(), *, ap
     return application_value(r, result, scope, application_node or node, bind_defaults=False) if result.symbol.kind == 'concept' and not r.supports_probe else result
 
 
-def canonical(r, ref, seen=None):
+def canonical(r, ref, seen=None, declarations=None, revisits=0):
     seen = set() if seen is None else seen
+    declarations = set() if declarations is None else declarations
     ref = r.dereference(ref, ref.symbol.scope, ref.symbol.node)
     # Guard by instance identity, not declaration: C[list[U]].R may legitimately
-    # follow C[U].R, the same declaration with different bindings. The step bound
-    # matches alias expansion, so a non-repeating chain still stops.
-    key = ref.identity()
-    if key in seen or len(seen) >= r.alias_expansion.limit:
+    # follow C[U].R, the same declaration with different bindings. An identity
+    # repeat is a cycle. Only steps that revisit a declaration already on this chain
+    # count toward the alias-expansion limit, so a chain that keeps growing through
+    # one declaration still stops, and a chain of distinct declarations is not capped.
+    key, declaration = ref.identity(), ref.symbol.uid
+    if declaration in declarations:
+        revisits += 1
+    if key in seen or revisits >= r.alias_expansion.limit:
         return ref
     seen.add(key)
+    declarations.add(declaration)
     if ref.symbol.kind == 'enum_variant':
         return Ref(ref.symbol.scope.owner, ref.env, ref.instance)
     if ref.symbol.kind in {'type', 'intent', 'format', 'value_type'} and ref.symbol.declared_type:
         underlying = r.value_type(ref, ref.symbol.members, ref.symbol.node)
-        return canonical(r, underlying, seen)
+        return canonical(r, underlying, seen, declarations, revisits)
     return ref
 
 

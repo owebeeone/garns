@@ -1,6 +1,6 @@
 # Rust resolver Phase 4 acceptance ledger
 
-Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decision in RustResolver-DecisionRequests.md; drafted in Stage 0). This ledger holds every Gate A row: Phase 3 rows and the Phase 2 declaration-time rows (owning phase 2). Row totals freeze at Checkpoint 1, when the operator accepts or amends owning phases and closing stages. Rows are append-only; every state change is a dated history line with evidence and authority. Owning-phase defaults follow revision 2, Stage 0 step 6; departures are stated per row.
+Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decision in RustResolver-DecisionRequests.md; drafted in Stage 0). This ledger holds Phase 4 and the Later phases section; the Phase 3 ledger holds Gate A. G6AU D-26 adds the separately counted P4-047 and L-054 below, without changing the frozen counts. Row totals freeze at Checkpoint 1, when the operator accepts or amends owning phases and closing stages. Rows are append-only; every state change is a dated history line with evidence and authority. Owning-phase defaults follow revision 2, Stage 0 step 6; departures are stated per row.
 
 ## Totals
 
@@ -88,6 +88,8 @@ Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decisi
 - **State:** failing. Scratch at c46fa30: evaluate mode gives hard E_CONSTANT_INVALID_VALUE 2:78 (condition errors propagate: conditions.rs:129-140, specializations.rs:673-677); reference rejects via clauses() and resolver.error (garns/frontend/concepts.py:191-196, garns/frontend/resolver.py:110-115). supports mode nonviable per goldens
 - **Closure:** Route evaluate-mode failures through can_reject; Phase 4 tests for both modes
 - **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-20 retains this evaluate-failure class and its causal rule; slice 2 must not pin the current erroneous hard result as accepted. No state change.
+
 
 ### P4-008: H6 requires clause: pending list and index stay pending, then resolve
 
@@ -250,6 +252,8 @@ Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decisi
 - **State:** unverified. Clauses filter before rank (native/resolver/src/templates/specializations.rs:673-686); no Rust test with two guarded candidates
 - **Closure:** Rust tests mirroring both reference tests, plus a pack-candidate variant
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-20(2b) is approved: unknown guards affecting selection keep it pending. Add open/true/false and cold/warm/order controls; this is a recorded baseline difference, not an amendment to rank unknown guards. No state change.
+
 
 ### P4-026: A supplied family's own requires is checked at selection of its application
 
@@ -394,6 +398,8 @@ Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decisi
 - **State:** unimplemented. Result-surface failures take closed evidence (family_uses.rs:56-60, 186-189).
 - **Closure:** Phase 4 dependent and closed tests, passing; Phase 3 seam: the 279 causal admission row.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 approves a dependent immediate result-contract mismatch rejecting when permitted. A reached selected-body error and any unsupported service stay hard; full implementation remains Phase 4. No state change.
+
 
 ### P4-042: Symbolic pending use packs and selections in causal guard proofs.
 
@@ -641,6 +647,8 @@ Rows owned by Phases 1, 5, 6, 7 or Gate C; Phase 2 rows are in the Phase 3 ledge
 - **State:** unimplemented. No Rust report; template diagnostics carry code and position (native/resolver/src/templates/resolve.rs:176-187); no-match text lacks reasons (specializations.rs:735-743), a separate Phase 6 row per R2 instructions Stage 0 step 5
 - **Closure:** Phase 6 report diagnostic parity
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-23 adopts one final first-provenance anchor and notes rule for scalar and captured actuals. Stage 3 preserves origins; this Phase 6 row closes complete positioning and rendering. D-21 removes only the redundant family-mismatch E_CONSTRAINT diagnostic, with D-14 still governing causal rejection. No state change.
+
 
 ### L-023: Inheritance cycles by instance identity: terminating recursion accepted; true repeat E_INHERITANCE_CYCLE
 
@@ -911,6 +919,8 @@ Rows owned by Phases 1, 5, 6, 7 or Gate C; Phase 2 rows are in the Phase 3 ledge
 - **State:** unimplemented. Later-phase replay rows are unavailable or E_MEMBER (Phase3-Log.md:305-307); no Phase 5 service in native/resolver.
 - **Closure:** Phase 5 ledger rows pass.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-26 assigns the component/projection subcases of P3-211 here, still open. Require direct scalar-versus-captured tests once these services exist; retain exact replay record IDs and the remaining Gate A subcases. No state change.
+
 
 ### L-053: 'no matching implementation' message text carries the rejection reasons as the reference joins them
 
@@ -920,4 +930,28 @@ Rows owned by Phases 1, 5, 6, 7 or Gate C; Phase 2 rows are in the Phase 3 ledge
 - **State:** unimplemented. Rust message omits the reasons (specializations.rs:735-743)
 - **Closure:** the Phase 6 report and diagnostic comparison shows no message difference
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-19 includes the case with registered specializations all rejected and a false primary requirement; retain its reason in Phase 3 and render compatible text here. The primary-only requirement case is unchanged. No state change.
 
+
+
+
+## Added obligations under D-26, 1 November 2026
+
+These are **added rows**, not progress against the frozen populations: Phase 4 remains 46 frozen plus 1 added (47 current); Later phases remain 53 frozen plus 1 added (54 current). Both added rows are unimplemented and close later. No frozen row has been marked passed or removed. Existing L-052 owns the component/projection subcases without an added row.
+
+### P4-047: Callable-signature support deferred from the Phase 3 expression seam
+
+- **Source and authority:** D-26(a), approved in G6AU 1 November 2026; T-S16; RustResolver implementation plan Phase 4. **Owning phase:** 4. **Closing stage:** later.
+- **Shape and expected:** `supports(call)` uses callable signature typing and preserves hard/soft/pending behavior and independent validation; unknown arguments recheck when concrete.
+- **State:** unimplemented; no completion claimed by the phase assignment.
+- **Evidence inventory:** `target/rust-takeover-01a19126/g6au-decision-evidence/d26-call-argument-observations.tsv` lists 39 observed true permission events/records, not the complete callable-query population. Stage 5 must list every affected accepted-record index and service before reporting it as deferred. Keep the 458-record inventory and its predicates unchanged.
+- **Closure:** direct callable-support source cases and the affected contextual records match the approved expectation or a named approved difference. P3-162/P3-215's supported scalar/pack-element checks remain Gate A.
+- **History:** 2026-11-01 added by operator decision D-26, unimplemented.
+
+### L-054: Inherited member ambiguity deferred from P3-203
+
+- **Source and authority:** D-26(a), approved in G6AU 1 November 2026; P3-203/T-L104; plan Phase 5 inheritance. **Owning phase:** 5. **Closing stage:** later.
+- **Shape and expected:** two inherited members with no unique selection give the required positioned ambiguity diagnostic and related origins; unambiguous inherited access succeeds.
+- **State:** unimplemented; the inheritance service is absent from the current resolver.
+- **Closure:** direct inherited-ambiguity and unambiguous controls once inheritance exists, plus exact affected replay record IDs. P3-203's lexical shadowing and declaration/import duplicate checks remain Gate A.
+- **History:** 2026-11-01 added by operator decision D-26, unimplemented.

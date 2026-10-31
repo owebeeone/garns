@@ -115,6 +115,48 @@ class DiagnosticOutputTests(unittest.TestCase):
             self.assertTrue(json.loads(command.stdout)["passed"])
             self.assertEqual(self.records(command)[0]["code"], "E_INCOMPLETE")
 
+    def test_incomplete_obligations_keep_report_order(self):
+        # Obligations are reported in the order the resolver first meets them, which is
+        # not content order here (Zeta before Alpha). Both commands emit one E_INCOMPLETE
+        # record per obligation, in that order.
+        source = (
+            "world App {}\ncreate App as app\nbuild mainBuild {\nworld app\n"
+            "public type Zeta[module P]=P.Zeta\npublic type Alpha[module P]=P.Alpha\n}\n"
+        )
+        expected = [("P", "Zeta", 5), ("P", "Alpha", 6)]
+        reason = "dependent member must be checked with actual template bindings"
+        messages = {
+            "check": [
+                f"unresolved dependent obligation: {p}.{m}: {reason}" for p, m, _ in expected
+            ],
+            "analyze": [f"unresolved compile-time obligation: {p}.{m}" for p, m, _ in expected],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "main.garns"
+            path.write_text(source)
+            for name, options in (("check", ("--require-complete",)), ("analyze", ())):
+                with self.subTest(command=name):
+                    command = self.command(
+                        name, path, *options, "--json", "--diagnostic-format=jsonl"
+                    )
+                    self.assertEqual(command.returncode, 3, command.stderr)
+                    report = json.loads(command.stdout)
+                    self.assertEqual(report["diagnostics"], [])
+                    self.assertEqual(
+                        [
+                            (o["parameter"], o["member"], o["line"])
+                            for o in report["dependent_obligations"]
+                        ],
+                        expected,
+                    )
+                    rows = self.records(command)
+                    self.assertEqual([row["code"] for row in rows], ["E_INCOMPLETE"] * 2)
+                    self.assertEqual([row["message"] for row in rows], messages[name])
+                    self.assertEqual(
+                        [row["location"]["line"] for row in rows],
+                        [o["line"] for o in report["dependent_obligations"]],
+                    )
+
     def test_cst_stdout_is_not_polluted_by_status_in_machine_mode(self):
         path = ROOT / "tests/fixtures/catalogue.garns"
         command = self.command(

@@ -727,6 +727,13 @@ impl Substitution {
         self.current = Some(token);
         (boundary, token)
     }
+    /// Re-enter a suspended candidate's token for one synchronous leaf. The caller
+    /// must leave this boundary before yielding; the token itself remains reusable.
+    pub(super) fn enter_token(&mut self, token: Token) -> Boundary {
+        let boundary = self.push();
+        self.current = Some(token);
+        boundary
+    }
     pub fn body(&mut self) -> Boundary {
         let boundary = self.push();
         self.current = None;

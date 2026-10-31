@@ -100,7 +100,7 @@ impl<'a> Session<'a> {
         diagnostic: &Diagnostic,
         at: &'a Value,
     ) -> bool {
-        if diagnostic.code == "E_TEMPLATE_REQUIREMENT"
+        if rules::primary_requirement_failure(diagnostic.code)
             && diagnostic.source_node == Some(at as *const Value as usize)
         {
             return true;

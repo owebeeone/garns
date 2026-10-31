@@ -1,0 +1,346 @@
+[
+  {
+    "name": "exhausted-primary-false",
+    "source": "module Pick[value N:Integer] requires evaluate(false) {}\nspecialize[value K:Integer] module Pick[K] requires evaluate(K > 0) {}\nmodule Test {public alias First = Pick[0]; public alias Second = Pick[0]}",
+    "orders": [
+      [
+        "First",
+        "Second",
+        "First",
+        "Second"
+      ],
+      [
+        "Second",
+        "First",
+        "Second",
+        "First"
+      ]
+    ],
+    "rust_test": "exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_only",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "primary-only-false",
+    "source": "module Pick[value N:Integer] requires evaluate(false) {}\n\nmodule Test {public alias First = Pick[0]; public alias Second = Pick[0]}",
+    "orders": [
+      [
+        "First",
+        "Second",
+        "First",
+        "Second"
+      ],
+      [
+        "Second",
+        "First",
+        "Second",
+        "First"
+      ]
+    ],
+    "rust_test": "exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_only",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "declaration-only-exhausted",
+    "source": "module Pick[value N:Integer] requires evaluate(MissingLocal);\nspecialize[value K:Integer] module Pick[K] requires evaluate(K > 0) {}\nmodule Test {public alias First = Pick[0]; public alias Second = Pick[0]}",
+    "orders": [
+      [
+        "First",
+        "Second",
+        "First",
+        "Second"
+      ],
+      [
+        "Second",
+        "First",
+        "Second",
+        "First"
+      ]
+    ],
+    "rust_test": "exhaustion_distinguishes_registered_candidates_primary_only_and_declaration_only",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-hard-default",
+    "source": "module Outer[value Flag:Boolean] {\n            public module Pick[value N:Integer] requires all evaluate(Flag) {}\n            specialize[value K:Integer, value Next:Integer = MissingDefault] module Pick[K] {}\n            public alias Result = Pick[1]\n        }\n        module Test {\n            public alias Open = Outer.Result\n            public alias Yes = Outer[true].Result\n            public alias No = Outer[false].Result\n        }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_keeps_independent_candidate_validation_required",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-viable",
+    "source": "module Outer[value Flag:Boolean] {\n            public module Pick[value N:Integer] requires all evaluate(Flag) requires evaluate(MissingLocal) {}\n            specialize[value K:Integer, value Next:Integer = K + 1]\n                module Pick[K] {public alias Result = Next}\n            public alias Result = Pick[1].Result\n        }\n        module Test {\n            public alias Open = Outer.Result\n            public alias Yes = Outer[true].Result\n            public alias No = Outer[false].Result\n            public alias Expected = 2\n        }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_cannot_publish_a_viable_candidate_body",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "selected-skips-local",
+    "source": "module Outer[value Flag:Boolean] {\n                public module Pick[type T] requires evaluate(MissingLocal) {}\n                specialize[type T] module Pick[T] {public alias Result = Text}\n                public alias Result = Pick[Integer].Result\n            }\n            module Test {public alias First = Outer.Result; public alias Second = Outer.Result}",
+    "orders": [
+      [
+        "First",
+        "Second",
+        "First",
+        "Second"
+      ],
+      [
+        "Second",
+        "First",
+        "Second",
+        "First"
+      ]
+    ],
+    "rust_test": "candidate_outcomes_bypass_the_fallback_local_requirement",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-local-fallback",
+    "source": "module Outer[value Flag:Boolean] {\n            public module Pick[value N:Integer] requires evaluate(Flag) {public alias Result = Integer}\n            specialize[value K:Integer] module Pick[K] requires evaluate(K > 0) {public alias Result = Text}\n            public alias Result = Pick[0].Result\n        }\n        module Test {\n            public alias Open = Outer.Result\n            public alias Yes = Outer[true].Result\n            public alias No = Outer[false].Result\n            public alias Expected = Integer\n        }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_fallback_requirement_rechecks_true_and_false_bindings",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "closed-local-after-true-entry",
+    "source": "module Pick[value N:Integer] requires all evaluate(N > 0) requires evaluate(false) {}\n        module Choose[value X:Integer] {public alias Result = Integer}\n        specialize[value X:Integer] module Choose[X] requires supports(Pick[X]) {public alias Result = Text}\n        module Test {\n            public alias Soft = Choose[-1].Result\n            public alias Hard = Choose[1].Result\n            public alias Direct = Pick[1]\n            public alias Expected = Integer\n        }",
+    "orders": [
+      [
+        "Soft",
+        "Hard",
+        "Direct",
+        "Soft",
+        "Hard",
+        "Direct"
+      ],
+      [
+        "Direct",
+        "Hard",
+        "Soft",
+        "Direct",
+        "Hard",
+        "Soft"
+      ]
+    ],
+    "rust_test": "closed_local_failure_cannot_borrow_an_earlier_true_entry_cause",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "hard-default-after-true-entry",
+    "source": "module Pick[value N:Integer] requires all evaluate(N > 0) {}\n        specialize[value K:Integer, value Next:Integer = MissingDefault] module Pick[K] {}\n        module Choose[value X:Integer] {public alias Result = Integer}\n        specialize[value X:Integer] module Choose[X] requires supports(Pick[X]) {public alias Result = Text}\n        module Test {public alias Probe = Choose[1].Result; public alias Direct = Pick[1]}",
+    "orders": [
+      [
+        "Probe",
+        "Direct",
+        "Probe",
+        "Direct"
+      ],
+      [
+        "Direct",
+        "Probe",
+        "Direct",
+        "Probe"
+      ]
+    ],
+    "rust_test": "hard_candidate_failure_does_not_borrow_a_successful_entry_cause",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-ambiguity",
+    "source": "module Outer[value Flag:Boolean] {\n            public module Pick[type T] requires all evaluate(Flag) {}\n            specialize[type T] module Pick[T] requires evaluate(true) {public alias Result = Text}\n            specialize[type T] module Pick[T] requires not evaluate(false) {public alias Result = Boolean}\n            public alias Result = Pick[Integer].Result\n        }\n        module Test {\n            public alias Open = Outer.Result\n            public alias Yes = Outer[true].Result\n            public alias No = Outer[false].Result\n        }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_defers_ambiguity_until_its_binding_is_known",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "exhaustion-two-causes",
+    "source": "module Pick[value A:Integer, value B:Integer] requires evaluate(B > 0) {}\n        specialize[value X:Integer, value Y:Integer] module Pick[X, Y] requires evaluate(X > 0) {}\n        module ByCandidate[value N:Integer] {public alias Result = Integer}\n        specialize[value N:Integer] module ByCandidate[N] requires supports(Pick[N, 0]) {public alias Result = Text}\n        module ByPrimary[value N:Integer] {public alias Result = Integer}\n        specialize[value N:Integer] module ByPrimary[N] requires supports(Pick[0, N]) {public alias Result = Text}\n        module Closed[value N:Integer] {public alias Result = Integer}\n        specialize[value N:Integer] module Closed[N] requires supports(Pick[0, 0]) {public alias Result = Text}\n        module Test {\n            public alias CandidateSoft = ByCandidate[0].Result\n            public alias PrimarySoft = ByPrimary[0].Result\n            public alias Hard = Closed[0].Result\n            public alias Direct = Pick[0, 0]\n            public alias Expected = Integer\n        }",
+    "orders": [
+      [
+        "CandidateSoft",
+        "PrimarySoft",
+        "Hard",
+        "Direct",
+        "CandidateSoft",
+        "PrimarySoft",
+        "Hard",
+        "Direct"
+      ],
+      [
+        "Direct",
+        "Hard",
+        "PrimarySoft",
+        "CandidateSoft",
+        "Direct",
+        "Hard",
+        "PrimarySoft",
+        "CandidateSoft"
+      ]
+    ],
+    "rust_test": "exhaustion_projects_both_rejection_and_primary_causes_without_rerunning",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "primary-only-local-pending",
+    "source": "module Outer[value Flag:Boolean] {\n            public module Pick[value N:Integer] requires evaluate(Flag) {public alias Result = Integer}\n            \n            public alias Result = Pick[0].Result\n        }\n        module Test {\n            public alias Open = Outer.Result\n            public alias Yes = Outer[true].Result\n            public alias No = Outer[false].Result\n            public alias Expected = Integer\n        }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_fallback_requirement_rechecks_true_and_false_bindings",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-hard-local",
+    "source": "module Outer[value Flag:Boolean] {\n                    public module Pick[value N:Integer] requires all evaluate(Flag) requires evaluate(MissingLocal) {public alias Result = Integer}\n                    \n                    public alias Result = Pick[0].Result\n                }\n                module Test {\n                    public alias Open = Outer.Result\n                    public alias Yes = Outer[true].Result\n                    public alias No = Outer[false].Result\n                    public alias Expected = Integer\n                }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_keeps_reached_fallback_failures_and_defers_local_success",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-exhausted-local-false",
+    "source": "module Outer[value Flag:Boolean] {\n                    public module Pick[value N:Integer] requires all evaluate(Flag) requires evaluate(false) {public alias Result = Integer}\n                    specialize[value K:Integer] module Pick[K] requires evaluate(K > 0) {}\n                    public alias Result = Pick[0].Result\n                }\n                module Test {\n                    public alias Open = Outer.Result\n                    public alias Yes = Outer[true].Result\n                    public alias No = Outer[false].Result\n                    public alias Expected = Integer\n                }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_keeps_reached_fallback_failures_and_defers_local_success",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  },
+  {
+    "name": "unknown-entry-primary-local-true",
+    "source": "module Outer[value Flag:Boolean] {\n                    public module Pick[value N:Integer] requires all evaluate(Flag) requires evaluate(true) {public alias Result = Integer}\n                    \n                    public alias Result = Pick[0].Result\n                }\n                module Test {\n                    public alias Open = Outer.Result\n                    public alias Yes = Outer[true].Result\n                    public alias No = Outer[false].Result\n                    public alias Expected = Integer\n                }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ],
+    "rust_test": "unknown_entry_keeps_reached_fallback_failures_and_defers_local_success",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  }
+]

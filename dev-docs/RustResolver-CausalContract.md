@@ -4,7 +4,7 @@ Status: **ACCEPTED at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator deci
 
 ## 1. Principle
 
-Only an actual-argument-dependent failure in an allowed immediate context may reject a candidate (P0-1 rule 1, RustResolver-Phase0-Log.md 161-167; VariadicTemplates-ImplementationPlan-DRAFT.md 847-849). Independent errors, reached selected-body errors, ambiguity, cycles, resource failures and unsupported semantic services keep their hard behavior. Mandatory independent-sibling validation still applies after a dependent failure (VariadicTemplates-DRAFT.md 329-331). A declaration that can never apply is an error where it is written (P0-1 rules 1 and 4).
+Only an actual-argument-dependent failure in an allowed immediate context may reject a candidate (P0-1 rule 1, RustResolver-Phase0-Log.md 161-167; VariadicTemplates-ImplementationPlan-DRAFT.md 847-849). Independent errors, reached selected-body errors, ambiguity, cycles, resource failures and unsupported semantic services keep their hard behavior. Mandatory independent-sibling validation still applies after a dependent failure (VariadicTemplates-DRAFT.md 329-331). Definition-time impossibility from declared kinds, arity or deducibility is an error where written (P0-1 rules 1 and 4). A closed-false guard is an ordinary candidate filter (D-20, operator decision 1 November 2026); selected-body duplicate rule 3 remains selection-time (D-26).
 
 The open question this contract answers is not the principle but the procedure: which operation, which property of an input and which nesting of probes decide hard versus soft, construct by construct (second review P1-1).
 
@@ -23,7 +23,7 @@ The open question this contract answers is not the principle but the procedure: 
 
 Enumerated on 1 November 2026 at 03:50 AEDT, before any cell is filled. **186 rows**: 133 Gate A ledger rows that involve candidate rejection, pending behavior or a failure boundary (selected by closing stage 3 or 5, a non-empty pending field, or those terms in the item or expected outcome), 20 fail-closed seams, and 33 diagnostic-code decisions at 32 distinct sites (`source_binding.rs:278` both matches a message and rewrites a code). The row count freezes at Checkpoint 1 and changes only by a dated operator decision.
 
-Each row's cells are the columns revision 2 names: the operation and property inspected; the semantic outcome; the permitted source of dependence and a contrasting closed case; the boundary and diagnostic origin; the effect of repeated calls, caller changes and pending-to-concrete binding; the controlling rule and test; and the reference observation from the Stage 1.2 capture. The cells of all 186 rows are in [RustResolver-CausalContract-Cells.md](RustResolver-CausalContract-Cells.md), a dated amendment assembled on 1 November 2026 at about 05:35 AEDT after Checkpoint 1; the 90 conflicts its agents raised are listed there and are to be filed as grouped decision requests. Row T-S21 has no cells yet.
+Each row's cells are the columns revision 2 names: the operation and property inspected; the semantic outcome; the permitted source of dependence and a contrasting closed case; the boundary and diagnostic origin; the effect of repeated calls, caller changes and pending-to-concrete binding; the controlling rule and test; and the reference observation from the Stage 1.2 capture. The cells of all 186 rows are in [RustResolver-CausalContract-Cells.md](RustResolver-CausalContract-Cells.md), a dated amendment assembled on 1 November 2026 at about 05:35 AEDT after Checkpoint 1; the 90 conflicts its agents raised are listed there and were filed as grouped requests D-14 through D-27, now decided by the qualified G6AU amendment. The G6AU amendment below applies the operator's D-12 through D-27 decisions; it supersedes conflicting historical cell text. T-S21 is now one added row, with cells in the dated amendment to the cells document.
 
 ### 3.1 Ledger rows
 
@@ -187,7 +187,7 @@ Each row's cells are the columns revision 2 names: the operation and property in
 | T-S18 | `admission.rs:241` | structural member contract requires semantic admission (D8 fail-closed) | to assign |
 | T-S19 | `admission.rs:256` | member requirement needs the condition evaluator | to assign |
 | T-S20 | `binding.rs:215` | constraint requires semantic admission (D8 fail-closed) | to assign |
-| T-S21 | `capture_uses.rs:34-39` (`capture_recipe`), reached from `argument_uses.rs` `complete_application_use` | primary fallback among several candidates whose receiver or supplied arguments carry evidence: the Stage 2 containment fails closed until slice 1 records the rejection decisions (added at Checkpoint 1 at the request of both Stages 2-4 reviewers, Code P3-1 and State P3-1; pending D-12, outside the frozen count until decided) | P3-011, P3-001 |
+| T-S21 | `capture_uses.rs:34-39` (`capture_recipe`), reached from `argument_uses.rs` `complete_application_use` | primary fallback among several candidates whose receiver or supplied arguments carry evidence: the Stage 2 containment fails closed until slice 1 records the rejection decisions (added at Checkpoint 1 at the request of both Stages 2-4 reviewers, Code P3-1 and State P3-1; D-12 approved 1 November 2026 in G6AU; one added row outside the frozen 186) | P3-011, P3-001 |
 
 ### 3.3 Diagnostic-code decisions
 
@@ -254,8 +254,8 @@ Each memoized selection of an application records:
 | Application | The interned application term and its primary family |
 | Outcome | Primary, selected specialization, pending, no implementation, ambiguity (with the undominated candidates) or hard failure (with its diagnostic origin) |
 | Bindings | The selected candidate's captures with the input paths that supplied them |
-| Rejections | One entry per candidate that did not survive, in registration order |
-| Requirement | Whether the primary requirement was evaluated and its outcome, when the primary is the result |
+| Rejections | One entry per candidate rejected by pattern, admission, replay or guard, in registration order; a viable dominated candidate is described by the outcome/ranking facts, not a rejection (D-24) |
+| Requirement | Whether the primary requirement was evaluated and its outcome, including a false primary after all registered specializations reject (D-19) |
 
 Each rejection entry records the candidate; the rejecting stage; a reason code from a closed set; the position of the decisive input as an input path or source anchor; and the inputs, as input path and facet pairs, that the decision depended on. Proposed reason codes:
 
@@ -288,11 +288,35 @@ Proposed default, a closed ordered list. The contract author may propose another
 | Slice | Scope | Closing rows | Growth generator |
 |---|---|---|---|
 | 1 | Unguarded matching plus primary fallback: one traversal in `Store::match_at` with an optional path recorder (the `InputPath` interner moved or injected from `Session.guard_proofs`); rejection causes taken from that traversal; the decision record for pattern-stage rejections and fallback | P3-001 (F1); closure cases 1-3 | 64 and 256 inapplicable specializations of one family, each rejected; record entries and pattern steps within 4.5x |
-| 2 | Conditions: one cache for condition results and condition proofs under their shared key of node, scope and environment (`resolve.rs:48`; `guard_proofs.rs:46-49`), with guard-stage rejection entries | Closure case 6 for guards | The existing guard chain at 256 and 1,024 levels (`probe_sources.rs` `nested_support_guard_proofs_reuse_prior_results_with_linear_work`) |
-| 3 | Defaults, admission, non-deduced replay and guards in the selected-capture service, with admission and replay rejection entries; mechanism per D-3 | Closure cases 4, 5 and 7 | 256 and 1,024 defaulted or admitted formals; 256 and 1,024 non-deduced patterns |
+| 2 | Conditions: one cache for condition results and condition proofs under their shared key of node, scope and environment (`resolve.rs:48`; `guard_proofs.rs:46-49`), with shared result/proof caching; guard-stage rejection entries are owned by slice 3 (D-20) | Closure case 6 for guards | The existing guard chain at 256 and 1,024 levels (`probe_sources.rs` `nested_support_guard_proofs_reuse_prior_results_with_linear_work`) |
+| 3 | Defaults, admission, non-deduced replay and guards, with admission, replay and guard rejection entries, through retained async/contextual-frame execution under D-28; differential checks remain during migration | Closure cases 4, 5 and 7 | 256 and 1,024 defaulted or admitted formals; 256 and 1,024 non-deduced patterns |
 
 Slice 2 is proposed because the hold names the two condition caches as an unproven cache and boundary combination (RustResolver-Phase3-Log.md 343-346); drop it if no row needs it. Slice 3 is a redesign rather than a refactor.
 
 ## 8. Decision requests
 
 Requests D-2 to D-6 are filed with recommendations in RustResolver-DecisionRequests.md. Further conflicts between observed reference behavior and the principle, inconsistencies within the reference, and proposed differences from baseline behavior on existing programs are filed there, grouped by construct and rule.
+
+
+## 9. G6AU operator amendment, 1 November 2026
+
+D-12 through D-27 are decided in [the decision record](RustResolver-DecisionRequests.md#operator-decisions-and-continuation-in-g6au-1-november-2026). The historical table and cells retain their source observations; the dated rulings govern expectations. Counts are **186 frozen rows plus 1 added row, T-S21**. The 242 frozen Gate A ledger rows and 458 contextual records are unchanged.
+
+- **Authoritative causes:** only the input property that decided the operation supplies dependence. Arity caused by a receiver signature, expanded length or nested argument is distinguished; a generic code cannot erase that origin (D-16). Signature admission reads Type; structural E_CONSTRAINT reads Member, while other constraints keep their own property (D-14, D-21). Unsupported services and reached body failures remain hard.
+- **Pending:** diagnose a failure already established by known operands, then classify it by evidence and boundary (D-17). A still-unresolved guard that can change selection keeps it pending; true/false rebinding must re-evaluate without cached winner or ambiguity leakage (D-20). One internal pending constructor is not required if observable behavior agrees.
+- **Registration and selection:** D-15 distinguishes identical patterns/signatures with identical normalized guards from merely equivalent signatures; D-19 distinguishes exhausted registered candidates plus a false primary from the primary-only requirement case. D-24 maps an early kind mismatch to the reference's substitution category for comparison without re-running matching. Independent sibling validation is mandatory even where no captured record exercises it.
+- **Boundaries:** member aliases pass evidence through; non-alias body barriers and no retry of a selected inner family remain (D-25). Nominal intent incompatibility is supported E_CONSTRAINT, while a genuinely unsupported check remains E_CONSTANT_UNSUPPORTED (D-22). Phase 4 result-surface proofs stay P4-041 and must separate immediate contract mismatch from an error inside the reached body (D-14).
+- **Provenance:** preserve the originating actual, capture and forwarding path, formal and declaration anchors now. Phase 6 L-022 completes the shared scalar/captured diagnostic presentation; temporary Phase 3 bracket positions are limitations, not a permanent semantic split (D-23).
+- **Scope:** D-26 moves only the named subcases to P4-047, L-052 and L-054. Other cells of the same Phase 3 rows still block Gate A. Retain every affected record and its service classification; do not change the frozen filters or hide unavailable results.
+
+P3-013 still requires all named code tests and rewrites, including T-C03, T-C21 and T-C22, to route through their owner. Evaluator failure-class mappings describe `garns_values` semantics rather than a second rejection policy. T-C23's guard-failure handling belongs to slice 3, not to an additional slice-2 replay. The later D-28 amendment replaces D-3(b)'s production re-run with retained execution; the old run remains a differential oracle during migration only.
+
+## 10. D-28 retained execution amendment, 1 November 2026
+
+The operator approved retained async/contextual-frame execution for slice 3 in place of D-3(b)'s production seeded re-run. [D-28](RustResolver-DecisionRequests.md#d-28-retained-execution-for-stage-3-slice-3-1-november-2026) is the authority; historical cells describing a seeded re-run retain their evidence but take their active mechanism from this amendment. No semantic cell or acceptance population is removed.
+
+1. **One authoritative execution.** Retain and resume the actual continuation and contextual frame across dependency waits. It emits the canonical outcome and cause recipe together. Do not restart completed prefixes to reconstruct a cause, and do not let a comparison run decide the production outcome. Share semantic identities, capture tails and cause recipes; caller evidence, positions and boundary interpretation stay in the per-use layer.
+2. **Scheduling preserves semantics.** LIFO scheduling must preserve ordered defaults and all mandatory known-sibling validation. Matching, admission, replay, guard and ranking decisions retain their rules. Under D-20 an outcome-affecting unresolved guard leaves selection pending without entering a definitive winner's body; true/false rebinding must recheck it. Preserve hard selected-body errors and the alias rules.
+3. **Waiting is not semantic pending.** `Poll::Pending` is an unfinished retained computation. Semantic pending is a completed result with a concrete-recheck obligation. Only completed outcomes enter the result memo; no scheduler wait, failure or cancellation can become a cached success. Record semantically significant context in query identity, while keeping the current caller's evidence and diagnostic positioning outside canonical facts.
+4. **Lifetime and cycles are observable.** Detect cycles through the actual contextual dependency chain and report its diagnostic before stack or executor exhaustion. Retire completed, failed, cancelled and abandoned work reliably; test cleanup and subsequent queries. Shared fan-in must not duplicate semantic evaluation or restart completed parent prefixes.
+5. **Migration and acceptance remain measured.** Keep old/new differential checks on each migrated path and closure cases 4, 5 and 7, with direct tests where the old path violates an approved rule. Re-run the production growth generators and count scheduler, join, cause construction, projection and retained-storage work. The isolated 18-test scheduler probe supports feasibility only; its 65,536-node fixture results are not resolver complexity or slice 3 closure evidence.

@@ -1,106 +1,53 @@
-//! Selected patterns project original uses, including shared pack tails.
-//! Semantic deduction remains the authority; these recipes record its causes.
-use super::capture_patterns::CapturePatternState;
-use super::guard_projection::{InputPath, ProjectionCaller};
-use super::guard_proofs::Facet;
+//! Causal projection consumes the record retained by authoritative selection.
+//! Records contain semantic identities and input paths, never a caller's token.
+use super::guard_projection::ProjectionCaller;
+use super::matching::MatchRecord;
 use super::reference_uses::{UseContext, UseFailure};
 use super::uses::EvidenceId;
 use super::*;
-use crate::declarations::model::{Entity, Id, ScopeId, SymbolId};
+use crate::declarations::model::{Entity, ScopeId, SymbolId};
 use crate::intern::map;
 use garns_syntax::Value;
 
-#[derive(Clone)]
-pub(super) struct CaptureRecipe {
-    captures: Vec<(SymbolId, u32)>,
-    causes: Vec<(u32, Facet)>,
-    candidate: SymbolId,
-    matched: bool,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CandidateState {
+    PatternRejected,
+    AdmissionRejected,
+    ReplayRejected,
+    GuardRejected,
+    Pending,
+    Viable,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct CandidateDecision {
+    pub candidate: SymbolId,
+    pub matching: MatchRecord,
+    pub state: CandidateState,
+    /// A strictly dominated candidate is retained for audit but cannot change the choice.
+    pub needed_for_choice: bool,
+    /// A hard failure ends selection at this stage; it is never a candidate rejection.
+    pub failure: Option<&'static str>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum SelectionOutcome {
+    Pending,
+    Primary,
+    Selected(SymbolId),
+    NoImplementation,
+    Ambiguous(Vec<u32>),
+    HardFailure(&'static str),
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct SelectionDecision {
+    pub primary: SymbolId,
+    pub outcome: SelectionOutcome,
+    pub candidates: Vec<CandidateDecision>,
 }
 
 impl<'a> Session<'a> {
-    fn capture_recipe(
-        &mut self,
-        term: TermId,
-        primary: SymbolId,
-        selected: SymbolId,
-        depth: usize,
-    ) -> Result<CaptureRecipe> {
-        self.store.frame(depth)?;
-        let registry = self
-            .registries
-            .get(&primary)
-            .ok_or_else(|| Failure::new("E_INTERNAL", "selected body lost its registry"))?;
-        if registry.candidates().len() != 1 {
-            return Err(Failure::new(
-                "E_CONSTANT_UNSUPPORTED",
-                "multiple selected candidates need selection-use recipes",
-            ));
-        }
-        let candidate = registry.candidates()[0];
-        let candidate_symbol = SymbolId::from_index(candidate.id as usize);
-        let Term::Application {
-            family, arguments, ..
-        } = *self.store.term(term)
-        else {
-            return Err(Failure::new(
-                "E_INTERNAL",
-                "selected body lost its application",
-            ));
-        };
-        let Term::Family { signature, .. } = *self.store.term(family) else {
-            return Err(Failure::new(
-                "E_INTERNAL",
-                "selected body lost its signature",
-            ));
-        };
-        let Term::Pack(patterns) = *self.store.term(candidate.pattern) else {
-            return Err(Failure::new(
-                "E_INTERNAL",
-                "selected body lost its argument pattern",
-            ));
-        };
-        let formals = self.store.signature_of(signature).formals.clone();
-        let mut state = CapturePatternState::default();
-        let mut matched = true;
-        for (index, formal) in formals.iter().enumerate() {
-            let path = self
-                .guard_proofs
-                .paths
-                .intern(InputPath::Root(formal.symbol))
-                .0;
-            matched = self.capture_pattern_use(
-                self.store.element(patterns, index).unwrap(),
-                self.store.element(arguments, index).unwrap(),
-                path,
-                &mut state,
-                depth + 1,
-            )?;
-            if !matched {
-                break;
-            }
-        }
-        let mut captures = state.captures;
-        let causes = state.causes;
-        if !matched && selected != primary {
-            return Err(Failure::new(
-                "E_CONSTANT_UNSUPPORTED",
-                "selected admission decisions need complete use recipes",
-            ));
-        }
-        if !matched {
-            captures.clear();
-        }
-        let mut captures = captures.into_iter().collect::<Vec<_>>();
-        captures.sort_unstable_by_key(|&(symbol, _)| symbol);
-        Ok(CaptureRecipe {
-            captures,
-            causes,
-            candidate: candidate_symbol,
-            matched,
-        })
-    }
-
     pub(super) fn selected_context_use(
         &mut self,
         term: TermId,
@@ -112,19 +59,82 @@ impl<'a> Session<'a> {
         scope: ScopeId,
         depth: usize,
     ) -> std::result::Result<(UseContext, EvidenceId), UseFailure> {
+        if self.retained_selections.contains_key(&term) {
+            return self.retained_context_use(
+                term,
+                selected,
+                environment,
+                context,
+                at,
+                scope,
+                depth,
+            );
+        }
         let closed = self.uses.closed();
-        let recipe = if let Some(recipe) = self.capture_recipes.get(&term) {
-            recipe.clone()
-        } else {
-            let recipe = self
-                .capture_recipe(term, primary, selected, depth + 1)
-                .map_err(|failure| UseFailure {
-                    diagnostic: self.diagnostic(failure, at, scope),
-                    evidence: closed,
-                })?;
-            self.capture_recipes.insert(term, recipe.clone());
-            recipe
+        let record = self
+            .selection_decisions
+            .get(&term)
+            .cloned()
+            .ok_or_else(|| UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_INTERNAL",
+                        "selected application lost its authoritative decision",
+                    ),
+                    at,
+                    scope,
+                ),
+                evidence: closed,
+            })?;
+        let recorded_selected = match record.outcome {
+            SelectionOutcome::Primary => Some(primary),
+            SelectionOutcome::Selected(symbol) => Some(symbol),
+            _ => None,
         };
+        if record.primary != primary || recorded_selected != Some(selected) {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new("E_INTERNAL", "selected application changed its primary"),
+                    at,
+                    scope,
+                ),
+                evidence: closed,
+            });
+        }
+        let mut selected_context = context;
+        let mut evidence = closed;
+        for candidate in &record.candidates {
+            if !candidate.needed_for_choice {
+                continue;
+            }
+            let (candidate_context, cause) = self.candidate_context_use(
+                term,
+                candidate,
+                environment,
+                context,
+                at,
+                scope,
+                depth + 1,
+            )?;
+            evidence = self.uses.join(evidence, cause);
+            if candidate.candidate == selected {
+                selected_context = candidate_context;
+            }
+        }
+        Ok((selected_context, evidence))
+    }
+
+    fn candidate_context_use(
+        &mut self,
+        term: TermId,
+        recipe: &CandidateDecision,
+        environment: EnvironmentId,
+        context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<(UseContext, EvidenceId), UseFailure> {
+        let closed = self.uses.closed();
         let site = self.use_site(at, scope);
         let caller = ProjectionCaller {
             context,
@@ -132,7 +142,8 @@ impl<'a> Session<'a> {
             site,
         };
         let mut bindings = map();
-        for (symbol, path) in recipe.captures {
+        for &(symbol, path) in &recipe.matching.captures {
+            self.store.counters.selection_projections += 1;
             let argument = self
                 .guard_projected_input(path, caller, depth + 1)
                 .map_err(|failure| UseFailure {
@@ -142,7 +153,8 @@ impl<'a> Session<'a> {
             bindings.insert(symbol, argument);
         }
         let mut evidence = closed;
-        for (path, facet) in recipe.causes {
+        for &(path, facet) in &recipe.matching.causes {
+            self.store.counters.selection_projections += 1;
             let argument = self
                 .guard_projected_input(path, caller, depth + 1)
                 .map_err(|failure| UseFailure {
@@ -152,8 +164,21 @@ impl<'a> Session<'a> {
             let cause = facet.project(&self.uses.get(argument));
             evidence = self.uses.join(evidence, cause);
         }
-        if !recipe.matched {
+        if !recipe.matching.matched {
             return Ok((context, evidence));
+        }
+        if recipe.matching.replay {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new(
+                        "E_CONSTANT_UNSUPPORTED",
+                        "non-deduced selected checks need replay-use recipes",
+                    ),
+                    at,
+                    scope,
+                ),
+                evidence: closed,
+            });
         }
         let candidate = recipe.candidate;
         let candidate_environment = self
@@ -263,7 +288,8 @@ impl<'a> Session<'a> {
             })?
         {
             if !self.guard_proof_supported(expression)
-                || (selected != primary && !self.evaluated_guard_only(expression))
+                || (recipe.state == CandidateState::Viable
+                    && !self.evaluated_guard_only(expression))
             {
                 return Err(UseFailure {
                     diagnostic: self.diagnostic(
@@ -287,10 +313,10 @@ impl<'a> Session<'a> {
                 at,
                 depth + 1,
             )?;
-            if outcome == Some(false) && selected == primary {
+            if outcome == Some(false) && recipe.state == CandidateState::GuardRejected {
                 return Ok((caller.context, proof));
             }
-            if outcome != Some(true) || selected == primary {
+            if outcome != Some(true) || recipe.state == CandidateState::GuardRejected {
                 return Err(UseFailure {
                     diagnostic: self.diagnostic(
                         Failure::new(
@@ -304,7 +330,7 @@ impl<'a> Session<'a> {
                 });
             }
             evidence = self.uses.join(evidence, proof);
-        } else if selected == primary {
+        } else if recipe.state == CandidateState::GuardRejected {
             return Err(UseFailure {
                 diagnostic: self.diagnostic(
                     Failure::new(

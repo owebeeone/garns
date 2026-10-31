@@ -1,6 +1,6 @@
 {
  "schema": "garns.candidate-carryover.v1",
- "note": "Programs that only candidate-route tests checked, with the promoted resolver's diagnostic codes at the Rust plan Phase 0 baseline. routes_disagree marks programs where the two routes implement different rules (RustResolver-Phase0-Log.md). decision records the operator decision for a disagreeing case; rust_expected_codes, when present, is the Rust resolver's expected outcome where it deliberately differs from the Python reference.",
+ "note": "Programs that only candidate-route tests checked, with the promoted resolver's diagnostic codes at the Rust plan Phase 0 baseline. routes_disagree marks programs where the two routes implement different rules (RustResolver-Phase0-Log.md). decision records, for every disagreeing case, the operator decision (P0-1) or why the case is not a rule conflict (RustResolver-Phase0-Log.md section 5); rust_expected_codes, when present, is the Rust resolver's expected outcome where it deliberately differs from the Python reference.",
  "cases": [
   {
    "origin": "test_concepts_candidate.CandidateConceptTests.test_concept_cycle_is_hard",
@@ -482,7 +482,8 @@
     "E_NAME"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_canonical_matching_patterns_with_distinct_guards_remain_eligible",
@@ -601,7 +602,8 @@
     "E_NAME"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
@@ -900,7 +902,8 @@
    "routes_disagree": true,
    "candidate_outcome": [
     "UNSUPPORTED"
-   ]
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_registration_forms_closed_actuals_without_target_selection_or_effects",
@@ -1086,7 +1089,8 @@
     "E_NAME"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
@@ -1143,7 +1147,8 @@
     "E_NAME"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_true_or_skips_wrapper_but_does_not_hide_needed_invalid_alias",
@@ -1321,7 +1326,8 @@
    "routes_disagree": true,
    "candidate_outcome": [
     "UNSUPPORTED"
-   ]
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
   },
   {
    "origin": "test_creation_sfinae.CreationSfinaeTests.test_public_parameter_visibility_also_applies_outside_sfinae",
@@ -1391,7 +1397,8 @@
    "routes_disagree": true,
    "candidate_outcome": [
     "UNSUPPORTED"
-   ]
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
   },
   {
    "origin": "test_creation_sfinae.CreationSfinaeTests.test_valid_but_losing_candidate_does_not_publish_usage",
@@ -1435,7 +1442,8 @@
     "E_NAME"
    ],
    "routes_disagree": true,
-   "candidate_outcome": null
+   "candidate_outcome": null,
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): a collector-only test with a missing import file"
   },
   {
    "origin": "test_module_collector.ModuleCollectorTests.test_module_kinds_and_exported_creation_are_preserved",
@@ -1719,7 +1727,8 @@
    "routes_disagree": true,
    "candidate_outcome": [
     "UNSUPPORTED"
-   ]
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
   },
   {
    "origin": "test_module_creation.ModuleCreationTests.test_unused_module_family_still_checks_declared_parameter_kinds",
@@ -1832,7 +1841,8 @@
    "routes_disagree": true,
    "candidate_outcome": [
     "UNSUPPORTED"
-   ]
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
   }
  ]
 }

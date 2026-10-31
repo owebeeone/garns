@@ -243,12 +243,13 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
         let result = self
             .session
             .admit_source(&slot, actual, self.at, self.scope);
+        let context = self.session.admission_context(&slot);
         if let Err(error) = &result
             && let Some(causal) = &mut self.causal
             && let Some(argument) = causal.current
         {
             let argument = self.session.uses.get(argument);
-            causal.failure = rules::admission_failure_facet(error.code).project(&argument);
+            causal.failure = rules::admission_failure_facet(error.code, context).project(&argument);
         }
         result
     }
@@ -269,9 +270,7 @@ impl<'a> BindingHost for SourceBinding<'_, 'a> {
 }
 
 fn untyped_pack_error(mut error: Diagnostic) -> Diagnostic {
-    if rules::untyped_empty_list(error.code, &error.message) {
-        error.code = "E_PACK_ELEMENT_UNTYPED";
-    }
+    error.code = rules::pack_element_error_code(error.code, &error.message);
     error
 }
 
@@ -521,8 +520,11 @@ impl<'a> Session<'a> {
                 };
                 self.admit_source(&slot, argument.term, at, scope)
                     .map_err(|diagnostic| UseFailure {
-                        evidence: rules::admission_failure_facet(diagnostic.code)
-                            .project(&argument),
+                        evidence: rules::admission_failure_facet(
+                            diagnostic.code,
+                            self.admission_context(&slot),
+                        )
+                        .project(&argument),
                         diagnostic,
                     })
             });
@@ -573,6 +575,35 @@ impl<'a> Session<'a> {
         })
     }
 
+    fn admission_context(&self, slot: &Slot) -> rules::AdmissionContext {
+        let Slot::Fixed {
+            domain,
+            constraint: Some(expected),
+            ..
+        } = slot
+        else {
+            return rules::AdmissionContext::General;
+        };
+        if *domain == Domain::only(Category::Value) {
+            return rules::AdmissionContext::Value;
+        }
+        if matches!(
+            self.store.term(self.store.unalias(*expected)),
+            Term::Surface(_)
+        ) || matches!(
+            self.constraint_kind(*expected),
+            Some(
+                crate::declarations::kinds::Kind::Signature
+                    | crate::declarations::kinds::Kind::Record
+                    | crate::declarations::kinds::Kind::ValueType
+                    | crate::declarations::kinds::Kind::Context
+            )
+        ) {
+            return rules::AdmissionContext::Structural;
+        }
+        rules::AdmissionContext::General
+    }
+
     pub(super) fn admit_source(
         &mut self,
         slot: &Slot,
@@ -601,6 +632,37 @@ impl<'a> Session<'a> {
                 return Ok(());
             }
             if self.compatible(actual, *expected, at, scope)? {
+                return Ok(());
+            }
+            return self.fail(
+                "E_CONSTRAINT",
+                "argument does not satisfy its constraint",
+                at,
+                scope,
+            );
+        }
+        // D-22: nominal intent membership of a formed constant is decidable from
+        // its type. It does not evaluate the intent's predicate or re-form a capture.
+        if let Slot::Fixed {
+            domain,
+            constraint: Some(expected),
+            default,
+            family,
+        } = slot
+            && *domain == Domain::only(Category::Value)
+            && self.constraint_kind(*expected) == Some(crate::declarations::kinds::Kind::Intent)
+            && let Term::Constant { ty, .. } = *self.store.term(self.store.unalias(actual))
+        {
+            let kind_only = Slot::Fixed {
+                domain: *domain,
+                constraint: None,
+                default: *default,
+                family: *family,
+            };
+            self.store
+                .admit(&kind_only, actual)
+                .map_err(|error| self.diagnostic(error, at, scope))?;
+            if self.compatible(ty, *expected, at, scope)? {
                 return Ok(());
             }
             return self.fail(

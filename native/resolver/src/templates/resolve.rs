@@ -36,6 +36,8 @@ pub struct Session<'a> {
     lexical_environments: Map<(EnvironmentId, SymbolId), EnvironmentId>,
     pub(super) registries: Map<SymbolId, Registry>,
     pub(super) selected: Map<TermId, (SymbolId, EnvironmentId)>,
+    pub(super) retained_family_eligibility: Map<(SymbolId, EnvironmentId, bool), bool>,
+    pub(super) retained_interface_proofs: Map<TermId, super::guard_proofs::RecipeId>,
     pub(super) registered: bool,
     pub(super) registration_failure: Option<Diagnostic>,
     pub(super) registration_diagnostics: Vec<Diagnostic>,
@@ -47,8 +49,11 @@ pub struct Session<'a> {
     pub(super) guard_syntax: Map<(SymbolId, bool), Option<&'a Value>>,
     pub(super) condition_results: Map<(usize, ScopeId, EnvironmentId), Memo<Option<bool>>>,
     pub(super) guard_proofs: super::guard_proofs::GuardProofs,
-    pub(super) capture_recipes: Map<TermId, super::capture_uses::CaptureRecipe>,
+    pub(super) selection_decisions:
+        Map<TermId, std::rc::Rc<super::capture_uses::SelectionDecision>>,
     pub(super) candidate_environments: Map<(TermId, SymbolId), Option<EnvironmentId>>,
+    pub(super) retained_selections:
+        Map<TermId, std::rc::Rc<super::retained_selection::RetainedSelection>>,
     pub(super) alias_uses:
         Map<(SymbolId, EnvironmentId, uses::Token, uses::UseEnvironmentId), Memo<uses::UseId>>,
     pub(super) active_alias_uses: Map<(SymbolId, EnvironmentId), ()>,
@@ -150,6 +155,8 @@ impl<'a> Session<'a> {
             lexical_environments: map(),
             registries: map(),
             selected: map(),
+            retained_family_eligibility: map(),
+            retained_interface_proofs: map(),
             registered: false,
             registration_failure: None,
             registration_diagnostics: Vec::new(),
@@ -161,8 +168,9 @@ impl<'a> Session<'a> {
             guard_syntax: map(),
             condition_results: map(),
             guard_proofs: super::guard_proofs::GuardProofs::default(),
-            capture_recipes: map(),
+            selection_decisions: map(),
             candidate_environments: map(),
+            retained_selections: map(),
             alias_uses: map(),
             active_alias_uses: map(),
             use_queries: map(),
@@ -657,9 +665,8 @@ impl<'a> Session<'a> {
                     );
                 };
                 if let Some(&environment) = self.application_environments.get(&term) {
-                    return self
-                        .select_body(term, symbol, environment, at, scope)
-                        .map(Some);
+                    let selected = self.select_body(term, symbol, environment, at, scope)?;
+                    return Ok((!self.retained_selection_pending(term)).then_some(selected));
                 }
                 let formals = &self.store.signature_of(signature).formals;
                 let bindings = formals
@@ -669,8 +676,8 @@ impl<'a> Session<'a> {
                     .collect();
                 let environment = self.store.owned_environment(environment, symbol, bindings);
                 self.application_environments.insert(term, environment);
-                self.select_body(term, symbol, environment, at, scope)
-                    .map(Some)
+                let selected = self.select_body(term, symbol, environment, at, scope)?;
+                Ok((!self.retained_selection_pending(term)).then_some(selected))
             }
             _ => Ok(None),
         }
@@ -980,6 +987,13 @@ impl<'a> Session<'a> {
         });
         self.application_environments.insert(term, bound);
         let (selected, bound) = self.select_body(term, symbol, bound, at, scope)?;
+        if self.retained_selection_pending(term) {
+            let pending = self.store.intern(Term::PendingApplication {
+                family,
+                segments: vec![Segment::Known(arguments)],
+            });
+            return Ok((pending, selected, bound));
+        }
         Ok((term, selected, bound))
     }
 

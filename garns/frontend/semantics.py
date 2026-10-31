@@ -170,6 +170,9 @@ def _expression(r, node, scope, env, expected=None):
             elif step.kind == 'without':
                 for field in step.fields:
                     r.member(ref, field, scope, step.syntax)
+            else:
+                r.error('E_UNSUPPORTED_REFERENCE_CONTEXT',
+                        'reference semantics not implemented for '+step.kind, step.syntax, scope)
             observe_step(ref, step.syntax)
         return ref
     if kind in {'postfix', 'expr_call'}:

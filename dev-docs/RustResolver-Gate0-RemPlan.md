@@ -222,3 +222,40 @@ Not part of this revision:
 2. **Route to zt-magenta.** Code reaches the Windows host as files copied over SSH into scratch clones of `521a8b0` (`D:\projects\limbo\garns-g0rem-*`, each a local clone of a clone of a pushed commit, as A-3 describes), never by a commit or push. The revision's Windows tree is the base clone plus the exact patch, and its git tree hash must equal the Mac revision's tree hash; that equality is part of the re-verdict tuple. The lane, its `.venv` and `garns-ref-capture` are not modified.
 3. **Commit.** The single remediation commit, its push and any tag remain the operator's instruction (revision 2 line 66). Until then the reviewed object is the base `521a8b0` plus the integrated patch, identified by its SHA-256.
 4. **D-11** is filed for the `garns_values` crate amendment named in Safety P3-3's row.
+
+## 7. G6AU integration clarification, 1 November 2026
+
+The operator approved D-13 (a) with the other D-12–D-27 recommendations and asked
+development to continue in G6AU. The scope above remains bounded by D-7 (a). Recovery
+uses the unfinished round-1 patches based on `521a8b0`; integration uses G6AU member
+base `8c7585f36ea4dded412a16325a3f238f43dcb2cb`, preserving the later Stage 2 and Stage 4
+implementations. The updated checkpoint identifies the exact source manifest and patch;
+there is no new commit or push authorization. Source files copied to isolated Windows
+scratch are checked byte-for-byte against that manifest. The reference lane, its
+installed tools, grammar, dependencies and unrelated production resolver modules remain
+unchanged by this remediation.
+
+D-13 excludes only the syntax-tree release cost that is identical without the handoff.
+It does not exclude work merely because that work moved to the resolver thread. The
+old binding's `summary` rendered creation terms on the Python thread. Moving that
+rendering to the sized thread fixes Safety P2-6, but its cost still belongs in the
+incremental handoff measurement. Therefore `render_ms` is reported explicitly and the
+decisive percentage is:
+
+```
+handoff_ms = call_ms + read_ms - parse_ms - release_ms - resolve_ms
+incremental_handoff_pct = 100 * (handoff_ms + render_ms) / (resolve_ms - render_ms)
+```
+
+`resolve_ms` includes thread start, resolution, rendering and join. Rendering is added
+to the numerator once and excluded from that denominator. The historical percentage
+`100 * handoff_ms / resolve_ms`, the release-inclusive historical reading
+`100 * (handoff_ms + release_ms) / resolve_ms`, all raw timings and the depth-1 fixed-cost
+breakdown remain in the evidence. This supersedes section 3 step 1's statement that
+rendering simply counts as resolution for the target. An arithmetic invariance test
+pins the result when rendering moves between timing regions. The unchanged 20% target
+applies at every measured shape/depth; the independent reviewers decide its acceptance.
+
+The previous dual NO-GO remains in force until the independent re-verdict. Recovering
+unfinished patches and passing component tests does not close Gate 0, and any
+unapproved baseline differences remain findings rather than new allowlist entries.

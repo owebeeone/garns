@@ -55,6 +55,9 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** failing. reproduced 03:12: the two-candidate variant resolves
 - **Closure:** the test passes un-ignored in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: the closure must also un-ignore the five held-back P3-001 tests in tests/reproductions.rs (D3, P13A, P17b, R1, program 451) and add one for P17 (E_ARGUMENT_KIND 7:59), per both Stages 2-4 re-reviews; un-ignoring the F1 test alone does not close it.
+- **History:** 2026-11-01, G6AU continuation approval: D-12 decided; Final closure restores all six held correctness tests and adds P17; acceptance of containment does not close this row.
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: The slice 1 candidate restores the six formerly ignored correctness tests in native/resolver/tests/reproductions.rs (F1, D3, P13A, P17b, R1 and program 451) as normal tests and adds p3_001_p17_later_independent_kind_error_stays_hard. All pass in the final affected-suite run. Parent review and the covered contextual comparison remain open, so this is implementation evidence, not acceptance closure. Acceptance state unchanged.
+
 
 ### P3-002: F2: first lookups of distinct earlier defaults stay linear
 
@@ -73,6 +76,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** passed. tests/reproductions.rs::f3_fixed_family_signature_keeps_the_missing_member_hard passes in the normal suite.
 - **Closure:** the test passes un-ignored in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft). 2026-11-01 06:17 AEDT failing to passed: tests/reproductions.rs::f3_fixed_family_signature_keeps_the_missing_member_hard passes in the normal suite; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 2 exit evidence.
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-004: No candidates, one rejection, several rejections, one viable, several viable with a unique winner, ambiguity, no implementation
 
@@ -82,6 +87,9 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Stage 3 not started
 - **Closure:** Stage 3 slice 1 test passes in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-19 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: New native/resolver/tests/selection_records.rs::p3_004_selection_outcomes_do_not_depend_on_candidate_order covers the slice 1 outcomes; p3_004_rejection_record_construction_and_projection_have_linear_work measures 64/256 inapplicable candidates. Matching unit tests retain decisive properties, repeated capture sites, shared tails, hard failures and one semantic traversal. Slice 3 primary-requirement/guard details, parent review and contextual comparison remain. Acceptance state unchanged.
+
 
 ### P3-005: Decisive supplied input versus decisive closed input with an unused supplied sibling; fixed declared type or signature versus varying value
 
@@ -91,6 +99,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Stage 3 not started
 - **Closure:** Stage 3 slice 1 test passes in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: New native/resolver/tests/selection_records.rs::p3_005_one_semantic_selection_preserves_each_callers_failure_boundary and matching::recorded_failure_keeps_only_the_decisive_input_property pass in the slice 1 candidate. They are evidence for the current subset, not closure of later default/admission/guard proof cases. Acceptance state unchanged.
+
 
 ### P3-006: Adding, removing or reordering an inapplicable candidate, or replacing an unused argument, changes no unrelated hard or soft classification
 
@@ -100,6 +110,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Stage 3 not started
 - **Closure:** Stage 3 slice 1 test passes in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: New native/resolver/tests/selection_records.rs::p3_006_unused_argument_and_inapplicable_candidate_do_not_supply_a_cause and p3_006_dominated_candidates_do_not_lend_their_guard_dependence_to_the_winner pass. The dominated-candidate reference difference is in approved D-9; its Stage 5 population sizing remains open. Acceptance state unchanged.
+
 
 ### P3-007: Written scalar or default versus formed captured element; empty, one and many-element packs; shared tails; nested constructor captures
 
@@ -127,6 +139,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Stage 3 not started
 - **Closure:** Stage 3 slice 2 test passes in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: Slice 1 caller-boundary evidence is native/resolver/tests/selection_records.rs::p3_005_one_semantic_selection_preserves_each_callers_failure_boundary. It does not close the full guard/cache/nested-context matrix assigned to later slices. Acceptance state unchanged.
+
 
 ### P3-010: Selected-body errors, ambiguity, cycles, budget exhaustion and unsupported services stay hard; failed work never becomes a cached success
 
@@ -145,6 +159,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** passed. tests/containment.rs (5 tests) pass; F1-class programs fail closed, closed-input fallbacks keep their c46fa30 diagnostics; P3-001 stays open for Stage 3.
 - **Closure:** a direct containment test passes in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 05:27 AEDT note, no state change: the containment's reach is recorded as both Stages 2-4 reviewers asked (Code P3-1, State P3-1): contract row T-S21, pending D-12; five held-back P3-001 tests in tests/reproductions.rs and two normal-suite pins in tests/containment.rs (Stage 2 remediation); Gate A records that can reach the path: at most 11 of 458, all non-speculative with frames only, exact count at Stage 5. 2026-11-01 06:17 AEDT unimplemented to passed: tests/containment.rs (5 tests) pass; F1-class programs fail closed, closed-input fallbacks keep their c46fa30 diagnostics; P3-001 stays open for Stage 3; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 2 exit evidence.
+- **History:** 2026-11-01, G6AU continuation approval: D-12 decided; Containment accepted only until slice 1; T-S21 is one added contract row. The 11/458 population is an upper bound.
+
 
 ### P3-012: Facet projection is one operation with an exhaustive match used by every consumer
 
@@ -163,6 +179,9 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Stage 2 not started
 - **Closure:** a test pins each list's contents and the Stage 0 inventory sites all use the definition
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: rules.rs owns the five list families and the four sites of review Code P3-2 (accepted at 0676d3c); the row stays open because contract rows T-C03 (guard_uses.rs:103), T-C21 (specializations.rs:322) and T-C22 (source_binding.rs:273) still decide inline (RustResolver-Stages2-4-ReviewCode-1.md observation 2): route them, or obtain an operator decision narrowing the row.
+- **History:** 2026-11-01, G6AU continuation approval: D-14, D-16, D-21 decided; Finish T-C03, T-C21 and T-C22 routing as well as approved policy changes. Select facets by the operation that failed, not a global code-only substitution.
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: The slice 1 registration site now routes its specialization-kind rewrite through the common rules helper. The coordinated admission/rule-owner patch addresses the other residual sites; review and full ownership validation remain pending. Acceptance state unchanged.
+
 
 ### P3-014: Contextual replay of the record parts accepted at Checkpoint 1 matches the reference
 
@@ -316,6 +335,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Counters (native/resolver/src/templates/model.rs:180-196) have no semantic lookup field; Store::binding (model.rs:494-519) counts nothing (ConvergenceReview-2026-11-01.md:121)
 - **Closure:** semantic lookup and index-update accounting per R2 instructions Stage 4 (line 253); related to P3-002
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: Counters.environment_steps and the Core::lookup counting were accepted at 0676d3c with Stage 4; the row's other counters remain.
+- **History:** 2026-11-01, G6AU-S3-1 implementation checkpoint: Slice 1 now counts matching steps, candidate decision records, cause records, paths and projections. At 64/256 inapplicable candidates they are 130/514, 65/257, 65/257, 2/2 and 64/256 respectively; warm queries reuse records. This does not certify the other counter dimensions or close this row. Acceptance state unchanged.
+
 
 ### P3-031: Template-path budget diagnostic keeps E_ALIAS_LIMIT, positioned at the recursion site, naming limit and option
 
@@ -415,6 +436,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** passed. expansions.expected:1; template_sources.rs:20-33,665-686; peeling.expected:2; suite 140/140 (RustResolver-ConvergenceReview-2026-11-01.md:42)
 - **Closure:** Recorded: the cited golden and source tests run in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as passed (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-042: Elementwise expansion Box[Args]... with empty, one-element and many-element packs
 
@@ -460,6 +483,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test rechecks after binding; the general rechecking driver is not finished (RustResolver-Phase3-Log.md:143-145,277); substitution and replay pass pending terms through unchanged (matching.rs:531; specializations.rs:832)
 - **Closure:** A source test shows the pending result, then success and a positioned mismatch for the same expansion
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-17 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-047: D3 restriction errors: E_PACK_UNEXPANDED (receiver and parse cases are the 714, 715 and 5.1:699 rows)
 
@@ -523,6 +548,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test; path at resolve.rs:888-902; coverage of pending receivers is listed as remaining (RustResolver-Phase3-Log.md:277)
 - **Closure:** A source test of the pending, family and value outcomes
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-054: F[] on a defaulted family: defaults fill the fixed formals
 
@@ -559,6 +586,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Only guard-context cases, checked by code only (probe_sources.rs:450,454); the unguarded path at constants.rs:239-240 is untested; resolve.rs:913-914 also gives this code for receivers that are neither families nor values
 - **Closure:** An unguarded source test asserts the code and position
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-058: F[] with a pending receiver stays pending
 
@@ -568,6 +597,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test; path at resolve.rs:888-902; the general rechecking driver is not finished (RustResolver-Phase3-Log.md:143-145)
 - **Closure:** A source test of the pending and the bound results
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-059: F and F[] keep distinct identities
 
@@ -586,6 +617,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Kernel only; no source program in the suite. Scratch source run at c46fa30 selected [T, U] (native/resolver/src/templates/matching.rs:379-412)
 - **Closure:** Source test or golden selecting [T, U] for F[Integer, Text] in both declaration orders, in the normal suite
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-24 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-061: D4 row 2: [T, Rest...] vs [Integer, Rest...] on [Integer, B] selects [Integer, Rest...]
 
@@ -631,6 +664,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No ordering test. As written (type formals) registration fails E_SPECIALIZATION_KIND (specializations.rs:322-331; type formals reject modules, also garns/frontend/template_core.py:11-18). With module formals a scratch run selected the second in both orders
 - **Closure:** Decision request fixing the example's formal kinds (plan 222); then a source test in both orders
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-27 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-066: D4 row 7: [Tuple[Integer, A...], Tuple[B...]] vs [Tuple[A...], Tuple[Integer, B...]] is ambiguous
 
@@ -640,6 +675,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test. Scratch with module formals: E_SPECIALIZATION_AMBIGUOUS 5:33; as written, E_SPECIALIZATION_KIND at registration
 - **Closure:** Same kind decision as row 6; source test with code and position in both orders
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-27 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-067: Nested sequence patterns F[Box[H, T...]]
 
@@ -730,6 +767,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No per-case cross-form test. Open pending terms differ: PendingPackIndex (indexing.rs:118-129) vs PendingApplication (indexing.rs:203-206); scratch: F[Xs...[0]] != F[pack_element[0, Xs...]] while open. Codes and messages matched in scratch for true, -1 and 3
 - **Closure:** Cross-form matrix test; decide whether open pending identities must be equal
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-17 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-077: Box[Args]...[0] indexes the elementwise expansion
 
@@ -829,6 +868,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No resolver test; scratch gave all five codes, hard, positioned at the index (constants.rs:219-290)
 - **Closure:** Source test asserting codes and positions
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-088: H6 value template argument: dependent index error during immediate substitution is nonviable
 
@@ -838,6 +879,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** failing. Scratch at c46fa30: non-deduced replay gives hard E_CONSTANT_INVALID_VALUE 2:44 (replay errors propagate with ? at specializations.rs:651-665; existing-language P[T, X, X + 1] with T = Text is also hard). Probe route nonviable. Reference replays under interface(dependent=True) with can_reject (garns/frontend/specialization.py:229-236, 353-360)
 - **Closure:** Replay failures go through can_reject; source tests for both routes plus a closed contrast
 - **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-089: H6 value template argument: pending list and pending index stay pending, then resolve
 
@@ -847,6 +890,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test; scratch gave PendingValue, then 20 and 10 (constants.rs:102-104, 258-267)
 - **Closure:** Source test
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-17 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-090: H6 value template argument: selected element type checked against the formal's type
 
@@ -865,6 +910,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test; scratch gave E_CONSTANT_OPERAND_TYPE 'indexing requires a list' (constants.rs:268-274)
 - **Closure:** Confirm the code, then a source test
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-092: H6 pack element: first, last and chained index, including pattern positions
 
@@ -883,6 +930,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No resolver test; scratch gave all codes hard and positioned (constants.rs:219-290)
 - **Closure:** Source test with codes and positions
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-094: H6 pack element: dependent index error during immediate substitution is nonviable
 
@@ -901,6 +950,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No test; scratch gave a pending element, then equality with Tuple[20] (constants.rs:258-267)
 - **Closure:** Source test
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-17 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-096: H6 pack element: element type checked against an expected type at consumption
 
@@ -919,6 +970,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. E_PACK_ELEMENT_RUNTIME is constructed nowhere in native (grep; RustResolver-ConvergenceReview-20261101.md:167). Scratch: call step gives E_TYPE_FORM (indexing.rs:65-71); closed non-constant index left PendingIndex (constants.rs:258-260); string receiver E_CONSTANT_OPERAND_TYPE. Catalogue receivers may need Phase 5 resource services
 - **Closure:** Emit E_PACK_ELEMENT_RUNTIME per H3 and test runtime list, catalogue, non-constant index and string receivers
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16, D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-098: F[Limits[0]] and F[10] are the same instance
 
@@ -946,6 +999,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Use-site rule exists (binding.rs:243-256) but nothing reports it without a use: template entry points are Session::new/resolve only (resolve.rs:135, 215); declaration checks independent of use open (RustResolver-Phase3-Log.md:275, 278)
 - **Closure:** Source test asserting E_ARITY code and position for Bad in a program with no create or use, the pending Ok term, and both rechecks
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-101: Identity: an empty pack ('pack', ()) differs from an omitted or unbound pack formal.
 
@@ -982,6 +1037,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Fixed text 'use an explicit empty application F[]' without the family name (binding.rs:148-155); template diagnostics carry no related notes (resolve.rs:176-186); open per RustResolver-Phase3-Log.md:275
 - **Closure:** Direct test asserting the family name and 'Store[]' in the message and a related note positioned at the capture site
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-23 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-105: Deduction: module M candidate nonviable for captured Store; family-formal candidate selected.
 
@@ -1027,6 +1084,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Rule at binding.rs:298-302; no explicit family-formal binding test; rule text and position unasserted
 - **Closure:** Source test of Takes[Pair] asserting code, rule text and position
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-110: H2 worked row: module M[type T, type U=Text] with Tuple satisfies; M[X] gives Tuple[X, Text].
 
@@ -1054,6 +1113,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. binding.rs:295-297; kernel assertion templates.rs:232 checks no code; no source test
 - **Closure:** Source test of TakesAll[Head] asserting code, rule and position
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-113: H2 worked row: module M[type T, ...Xs] with Head satisfies.
 
@@ -1072,6 +1133,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. binding.rs:295-296; no explicit binding test
 - **Closure:** Source test of TakesAll[Box] asserting code, rule and position
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-115: H2 worked row: module M[target T] with Box is E_FAMILY_SIGNATURE (kind).
 
@@ -1081,6 +1144,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Kind rule binding.rs:327-328; no test
 - **Closure:** Source test asserting code, rule and position
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-116: H2 worked row: M[module G[type T]] with W[module G[type T, type U]] is E_FAMILY_SIGNATURE (nested, reversed).
 
@@ -1090,6 +1155,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Contravariant recursion binding.rs:339-341; no exact test
 - **Closure:** Source test of TakesW[W] asserting code and the nested rule
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14, D-15 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-117: H2 worked row: M[module G[type T, type U]] with W[module G[type T]] is E_FAMILY_SIGNATURE (nested, reversed).
 
@@ -1099,6 +1166,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. binding.rs:339-341; no exact test
 - **Closure:** Source test of TakesW2[W1] asserting code and the nested rule
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14, D-15 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-118: H2 worked row: M[module G[...Xs]] with W[module G[type T]] satisfies.
 
@@ -1162,6 +1231,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Mutual satisfies ties in matching.rs:191-205; keys differ by the defaulted flag (model.rs:563-572) so both register; no test
 - **Closure:** Source test asserting the ambiguity in both declaration orders
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-15 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-125: Family pattern variable whose signature the family does not satisfy is nonviable, with retained rejection evidence.
 
@@ -1171,6 +1242,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Nonviability holds but the reason is discarded: matching.rs:203 maps E_FAMILY_SIGNATURE to Ok(false); specializations.rs:628-635 skips without a record; message 735-743 lists no reasons; the evidence facet is P3-003's scope
 - **Closure:** Stage 3 decision-record test asserting the rejection entry and the unchanged outcomes
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-15 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-126: Seam: binding a family to a family formal checks satisfies only, never the supplied family's requires.
 
@@ -1189,6 +1262,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Formal requirements go through admit_source to satisfies (admission.rs:188-198; binding.rs:177-183); the success case uses identical signatures, so exact matching would also pass
 - **Closure:** Add a relaxed non-identical success (defaulted extra or pack) and a nested reversal case
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-21 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-128: D8 intent consumption success: a pack element passes the scalar constraint checks and binds like the scalar.
 
@@ -1216,6 +1291,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Store::admit fails closed for a non-equivalent constraint (binding.rs:197-218, via source_binding.rs:649-651); no test; reference scalar parity unverified (draft 361-365 suggests E_CONSTRAINT), decision request if they differ
 - **Closure:** Source test asserting code and position for FwdV[5].R and Val[5]
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-22 decided; Nominal intent incompatibility gives E_CONSTRAINT; only an actually unsupported check gives hard E_CONSTANT_UNSUPPORTED. Scalar and captured cases agree.
+
 
 ### P3-131: Untyped empty list as a pack element is E_PACK_ELEMENT_UNTYPED.
 
@@ -1351,6 +1428,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Code emitted at the bracket, not the element (native/resolver/src/templates/constants.rs:228-237; resolve.rs:904-911); template diagnostics carry no notes (resolve.rs:176-187); test asserts code only (native/resolver/tests/template_sources.rs:535-546)
 - **Closure:** Emit element position and formal note; tests for value and constant-list receivers and a pending receiver rechecked after binding
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-146: E_PACK_PATTERN: two tails, a non-last tail or an elementwise expansion in a specialization pattern
 
@@ -1378,6 +1457,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. No E_PACK_ELEMENT_RUNTIME in native at c46fa30 (git grep: none); a call step gives E_TYPE_FORM (native/resolver/src/templates/indexing.rs:65-71); hold lists it open (dev-docs/RustResolver-Phase3-Log.md:276)
 - **Closure:** Implement H3 runtime classification; positioned tests for call step, runtime list, catalogue and non-constant index elements
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-149: E_PACK_ELEMENT_UNTYPED: an untyped empty list captured as a pack element
 
@@ -1396,6 +1477,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Codes and pending asserted (native/resolver/tests/template_sources.rs:587-602), position only as column > 1; no note emitted (native/resolver/src/templates/indexing.rs:110-131; resolve.rs:176-187)
 - **Closure:** Emit the formal note; assert exact line, column and note for every shape; pending-then-concrete recheck
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-17 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-151: E_INDEX_EMPTY: empty brackets on an indexable value
 
@@ -1405,6 +1488,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Emitted at native/resolver/src/templates/constants.rs:239-240 and resolve.rs:913-914; asserted only inside requires supports(...) probes, without position (native/resolver/tests/probe_sources.rs:450, 454)
 - **Closure:** Explicit template-argument test asserting code and position, plus a pending receiver rechecked after binding
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16, D-18 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-152: E_NO_SPECIALIZATION is reused with retained rejection evidence
 
@@ -1486,6 +1571,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. native/resolver/tests/template_sources.rs:535-546 asserts the code only; position (native/resolver/src/templates/constants.rs:228-237) and pending receiver untested
 - **Closure:** Assert code and position; pending-receiver recheck test
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-161: Constraint implication beyond token identity is not proved; family-signature mismatch gives E_FAMILY_SIGNATURE
 
@@ -1513,6 +1600,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Fail-closed paths exist (native/resolver/src/templates/admission.rs:140-145; binding.rs:213-217); no test uses an intent-typed or unsupported constraint
 - **Closure:** Paired scalar and pack test asserting the same hard positioned E_CONSTANT_UNSUPPORTED
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-22 decided; Separate supported nominal incompatibility (E_CONSTRAINT) from genuinely unsupported checks (hard E_CONSTANT_UNSUPPORTED); neither silently accepts the base scalar.
+
 
 ### P3-164: Errors in explicitly written arguments stay hard, never candidate rejection
 
@@ -1558,6 +1647,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. No decision record at c46fa30; failed candidates are skipped without reasons (native/resolver/src/templates/specializations.rs:628-681)
 - **Closure:** Stage 3 slice 3 record test on guarded candidates showing stage, reason and one entry per candidate
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-20 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-169: Specializations belong to the family's source package; aliases do not transfer ownership
 
@@ -1621,6 +1712,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** failing. Scratch probe at c46fa30 (/private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/21c7da24-f4c0-46fc-a29c-eb0ec52aada9/scratchpad/c46/native/resolver/tests/ledger_probe.rs, log /private/tmp/claude-501/-Volumes-projects-limbo-garns-wz/21c7da24-f4c0-46fc-a29c-eb0ec52aada9/scratchpad/probe-all.log): value N:Integer, F:Boolean and L:Text candidates give E_DUPLICATE_SPECIALIZATION at the second value candidate for every query, both orders, also as sequence prefixes [value N:Integer, ...R] vs [value B:Boolean, ...R]. Pattern key keeps only the variable's domain (matching.rs:613-615; specializations.rs:181-210); a registration error then fails every query (specializations.rs:14-37). Type, one value and module candidates select correctly
 - **Closure:** Normal-suite source test with the five competing candidates selecting each kind in both declaration orders
 - **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-15 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-176: Integer versus Boolean: 1 and true stay distinct in identity and admission
 
@@ -1684,6 +1777,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No production test of odd or wrong-kind sequences. Scratch probe at c46fa30: all E_NO_SPECIALIZATION; odd tail positioned in the body (3:170)
 - **Closure:** Source test asserting the code and position for the four inputs
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-24 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-183: Alternative accepting patterns take inputs another Pairs pattern rejects
 
@@ -1693,6 +1788,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Alternative acceptance asserted only for module versus family (family_patterns.expected:4-5). Scratch probe at c46fa30: Pairs alternatives select as expected in both orders
 - **Closure:** Source test of the Pairs alternative in both declaration orders
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-24 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-184: Selected-body failure controls: errors inside a selected Pairs body are hard
 
@@ -1702,6 +1799,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Controls cover scalar and forwarding bodies, not a selected Pairs candidate with an alternative. Scratch probe at c46fa30: E_ARGUMENT_KIND 4:139 in both orders
 - **Closure:** Source test of the Pairs selected-body failure with the alternative present
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-23 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-185: Empty full specialization is selected exactly for the empty sequence
 
@@ -1738,6 +1837,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Source covers rows 2-3 only. Scratch probe at c46fa30 matched rows 1, 3, 5, 6, 7 with module X, module Y; the variadic plan's type X, type Y formals (variadic plan 222) give E_SPECIALIZATION_KIND
 - **Closure:** Source tests for every D4 row
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-27 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-189: Genuine duplicate patterns, including sequence patterns, are registration errors
 
@@ -1765,6 +1866,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Clauses filter before rank (specializations.rs:673-686); rank compares patterns only (matching.rs:379-413); no decision record yet
 - **Closure:** Stage 3 selection-record test showing guard decision causes and pattern-only ranking
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-20 decided; Unknown guards that can alter the result keep selection pending. Opposing B/not B guards with B unbound must not establish ambiguity; true/false controls each select uniquely.
+
 
 ### P3-192: Dependent mismatch before or after an independent invalid explicit element stays hard
 
@@ -1837,6 +1940,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No position assertion. Scratch probe at c46fa30: 5:28 and 6:33 at the brackets; forwarded at 2:45 in the body with no related note for the caller (draft 385-386)
 - **Closure:** Source test asserting codes and positions for the four shapes
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16, D-23 decided; Preserve receiver/signature, pack-length and nested-failure causes separately. First-provenance/notes are the final rule; bracket anchors are a temporary Phase 3 limitation under L-022.
+
 
 ### P3-200: Long-pack bounded behavior: linear work and no per-element recursion up to 65,536 elements
 
@@ -1873,6 +1978,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Scratch probe [b2-*] at c46fa30: Inner.R=2 (type+value candidates), 0 (type only); E_DUPLICATE at 1:47 and 1:88; import collision E_DUPLICATE c.garns:2:31. Nearest-scope lookup declarations/mod.rs:112-135; duplicate declarations/mod.rs:183-193; collision declarations/link.rs:147-152. No suite test asserts these; inheritance absent from the core (Phase2-Log 50).
 - **Closure:** Direct source test with the row ID asserting the shadowing selections and each E_DUPLICATE code, line, column and related note; inherited-ambiguity case tested once Phase 5 inheritance exists or assigned later by dated operator decision.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-26 decided; Only the inherited-ambiguity subcase is assigned to Phase 5 L-054. Shadowing, duplicate/import diagnostics and their positions remain this Gate A row.
+
 
 ### P3-204: Transparent aliases preserve type/value/module/family/component categories; Foo[X] yields its selected category, not AST shape
 
@@ -1891,6 +1998,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Scratch probe [b4-family-and-empty] at c46fa30: R=1; reversed E_NO_SPECIALIZATION 5:83; Tuple keeps Generic and Generic[]. Suite asserts together-capture identity only (template_sources.rs:573-585); consumption by formal kind only for separate captures (family_patterns.garns:22-23).
 - **Closure:** Direct source test with the row ID capturing both in one pack and consuming each through family and module formals in both orders, asserting identities and selections.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-24 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-206: Failing concrete nested application in explicit pack is hard despite outer fallback; dependent one pends, rechecks; barriers, budgets preserved
 
@@ -1918,6 +2027,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Scratch probe [b7-fixedprefix] at c46fa30: Second Integer/Boolean/Boolean, Count 0/0/1; [Text, "tail"] E_ARGUMENT_KIND at the application '[' 2:356, not the element 2:363 (binding.rs:146-157). No source FixedPrefix test; kernel tests are not source acceptance (R2 271).
 - **Closure:** Direct source test with the row ID asserting all bindings, Rest identity and the E_ARGUMENT_KIND line and column, with the position checked against R3 and plan section 3.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-23 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-209: Pairs matches zero/two/four elements via one primary pack slot; fixed prefix cannot be omitted or replaced by sequence
 
@@ -1936,6 +2047,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Scratch probe [b9-*] at c46fa30: Choose["x"]=0; Forward["x"] E_ARGUMENT_KIND 4:55 (body bracket); intent scalar/forwarded/candidate E_CONSTANT_UNSUPPORTED 6:36, 3:48, 6:93 (binding.rs:197-219; kept hard by bind_captures specializations.rs:791-805). No suite test; capture-site note unchecked; scalar Uses[5] parity with Python unverified.
 - **Closure:** Direct source tests with the row ID for the same Text element (fallback vs hard, positions, note) and intent consumption (hard E_CONSTANT_UNSUPPORTED), with the Stage 3 record showing pattern-stage rejection versus the body boundary.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-22, D-24, D-25 decided; Concrete Text forwarding remains hard; a transparent member alias may reject a genuinely dependent enclosing probe, without retrying the inner selection. Nominal intent mismatch is E_CONSTRAINT and a constrained candidate can be nonviable. Keep genuinely unsupported checks hard.
+
 
 ### P3-211: Audit the complete scalar-versus-captured admission matrix across every admission check.
 
@@ -1945,6 +2058,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Only value type, kind and surface E_CONSTRAINT are compared (template_sources.rs:454-466, 101-121); no filed matrix; family signature, intent, component and projection not compared scalar versus captured.
 - **Closure:** Filed matrix with one direct scalar-versus-captured test per check, cited by row ID, passing in the normal suite.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-26 decided; Only component/projection service cells are assigned to Phase 5 L-052. Kind, type, nominal intent, family-signature and supported structural comparisons remain Gate A.
+
 
 ### P3-212: H1 kind-mismatch diagnostic names the actual family, suggests its empty application, notes the capture site.
 
@@ -1954,6 +2069,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Hint is fixed text with placeholder F[] and no family name (binding.rs:148-149); Failure carries no notes (model.rs:200-204); resolution diagnostics start with empty related (resolve.rs:184).
 - **Closure:** Direct test asserting the family name, the Store[] suggestion and the capture-site note position, passing.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-23, D-25 decided; Concrete forwarding has the required hard diagnostic; aliases remain transparent under a genuinely dependent enclosing probe. Retain capture/formal/forwarding origins for L-022's shared final presentation.
+
 
 ### P3-213: Binding errors certain from declared kinds or arity are reported at the declaration, without any use.
 
@@ -1981,6 +2098,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. E_PACK_ELEMENT_RUNTIME is constructed nowhere at c46fa30 (git grep); call steps give E_TYPE_FORM (indexing.rs:65-72); non-template receivers E_TYPE_FORM (resolve.rs:916-921); probes E_CONSTANT_UNSUPPORTED (reference_uses.rs:338-348).
 - **Closure:** Direct tests per H3 runtime row asserting code and position, with the scalar route unchanged under R3.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-16 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-216: Filed per-templatable-kind matrix instead of assuming the category mapping proves H5.
 
@@ -2008,6 +2127,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. bind_captures returns at the first rejected capture before later defaults form (specializations.rs:791-803); causal recovery skips incomplete-prefix defaults and prefix-dependent constraints (source_binding.rs:469-471, 522-529).
 - **Closure:** Direct tests for a failed expansion or capture plus an independent sibling or default, and for prefix-dependent default and constraint, passing.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-24 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-219: Explicit coverage of every required pending receiver and default combination.
 
@@ -2026,6 +2147,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. Registration checks patterns, rule 4 and duplicates only (specializations.rs:139-214); rule 1 probes and type cycles fire only on resolution (resolve.rs:239); rule 3 only at selection (specializations.rs:699-714).
 - **Closure:** Direct no-use source test per rule asserting code and declaration position, passing.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-26 decided; Rules 1, 4 and 5 retain their applicable declaration/no-use checks. Rule 3 checks duplicate declarations when that body is selected; do not reject never-selected bodies solely for this rule.
+
 
 ### P3-221: Audit the seven D4 worked ordering rows, each as a test.
 
@@ -2080,6 +2203,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. E_CONSTANT_UNSUPPORTED at capture_uses.rs:87, 172, 211, 316; result-surface failures take closed evidence in the causal path (family_uses.rs:56-60, 186-189).
 - **Closure:** Stage 3 slice 3 admission rows pass with these seams removed and no new seam without a table row.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-14 decided; Apply the qualified approved ruling(s) to the expectation and closure test; earlier source observations remain historical. No test result or state change is implied.
+
 
 ### P3-227: Distinguish later ownership and policy contract semantics from the Phase 3 template contract.
 
@@ -2134,6 +2259,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. No intent-constrained test; non-equivalent value constraints fail closed (binding.rs:204-218).
 - **Closure:** Direct tests for success, E_CONSTRAINT and unsupported, scalar and captured, passing.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-22 decided; The nominal-intent example has the definite E_CONSTRAINT outcome for the base constant; test unsupported with a separate genuinely unsupported check, not a three-way allowed outcome.
+
 
 ### P3-233: Selected-component admission check on consumed pack elements.
 
@@ -2152,6 +2279,8 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unverified. Paths exist (binding.rs:213-218; admission.rs:140-145) and fire in 10 setup programs (plain-rust.jsonl); no test asserts code and position.
 - **Closure:** Direct scalar and captured tests asserting code and position, passing.
 - **History:** 2026-11-01 03:40 AEDT created as unverified (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-22, D-23 decided; Keep this row specifically for a receiving constraint the service cannot decide; do not use nominal intent incompatibility as the unsupported witness.
+
 
 ### P3-235: Query 1780: optional[X] classified as a type expression instead of constant evaluation.
 
@@ -2224,4 +2353,15 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **State:** unimplemented. No decision record: select_body_uncached drops guarded candidates without a reason (specializations.rs:673-680).
 - **Closure:** Stage 3 slice 2-3 record tests pass with one entry per candidate per memoized selection.
 - **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01, G6AU continuation approval: D-19 decided; Guard rejection entries are slice 3. Registered candidates all rejected plus a false primary gives E_NO_SPECIALIZATION; primary-only behavior is separate. Unknown guards retain recheck obligations.
 
+
+
+
+## G6AU acceptance amendment, 1 November 2026
+
+The operator's D-12 through D-27 decisions govern the dated history entries above. The **242 frozen rows and their current states are unchanged**: 33 passed, 21 failing, 35 unimplemented, 152 unverified and 1 blocked. Policy approval is not passing evidence.
+
+D-26 divides subcases, not whole rows: inherited ambiguity from P3-203 is Phase 5 L-054; component/projection admission from P3-211 is Phase 5 L-052; callable supports from T-S16 is Phase 4 P4-047. All other Gate A obligations remain. The 458 contextual records stay in the inventory; Stage 5 reports later-service dispositions by exact record ID without changing the frozen filters.
+
+D-23 gives P3-104, P3-184, P3-199, P3-208, P3-212 and P3-234 the shared final first-provenance anchor and complete notes. Their Phase 3 checks preserve the originating data and report any bracket-anchor limitation explicitly; Phase 6 L-022 owns complete presentation. This is not authority to call current diagnostics fully compatible.

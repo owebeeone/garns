@@ -1,0 +1,475 @@
+//! Positive scalar module support probes split preparation from child selection.
+//! The shared runtime supplies the child result; these leaves never run a driver.
+use super::capture_uses::CandidateState;
+use super::guard_projection::ProjectionCaller;
+use super::reference_uses::{UseContext, UseFailure};
+use super::resolve::Answer;
+use super::retained_candidate::{
+    CandidateFrame, RetainedObligation, RetainedOutcome, RetainedStage,
+};
+use super::retained_requirements::RequirementOutcome;
+use super::uses::EvidenceId;
+use super::*;
+use crate::declarations::model::{Diagnostic, ScopeId, SymbolId};
+use crate::intern::map;
+use garns_syntax::Value;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SupportOutcome {
+    True,
+    False,
+    Pending,
+    Hard,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SupportChild {
+    pub application: TermId,
+    pub primary: SymbolId,
+    pub environment: EnvironmentId,
+}
+
+#[derive(Clone)]
+pub(super) struct PreparedSupport<'a> {
+    pub application: TermId,
+    pub primary: SymbolId,
+    pub family: TermId,
+    pub arguments: PackId,
+    pub environment: EnvironmentId,
+    pub context: UseContext,
+    pub formation: EvidenceId,
+    pub source: &'a Value,
+    pub scope: ScopeId,
+    pub caller_environment: EnvironmentId,
+}
+
+#[derive(Clone)]
+pub(super) struct SupportResult<'a> {
+    pub stage: RetainedStage,
+    /// The actual preparation/child diagnostic before probe-local rejection.
+    pub child_failure: Option<Diagnostic>,
+    pub outcome: SupportOutcome,
+    pub child: Option<SupportChild>,
+    pub source: &'a Value,
+    pub scope: ScopeId,
+    pub environment: EnvironmentId,
+}
+
+pub(super) enum SupportPreparation<'a> {
+    Child(PreparedSupport<'a>),
+    Complete(SupportResult<'a>),
+}
+
+impl<'a> Session<'a> {
+    /// Preflight has certified a bare lexical module, atomic fixed arguments and
+    /// scalar constraints/defaults. No selected body is entered during preparation.
+    pub(super) fn retained_support_prepare(
+        &mut self,
+        frame: &CandidateFrame,
+        primary: SymbolId,
+        arguments: &[&'a Value],
+        source: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<SupportPreparation<'a>> {
+        let token = self.substitution.fresh_token();
+        let decoration = self.uses.token(token);
+        let context = UseContext {
+            token,
+            environment: self
+                .uses
+                .decorate_environment(frame.context.environment, decoration),
+        };
+        let boundary = self.substitution.enter_token(token);
+        let prepared = self.retained_support_prepare_leaf(
+            primary,
+            arguments,
+            source,
+            scope,
+            frame.environment,
+            context,
+            depth,
+        );
+        let result = match prepared {
+            Ok(prepared) if self.store.contains_dependent(prepared.application) => {
+                // A formed but unresolved actual is an obligation, not a concrete
+                // child selection. Its edge records formation only; no child
+                // selection record or supported-body result is manufactured.
+                Ok(SupportPreparation::Complete(SupportResult {
+                    stage: RetainedStage {
+                        state: CandidateState::Pending,
+                        outcome: Some(RetainedOutcome::Pending),
+                        evidence: prepared.formation,
+                        failure: None,
+                        failure_at_callsite: false,
+                        obligations: vec![RetainedObligation {
+                            stage: CandidateState::GuardRejected,
+                            source: source as *const Value as usize,
+                            scope,
+                            environment: frame.environment,
+                        }],
+                    },
+                    child_failure: None,
+                    outcome: SupportOutcome::Pending,
+                    child: Some(SupportChild {
+                        application: prepared.application,
+                        primary,
+                        environment: prepared.environment,
+                    }),
+                    source,
+                    scope,
+                    environment: frame.environment,
+                }))
+            }
+            Ok(prepared) => Ok(SupportPreparation::Child(prepared)),
+            Err(failure) => self
+                .retained_support_failure(failure, None, source, scope, frame.environment)
+                .map(SupportPreparation::Complete),
+        };
+        self.substitution.leave(boundary);
+        result
+    }
+
+    fn retained_support_prepare_leaf(
+        &mut self,
+        primary: SymbolId,
+        actuals: &[&'a Value],
+        source: &'a Value,
+        scope: ScopeId,
+        caller_environment: EnvironmentId,
+        context: UseContext,
+        depth: usize,
+    ) -> std::result::Result<PreparedSupport<'a>, UseFailure> {
+        let closed = self.uses.closed();
+        let formed = self
+            .symbol_term(primary, caller_environment, source, scope, depth + 1)
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: closed,
+            })?;
+        let (family, outer, signature) = if let Term::Family {
+            environment,
+            signature,
+            ..
+        } = *self.store.term(formed)
+        {
+            (formed, environment, signature)
+        } else {
+            let outer = self.declaration_environment(primary, caller_environment);
+            let signature = self
+                .signature_for(primary, outer, source, scope, depth + 1)
+                .map_err(|diagnostic| UseFailure {
+                    diagnostic,
+                    evidence: closed,
+                })?;
+            let family = self.store.intern(Term::Family {
+                symbol: primary,
+                environment: outer,
+                signature,
+            });
+            (family, outer, signature)
+        };
+        let (binding, context, supplied) = self.bind_source_use(
+            signature,
+            actuals,
+            caller_environment,
+            outer,
+            context,
+            context,
+            source,
+            scope,
+            depth + 1,
+        )?;
+        let Binding::Bound {
+            arguments,
+            environment: local,
+        } = binding
+        else {
+            return Err(UseFailure {
+                diagnostic: self.diagnostic(
+                    Failure::new("E_INTERNAL", "atomic support binding remained incomplete"),
+                    source,
+                    scope,
+                ),
+                evidence: closed,
+            });
+        };
+        // Formation validity and exactly the properties read by scalar admission.
+        // These are returned uses, not another admission or expression evaluation.
+        let mut formation = closed;
+        let count = self.store.signature_of(signature).formals.len();
+        for index in 0..count {
+            self.store.counters.support_formation_slots += 1;
+            let slot = self.store.signature_of(signature).formals[index]
+                .slot
+                .clone();
+            let argument = self
+                .use_element(supplied, index)
+                .expect("bound scalar has an argument use");
+            let value = self.uses.get(argument);
+            formation = self.uses.join(formation, value.validity_evidence);
+            formation = self.uses.join(formation, value.kind_evidence);
+            if let Slot::Fixed {
+                domain,
+                constraint: Some(_),
+                ..
+            } = slot
+            {
+                let admission = if domain == Domain::only(Category::Value) {
+                    rules::AdmissionContext::Value
+                } else {
+                    rules::AdmissionContext::General
+                };
+                let facet = rules::admission_failure_facet("E_CONSTRAINT", admission);
+                formation = self.uses.join(formation, facet.project(&value));
+            }
+        }
+        let environment =
+            self.store
+                .owned_environment(outer, primary, self.store.bindings(local).to_vec());
+        let application = self.store.intern(Term::Application {
+            family,
+            arguments,
+            category: Category::Module,
+        });
+        self.application_environments
+            .insert(application, environment);
+        Ok(PreparedSupport {
+            application,
+            primary,
+            family,
+            arguments,
+            environment,
+            context,
+            formation,
+            source,
+            scope,
+            caller_environment,
+        })
+    }
+
+    /// The child selection has already been published by the shared runtime.
+    pub(super) fn retained_support_finish(
+        &mut self,
+        prepared: PreparedSupport<'a>,
+        child_result: Answer<(SymbolId, EnvironmentId)>,
+        depth: usize,
+    ) -> Answer<SupportResult<'a>> {
+        let boundary = self.substitution.enter_token(prepared.context.token);
+        let result = self.retained_support_finish_leaf(prepared, child_result, depth);
+        self.substitution.leave(boundary);
+        result
+    }
+
+    fn retained_support_finish_leaf(
+        &mut self,
+        prepared: PreparedSupport<'a>,
+        child_result: Answer<(SymbolId, EnvironmentId)>,
+        depth: usize,
+    ) -> Answer<SupportResult<'a>> {
+        let child = SupportChild {
+            application: prepared.application,
+            primary: prepared.primary,
+            environment: prepared.environment,
+        };
+        if let Err(diagnostic) = child_result {
+            let original = diagnostic.clone();
+            let failure = self
+                .retained_application_failure_use(
+                    prepared.family,
+                    prepared.primary,
+                    prepared.arguments,
+                    prepared.environment,
+                    prepared.context,
+                    diagnostic,
+                    prepared.source,
+                    prepared.scope,
+                    depth + 1,
+                )
+                .unwrap_or_else(|| UseFailure {
+                    diagnostic: original.clone(),
+                    evidence: self.uses.closed(),
+                });
+            let mut result = self.retained_support_failure(
+                failure,
+                Some(child),
+                prepared.source,
+                prepared.scope,
+                prepared.caller_environment,
+            )?;
+            result.child_failure = Some(original);
+            return Ok(result);
+        }
+        let pending = self.retained_selection_pending(prepared.application);
+        let evidence = self.retained_support_interface_proof(&prepared, pending, depth + 1)?;
+        let (outcome, state, candidate_outcome, obligations) = if pending {
+            (
+                SupportOutcome::Pending,
+                CandidateState::Pending,
+                Some(RetainedOutcome::Pending),
+                vec![RetainedObligation {
+                    stage: CandidateState::GuardRejected,
+                    source: prepared.source as *const Value as usize,
+                    scope: prepared.scope,
+                    environment: prepared.caller_environment,
+                }],
+            )
+        } else {
+            (
+                SupportOutcome::True,
+                CandidateState::GuardRejected,
+                None,
+                Vec::new(),
+            )
+        };
+        Ok(SupportResult {
+            stage: RetainedStage {
+                state,
+                outcome: candidate_outcome,
+                evidence,
+                failure: None,
+                failure_at_callsite: false,
+                obligations,
+            },
+            child_failure: None,
+            outcome,
+            child: Some(child),
+            source: prepared.source,
+            scope: prepared.scope,
+            environment: prepared.caller_environment,
+        })
+    }
+
+    /// Project actual interface/selection witnesses, never the selected member's
+    /// provenance or a union of supplied value identities.
+    fn retained_support_interface_proof(
+        &mut self,
+        prepared: &PreparedSupport<'a>,
+        pending: bool,
+        depth: usize,
+    ) -> Answer<EvidenceId> {
+        let recipe =
+            if let Some(&recipe) = self.retained_interface_proofs.get(&prepared.application) {
+                recipe
+            } else {
+                let completed = self
+                    .retained_selections
+                    .get(&prepared.application)
+                    .cloned()
+                    .ok_or_else(|| {
+                        self.diagnostic(
+                            Failure::new("E_INTERNAL", "support child has no retained selection"),
+                            prepared.source,
+                            prepared.scope,
+                        )
+                    })?;
+                let choice = self
+                    .selection_decisions
+                    .get(&prepared.application)
+                    .cloned()
+                    .ok_or_else(|| {
+                        self.diagnostic(
+                            Failure::new("E_INTERNAL", "support child has no retained choice"),
+                            prepared.source,
+                            prepared.scope,
+                        )
+                    })?;
+                if completed.candidates.len() != choice.candidates.len() {
+                    return self.fail(
+                        "E_INTERNAL",
+                        "support child candidate records disagree",
+                        prepared.source,
+                        prepared.scope,
+                    );
+                }
+                let mut recipe = self.guard_proofs.closed_recipe();
+                for requirement in [&completed.entry, &completed.fallback] {
+                    self.store.counters.support_interface_visits += 1;
+                    if (requirement.outcome == RequirementOutcome::True
+                        || (pending && requirement.outcome == RequirementOutcome::Pending))
+                        && let Some(cause) = requirement.cause
+                    {
+                        recipe = self.guard_proofs.join(recipe, cause);
+                    }
+                }
+                for (candidate, decision) in completed.candidates.iter().zip(&choice.candidates) {
+                    self.store.counters.support_interface_visits += 1;
+                    if candidate.candidate != decision.candidate {
+                        return self.fail(
+                            "E_INTERNAL",
+                            "support child candidate order changed",
+                            prepared.source,
+                            prepared.scope,
+                        );
+                    }
+                    if decision.needed_for_choice {
+                        recipe = self.guard_proofs.join(recipe, candidate.cause);
+                    }
+                }
+                self.retained_interface_proofs
+                    .insert(prepared.application, recipe);
+                recipe
+            };
+        let caller = ProjectionCaller {
+            context: prepared.context,
+            semantic: prepared.environment,
+            site: self.use_site(prepared.source, prepared.scope),
+        };
+        let mut memo = map();
+        self.store.counters.selection_projections += 1;
+        let proof = self
+            .instantiate_guard_proof(recipe, caller, &mut memo, depth + 1)
+            .map_err(|failure| self.diagnostic(failure, prepared.source, prepared.scope))?;
+        Ok(self.uses.join(prepared.formation, proof))
+    }
+
+    fn retained_support_failure(
+        &mut self,
+        failure: UseFailure,
+        child: Option<SupportChild>,
+        source: &'a Value,
+        scope: ScopeId,
+        environment: EnvironmentId,
+    ) -> Answer<SupportResult<'a>> {
+        let semantic = Failure::new(failure.diagnostic.code, failure.diagnostic.message.clone());
+        let rejected = self
+            .substitution
+            .can_reject(&semantic, failure.evidence, &mut self.uses, &mut self.store)
+            .map_err(|error| self.diagnostic(error, source, scope))?;
+        Ok(SupportResult {
+            stage: RetainedStage {
+                state: CandidateState::GuardRejected,
+                outcome: Some(if rejected {
+                    RetainedOutcome::Rejected
+                } else {
+                    RetainedOutcome::Hard
+                }),
+                // A hard inner probe cannot lend an outer token to a later
+                // consumer and become a soft failure outside its own boundary.
+                evidence: if rejected {
+                    failure.evidence
+                } else {
+                    self.uses.closed()
+                },
+                failure: (!rejected).then(|| failure.diagnostic.clone()),
+                failure_at_callsite: false,
+                obligations: Vec::new(),
+            },
+            child_failure: Some(failure.diagnostic),
+            outcome: if rejected {
+                SupportOutcome::False
+            } else {
+                SupportOutcome::Hard
+            },
+            child,
+            source,
+            scope,
+            environment,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    include!("retained_support/tests.rs");
+}
