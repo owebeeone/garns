@@ -7,7 +7,7 @@ use garns_syntax::Value;
 use crate::cst::{children, first_text, nodes, Grammar};
 
 /// A reference shape the reference rejects with `CSTError`.
-pub(super) struct ShapeError<'a> {
+pub(crate) struct ShapeError<'a> {
     pub message: &'static str,
     pub at: &'a Value,
 }
@@ -57,6 +57,61 @@ fn scalar<'a>(g: Grammar<'a>, mut value: &'a Value) -> &'a Value {
         }
         return value;
     }
+}
+
+/// A semantic reference suffix; all forms retain their authored syntax.
+pub(crate) enum Step<'a> {
+    Member { at: &'a Value, name: &'a str },
+    Bracket { at: &'a Value, arguments: Vec<&'a Value> },
+    PackIndex { at: &'a Value, index: &'a Value },
+    Runtime { at: &'a Value },
+}
+
+pub(crate) struct Spine<'a> {
+    pub root: &'a Value,
+    pub name: Option<&'a str>,
+    pub steps: Vec<Step<'a>>,
+}
+
+/// The production resolver's shared reference view. It does not classify a bracket
+/// receiver: dispatch belongs to semantic resolution, after lexical lookup.
+pub(crate) fn spine<'a>(g: Grammar<'a>, value: &'a Value) -> Result<Option<Spine<'a>>, ShapeError<'a>> {
+    let mut value = scalar(g, value);
+    loop {
+        let parts: Vec<_> = nodes(value).collect();
+        if matches!(g.rule(value), "type_ref" | "type_expr" | "grouped") && parts.len() == 1 {
+            value = scalar(g, parts[0]);
+        } else {
+            break;
+        }
+    }
+    if matches!(g.rule(value), "name" | "identifier") {
+        return Ok(Some(Spine { root: value, name: first_text(value), steps: Vec::new() }));
+    }
+    if !matches!(g.rule(value), "path" | "postfix") {
+        return Ok(None);
+    }
+    let mut parts = nodes(value);
+    let root = parts.next().ok_or(ShapeError { message: "missing reference receiver", at: value })?;
+    let mut steps = Vec::new();
+    for part in parts {
+        let children: Vec<_> = nodes(part).collect();
+        if g.is(part, "pack_index") && children.len() == 1 {
+            steps.push(Step::PackIndex { at: part, index: children[0] });
+        } else if !g.is(part, "postfix_part") {
+            return Err(ShapeError { message: "unexpected reference syntax child", at: part });
+        } else if let Some(arguments) = g.first(part, "bracket_arguments") {
+            steps.push(Step::Bracket { at: part, arguments: nodes(arguments).collect() });
+        } else if crate::cst::has_token(part, ".") && children.len() == 1 && g.is(children[0], "name") {
+            let name = first_text(children[0]).ok_or(ShapeError { message: "empty member name", at: part })?;
+            steps.push(Step::Member { at: part, name });
+        } else if crate::cst::has_token(part, "(") || crate::cst::has_token(part, "without") {
+            steps.push(Step::Runtime { at: part });
+        } else {
+            return Err(ShapeError { message: "unknown reference suffix", at: part });
+        }
+    }
+    Ok(Some(Spine { root, name: if g.is(root, "name") { first_text(root) } else { None }, steps }))
 }
 
 /// The reference's `static_names`: a plain dotted path, `Ok(None)` for other reference

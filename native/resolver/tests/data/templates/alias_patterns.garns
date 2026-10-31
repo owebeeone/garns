@@ -1,0 +1,31 @@
+module Types {
+    public type Wrapped[type T] = list[T]
+    public alias Identity[type T] = T
+    public alias Next[value N:Integer] = N + 1
+    public alias Extract[module M] = M.Item
+}
+module Owner { public type Item = Integer }
+module Other { public type Item = Text }
+module AliasFamily[...Xs];
+module Names { public alias Family = AliasFamily }
+specialize module Names.Family[] { public alias Result = Boolean }
+
+module Pick[type T];
+specialize[type X] module Pick[Types.Wrapped[X]] { public alias Result = X }
+module Pass[type T];
+specialize[type X] module Pass[Types.Identity[X]] { public alias Result = X }
+
+module Choose[module M, type T] { public alias Result = Integer }
+specialize[module X] module Choose[X, Types.Extract[X]] { public alias Result = Text }
+module Successor[value A:Integer, value B:Integer] { public alias Result = Integer }
+specialize[value N:Integer] module Successor[N, Types.Next[N]] { public alias Result = Text }
+
+module Test {
+    public alias wrapped = Pick[list[Boolean]].Result
+    public alias identity = Pass[Boolean].Result
+    public alias member_match = Choose[Owner, Integer].Result
+    public alias member_miss = Choose[Other, Integer].Result
+    public alias successor_match = Successor[1, 2].Result
+    public alias successor_miss = Successor[1, 3].Result
+    public alias family_alias = AliasFamily[].Result
+}

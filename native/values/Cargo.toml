@@ -1,0 +1,15 @@
+[package]
+name = "garns_values"
+version.workspace = true
+edition.workspace = true
+description = "GARNS compile-time constant values and evaluator (pure Rust)"
+
+[dependencies]
+garns_syntax = { path = "../syntax" }
+num-bigint = "0.4"
+serde_json = "1"
+
+[dev-dependencies]
+# Already locked by the workspace (garns_syntax, garns_resolver); used only by the
+# parity replay example and tests to read recordings.
+serde_json = "1"

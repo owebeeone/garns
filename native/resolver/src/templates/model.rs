@@ -1,0 +1,632 @@
+//! Interned semantic identities. Child terms and pack slices are IDs, so neither
+//! equality nor hashing recursively walks an instance's arguments (R1).
+
+use crate::declarations::model::SymbolId;
+use crate::intern::{Interner, Map, map};
+use crate::packs::Packs;
+use std::cell::RefCell;
+
+macro_rules! ids {
+    ($($name:ident;)*) => {$(
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+        pub struct $name(pub(super) u32);
+    )*};
+}
+
+ids! { TermId; PackId; EnvironmentId; InstanceId; CreationId; SignatureId; ConstraintId; }
+
+/// The category of an already-formed argument. A family and an applied module have
+/// different categories even when an empty application can complete its defaults.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Category {
+    Type,
+    Intent,
+    Target,
+    Policy,
+    Component,
+    Value,
+    Record,
+    Role,
+    Projection,
+    Order,
+    Fields,
+    Assignments,
+    Module,
+    Family,
+    Concept,
+}
+
+/// A scalar formal's admission domain. Constraints and nested family signatures
+/// are checked by the same admission service for explicit and captured elements.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Domain(u32);
+
+impl Domain {
+    pub const ANY: Self = Self((1 << 15) - 1);
+
+    pub const fn only(category: Category) -> Self {
+        Self(1 << category as u32)
+    }
+
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    pub fn accepts(self, category: Category) -> bool {
+        self.0 & (1 << category as u32) != 0
+    }
+
+    pub fn includes(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+}
+
+/// Constants are supplied by the constant evaluator as interned value IDs. No
+/// machine-sized integer or source spelling is used as their semantic identity.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ConstantId(pub u32);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum PackBuiltin {
+    Length,
+    Element,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum Term {
+    Alias {
+        reference: TermId,
+        target: TermId,
+    },
+    Declared {
+        reference: TermId,
+        target: TermId,
+        transparent: bool,
+    },
+    Surface(TermId),
+    PackBuiltin(PackBuiltin),
+    Nominal {
+        symbol: SymbolId,
+        category: Category,
+    },
+    Bound {
+        symbol: SymbolId,
+        environment: EnvironmentId,
+        category: Category,
+    },
+    Constant {
+        value: ConstantId,
+        ty: TermId,
+    },
+    Variable {
+        symbol: SymbolId,
+        domain: Domain,
+    },
+    FamilyVariable {
+        symbol: SymbolId,
+        signature: SignatureId,
+    },
+    Family {
+        symbol: SymbolId,
+        environment: EnvironmentId,
+        signature: SignatureId,
+    },
+    FamilyView {
+        family: TermId,
+        formal: SymbolId,
+        signature: SignatureId,
+        environment: EnvironmentId,
+    },
+    Application {
+        family: TermId,
+        arguments: PackId,
+        category: Category,
+    },
+    Member {
+        receiver: TermId,
+        name: String,
+    },
+    Pack(PackId),
+    /// Pattern sequence: fixed elements and at most one trailing pack variable.
+    Sequence {
+        fixed: PackId,
+        tail: Option<TermId>,
+    },
+    /// An unapplied pack formal. It has unknown length, never length zero.
+    DependentPack(SymbolId),
+    PendingApplication {
+        family: TermId,
+        segments: Vec<super::Segment>,
+    },
+    PendingReference {
+        syntax: u32,
+        steps: u32,
+        template: TermId,
+    },
+    PendingExpansion {
+        syntax: u32,
+        environment: EnvironmentId,
+    },
+    PendingValue {
+        syntax: u32,
+        environment: EnvironmentId,
+    },
+    PendingIndex {
+        receiver: TermId,
+        index: TermId,
+    },
+    PendingPackIndex {
+        syntax: u32,
+        environment: EnvironmentId,
+    },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct InstanceKey {
+    pub declaration: SymbolId,
+    pub environment: EnvironmentId,
+    pub creation: CreationId,
+    pub surface: bool,
+    pub role_owner: Option<InstanceId>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Environment {
+    parent: Option<EnvironmentId>,
+    owner: Option<SymbolId>,
+    bindings: Vec<(SymbolId, TermId)>,
+}
+
+#[derive(Default, Clone, Debug)]
+pub struct Counters {
+    pub constraint_pairs: u64,
+    pub constraint_members: u64,
+    pub validity_nodes: u64,
+    pub causal_value_nodes: u64,
+    pub terms: u64,
+    pub environments: u64,
+    pub instances: u64,
+    pub bindings: u64,
+    pub expansion_elements: u64,
+    pub pack_elements: u64,
+    pub pattern_steps: u64,
+    pub ordering_pairs: u64,
+    pub normalization_steps: u64,
+    pub frames: u64,
+}
+
+/// A semantic failure. The syntax adapter supplies the source position and notes.
+/// Resource failures must propagate through substitution, never reject a candidate.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Failure {
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl Failure {
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Failure>;
+
+pub struct Store {
+    terms: Interner<Term>,
+    dependent: Vec<bool>,
+    replay_required: Vec<bool>,
+    alias_roots: Vec<TermId>,
+    semantic: super::semantic::Semantics,
+    packs: Packs,
+    /// Prefix counts of dependent elements, aligned with Packs' backing arrays.
+    /// Slice dependence is O(1), including every tail in recursive peeling.
+    pack_dependence: Vec<Vec<usize>>,
+    pack_replay: Vec<Vec<usize>>,
+    environments: Interner<Environment>,
+    binding_cache: RefCell<Map<(EnvironmentId, SymbolId), Option<TermId>>>,
+    instances: Interner<InstanceKey>,
+    creations: Interner<Option<(CreationId, SymbolId)>>,
+    pub(super) signatures: Interner<super::Signature>,
+    constraint_spellings: Interner<Vec<(usize, String)>>,
+    pub(super) signature_proofs: Interner<Vec<super::binding::SlotProof>>,
+    pub(super) signature_shapes: Vec<u32>,
+    pub counters: Counters,
+    pub max_depth: usize,
+    empty_environment: EnvironmentId,
+    root_creation: CreationId,
+    /// Matching results carry captures, so only substitution-free metadata is cached.
+    pub(super) categories: Map<TermId, Option<Category>>,
+}
+
+impl Store {
+    pub fn new(max_depth: usize) -> Result<Self> {
+        if max_depth == 0 {
+            return Err(Failure::new(
+                "E_USAGE",
+                "max-template-depth must be a positive integer",
+            ));
+        }
+        let mut environments = Interner::default();
+        let empty_environment = EnvironmentId(
+            environments
+                .intern(Environment {
+                    parent: None,
+                    owner: None,
+                    bindings: Vec::new(),
+                })
+                .0,
+        );
+        let mut creations = Interner::default();
+        let root_creation = CreationId(creations.intern(None).0);
+        Ok(Self {
+            terms: Interner::default(),
+            dependent: Vec::new(),
+            replay_required: Vec::new(),
+            alias_roots: Vec::new(),
+            semantic: super::semantic::Semantics::default(),
+            packs: Packs::new(),
+            pack_dependence: Vec::new(),
+            pack_replay: Vec::new(),
+            environments,
+            instances: Interner::default(),
+            creations,
+            signatures: Interner::default(),
+            constraint_spellings: Interner::default(),
+            signature_proofs: Interner::default(),
+            signature_shapes: Vec::new(),
+            counters: Counters::default(),
+            max_depth,
+            empty_environment,
+            root_creation,
+            categories: map(),
+            binding_cache: RefCell::new(map()),
+        })
+    }
+
+    pub fn intern(&mut self, term: Term) -> TermId {
+        let (id, fresh) = self.terms.intern(term);
+        self.counters.terms += u64::from(fresh);
+        if fresh {
+            let dependent = match self.terms.get(id) {
+                Term::Variable { .. }
+                | Term::FamilyVariable { .. }
+                | Term::PendingReference { .. }
+                | Term::Member { .. }
+                | Term::DependentPack(_)
+                | Term::PendingExpansion { .. }
+                | Term::PendingApplication { .. }
+                | Term::PendingValue { .. }
+                | Term::PendingIndex { .. }
+                | Term::PendingPackIndex { .. } => true,
+                Term::Application {
+                    family, arguments, ..
+                } => self.contains_dependent(*family) || self.pack_is_dependent(*arguments),
+                Term::Pack(pack) => self.pack_is_dependent(*pack),
+                Term::Sequence { fixed, tail } => {
+                    self.pack_is_dependent(*fixed)
+                        || tail.is_some_and(|term| self.contains_dependent(term))
+                }
+                Term::FamilyView { family, .. } => self.contains_dependent(*family),
+                Term::Surface(inner) => self.contains_dependent(*inner),
+                Term::Alias { reference, target }
+                | Term::Declared {
+                    reference, target, ..
+                } => self.contains_dependent(*reference) || self.contains_dependent(*target),
+                _ => false,
+            };
+            self.dependent.push(dependent);
+            let replay = match self.terms.get(id) {
+                Term::PendingReference { .. }
+                | Term::PendingApplication { .. }
+                | Term::PendingValue { .. }
+                | Term::PendingIndex { .. }
+                | Term::PendingPackIndex { .. }
+                | Term::PendingExpansion { .. } => true,
+                Term::Alias { reference, target }
+                | Term::Declared {
+                    reference, target, ..
+                } => self.requires_replay(*reference) || self.requires_replay(*target),
+                Term::Application {
+                    family, arguments, ..
+                } => self.requires_replay(*family) || self.pack_requires_replay(*arguments),
+                Term::Pack(pack) => self.pack_requires_replay(*pack),
+                Term::Sequence { fixed, tail } => {
+                    self.pack_requires_replay(*fixed)
+                        || tail.is_some_and(|tail| self.requires_replay(tail))
+                }
+                Term::Member { receiver, .. } => self.requires_replay(*receiver),
+                Term::Surface(inner) | Term::FamilyView { family: inner, .. } => {
+                    self.requires_replay(*inner)
+                }
+                _ => false,
+            };
+            self.replay_required.push(replay);
+            self.alias_roots.push(match self.terms.get(id) {
+                Term::Alias { target, .. } => self.unalias(*target),
+                _ => TermId(id),
+            });
+            self.semantic
+                .record(&self.terms.get(id).clone(), TermId(id), &self.packs);
+        }
+        TermId(id)
+    }
+
+    pub fn contains_dependent(&self, term: TermId) -> bool {
+        self.dependent[term.0 as usize]
+    }
+
+    /// Alias transparency is a cached ID lookup, even for a deep alias chain.
+    pub fn unalias(&self, term: TermId) -> TermId {
+        self.alias_roots[term.0 as usize]
+    }
+    pub fn requires_replay(&self, term: TermId) -> bool {
+        self.replay_required[term.0 as usize]
+    }
+
+    pub fn equivalent(&self, left: TermId, right: TermId) -> bool {
+        self.semantic.equal(left, right)
+    }
+
+    pub fn term(&self, id: TermId) -> &Term {
+        self.terms.get(id.0)
+    }
+
+    pub fn pack(&mut self, elements: impl IntoIterator<Item = TermId>) -> PackId {
+        let elements: Vec<_> = elements.into_iter().map(|id| id.0).collect();
+        let mut prefix = Vec::with_capacity(elements.len() + 1);
+        let mut replay = Vec::with_capacity(elements.len() + 1);
+        prefix.push(0);
+        replay.push(0);
+        for &term in &elements {
+            prefix
+                .push(prefix.last().unwrap() + usize::from(self.contains_dependent(TermId(term))));
+            replay.push(replay.last().unwrap() + usize::from(self.requires_replay(TermId(term))));
+        }
+        self.pack_dependence.push(prefix);
+        self.pack_replay.push(replay);
+        self.semantic.add_array(&elements);
+        self.counters.pack_elements += elements.len() as u64;
+        PackId(self.packs.pack(elements))
+    }
+
+    fn pack_is_dependent(&self, pack: PackId) -> bool {
+        let (array, start, end) = self.packs.layout(pack.0);
+        let prefix = &self.pack_dependence[array as usize];
+        prefix[end as usize] != prefix[start as usize]
+    }
+
+    fn pack_requires_replay(&self, pack: PackId) -> bool {
+        let (array, start, end) = self.packs.layout(pack.0);
+        let prefix = &self.pack_replay[array as usize];
+        prefix[end as usize] != prefix[start as usize]
+    }
+
+    pub fn len(&self, pack: PackId) -> usize {
+        self.packs.len(pack.0) as usize
+    }
+    pub(super) fn pack_layout(&self, pack: PackId) -> (u32, usize, usize) {
+        let (array, start, end) = self.packs.layout(pack.0);
+        (array, start as usize, end as usize)
+    }
+    pub(super) fn pack_array(&self, array: u32) -> Vec<TermId> {
+        self.packs
+            .array(array)
+            .iter()
+            .copied()
+            .map(TermId)
+            .collect()
+    }
+
+    pub fn elements(
+        &self,
+        pack: PackId,
+    ) -> impl ExactSizeIterator<Item = TermId> + DoubleEndedIterator + '_ {
+        self.packs.elements(pack.0).iter().copied().map(TermId)
+    }
+
+    pub fn element(&self, pack: PackId, index: usize) -> Option<TermId> {
+        self.packs.elements(pack.0).get(index).copied().map(TermId)
+    }
+
+    pub fn slice(&mut self, pack: PackId, start: usize, end: usize) -> PackId {
+        assert!(start <= end && end <= self.len(pack));
+        PackId(self.packs.sub(pack.0, start as u32, end as u32))
+    }
+
+    pub fn pack_comparisons(&self) -> u64 {
+        self.packs.comparisons
+    }
+
+    pub fn empty_environment(&self) -> EnvironmentId {
+        self.empty_environment
+    }
+
+    /// Bind once, after collecting a header's bindings. Sorting costs O(n log n);
+    /// defaults use the binder's hash map rather than copying a growing environment.
+    pub fn environment(&mut self, bindings: Vec<(SymbolId, TermId)>) -> EnvironmentId {
+        self.intern_environment(None, None, bindings)
+    }
+
+    pub fn extend_environment(
+        &mut self,
+        parent: EnvironmentId,
+        bindings: Vec<(SymbolId, TermId)>,
+    ) -> EnvironmentId {
+        if bindings.is_empty() {
+            return parent;
+        }
+        self.intern_environment(Some(parent), None, bindings)
+    }
+
+    pub fn owned_environment(
+        &mut self,
+        parent: EnvironmentId,
+        owner: SymbolId,
+        bindings: Vec<(SymbolId, TermId)>,
+    ) -> EnvironmentId {
+        self.intern_environment(Some(parent), Some(owner), bindings)
+    }
+
+    pub fn environment_owner(&self, environment: EnvironmentId) -> Option<SymbolId> {
+        self.environments.get(environment.0).owner
+    }
+
+    fn intern_environment(
+        &mut self,
+        parent: Option<EnvironmentId>,
+        owner: Option<SymbolId>,
+        mut bindings: Vec<(SymbolId, TermId)>,
+    ) -> EnvironmentId {
+        bindings.sort_unstable_by_key(|&(symbol, _)| symbol);
+        assert!(bindings.windows(2).all(|pair| pair[0].0 != pair[1].0));
+        let (id, fresh) = self.environments.intern(Environment {
+            parent,
+            owner,
+            bindings,
+        });
+        self.counters.environments += u64::from(fresh);
+        EnvironmentId(id)
+    }
+
+    pub fn binding(&self, environment: EnvironmentId, symbol: SymbolId) -> Option<TermId> {
+        let mut current = environment;
+        let mut traversed = Vec::new();
+        let result = loop {
+            if let Some(&cached) = self.binding_cache.borrow().get(&(current, symbol)) {
+                break cached;
+            }
+            traversed.push(current);
+            let entry = self.environments.get(current.0);
+            if let Ok(i) = entry
+                .bindings
+                .binary_search_by_key(&symbol, |&(key, _)| key)
+            {
+                break Some(entry.bindings[i].1);
+            }
+            let Some(parent) = entry.parent else {
+                break None;
+            };
+            current = parent;
+        };
+        let mut cache = self.binding_cache.borrow_mut();
+        for environment in traversed {
+            cache.insert((environment, symbol), result);
+        }
+        result
+    }
+
+    pub fn bindings(&self, environment: EnvironmentId) -> &[(SymbolId, TermId)] {
+        &self.environments.get(environment.0).bindings
+    }
+
+    pub fn parent_environment(&self, environment: EnvironmentId) -> Option<EnvironmentId> {
+        self.environments.get(environment.0).parent
+    }
+
+    pub fn instance(&mut self, key: InstanceKey) -> InstanceId {
+        let (id, fresh) = self.instances.intern(key);
+        self.counters.instances += u64::from(fresh);
+        InstanceId(id)
+    }
+
+    pub fn instance_key(&self, id: InstanceId) -> InstanceKey {
+        *self.instances.get(id.0)
+    }
+
+    pub fn root_creation(&self) -> CreationId {
+        self.root_creation
+    }
+
+    /// Persistent creation paths: extending a path never copies its ancestors.
+    pub fn creation(&mut self, parent: CreationId, site: SymbolId) -> CreationId {
+        CreationId(self.creations.intern(Some((parent, site))).0)
+    }
+
+    pub fn signature(&mut self, signature: super::Signature) -> SignatureId {
+        let (id, fresh) = self.signatures.intern(signature);
+        if fresh {
+            let proof = self
+                .signatures
+                .get(id)
+                .formals
+                .iter()
+                .map(|formal| match formal.slot {
+                    super::Slot::Pack => super::binding::SlotProof::Pack,
+                    super::Slot::Fixed {
+                        domain,
+                        constraint,
+                        default,
+                        family,
+                    } => super::binding::SlotProof::Fixed {
+                        domain,
+                        constraint: constraint.map(|term| {
+                            formal.constraint_spelling.map_or(
+                                super::binding::ConstraintProof::Term(term),
+                                super::binding::ConstraintProof::Spelling,
+                            )
+                        }),
+                        defaulted: default.is_some(),
+                        family: family.map(|signature| self.signature_shapes[signature.0 as usize]),
+                    },
+                })
+                .collect();
+            self.signature_shapes
+                .push(self.signature_proofs.intern(proof).0);
+        }
+        SignatureId(id)
+    }
+
+    pub fn signature_of(&self, id: SignatureId) -> &super::Signature {
+        self.signatures.get(id.0)
+    }
+
+    /// H2 uses exact token spelling rather than semantic constraint equality.
+    pub fn constraint_spelling(&mut self, tokens: Vec<(usize, String)>) -> ConstraintId {
+        ConstraintId(self.constraint_spellings.intern(tokens).0)
+    }
+
+    pub fn category(&mut self, id: TermId) -> Option<Category> {
+        let id = self.unalias(id);
+        if let Some(&category) = self.categories.get(&id) {
+            return category;
+        }
+        if let Term::Surface(inner) = *self.term(id) {
+            let category = self.category(inner);
+            self.categories.insert(id, category);
+            return category;
+        }
+        let category = match self.term(id) {
+            Term::Declared { .. } => Some(Category::Type),
+            Term::Nominal { category, .. }
+            | Term::Bound { category, .. }
+            | Term::Application { category, .. } => Some(*category),
+            Term::Constant { .. } | Term::PendingValue { .. } | Term::PendingIndex { .. } => {
+                Some(Category::Value)
+            }
+            Term::Family { .. }
+            | Term::FamilyView { .. }
+            | Term::FamilyVariable { .. }
+            | Term::PackBuiltin(_) => Some(Category::Family),
+            _ => None,
+        };
+        self.categories.insert(id, category);
+        category
+    }
+
+    pub(super) fn frame(&mut self, depth: usize) -> Result<()> {
+        self.counters.frames += 1;
+        if depth >= self.max_depth {
+            return Err(Failure::new(
+                "E_ALIAS_LIMIT",
+                format!(
+                    "template resolution exceeds limit {}; use --max-template-depth to increase it",
+                    self.max_depth
+                ),
+            ));
+        }
+        Ok(())
+    }
+}

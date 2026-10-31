@@ -281,7 +281,7 @@ pub struct Note {
     pub declaration: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Diagnostic {
     pub code: &'static str,
     pub message: String,
@@ -289,6 +289,16 @@ pub struct Diagnostic {
     pub line: usize,
     pub column: usize,
     pub related: Vec<Note>,
+    /// Internal source identity for causal adapters; never part of report output.
+    pub(crate) source_node: Option<usize>,
+}
+
+impl std::fmt::Debug for Diagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Diagnostic").field("code", &self.code).field("message", &self.message)
+            .field("file", &self.file).field("line", &self.line).field("column", &self.column)
+            .field("related", &self.related).finish()
+    }
 }
 
 /// Diagnostics in first-report order. A repeat of the same code, message and position
@@ -372,4 +382,6 @@ pub struct Counters {
     pub bindings: Counter,
     /// Names looked up against the packs in scope (declaration-time pack rules).
     pub pack_lookups: Counter,
+    /// Syntax nodes and owner-index entries visited while finding specializations.
+    pub specialization_nodes: Counter,
 }

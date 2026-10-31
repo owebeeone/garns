@@ -1,0 +1,264 @@
+//! Reusable guard causes are recipes over a completed instance's input facets.
+//! Probe-local tokens are discarded; each caller supplies its own use evidence.
+use super::guard_pack_projection::ProjectionPack;
+use super::guard_projection::{InputPath, ProjectionCaller, ProjectionEnvironment, ProjectionSeed};
+use super::reference_uses::{UseContext, UseFailure};
+use super::resolve::Memo;
+use super::uses::{Evidence, EvidenceId, SiteId, Token, UseEnvironmentId, UseId};
+use super::*;
+use crate::declarations::model::{Diagnostic, SymbolId};
+use crate::intern::{Interner, Map, map};
+use garns_syntax::Value;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Facet {
+    Value,
+    Kind,
+    Type,
+    Validity,
+    Shape,
+    Member,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(super) struct RecipeId(u32);
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Recipe {
+    Closed,
+    Input(u32, Facet),
+    Join(RecipeId, RecipeId),
+}
+
+pub(super) struct GuardProofs {
+    nodes: Interner<Recipe>,
+    cache: Map<(SymbolId, EnvironmentId), Memo<RecipeId>>,
+    pub(super) paths: Interner<InputPath>,
+    pub(super) projections: Interner<ProjectionEnvironment>,
+    pub(super) seeds: Vec<ProjectionSeed>,
+    pub(super) eligible_terms: Map<TermId, bool>,
+    pub(super) eligible_environments: Map<EnvironmentId, bool>,
+    pub(super) member_environments: Map<TermId, Option<EnvironmentId>>,
+    pub(super) projected_inputs: Map<(u32, UseEnvironmentId, EnvironmentId, Token), UseId>,
+    pub(super) projected_packs: Interner<ProjectionPack>,
+    pub(super) eligible_arrays: Map<u32, Vec<usize>>,
+    pub(super) element_terms: Map<(TermId, usize), TermId>,
+    pub(super) guard_sites: Map<SymbolId, Map<usize, ()>>,
+    pub(super) fallback_arguments: Map<(TermId, SiteId, EvidenceId), UseId>,
+    pub(super) condition_proofs: Map<
+        (usize, crate::declarations::model::ScopeId, EnvironmentId),
+        Memo<(Option<bool>, RecipeId)>,
+    >,
+}
+impl Default for GuardProofs {
+    fn default() -> Self {
+        let mut nodes = Interner::default();
+        nodes.intern(Recipe::Closed);
+        Self {
+            nodes,
+            cache: map(),
+            paths: Interner::default(),
+            projections: Interner::default(),
+            seeds: Vec::new(),
+            eligible_terms: map(),
+            eligible_environments: map(),
+            member_environments: map(),
+            projected_inputs: map(),
+            projected_packs: Interner::default(),
+            eligible_arrays: map(),
+            element_terms: map(),
+            guard_sites: map(),
+            fallback_arguments: map(),
+            condition_proofs: map(),
+        }
+    }
+}
+impl GuardProofs {
+    fn join(&mut self, left: RecipeId, right: RecipeId) -> RecipeId {
+        if left.0 == 0 {
+            return right;
+        }
+        if right.0 == 0 || left == right {
+            return left;
+        }
+        let (left, right) = if left < right {
+            (left, right)
+        } else {
+            (right, left)
+        };
+        RecipeId(self.nodes.intern(Recipe::Join(left, right)).0)
+    }
+}
+
+impl<'a> Session<'a> {
+    pub(super) fn can_cache_guard_proof(
+        &mut self,
+        primary: SymbolId,
+        environment: EnvironmentId,
+    ) -> bool {
+        if !self.registered {
+            return false;
+        }
+        for family in [true, false] {
+            match self.guard_expression(primary, family) {
+                Ok(Some(expression)) if !self.guard_proof_supported(expression) => return false,
+                Err(_) => return false,
+                _ => {}
+            }
+        }
+        self.guard_projection_environment_eligible(environment, 0)
+    }
+
+    pub(super) fn cached_guard_failure_use(
+        &mut self,
+        diagnostic: Diagnostic,
+        primary: SymbolId,
+        environment: EnvironmentId,
+        context: UseContext,
+        at: &'a Value,
+        depth: usize,
+    ) -> UseFailure {
+        let key = (primary, environment);
+        let closed = self.uses.closed();
+        let recipe = match self.guard_proofs.cache.get(&key) {
+            Some(Memo::Done(recipe)) => *recipe,
+            Some(Memo::Busy) => {
+                return UseFailure {
+                    diagnostic: self.diagnostic(
+                        Failure::new("E_ALIAS_CYCLE", "cyclic guard proof"),
+                        at,
+                        self.core.symbol(primary).scope,
+                    ),
+                    evidence: closed,
+                };
+            }
+            None => {
+                self.guard_proofs.cache.insert(key, Memo::Busy);
+                let (boundary, token) = self.substitution.interface();
+                let site = self.use_site(at, self.core.symbol(primary).scope);
+                let seed_id = self.guard_proofs.seeds.len() as u32;
+                self.guard_proofs
+                    .seeds
+                    .push(ProjectionSeed::new(token, site));
+                let use_environment = self.guard_projection_environment(environment, None, seed_id);
+                let seed = UseContext {
+                    token,
+                    environment: use_environment,
+                };
+                let failure = self.primary_guard_failure_replay(
+                    diagnostic.clone(),
+                    primary,
+                    environment,
+                    seed,
+                    at,
+                    depth + 1,
+                );
+                self.substitution.leave(boundary);
+                let markers = self.guard_proofs.seeds[seed_id as usize].markers.clone();
+                if failure.diagnostic.code != diagnostic.code
+                    || failure.diagnostic.source_node != diagnostic.source_node
+                {
+                    self.guard_proofs.cache.remove(&key);
+                    return UseFailure {
+                        diagnostic: failure.diagnostic,
+                        evidence: closed,
+                    };
+                }
+                let mut visited = map();
+                match self.abstract_guard_proof(failure.evidence, &markers, &mut visited, depth + 1)
+                {
+                    Ok(recipe) => {
+                        self.guard_proofs.cache.insert(key, Memo::Done(recipe));
+                        recipe
+                    }
+                    Err(error) => {
+                        self.guard_proofs.cache.remove(&key);
+                        return UseFailure {
+                            diagnostic: self.diagnostic(error, at, self.core.symbol(primary).scope),
+                            evidence: closed,
+                        };
+                    }
+                }
+            }
+        };
+        let mut visited = map();
+        let site = self.use_site(at, self.core.symbol(primary).scope);
+        let caller = ProjectionCaller {
+            context,
+            semantic: environment,
+            site,
+        };
+        match self.instantiate_guard_proof(recipe, caller, &mut visited, depth + 1) {
+            Ok(evidence) => UseFailure {
+                diagnostic,
+                evidence,
+            },
+            Err(error) => UseFailure {
+                diagnostic: self.diagnostic(error, at, self.core.symbol(primary).scope),
+                evidence: closed,
+            },
+        }
+    }
+
+    pub(super) fn abstract_guard_proof(
+        &mut self,
+        proof: EvidenceId,
+        markers: &Map<Token, (u32, Facet)>,
+        visited: &mut Map<EvidenceId, RecipeId>,
+        depth: usize,
+    ) -> Result<RecipeId> {
+        if let Some(&recipe) = visited.get(&proof) {
+            return Ok(recipe);
+        }
+        self.store.frame(depth)?;
+        let recipe = match self.uses.proof_node(proof) {
+            Evidence::Closed => RecipeId(0),
+            Evidence::Token(token) => markers
+                .get(&token)
+                .map(|&(path, facet)| {
+                    RecipeId(self.guard_proofs.nodes.intern(Recipe::Input(path, facet)).0)
+                })
+                .unwrap_or(RecipeId(0)),
+            Evidence::Join(left, right) => {
+                let left = self.abstract_guard_proof(left, markers, visited, depth + 1)?;
+                let right = self.abstract_guard_proof(right, markers, visited, depth + 1)?;
+                self.guard_proofs.join(left, right)
+            }
+        };
+        visited.insert(proof, recipe);
+        Ok(recipe)
+    }
+
+    pub(super) fn instantiate_guard_proof(
+        &mut self,
+        recipe: RecipeId,
+        caller: ProjectionCaller,
+        visited: &mut Map<RecipeId, EvidenceId>,
+        depth: usize,
+    ) -> Result<EvidenceId> {
+        if let Some(&proof) = visited.get(&recipe) {
+            return Ok(proof);
+        }
+        self.store.frame(depth)?;
+        let proof = match *self.guard_proofs.nodes.get(recipe.0) {
+            Recipe::Closed => self.uses.closed(),
+            Recipe::Input(path, facet) => {
+                let argument = self.guard_projected_input(path, caller, depth + 1)?;
+                let argument = self.uses.get(argument);
+                match facet {
+                    Facet::Value => argument.evidence,
+                    Facet::Kind => argument.kind_evidence,
+                    Facet::Type => argument.type_evidence,
+                    Facet::Validity => argument.validity_evidence,
+                    Facet::Shape => argument.shape_evidence,
+                    Facet::Member => argument.member_evidence,
+                }
+            }
+            Recipe::Join(left, right) => {
+                let left = self.instantiate_guard_proof(left, caller, visited, depth + 1)?;
+                let right = self.instantiate_guard_proof(right, caller, visited, depth + 1)?;
+                self.uses.join(left, right)
+            }
+        };
+        visited.insert(recipe, proof);
+        Ok(proof)
+    }
+}

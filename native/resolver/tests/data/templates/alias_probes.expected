@@ -1,0 +1,10 @@
+present = Text
+absent = Integer
+mismatch = Integer
+forwarded_present = Text
+forwarded_absent = Integer
+computed = Text
+computed_value = 2
+computed_mismatch = Integer
+indexed_alias = Text
+indexed_value = 20

@@ -1,0 +1,30 @@
+module Short { public alias values = [10, 20]; public alias offset = (1) }
+module Long { public alias values = [10, 20, 30]; public alias offset = (2) }
+module Far { public alias values = [10, 20]; public alias offset = (2) }
+alias ValueAt[value Ns:list[Integer], value I:Integer] = Ns[I]
+
+module Fixed[module M] { public alias Result = Integer }
+specialize[module M] module Fixed[M] requires supports(M.values[2]) { public alias Result = Text }
+module Indexed[module M] { public alias Result = Integer }
+specialize[module M] module Indexed[M] requires supports(M.values[M.offset]) { public alias Result = Text }
+module Forwarded[module M] { public alias Result = Integer }
+specialize[module M] module Forwarded[M] requires supports(ValueAt[M.values, M.offset]) { public alias Result = Text }
+module Literal[module M] { public alias Result = Integer }
+specialize[module M] module Literal[M] requires supports([M.offset, 1][0] + 1) { public alias Result = Text }
+module Matrix[module M] { public alias Result = Integer }
+specialize[module M] module Matrix[M] requires supports([[M.offset], [1, 2]][0][0]) { public alias Result = Text }
+module Unreached[module M] { public alias Result = Integer }
+specialize[module M] module Unreached[M] requires supports(M.Missing[[]]) { public alias Result = Text }
+
+module Test {
+    public alias fixed_short = Fixed[Short].Result
+    public alias fixed_long = Fixed[Long].Result
+    public alias indexed = Indexed[Short].Result
+    public alias indexed_far = Indexed[Far].Result
+    public alias forwarded = Forwarded[Short].Result
+    public alias forwarded_far = Forwarded[Far].Result
+    public alias literal = Literal[Short].Result
+    public alias matrix = Matrix[Short].Result
+    public alias matrix_value = ValueAt[Long.values, Long.offset]
+    public alias unreached_expected_type = Unreached[Short].Result
+}

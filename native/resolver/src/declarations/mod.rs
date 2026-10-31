@@ -20,10 +20,12 @@ mod collect;
 mod link;
 mod packs;
 mod parity;
-mod references;
+pub(crate) mod references;
 mod syntax;
+mod specializations;
 
 use garns_syntax::Value;
+use std::cell::RefCell;
 
 use crate::cst::{position, Grammar};
 use crate::intern::Map;
@@ -70,6 +72,9 @@ pub struct Core<'a> {
     /// created instance), recorded instead of guessed.
     unsupported: Vec<String>,
     counters: Counters,
+    /// Path-compressed lexical lookup after collection/linking. Name mutations
+    /// invalidate the cache; negative results are cached as well.
+    lookup_cache: RefCell<Map<(ScopeId, String), Option<SymbolId>>>,
     /// Stack position when linking started, and the deepest link nesting and stack use.
     stack_top: usize,
     deepest_link: usize,
@@ -81,6 +86,52 @@ pub struct Core<'a> {
 impl<'a> Core<'a> {
     pub fn symbol(&self, id: SymbolId) -> &Symbol<'a> {
         &self.symbols[id]
+    }
+
+    pub fn symbols(&self) -> impl Iterator<Item = (SymbolId, &Symbol<'a>)> {
+        self.symbols.iter()
+    }
+
+    pub(crate) fn grammar(&self) -> Grammar<'a> {
+        self.grammar
+    }
+
+    pub(crate) fn parser(&self) -> &'a garns_syntax::Parser {
+        self.grammar.parser()
+    }
+
+    pub(crate) fn intrinsic(&self, name: &str) -> Option<SymbolId> {
+        self.names(self.builtins).get(name)
+    }
+
+    /// Root scopes in document order, without a filesystem or scope scan.
+    pub fn file_scopes(&self) -> impl Iterator<Item = (&str, ScopeId)> {
+        self.files.iter().map(|(_, file)| (file.path.as_str(), file.scope))
+    }
+
+    pub fn lookup(&self, name: &str, scope: ScopeId) -> Option<SymbolId> {
+        let key = name.to_owned();
+        let mut current = Some(scope);
+        let mut traversed = Vec::new();
+        let mut result = None;
+        while let Some(id) = current {
+            if let Some(&cached) = self.lookup_cache.borrow().get(&(id, key.clone())) {
+                result = cached;
+                break;
+            }
+            self.counters.lookups.bump();
+            traversed.push(id);
+            if let Some(symbol) = self.names(id).get(name) {
+                result = Some(symbol);
+                break;
+            }
+            current = self.scopes[id].parent;
+        }
+        let mut cache = self.lookup_cache.borrow_mut();
+        for scope in traversed {
+            cache.insert((scope, key.clone()), result);
+        }
+        result
     }
 
     pub fn scope(&self, id: ScopeId) -> &Scope {
@@ -121,6 +172,7 @@ impl<'a> Core<'a> {
 
     /// Bind `name` in `scope`, replacing an earlier binding (callers check duplicates).
     fn bind(&mut self, scope: ScopeId, name: &str, symbol: SymbolId) {
+        *self.lookup_cache.get_mut() = crate::intern::map();
         self.counters.bindings.bump();
         match self.scopes[scope].names {
             NamesRef::Own(ref mut names) => names.insert(name, symbol),
@@ -148,7 +200,7 @@ impl<'a> Core<'a> {
     }
 
     /// The file a scope belongs to (`Resolver.scope_file`), from its role in one step.
-    fn scope_file(&self, scope: ScopeId) -> &str {
+    pub(crate) fn scope_file(&self, scope: ScopeId) -> &str {
         self.counters.provenance.bump();
         match self.scopes[scope].role {
             ScopeRole::Builtins => "<input>",
@@ -157,7 +209,7 @@ impl<'a> Core<'a> {
         }
     }
 
-    fn note(&self, symbol: SymbolId) -> Note {
+    pub(crate) fn note(&self, symbol: SymbolId) -> Note {
         let s = &self.symbols[symbol];
         let (line, column) = s.origin.position();
         Note { file: self.origin_file(s.origin).to_owned(), line, column, declaration: s.name.clone() }
@@ -180,7 +232,7 @@ impl<'a> Core<'a> {
     fn report(&mut self, code: &'static str, message: String, at: &Value, scope: ScopeId, notes: Vec<Note>) -> Stop {
         let file = self.scope_file(scope).to_owned();
         let (line, column) = position(at);
-        self.diagnostics.record(Diagnostic { code, message, file, line, column, related: notes });
+        self.diagnostics.record(Diagnostic { code, message, file, line, column, related: notes, source_node: Some(at as *const Value as usize) });
         Stop
     }
 }

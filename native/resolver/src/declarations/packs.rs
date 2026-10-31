@@ -119,6 +119,29 @@ impl<'a> Core<'a> {
         if definition(rule).is_some() || rule == "specialization_decl" {
             return self.walk_declaration(w, node, rule);
         }
+        if rule == "template_parameter"
+            && let Some(header) = g.first(node, "template_parameters")
+        {
+            // The result-surface contract of a family formal can name its own
+            // nested pack. That pack is local to the formal, not the outer body.
+            let formals = FormalView::decode_header(g, header)?;
+            let pushed = formals.iter().any(|formal| formal.category == FormalCategory::Pack) || !w.pack_names.is_empty();
+            if pushed {
+                let names = formals.iter().map(|formal| {
+                    let pack = (formal.category == FormalCategory::Pack).then(|| {
+                        w.packs.push(Pack { name: formal.name.clone(), node: formal.node });
+                        w.packs.len() - 1
+                    });
+                    (formal.name.clone(), pack)
+                }).collect();
+                push_frame(w, names);
+            }
+            for child in nodes(node) {
+                self.walk_packs(w, child, false)?;
+            }
+            if pushed { pop_frame(w); }
+            return Ok(());
+        }
         match rule {
             "pack_expansion" => return self.walk_expansion(w, node, deduced),
             "path" => return self.walk_path(w, node, deduced),

@@ -59,6 +59,10 @@ impl<'p> Grammar<'p> {
         Self { parser }
     }
 
+    pub fn parser(self) -> &'p Parser {
+        self.parser
+    }
+
     /// The grammar name of a node's rule or a token's terminal.
     pub fn rule(self, value: &Value) -> &'p str {
         match value {

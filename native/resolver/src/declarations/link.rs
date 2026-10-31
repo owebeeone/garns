@@ -153,6 +153,7 @@ impl<'a> Core<'a> {
     }
 
     fn export_alias(&mut self, exports: ExportsId, name: &str, symbol: SymbolId, node: &'a Value, scope: ScopeId) {
+        *self.lookup_cache.get_mut() = crate::intern::map();
         if let Some(existing) = self.exports[exports].get(name) {
             let _ = self.error("E_DUPLICATE_EXPORT", format!("duplicate export {name}"), node, scope, &[existing]);
         } else {

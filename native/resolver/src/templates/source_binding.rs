@@ -1,0 +1,797 @@
+//! Authored inputs to the shared binder. Written fixed arguments wait for their
+//! formal's expected type; pack captures and expansions keep already-formed terms.
+use super::binder::{BindingHost, bind_concrete};
+use super::reference_uses::{UseContext, UseFailure};
+use super::resolve::Answer;
+use super::uses::{EvidenceId, UseId, UsePackId};
+use super::*;
+use crate::cst::nodes;
+use crate::declarations::model::{Diagnostic, Entity, ScopeId, SymbolId};
+use crate::intern::Map;
+use garns_syntax::Value;
+
+struct SourceUses {
+    caller: UseContext,
+    bound: UseContext,
+    current: Option<UseId>,
+    failure: EvidenceId,
+    arguments: Vec<(SymbolId, UseId)>,
+    length_evidence: EvidenceId,
+}
+
+#[derive(Clone, Copy)]
+struct CapturedUses {
+    pack: UsePackId,
+    shape: EvidenceId,
+}
+
+#[derive(Clone, Copy)]
+enum Input<'a> {
+    Written(&'a Value),
+    Captured(PackId, Option<CapturedUses>),
+}
+enum Element<'a> {
+    Written(&'a Value),
+    Captured(TermId, Option<UseId>),
+}
+
+struct SourceBinding<'r, 'a> {
+    session: &'r mut Session<'a>,
+    inputs: Vec<Input<'a>>,
+    length: usize,
+    segment: usize,
+    offset: usize,
+    scope: ScopeId,
+    at: &'a Value,
+    caller: EnvironmentId,
+    bound: EnvironmentId,
+    depth: usize,
+    causal: Option<SourceUses>,
+}
+
+impl<'a> SourceBinding<'_, 'a> {
+    fn causal_rest(&mut self) -> Answer<TermId> {
+        if self.segment + 1 == self.inputs.len()
+            && let Input::Captured(pack, Some(captured)) = self.inputs[self.segment]
+        {
+            let length = self.session.store.len(pack);
+            let pack = self.session.store.slice(pack, self.offset, length);
+            let uses = self.session.uses.slice(captured.pack, self.offset, length);
+            let term = self.session.store.intern(Term::Pack(pack));
+            return self.captured_rest(term, uses, captured.shape);
+        }
+        let mut values = Vec::new();
+        let mut uses = Vec::new();
+        let mut shape = self.session.uses.closed();
+        for input in &self.inputs[self.segment..] {
+            if let Input::Captured(_, Some(captured)) = input {
+                shape = self.session.uses.join(shape, captured.shape);
+            }
+        }
+        while let Some(element) = self.next() {
+            let (value, argument) = match element {
+                Element::Written(node) => {
+                    let value = self
+                        .form(node, None, self.scope, self.caller, false)
+                        .map_err(untyped_pack_error)?;
+                    (value, self.causal.as_ref().unwrap().current.unwrap())
+                }
+                Element::Captured(value, Some(argument)) => (value, argument),
+                Element::Captured(_, None) => {
+                    unreachable!("causal captured inputs require a use pack")
+                }
+            };
+            values.push(value);
+            uses.push(argument);
+        }
+        let pack = self.session.store.pack(values);
+        let term = self.session.store.intern(Term::Pack(pack));
+        let pack = self.session.uses.pack(uses);
+        self.captured_rest(term, pack, shape)
+    }
+
+    fn captured_rest(
+        &mut self,
+        term: TermId,
+        pack: UsePackId,
+        shape: EvidenceId,
+    ) -> Answer<TermId> {
+        let evidence = self
+            .session
+            .use_pack_evidence(pack)
+            .map_err(|failure| self.session.diagnostic(failure, self.at, self.scope))?;
+        let evidence = self.session.uses.join(evidence, shape);
+        let site = self.session.use_site(self.at, self.scope);
+        let argument = self.session.uses.argument(term, site, evidence);
+        let argument = self.session.uses.get(argument);
+        self.causal.as_mut().unwrap().current =
+            Some(self.session.uses.derived(super::uses::ArgumentUse {
+                pack: Some(pack),
+                shape_evidence: shape,
+                ..argument
+            }));
+        Ok(term)
+    }
+    fn next(&mut self) -> Option<Element<'a>> {
+        while let Some(input) = self.inputs.get(self.segment) {
+            match input {
+                Input::Written(node) => {
+                    self.segment += 1;
+                    return Some(Element::Written(node));
+                }
+                Input::Captured(pack, uses) => {
+                    if let Some(term) = self.session.store.element(*pack, self.offset) {
+                        let argument =
+                            uses.and_then(|uses| self.session.use_element(uses.pack, self.offset));
+                        self.offset += 1;
+                        return Some(Element::Captured(term, argument));
+                    }
+                    self.segment += 1;
+                    self.offset = 0;
+                }
+            }
+        }
+        None
+    }
+
+    fn slot(&mut self, formal: &Formal) -> Answer<Slot> {
+        self.session.slot_for(
+            formal.symbol,
+            self.bound,
+            self.at,
+            self.scope,
+            self.depth + 1,
+        )
+    }
+
+    fn form(
+        &mut self,
+        node: &'a Value,
+        slot: Option<&Slot>,
+        scope: ScopeId,
+        environment: EnvironmentId,
+        defaults: bool,
+    ) -> Answer<TermId> {
+        let Some(causal) = &self.causal else {
+            return self
+                .session
+                .form_actual(node, slot, scope, environment, self.depth + 1);
+        };
+        let context = if defaults {
+            causal.bound
+        } else {
+            causal.caller
+        };
+        match self
+            .session
+            .form_actual_use(node, slot, scope, environment, context, self.depth + 1)
+        {
+            Ok(argument) => {
+                self.causal.as_mut().unwrap().current = Some(argument);
+                Ok(self.session.uses.get(argument).term)
+            }
+            Err(error) => {
+                self.causal.as_mut().unwrap().failure = error.evidence;
+                Err(error.diagnostic)
+            }
+        }
+    }
+}
+
+impl<'a> BindingHost for SourceBinding<'_, 'a> {
+    type Error = Diagnostic;
+    fn store(&mut self) -> &mut Store {
+        &mut self.session.store
+    }
+    fn failure(&self, failure: Failure) -> Diagnostic {
+        self.session.diagnostic(failure, self.at, self.scope)
+    }
+    fn len(&self) -> usize {
+        self.length
+    }
+    fn supplied(&mut self, formal: &Formal, _: usize) -> Answer<TermId> {
+        let element = self.next().expect("concrete input length checked");
+        match element {
+            Element::Captured(term, argument) => {
+                if let Some(causal) = &mut self.causal {
+                    causal.current = argument;
+                }
+                Ok(term)
+            }
+            Element::Written(node) => {
+                let slot = self.slot(formal)?;
+                self.form(node, Some(&slot), self.scope, self.caller, false)
+            }
+        }
+    }
+    fn default(&mut self, formal: &Formal, _: TermId, _: &Map<SymbolId, TermId>) -> Answer<TermId> {
+        let Entity::Formal(view) = &self.session.core.symbol(formal.symbol).entity else {
+            unreachable!()
+        };
+        let (node, prefix) = (view.default.expect("default syntax"), view.constraint_scope);
+        let slot = self.slot(formal)?;
+        self.form(node, Some(&slot), prefix, self.bound, true)
+    }
+    fn rest(&mut self, _: usize) -> Answer<TermId> {
+        if self.causal.is_some() {
+            return self.causal_rest();
+        }
+        if self.segment + 1 == self.inputs.len()
+            && let Input::Captured(pack, _) = self.inputs[self.segment]
+        {
+            let pack = self
+                .session
+                .store
+                .slice(pack, self.offset, self.session.store.len(pack));
+            return Ok(self.session.store.intern(Term::Pack(pack)));
+        }
+        let mut result = Vec::new();
+        while let Some(element) = self.next() {
+            result.push(match element {
+                Element::Captured(term, _) => term,
+                Element::Written(node) => self
+                    .session
+                    .form_actual(node, None, self.scope, self.caller, self.depth + 1)
+                    .map_err(untyped_pack_error)?,
+            });
+        }
+        let pack = self.session.store.pack(result);
+        Ok(self.session.store.intern(Term::Pack(pack)))
+    }
+    fn admit(&mut self, formal: &Formal, actual: TermId) -> Answer<()> {
+        let slot = self.slot(formal)?;
+        let result = self
+            .session
+            .admit_source(&slot, actual, self.at, self.scope);
+        if let Err(error) = &result
+            && let Some(causal) = &mut self.causal
+            && let Some(argument) = causal.current
+        {
+            let argument = self.session.uses.get(argument);
+            causal.failure = if matches!(error.code, "E_ARGUMENT_KIND" | "E_FAMILY_ARGUMENT_KIND") {
+                argument.kind_evidence
+            } else if error.code == "E_CONSTANT_OPERAND_TYPE" {
+                argument.type_evidence
+            } else {
+                argument.evidence
+            };
+        }
+        result
+    }
+    fn assigned(&mut self, formal: &Formal, actual: TermId) {
+        self.bound = self
+            .session
+            .store
+            .extend_environment(self.bound, vec![(formal.symbol, actual)]);
+        if let Some(causal) = &mut self.causal {
+            let argument = causal.current.take().expect("formed argument use");
+            causal.bound.environment = self
+                .session
+                .uses
+                .extend_environment(causal.bound.environment, vec![(formal.symbol, argument)]);
+            causal.arguments.push((formal.symbol, argument));
+        }
+    }
+}
+
+fn untyped_pack_error(mut error: Diagnostic) -> Diagnostic {
+    if error.code == "E_CONSTANT_INVALID_VALUE"
+        && error.message == "empty list requires expected element type"
+    {
+        error.code = "E_PACK_ELEMENT_UNTYPED";
+    }
+    error
+}
+
+impl<'a> Session<'a> {
+    pub(super) fn bind_source_use(
+        &mut self,
+        signature: SignatureId,
+        arguments: &[&'a Value],
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<(Binding, UseContext, super::uses::UsePackId), UseFailure> {
+        let closed = self.uses.closed();
+        let mut inputs = Vec::new();
+        let mut length = 0;
+        let mut length_evidence = closed;
+        for &argument in arguments {
+            if self.core.grammar().is(argument, "pack_expansion") {
+                let pattern = nodes(argument).next().expect("expansion pattern");
+                let expanded = self
+                    .expand_syntax_use(pattern, caller, context, argument, scope, depth + 1)
+                    .map_err(|error| {
+                        self.expansion_planning_error(
+                            error,
+                            arguments,
+                            caller,
+                            context,
+                            scope,
+                            depth + 1,
+                        )
+                    })?;
+                length += self.store.len(expanded.terms);
+                length_evidence = self.uses.join(length_evidence, expanded.shape);
+                inputs.push(Input::Captured(
+                    expanded.terms,
+                    Some(CapturedUses {
+                        pack: expanded.uses,
+                        shape: expanded.shape,
+                    }),
+                ));
+            } else {
+                inputs.push(Input::Written(argument));
+                length += 1;
+            }
+        }
+        self.bind_inputs_use(
+            signature,
+            inputs,
+            length,
+            length_evidence,
+            caller,
+            outer,
+            context,
+            outer_context,
+            at,
+            scope,
+            depth,
+        )
+    }
+
+    pub(super) fn bind_formed_source_use(
+        &mut self,
+        signature: SignatureId,
+        actuals: super::expansion_uses::ExpansionUse,
+        outer: EnvironmentId,
+        context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
+        let length = self.store.len(actuals.terms);
+        self.bind_inputs_use(
+            signature,
+            vec![Input::Captured(
+                actuals.terms,
+                Some(CapturedUses {
+                    pack: actuals.uses,
+                    shape: actuals.shape,
+                }),
+            )],
+            length,
+            actuals.shape,
+            outer,
+            outer,
+            context,
+            context,
+            at,
+            scope,
+            depth,
+        )
+    }
+
+    fn bind_inputs_use(
+        &mut self,
+        signature: SignatureId,
+        inputs: Vec<Input<'a>>,
+        length: usize,
+        length_evidence: EvidenceId,
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        context: UseContext,
+        outer_context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<(Binding, UseContext, UsePackId), UseFailure> {
+        let closed = self.uses.closed();
+        let signature = self.store.signature_of(signature).clone();
+        let mut host = SourceBinding {
+            session: self,
+            inputs,
+            length,
+            segment: 0,
+            offset: 0,
+            scope,
+            at,
+            caller,
+            bound: outer,
+            depth,
+            causal: Some(SourceUses {
+                caller: context,
+                bound: outer_context,
+                current: None,
+                failure: closed,
+                arguments: Vec::new(),
+                length_evidence,
+            }),
+        };
+        let result = bind_concrete(&signature, &mut host);
+        let mut causal = host.causal.take().unwrap();
+        let inputs = std::mem::take(&mut host.inputs);
+        if result
+            .as_ref()
+            .err()
+            .is_some_and(|diagnostic| diagnostic.code == "E_ARITY")
+        {
+            causal.failure = causal.length_evidence;
+        }
+        if let Err(diagnostic) = &result {
+            let failure = Failure::new(diagnostic.code, diagnostic.message.clone());
+            let soft = self
+                .substitution
+                .can_reject(&failure, causal.failure, &mut self.uses, &mut self.store)
+                .map_err(|error| UseFailure {
+                    diagnostic: self.diagnostic(error, at, scope),
+                    evidence: closed,
+                })?;
+            if soft {
+                self.check_independent_arguments(
+                    &signature,
+                    &inputs,
+                    caller,
+                    context,
+                    at,
+                    scope,
+                    depth + 1,
+                )?;
+            }
+        }
+        result
+            .map(|binding| {
+                let pack = self
+                    .uses
+                    .pack(causal.arguments.iter().map(|&(_, argument)| argument));
+                let environment = self
+                    .uses
+                    .extend_environment(outer_context.environment, causal.arguments);
+                (
+                    binding,
+                    UseContext {
+                        environment,
+                        ..context
+                    },
+                    pack,
+                )
+            })
+            .map_err(|diagnostic| UseFailure {
+                diagnostic,
+                evidence: causal.failure,
+            })
+    }
+
+    /// A failed supplied argument cannot hide an independently malformed sibling.
+    /// This pass runs only on rejection and uses the same scalar former. It does
+    /// not replay defaults whose prefix binding could not be completed.
+    fn check_independent_arguments(
+        &mut self,
+        signature: &Signature,
+        inputs: &[Input<'a>],
+        caller: EnvironmentId,
+        context: UseContext,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> std::result::Result<(), UseFailure> {
+        let closed = self.uses.closed();
+        let mut elements = Vec::new();
+        for input in inputs {
+            match input {
+                Input::Written(node) => elements.push(Element::Written(node)),
+                Input::Captured(terms, captured) => {
+                    for index in 0..self.store.len(*terms) {
+                        elements.push(Element::Captured(
+                            self.store.element(*terms, index).unwrap(),
+                            captured.and_then(|captured| self.use_element(captured.pack, index)),
+                        ));
+                    }
+                }
+            }
+        }
+        for (index, element) in elements.into_iter().enumerate() {
+            let slot = signature.formals.get(index).map(|formal| &formal.slot);
+            let node = if let Element::Written(node) = element {
+                node
+            } else {
+                at
+            };
+            let formed = match element {
+                Element::Written(node) => {
+                    self.form_actual_use(node, slot, scope, caller, context, depth + 1)
+                }
+                Element::Captured(_, Some(argument)) => Ok(argument),
+                Element::Captured(_, None) => unreachable!("causal recovery has captured uses"),
+            };
+            let result = formed.and_then(|argument| {
+                let argument = self.uses.get(argument);
+                let Some(Slot::Fixed {
+                    domain,
+                    constraint,
+                    family,
+                    ..
+                }) = slot
+                else {
+                    return Ok(());
+                };
+                // Prefix-dependent structural constraints need completed earlier
+                // bindings. Kind/signature and closed value types are available.
+                let slot = Slot::Fixed {
+                    domain: *domain,
+                    constraint: constraint.filter(|&term| self.constant_type(term).is_some()),
+                    family: *family,
+                    default: None,
+                };
+                self.admit_source(&slot, argument.term, at, scope)
+                    .map_err(|diagnostic| {
+                        let evidence = if matches!(
+                            diagnostic.code,
+                            "E_ARGUMENT_KIND" | "E_FAMILY_ARGUMENT_KIND"
+                        ) {
+                            argument.kind_evidence
+                        } else if diagnostic.code == "E_CONSTANT_OPERAND_TYPE" {
+                            argument.type_evidence
+                        } else {
+                            argument.evidence
+                        };
+                        UseFailure {
+                            diagnostic,
+                            evidence,
+                        }
+                    })
+            });
+            if let Err(error) = result {
+                let failure = Failure::new(error.diagnostic.code, error.diagnostic.message.clone());
+                let soft = self
+                    .substitution
+                    .can_reject(&failure, error.evidence, &mut self.uses, &mut self.store)
+                    .map_err(|error| UseFailure {
+                        diagnostic: self.diagnostic(error, node, scope),
+                        evidence: closed,
+                    })?;
+                if !soft {
+                    return Err(error);
+                }
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn slot_for(
+        &mut self,
+        symbol: SymbolId,
+        environment: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<Slot> {
+        let Entity::Formal(view) = &self.core.symbol(symbol).entity else {
+            return self.fail("E_INTERNAL", "binding a non-formal symbol", at, scope);
+        };
+        let (role, constraint, prefix) = (view.role, view.constraint, view.constraint_scope);
+        if role == crate::declarations::model::FormalRole::Pack {
+            return Ok(Slot::Pack);
+        }
+        let constraint = constraint
+            .map(|node| self.resolve_at(node, prefix, environment, depth + 1))
+            .transpose()?;
+        let family = if matches!(role, crate::declarations::model::FormalRole::Family { .. }) {
+            Some(self.signature_for(symbol, environment, at, scope, depth + 1)?)
+        } else {
+            None
+        };
+        Ok(Slot::Fixed {
+            domain: super::resolve::domain(role),
+            default: None,
+            constraint,
+            family,
+        })
+    }
+
+    pub(super) fn admit_source(
+        &mut self,
+        slot: &Slot,
+        actual: TermId,
+        at: &'a Value,
+        scope: ScopeId,
+    ) -> Answer<()> {
+        if let Slot::Fixed {
+            domain,
+            constraint: Some(expected),
+            default,
+            family,
+        } = slot
+            && *domain != Domain::only(Category::Value)
+        {
+            let kind_only = Slot::Fixed {
+                domain: *domain,
+                constraint: None,
+                default: *default,
+                family: *family,
+            };
+            self.store
+                .admit(&kind_only, actual)
+                .map_err(|error| self.diagnostic(error, at, scope))?;
+            if family.is_some() {
+                return Ok(());
+            }
+            if self.compatible(actual, *expected, at, scope)? {
+                return Ok(());
+            }
+            return self.fail(
+                "E_CONSTRAINT",
+                "argument does not satisfy its constraint",
+                at,
+                scope,
+            );
+        }
+        if let Slot::Fixed {
+            domain,
+            constraint: Some(ty),
+            ..
+        } = slot
+            && *domain == Domain::only(Category::Value)
+            && let Some(expected) = self.constant_type(*ty)
+            && let Some(value) = self.constant_value(actual)
+            && value.type_identity() != expected
+        {
+            return self.fail(
+                "E_CONSTANT_OPERAND_TYPE",
+                "constant has wrong result type",
+                at,
+                scope,
+            );
+        }
+        self.store
+            .admit(slot, actual)
+            .map_err(|error| self.diagnostic(error, at, scope))
+    }
+
+    pub(super) fn form_actual(
+        &mut self,
+        node: &'a Value,
+        slot: Option<&Slot>,
+        scope: ScopeId,
+        environment: EnvironmentId,
+        depth: usize,
+    ) -> Answer<TermId> {
+        let expected = match slot {
+            Some(Slot::Fixed {
+                domain,
+                constraint: Some(ty),
+                ..
+            }) if *domain == Domain::only(Category::Value) => self.constant_type(*ty),
+            _ => None,
+        };
+        let mut term = if let Some(expected) = expected {
+            self.constant(node, scope, environment, Some(expected), depth)?
+        } else {
+            self.resolve_at(node, scope, environment, depth)?
+        };
+        term = self.store.unalias(term);
+        if matches!(
+            self.store.term(term),
+            Term::Pack(_) | Term::DependentPack(_)
+        ) {
+            return self.fail(
+                "E_PACK_UNEXPANDED",
+                "a pack name must be expanded",
+                node,
+                scope,
+            );
+        }
+        if matches!(slot, Some(Slot::Fixed { domain, .. }) if domain.accepts(Category::Module))
+            && let Term::Family { signature, .. } = self.store.term(term)
+            && self.store.signature_of(*signature).formals.iter().all(|f| {
+                matches!(
+                    f.slot,
+                    Slot::Pack
+                        | Slot::Fixed {
+                            default: Some(_),
+                            ..
+                        }
+                )
+            })
+        {
+            term = self.bracket(term, &[], environment, node, scope, depth + 1)?;
+        }
+        Ok(term)
+    }
+
+    pub(super) fn bind_source(
+        &mut self,
+        signature: SignatureId,
+        arguments: &[&'a Value],
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<Binding> {
+        let mut inputs = Vec::new();
+        let mut length = 0;
+        for &argument in arguments {
+            if self.core.grammar().is(argument, "pack_expansion") {
+                let pattern = nodes(argument).next().ok_or_else(|| {
+                    self.diagnostic(
+                        Failure::new("E_INTERNAL", "empty expansion"),
+                        argument,
+                        scope,
+                    )
+                })?;
+                match self.expand_syntax(pattern, caller, argument, scope, depth)? {
+                    Expansion::Concrete(pack) => {
+                        length += self.store.len(pack);
+                        inputs.push(Input::Captured(pack, None));
+                    }
+                    Expansion::Pending => {
+                        let pending =
+                            self.arguments(arguments, Some(signature), caller, at, scope, depth)?;
+                        return self
+                            .store
+                            .bind(signature, pending)
+                            .map_err(|e| self.diagnostic(e, at, scope));
+                    }
+                }
+            } else {
+                inputs.push(Input::Written(argument));
+                length += 1;
+            }
+        }
+        self.bind_inputs(signature, inputs, length, caller, outer, at, scope, depth)
+    }
+
+    pub(super) fn bind_formed_source(
+        &mut self,
+        signature: SignatureId,
+        actuals: PackId,
+        outer: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<Binding> {
+        let length = self.store.len(actuals);
+        self.bind_inputs(
+            signature,
+            vec![Input::Captured(actuals, None)],
+            length,
+            outer,
+            outer,
+            at,
+            scope,
+            depth,
+        )
+    }
+
+    fn bind_inputs(
+        &mut self,
+        signature: SignatureId,
+        inputs: Vec<Input<'a>>,
+        length: usize,
+        caller: EnvironmentId,
+        outer: EnvironmentId,
+        at: &'a Value,
+        scope: ScopeId,
+        depth: usize,
+    ) -> Answer<Binding> {
+        let signature = self.store.signature_of(signature).clone();
+        let mut host = SourceBinding {
+            session: self,
+            inputs,
+            length,
+            segment: 0,
+            offset: 0,
+            scope,
+            at,
+            caller,
+            bound: outer,
+            depth,
+            causal: None,
+        };
+        bind_concrete(&signature, &mut host)
+    }
+}

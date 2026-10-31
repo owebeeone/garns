@@ -40,6 +40,8 @@ fn valid_pack_uses_are_accepted() {
         "module F2[type X, type Y];\nspecialize[...A, type T, ...B] module F2[Tuple[A...], Tuple[T, B...]] {}",
         // A family formal may declare one trailing pack.
         "module Takes[module M[type T, ...Xs]] {}",
+        // A family's nested pack is visible in its result-surface contract.
+        "module Shape[...Ys] {} module Takes[module M[...Xs]:Shape[Xs...].Surface] {}",
     ];
     for program in programs {
         let linked = link(&parser, program);
@@ -61,6 +63,8 @@ fn a_nearer_binding_shadows_a_pack() {
     }
     // The binder's own collection is outside its scope.
     assert_eq!(codes(&parser, "module S[...Xs] requires every x in Xs {x > 0} {}"), vec!["E_PACK_UNEXPANDED"]);
+    // The family formal's nested pack does not escape into the outer body.
+    assert_eq!(codes(&parser, "module Shape[...Ys] {} module Takes[module M[...Xs]:Shape[Xs...].Surface] {create Tuple[Xs...] as bad}"), vec!["E_EXPANSION_NOT_PACK"]);
 }
 
 #[test]

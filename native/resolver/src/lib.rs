@@ -10,3 +10,4 @@ pub mod packs;
 pub mod prototype;
 pub mod declarations;
 pub mod stack;
+pub mod templates;

@@ -36,6 +36,7 @@ impl<'a> Core<'a> {
             import_stack: Vec::new(),
             unsupported: Vec::new(),
             counters: Counters::default(),
+            lookup_cache: std::cell::RefCell::new(map()),
             stack_top: 0,
             deepest_link: 0,
             link_stack_bytes: 0,
@@ -102,7 +103,7 @@ impl<'a> Core<'a> {
         for name in ["row", "context", "IdentityRoleTarget"] {
             self.builtin(name, Kind::ConstraintConstructor);
         }
-        for name in ["length", "trim", "matches", "present", "absent", "revision", "transaction_time"] {
+        for name in ["length", "trim", "matches", "present", "absent", "revision", "transaction_time", "pack_length", "pack_element"] {
             self.builtin(name, Kind::BuiltinFunction);
         }
         for (name, kind) in [("all_authorized", Kind::Projection), ("key_ascending", Kind::Order), ("declared_mutable_fields", Kind::Fields)] {
@@ -138,7 +139,7 @@ impl<'a> Core<'a> {
     }
 
     /// `Resolver._collect`: declare the declaring nodes under `node` that belong to `scope`.
-    fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, context: Declaring) -> Result<(), Malformed> {
+    pub(super) fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, context: Declaring) -> Result<(), Malformed> {
         let g = self.grammar;
         let mut found = Vec::new();
         declaring_nodes(g, node, context, &mut found)?;
@@ -211,7 +212,7 @@ impl<'a> Core<'a> {
     }
 
     /// `Resolver.make_formal`: a formal of a header whose earlier formals are in `prefix`.
-    fn make_formal(&mut self, view: &FormalView<'a>, scope: ScopeId, prefix: ScopeId, file: FileId) -> SymbolId {
+    pub(super) fn make_formal(&mut self, view: &FormalView<'a>, scope: ScopeId, prefix: ScopeId, file: FileId) -> SymbolId {
         let formal = self.symbols.next_id();
         let role = match view.category {
             FormalCategory::Tagged(kind) => FormalRole::Tagged(kind),
