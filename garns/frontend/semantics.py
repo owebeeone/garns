@@ -966,6 +966,10 @@ def check_symbol(r, ref):
         elif symbol.kind in {'type', 'intent'}:
             inner = Scope(scope, symbol)
             underlying = None
+            from .templates import declared_type_cycle
+            if symbol.declared_type and declared_type_cycle(r, ref):
+                r.attempt(r.error, 'E_ALIAS_CYCLE', 'cyclic type '+symbol.name, symbol.node,
+                          scope, [symbol])
             if symbol.declared_type:
                 underlying = r.attempt(resolve_type, r, symbol.declared_type, scope, ref.env,
                                        'constraint')

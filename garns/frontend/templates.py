@@ -366,6 +366,39 @@ def canonical(r, ref, seen=None):
     return ref
 
 
+_DECLARED_TYPE_KINDS = {'type', 'intent', 'format', 'value_type'}
+
+
+def declared_type_cycle(r, ref):
+    """True when a declaration's declared type certainly never reaches an underlying type.
+
+    Checked per declaration and kept cheap: the walk follows only references to
+    non-generic declarations (`type X = Y`, `type Y = X`), compared by declaration,
+    plus a generic declaration applied to exactly its own formals (`type T[type U] =
+    T[U]`). Any other application is a further step that this check does not walk;
+    walking growing generic chains here would cost more at every step.
+    """
+    seen = set()
+    current = ref
+    while (current.symbol.kind in _DECLARED_TYPE_KINDS and current.symbol.declared_type
+           and len(seen) < r.alias_expansion.limit):
+        if current.symbol.uid in seen:
+            return True
+        seen.add(current.symbol.uid)
+        target = r.attempt(r.value_type, current, current.symbol.members, current.symbol.node)
+        if target is None:
+            return False
+        target = r.dereference(target, target.symbol.scope, target.symbol.node)
+        if target.symbol is current.symbol:
+            # `type X = X`, or a generic declaration applied to exactly its own formals.
+            return all(target.env.get(f.uid) is not None and target.env[f.uid].symbol is f
+                       for f in current.symbol.formals)
+        if target.symbol.formals:
+            return False
+        current = target
+    return False
+
+
 def compatible(r, actual, expected, scope, node, seen=None):
     seen = set() if seen is None else seen
     actual = r.dereference(actual, scope, node)

@@ -1,6 +1,6 @@
 {
  "schema": "garns.candidate-carryover.v1",
- "note": "Programs that only candidate-route tests checked, with the promoted resolver's diagnostic codes at the Rust plan Phase 0 baseline. routes_disagree marks programs where the two routes implement different rules (RustResolver-Phase0-Log.md).",
+ "note": "Programs that only candidate-route tests checked, with the promoted resolver's diagnostic codes at the Rust plan Phase 0 baseline. routes_disagree marks programs where the two routes implement different rules (RustResolver-Phase0-Log.md). decision records the operator decision for a disagreeing case; rust_expected_codes, when present, is the Rust resolver's expected outcome where it deliberately differs from the Python reference.",
  "cases": [
   {
    "origin": "test_concepts_candidate.CandidateConceptTests.test_concept_cycle_is_hard",
@@ -567,7 +567,8 @@
     "E_ARGUMENT_KIND"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 1: an impossible probe is a hard declaration error (promoted rule)"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_application_kind_and_arity_reject_without_allocation",
@@ -576,7 +577,8 @@
     "E_ARGUMENT_KIND"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 1: an impossible probe is a hard declaration error (promoted rule)"
   },
   {
    "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_no_body_application_and_alias_preserve_fallback",
@@ -1237,7 +1239,9 @@
     "E_SPECIALIZATION_AMBIGUOUS"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "rust_expected_codes": [],
+   "decision": "P0-1 rule 2: equivalent dependent paths unify; Specific is selected (Rust only)"
   },
   {
    "origin": "test_creation_sfinae.CreationSfinaeTests.test_existing_public_parameter_selects_candidate_without_an_alias",
@@ -1344,7 +1348,9 @@
     "E_MEMBER"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "rust_expected_codes": [],
+   "decision": "P0-1 rule 3: public primary formals are members of every instance (Rust only)"
   },
   {
    "origin": "test_creation_sfinae.CreationSfinaeTests.test_selected_body_failure_is_hard_and_does_not_fall_back",
@@ -1364,7 +1370,8 @@
     "E_UNBOUND_SPECIALIZATION_PARAMETER"
    ],
    "routes_disagree": true,
-   "candidate_outcome": []
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 4: an undeducible specialization parameter is a declaration error (promoted rule)"
   },
   {
    "origin": "test_creation_sfinae.CreationSfinaeTests.test_unknown_requested_name_is_still_hard_outside_substitution",
@@ -1395,7 +1402,8 @@
    "routes_disagree": false,
    "candidate_outcome": [
     "RESOLUTION"
-   ]
+   ],
+   "decision": "P0-1 rule 2 boundary: X.Item does not unify with Text, so the patterns are incomparable and the outcome stays E_SPECIALIZATION_AMBIGUOUS (both routes agree)"
   },
   {
    "origin": "test_module_collector.ModuleCollectorTests.test_duplicate_diagnostics_preserve_both_locations_and_continue",
@@ -1460,11 +1468,14 @@
   {
    "origin": "test_module_creation.ModuleCreationTests.test_alias_cycle_and_forward_component_dependency_are_distinguished",
    "source": "module A {type X=Y type Y=X record Row {id:X}} create A as root",
-   "promoted_codes": [],
-   "routes_disagree": true,
+   "promoted_codes": [
+    "E_ALIAS_CYCLE"
+   ],
+   "routes_disagree": false,
    "candidate_outcome": [
     "CYCLE"
-   ]
+   ],
+   "decision": "P0-1 rule 5: declared-type cycles are E_ALIAS_CYCLE (fixed in the Python reference)"
   },
   {
    "origin": "test_module_creation.ModuleCreationTests.test_alias_cycle_and_forward_component_dependency_are_distinguished",
