@@ -1,8 +1,7 @@
 # Rust resolver with variadic templates: implementation plan
 
-Status: plan draft, 31 October 2026, written in the `variadic` local lane. Deliverable:
-this document only. No source, grammar, table or test is changed by it, and no
-implementation is authorized by its existence.
+Status: **approved by the operator in full, 31 October 2026.** Phase 0 is recorded in
+RustResolver-Phase0-Log.md. Written in the `variadic` local lane.
 
 This plan replaces the Python implementation parts of two earlier plans:
 - VariadicTemplates-ImplementationPlan-DRAFT.md: its **language rules stay the
@@ -106,7 +105,8 @@ is: `module C[module Maker[]] {}` remains a parse error (empty formal header).
   `python -m garns parse`, `check` and `analyze`, and a `max_template_depth` keyword on
   the Python entry points. It replaces the alias and concept limits (32) and the owned-
   creation limit (12). Each path keeps its diagnostic code, positioned at the recursion
-  site, naming the limit and the option. Zero, negative or non-integer values are usage
+  site, naming the limit and the option. Inheritance, which has no limit code today,
+  gets `E_INHERITANCE_LIMIT`. Zero, negative or non-integer values are usage
   errors before input is read.
 - Resolution runs on a dedicated thread whose stack is sized from the limit and the
   measured stack cost per level, with margin. A depth counter raises the budget
@@ -197,9 +197,11 @@ is implemented as the corresponding area is built, with its acceptance tests.
   work would differ:
   - `resolutions` counts every name lookup (`resolver.py:436`); it becomes the number
     of distinct resolved references;
-  - `dependent_obligations`, `external_bindings`, `relation_checks`,
-    `read_dependencies` and `representation_checks` are appended each time something
-    is checked; they are deduplicated and ordered by content.
+  - the logs appended each time something is checked (`selection_trace`,
+    `template_applications`, `candidate_rejections`, `dependent_obligations`,
+    `external_bindings`, `relation_checks`, `read_dependencies`,
+    `representation_checks`) keep their order in the report, because tests rely on it;
+    the harness compares them as deduplicated, content-ordered sets.
   The field set and schema name stay the same.
 - **Extend the harness** to record, besides each promoted-route `Resolver.run` report:
   - a canonical walk of the resolved graph through the public API classes
@@ -320,3 +322,6 @@ The operator approves sections 1–4 before Phase 0 starts.
    The Phase 0 freeze affects them and needs coordinating.
 5. **Merge timing:** merge the plans and harness to the root early, or only after
    Gate C.
+6. **P0-1, rule disagreements between the routes** (RustResolver-Phase0-Log.md
+   section 5): five rules where the retired candidate route and the promoted route
+   differ. Needed before Phases 3 and 4.
