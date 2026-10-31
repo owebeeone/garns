@@ -2,7 +2,8 @@
 
 The shared canonical grammar is `garns/grammar.lark`. Python Lark and the native
 parser consume the same grammar/table definition and publish `garns.cst.v3`.
-The current shared grammar compiles 1,370 rules with strict zero conflicts.
+The current shared grammar compiles 1,375 rules (2,936 states) with strict zero
+conflicts, including the variadic pack syntax (VariadicTemplates-ImplementationPlan-DRAFT.md, D1).
 Consumers read its native CST directly through `garns/cst.py`; no former Earley
 AST is reconstructed. Prior grammar is available in Git, not as a runtime fallback.
 
@@ -27,7 +28,9 @@ The table has no shift/reduce or reduce/reduce conflict resolution by rule prior
 ## Direct node roles
 
 `path(name, postfix_part*)` owns a neutral reference spine. A postfix part is a
-member, `bracket_arguments`, call arguments, or `without` fields. Non-reference
+member, `bracket_arguments`, call arguments, or `without` fields; a `pack_index`
+child (`Pattern...[I]`, one `...[` terminal with no inner space) is a pack-indexing
+step that `reference_spine` reports as `ReferenceStep(kind='pack_index')`. Non-reference
 receivers use `postfix(receiver, postfix_part*)`; explicit grouping stays visible.
 `reference_spine` preserves these distinct steps. `static_names` returns only a
 plain dotted member path; it never flattens applications or calls into names.
@@ -84,3 +87,15 @@ The migrated OSF navigation source (94,812 LF bytes, 624 application markers)
 parsed in roughly 0.3Ã¢â‚¬â€œ0.44 seconds in Python Lark, compared with about 35 seconds
 for the prior Earley grammar. These are isolated prototype measurements, not a
 claim that current full corpus validation has finished.
+
+## Variadic pack roles
+
+- `pack_parameter`: `[public] ...Name` inside `template_parameters`. `public` is parsed
+  so the resolver can report `E_PACK_PUBLIC` at a position.
+- `pack_expansion`: `Pattern...` as a whole element of `bracket_arguments`. The pattern
+  is the entire argument, so `A | Args...` expands the union. `...` anywhere else is a
+  parse error.
+- `pack_index`: `Pattern...[I]` as a postfix step, in argument lists and expressions.
+- `bracket_arguments` may be empty (`F[]`), dispatched on the receiver like any bracket
+  suffix. `template_parameters` still needs at least one formal, so
+  `module C[module Maker[]]` stays a parse error.
