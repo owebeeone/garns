@@ -86,3 +86,19 @@ class InstalledNativeTests(unittest.TestCase):
                 self.assertEqual(error.offset, expected)
                 self.assertEqual(error.line, source.count("\n", 0, expected) + 1)
                 self.assertEqual(error.column, expected - source.rfind("\n", 0, expected))
+
+    def test_flat_lists_parse_in_linear_time(self):
+        # Reductions once rescanned a node's whole child vector to find its depth, so a
+        # flat comma list of n elements parsed in O(n^2). Backstop: 4x the length may
+        # take at most 8x the time (quadratic growth would be about 16x).
+        import time
+        def best(length):
+            source = "module U { alias A = F[" + ", ".join(["Integer"] * length) + "]; }"
+            times = []
+            for _ in range(3):
+                start = time.perf_counter()
+                native.parse_document(source, "synthetic")
+                times.append(time.perf_counter() - start)
+            return min(times)
+        small, large = best(4_096), best(16_384)
+        self.assertLess(large / small, 8.0, (small, large))

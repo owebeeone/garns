@@ -351,15 +351,52 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=(), *, ap
 def canonical(r, ref, seen=None):
     seen = set() if seen is None else seen
     ref = r.dereference(ref, ref.symbol.scope, ref.symbol.node)
-    if ref.symbol.uid in seen:
+    # Guard by instance identity, not declaration: C[list[U]].R may legitimately
+    # follow C[U].R, the same declaration with different bindings. The step bound
+    # matches alias expansion, so a non-repeating chain still stops.
+    key = ref.identity()
+    if key in seen or len(seen) >= r.alias_expansion.limit:
         return ref
-    seen.add(ref.symbol.uid)
+    seen.add(key)
     if ref.symbol.kind == 'enum_variant':
         return Ref(ref.symbol.scope.owner, ref.env, ref.instance)
     if ref.symbol.kind in {'type', 'intent', 'format', 'value_type'} and ref.symbol.declared_type:
         underlying = r.value_type(ref, ref.symbol.members, ref.symbol.node)
         return canonical(r, underlying, seen)
     return ref
+
+
+_DECLARED_TYPE_KINDS = {'type', 'intent', 'format', 'value_type'}
+
+
+def declared_type_cycle(r, ref):
+    """True when a declaration's declared type certainly never reaches an underlying type.
+
+    Checked per declaration and kept cheap: the walk follows only references to
+    non-generic declarations (`type X = Y`, `type Y = X`), compared by declaration,
+    plus a generic declaration applied to exactly its own formals (`type T[type U] =
+    T[U]`). Any other application is a further step that this check does not walk;
+    walking growing generic chains here would cost more at every step.
+    """
+    seen = set()
+    current = ref
+    while (current.symbol.kind in _DECLARED_TYPE_KINDS and current.symbol.declared_type
+           and len(seen) < r.alias_expansion.limit):
+        if current.symbol.uid in seen:
+            return True
+        seen.add(current.symbol.uid)
+        target = r.attempt(r.value_type, current, current.symbol.members, current.symbol.node)
+        if target is None:
+            return False
+        target = r.dereference(target, target.symbol.scope, target.symbol.node)
+        if target.symbol is current.symbol:
+            # `type X = X`, or a generic declaration applied to exactly its own formals.
+            return all(target.env.get(f.uid) is not None and target.env[f.uid].symbol is f
+                       for f in current.symbol.formals)
+        if target.symbol.formals:
+            return False
+        current = target
+    return False
 
 
 def compatible(r, actual, expected, scope, node, seen=None):

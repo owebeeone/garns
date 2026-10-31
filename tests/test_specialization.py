@@ -98,6 +98,37 @@ class SpecializationTests(unittest.TestCase):
             self.accepted('module F[type T]; '+''.join(order)+'create F[list[Text]] as x')
         self.rejected('module F[type T:Integer] {} module C[module Maker[type V]] {} create C[F] as wrong', 'E_FAMILY_SIGNATURE')
 
+    def test_declared_type_recursion_follows_instances_not_declarations(self):
+        # C[list[U]].R follows C[U].R: the same declaration with other bindings.
+        peel = ('module C[type T]; specialize module C[Integer] {public type R = Integer} '
+                'specialize module C[Text] {public type R = Text} '
+                'specialize[type U] module C[list[U]] {public type R = C[U].R} '
+                'module Need[type V:Integer] {} ')
+        for argument in ('Integer', 'list[Integer]', 'list[list[Integer]]',
+                         'list[list[list[list[Integer]]]]'):
+            with self.subTest(argument=argument):
+                self.accepted(peel+'create Need[C['+argument+'].R] as k')
+        self.rejected(peel+'create Need[C[list[list[list[Text]]]].R] as k', 'E_CONSTRAINT')
+        counted = ('module C[value N:Integer]; specialize module C[0] {public type T = Integer} '
+                   'specialize[value N:Integer] module C[N] {public type T = C[N-1].T} '
+                   'module Need[type V:Integer] {} ')
+        for depth in (2, 5, 30):
+            with self.subTest(depth=depth):
+                self.accepted(counted+'create Need[C['+str(depth)+'].T] as k')
+        self.rejected('module M {public type A = B public type B = A} module Need[type V:Integer] {} '
+                      'create Need[M.A] as k', 'E_CONSTRAINT')
+
+    def test_declared_type_cycles_are_reported(self):
+        # P0-1 rule 5 (RustResolver-Phase0-Log.md): a declared type that can never reach
+        # an underlying type is E_ALIAS_CYCLE at each declaration on the cycle.
+        codes = lambda source: [d['code'] for d in self.resolve(source)[1]['diagnostics']]
+        self.assertEqual(codes('module A {type X=Y type Y=X record Row {id:X}} create A as root'),
+                         ['E_ALIAS_CYCLE', 'E_ALIAS_CYCLE'])
+        self.assertEqual(codes('module A {type X=X} create A as root'), ['E_ALIAS_CYCLE'])
+        self.assertEqual(codes('module A {type T[type U]=T[U]}'), ['E_ALIAS_CYCLE'])
+        self.accepted('module A {type X=Y type Y=Integer record Row {id:X}} create A as root')
+        self.accepted('module A {type T[type U]=T[list[U]]}')
+
     def test_family_result_can_be_a_dependent_base(self):
         self.accepted('module Surface[type T] {public type Item=T} module F[type T] inherits Surface[T] {} module C[module Maker[type V]:Surface[V].Surface,type Selected] inherits Maker[Selected] {} create C[F,Text] as good')
 

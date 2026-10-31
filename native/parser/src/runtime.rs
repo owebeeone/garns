@@ -245,11 +245,17 @@ impl Parser {
         } else {
             None
         };
+        // The deepest child is tracked while children are collected. An inlined private
+        // helper (own depth 0) already carries the depth of everything it holds, so a
+        // long comma list never rescans its growing child vector: rescanning it at every
+        // reduction made flat lists quadratic.
         let mut filtered = Vec::new();
+        let mut deepest_child = 0usize;
         for (child, (_, expand)) in children.into_iter().zip(rule.rhs.iter()) {
             if *expand {
                 match child {
                     Value::Tree(mut node) => {
+                        deepest_child = deepest_child.max(node.depth);
                         if filtered.is_empty() {
                             filtered = node.children;
                         } else {
@@ -261,6 +267,9 @@ impl Parser {
                     }
                 }
             } else {
+                if let Value::Tree(node) = &child {
+                    deepest_child = deepest_child.max(node.depth);
+                }
                 filtered.push(child);
             }
         }
@@ -274,15 +283,7 @@ impl Parser {
         // Private helpers are inlined by their owning rule and do not add a
         // retained CST level. expand1 has already returned its sole child.
         let own_depth = usize::from(!self.table.symbols[rule.kind].starts_with('_'));
-        let depth = own_depth
-            + filtered
-                .iter()
-                .map(|value| match value {
-                    Value::Token(_) => 0,
-                    Value::Tree(node) => node.depth,
-                })
-                .max()
-                .unwrap_or(0);
+        let depth = own_depth + deepest_child;
         if depth > MAX_CST_DEPTH {
             stats.depth_limit = true;
             // Continue LR recognition to keep syntax errors ahead of limits.
