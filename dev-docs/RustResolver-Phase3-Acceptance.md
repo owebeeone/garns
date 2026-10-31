@@ -7,9 +7,9 @@ Status: **FROZEN at Checkpoint 1, 1 November 2026, 05:21 AEDT** (operator decisi
 | Phase 3 | Rows |
 |---|---|
 | All | 242 |
-| State: passed | 29 |
-| State: failing | 23 |
-| State: unimplemented | 37 |
+| State: passed | 33 |
+| State: failing | 21 |
+| State: unimplemented | 35 |
 | State: unverified | 152 |
 | State: blocked | 1 |
 | Closing stage 2 | 4 |
@@ -54,25 +54,25 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **Tests:** native/resolver/tests/reproductions.rs::f1_inapplicable_candidates_cannot_soften_an_independent_member_error (held behind #[ignore]).
 - **State:** failing. reproduced 03:12: the two-candidate variant resolves
 - **Closure:** the test passes un-ignored in the normal suite
-- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: the closure must also un-ignore the five held-back P3-001 tests in tests/reproductions.rs (D3, P13A, P17b, R1, program 451) and add one for P17 (E_ARGUMENT_KIND 7:59), per both Stages 2-4 re-reviews; un-ignoring the F1 test alone does not close it.
 
 ### P3-002: F2: first lookups of distinct earlier defaults stay linear
 
 - **Source:** dev-docs/RustResolver-ConvergenceReview-2026-11-01.md 92-133. **Rule:** R1, R2. **Owning phase:** 3. **Closing stage:** 4.
 - **Shape:** F2 generator: Target with n A-defaults and n B-defaults naming distinct A formals, inside supports(Target[]). **Expected:** causal and semantic lookup work within 4.5x per fourfold increase. **Pending:** none.
 - **Tests:** native/resolver/tests/reproductions.rs::f2_distinct_earlier_defaults_keep_causal_lookup_linear (held behind #[ignore]).
-- **State:** failing. reproduced 03:12: 65,536 to 1,048,576 causal steps, 16.0x
+- **State:** passed. tests/reproductions.rs::f2_distinct_earlier_defaults_keep_causal_lookup_linear and tests/environments.rs pass in the normal suite; semantic, causal and retained work 3.96-4.00x per fourfold increase.
 - **Closure:** the test passes un-ignored in the normal suite, with semantic lookup counted too
-- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft). 2026-11-01 06:17 AEDT failing to passed: tests/reproductions.rs::f2_distinct_earlier_defaults_keep_causal_lookup_linear and tests/environments.rs pass in the normal suite; semantic, causal and retained work 3.96-4.00x per fourfold increase; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 4 exit evidence.
 
 ### P3-003: F3: a fixed family-signature decision is type evidence, not value evidence
 
 - **Source:** dev-docs/RustResolver-ConvergenceReview-2026-11-01.md 135-172. **Rule:** P0-1 rule 1; facet projection. **Owning phase:** 3. **Closing stage:** 2.
 - **Shape:** Choose[Box] with supports(Selected[F].Key) where Selected's only candidate takes module G[type T]. **Expected:** hard E_MEMBER. **Pending:** none.
 - **Tests:** native/resolver/tests/reproductions.rs::f3_fixed_family_signature_keeps_the_missing_member_hard (held behind #[ignore]).
-- **State:** failing. reproduced 03:12: Test.A resolves
+- **State:** passed. tests/reproductions.rs::f3_fixed_family_signature_keeps_the_missing_member_hard passes in the normal suite.
 - **Closure:** the test passes un-ignored in the normal suite
-- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as failing (Stage 0 draft). 2026-11-01 06:17 AEDT failing to passed: tests/reproductions.rs::f3_fixed_family_signature_keeps_the_missing_member_hard passes in the normal suite; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 2 exit evidence.
 
 ### P3-004: No candidates, one rejection, several rejections, one viable, several viable with a unique winner, ambiguity, no implementation
 
@@ -142,18 +142,18 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **Source:** dev-docs/RustResolver-ContinuationInstructions-PROPOSED-2026-11-01-R2.md Stage 2. **Rule:** R2 Stage 2. **Owning phase:** 3. **Closing stage:** 2.
 - **Shape:** as stated in revision 2. **Expected:** a hard result (E_MEMBER or an explicit E_CONSTANT_UNSUPPORTED naming the missing service), never success. **Pending:** none.
 - **Tests:** none yet.
-- **State:** unimplemented. Stage 2 not started
+- **State:** passed. tests/containment.rs (5 tests) pass; F1-class programs fail closed, closed-input fallbacks keep their c46fa30 diagnostics; P3-001 stays open for Stage 3.
 - **Closure:** a direct containment test passes in the normal suite
-- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 05:27 AEDT note, no state change: the containment's reach is recorded as both Stages 2-4 reviewers asked (Code P3-1, State P3-1): contract row T-S21, pending D-12; five held-back P3-001 tests in tests/reproductions.rs and two normal-suite pins in tests/containment.rs (Stage 2 remediation); Gate A records that can reach the path: at most 11 of 458, all non-speculative with frames only, exact count at Stage 5.
+- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 05:27 AEDT note, no state change: the containment's reach is recorded as both Stages 2-4 reviewers asked (Code P3-1, State P3-1): contract row T-S21, pending D-12; five held-back P3-001 tests in tests/reproductions.rs and two normal-suite pins in tests/containment.rs (Stage 2 remediation); Gate A records that can reach the path: at most 11 of 458, all non-speculative with frames only, exact count at Stage 5. 2026-11-01 06:17 AEDT unimplemented to passed: tests/containment.rs (5 tests) pass; F1-class programs fail closed, closed-input fallbacks keep their c46fa30 diagnostics; P3-001 stays open for Stage 3; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 2 exit evidence.
 
 ### P3-012: Facet projection is one operation with an exhaustive match used by every consumer
 
 - **Source:** dev-docs/RustResolver-ContinuationInstructions-PROPOSED-2026-11-01-R2.md Stage 2. **Rule:** R2 Stage 2. **Owning phase:** 3. **Closing stage:** 2.
 - **Shape:** as stated in revision 2. **Expected:** each of the six facets projects to its own argument-use property; no catch-all. **Pending:** none.
 - **Tests:** none yet.
-- **State:** unimplemented. Stage 2 not started
+- **State:** passed. Facet::project is the one exhaustive projection; rules.rs::each_facet_projects_its_own_argument_use_property passes.
 - **Closure:** a distinct-token test per facet passes and capture_uses.rs no longer has a catch-all
-- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 06:17 AEDT unimplemented to passed: Facet::project is the one exhaustive projection; rules.rs::each_facet_projects_its_own_argument_use_property passes; accepted at garns 0676d3c after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md both reported GO (fresh reviewers, round 2); lane-owner clean-snapshot check 165 passed, 0 failed, replay byte-identical; authority: revision 2 Stage 2 exit evidence.
 
 ### P3-013: One definition owns the rejection-code lists, hard codes, code-to-facet selections and the untyped-empty-list condition
 
@@ -162,7 +162,7 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **Tests:** none yet.
 - **State:** unimplemented. Stage 2 not started
 - **Closure:** a test pins each list's contents and the Stage 0 inventory sites all use the definition
-- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: rules.rs owns the five list families and the four sites of review Code P3-2 (accepted at 0676d3c); the row stays open because contract rows T-C03 (guard_uses.rs:103), T-C21 (specializations.rs:322) and T-C22 (source_binding.rs:273) still decide inline (RustResolver-Stages2-4-ReviewCode-1.md observation 2): route them, or obtain an operator decision narrowing the row.
 
 ### P3-014: Contextual replay of the record parts accepted at Checkpoint 1 matches the reference
 
@@ -315,7 +315,7 @@ Rows are counted across both ledgers. Reserved rows come from the targeted revie
 - **Tests:** native/resolver/tests/template_sources.rs::many_defaults_referencing_the_first_formal_do_not_rescan_the_prefix_chain - core lookups counter; native/resolver/tests/substitution.rs::use_environments_keep_equal_terms_distinct_and_cache_shared_prefix_lookups - causal environment_steps.
 - **State:** unimplemented. Counters (native/resolver/src/templates/model.rs:180-196) have no semantic lookup field; Store::binding (model.rs:494-519) counts nothing (ConvergenceReview-2026-11-01.md:121)
 - **Closure:** semantic lookup and index-update accounting per R2 instructions Stage 4 (line 253); related to P3-002
-- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft).
+- **History:** 2026-11-01 03:40 AEDT created as unimplemented (Stage 0 draft). 2026-11-01 06:17 AEDT note, no state change: Counters.environment_steps and the Core::lookup counting were accepted at 0676d3c with Stage 4; the row's other counters remain.
 
 ### P3-031: Template-path budget diagnostic keeps E_ALIAS_LIMIT, positioned at the recursion site, naming limit and option
 

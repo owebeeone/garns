@@ -207,3 +207,13 @@ The operator wrote at about 05:28: "There's only 3% of quota left, weekly quota.
 5. **Effort.** About 2.5 hours since adoption; paused for the operator's weekly quota.
 
 Addendum to W1, 05:31 AEDT: the contract-cell workflow finished (24 of 24 agents). Its cells for all 186 rows are assembled in RustResolver-CausalContract-Cells.md as a dated amendment to the accepted contract: 180 rows corrected by their verifier, 6 confirmed. The agents raised 90 conflicts, listed at the end of that file; they are to be grouped by construct and rule and filed as decision requests next session. The "Next" list of W1 therefore starts with D-12, D-13 and filing those grouped requests.
+
+## Checkpoint S24-A — Stages 2 and 4 accepted, 1 November 2026, 06:17 AEDT
+
+Status: **accepted at garns `0676d3c` after RustResolver-Stages2-4-ReviewCode-1.md and RustResolver-Stages2-4-ReviewState-1.md reported GO; this accepts the Stage 2 and Stage 4 changes, with remediation round 1 and the `Core::lookup` continuation, only.**
+
+1. **Ledger counts.** Gate A: 242 rows, 33 passed, 21 failing, 35 unimplemented, 152 unverified, 1 blocked.
+2. **Row state changes, 06:17.** P3-002 and P3-003 failing to passed; P3-011 and P3-012 unimplemented to passed; each with a dated history line naming the tests and both reviews. Notes without a state change on P3-001 (its closure must un-ignore the five held-back tests and add P17), P3-013 (stays open: contract rows T-C03, T-C21 and T-C22 still decide inline) and P3-030 (Stage 4 counters accepted; others remain).
+3. **Remaining.** The round-1 reviewers ran inside a finished workflow and could not be continued; two fresh reviewers replaced them (review-loop Step 5.5), each inheriting its axis's findings, on Sonnet within the operator's last quota. Code: GO, 0 findings, all five inherited findings closed by re-running the original programs on a clean build. State: GO, one P3 (R-1: two pre-existing clock assertions in `declarations.rs` with small cases of 3 to 5 ms, outside the changed range); its three inherited findings closed. Lane-owner follow-ups: decide R-1 (extend the rule to those two tests or narrow the closure wording); route or narrow T-C03, T-C21 and T-C22 for P3-013; add the Stage 6 R2 audit shapes the reviewers named (decoration chains inside a growing prefix, wide leaf layers, time drift and per-binding memory beyond the plan's sizes); add a P17 held-back test; note the process hazard of sharing a cargo target directory between two trees of the same layout.
+4. **Scope, assumptions and reference.** No change. Remediation round 1 of at most two was used.
+5. **Effort.** The re-review ran 05:34 to about 06:16 on the operator's remaining quota.
