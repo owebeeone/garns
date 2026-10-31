@@ -9,3 +9,4 @@ pub mod intern;
 pub mod packs;
 pub mod prototype;
 pub mod declarations;
+pub mod stack;

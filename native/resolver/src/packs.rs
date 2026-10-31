@@ -26,7 +26,6 @@ struct Slice {
     end: u32,
 }
 
-#[derive(Default)]
 pub struct Packs {
     arrays: Vec<Array>,
     slices: Vec<Slice>,
@@ -35,6 +34,13 @@ pub struct Packs {
     powers: Vec<u64>,
     /// Element comparisons performed while interning (a work counter).
     pub comparisons: u64,
+}
+
+impl Default for Packs {
+    /// Same as `new`: the power table must start at `[1]` for `power` to extend it.
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Packs {
@@ -168,5 +174,13 @@ mod tests {
         }
         assert_eq!(packs.len(current), 0);
         assert_eq!(packs.comparisons, 0);
+    }
+
+    #[test]
+    fn a_default_constructed_table_packs_like_a_new_one() {
+        let mut packs = Packs::default();
+        let whole = packs.pack(vec![7, 8, 9]);
+        let tail = packs.sub(whole, 1, 3);
+        assert_eq!(packs.elements(tail), &[8, 9]);
     }
 }

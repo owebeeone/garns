@@ -1,386 +1,281 @@
-//! Construction, diagnostics, collection.
-
-use std::collections::BTreeSet;
+//! Construction, static path admission and declaration collection. Collection walks
+//! the tree only to find declaring nodes; what a declaration says is read from its
+//! `DeclarationView`.
 
 use garns_syntax::{Parser, Value};
 
+use super::files::FileIndex;
+use super::kinds::{FormalCategory, Kind, Modifiers, ParameterKind, Visibility};
 use super::model::*;
-use super::syntax::DEFINITIONS;
-use super::{Core, File};
-use crate::cst::position;
+use super::syntax::{
+    declared_visibility, definition, owns_static_paths, skips_collection, static_names, written_modifiers,
+    DeclarationView, ExportView, FormalView, ImportView,
+};
+use super::{Core, File, LinkState};
+use crate::cst::{has_token, nodes, Grammar};
 use crate::intern::map;
 
-const STATIC_PATH_OWNERS: &[&str] = &[
-    "name_alias_decl", "shared_inherit", "context_use", "module_requirement", "adopt_property",
-    "depends_clause", "path_list", "binding_head", "world_property", "build_property",
-    "deployment_property", "deployment_decl", "specialization_decl", "primitive_property",
-    "format_property", "field_modifier", "rule_decl", "host_requirement", "input_section",
-    "derived_decl", "placement", "placement_path", "publication", "projection_decl",
-    "replica_decl", "copy_property", "backend_decl", "representation_default",
-    "representation_overlay", "renamer_decl", "coordination_decl", "coordination_property",
-    "queue_transition",
-];
-
-const COLLECT_SKIP: &[&str] = &[
-    "parameters", "template_parameters", "type_ref", "import_decl", "export_decl", "export_item",
-    "name", "base_spec", "rule_decl", "conformance", "unique_clause", "identity_clause", "adopt_decl",
-];
-
-const CHILD_COLLECTING: &[&str] = &[
-    "resource_decl", "signature_decl", "enum_decl", "world_decl", "build_decl", "deployment_decl", "profile_decl",
-];
+fn malformed(path: &str, failure: Malformed) -> String {
+    format!("E_INTERNAL: malformed syntax tree at {path}:{}:{}: {}", failure.line, failure.column, failure.what)
+}
 
 impl<'a> Core<'a> {
-    pub fn new(parser: &'a Parser, documents: &'a [(String, Value)]) -> Self {
+    /// Collect `documents` (path, syntax tree) as `Resolver.__init__` does.
+    pub fn new(parser: &'a Parser, documents: &'a [(String, Value)]) -> Result<Self, String> {
+        let mut scopes = Arena::new();
+        let builtins = scopes.push(Scope { parent: None, role: ScopeRole::Builtins, names: NamesRef::Own(Names::new()) });
         let mut core = Self {
-            parser,
-            symbols: Vec::new(),
+            grammar: Grammar::new(parser),
+            symbols: Arena::new(),
             declared: Vec::new(),
-            scopes: Vec::new(),
-            files: Vec::new(),
-            file_index: map(),
-            exports: Vec::new(),
-            export_index: map(),
-            file_state: map(),
-            builtins: 0,
-            diagnostics: Vec::new(),
-            diagnostic_index: map(),
+            scopes,
+            files: Arena::new(),
+            file_index: FileIndex::new(),
+            exports: Arena::new(),
+            builtins,
+            diagnostics: Diagnostics::default(),
+            deployment_imports: map(),
+            import_stack: Vec::new(),
             unsupported: Vec::new(),
+            counters: Counters::default(),
+            stack_top: 0,
+            deepest_link: 0,
+            link_stack_bytes: 0,
         };
-        core.builtins = core.scope(None, None);
         core.bootstrap();
+        let g = core.grammar;
         for (path, root) in documents {
-            let scope = core.scope(Some(core.builtins), None);
-            core.file_index.insert(path.clone(), core.files.len());
-            core.files.push(File { path: path.clone(), root, scope });
+            let file = core.files.next_id();
+            core.file_index.add(path, file).map_err(|e| format!("E_INTERNAL: {e}"))?;
+            let scope = core.new_scope(Some(builtins), ScopeRole::File(file));
+            let imports = ImportView::decode_all(g, root).map_err(|e| malformed(path, e))?;
+            let exports = ExportView::decode_all(g, root).map_err(|e| malformed(path, e))?;
+            core.files.push(File { path: path.clone(), root, scope, state: LinkState::Unlinked, imports, exports });
             core.static_paths(root, scope);
-            core.collect(root, scope, path, "public", &BTreeSet::new());
+            core.collect(root, scope, file, Visibility::Public, Modifiers::NONE).map_err(|e| malformed(path, e))?;
         }
-        core
+        Ok(core)
     }
 
-    pub(super) fn scope(&mut self, parent: Option<ScopeId>, owner: Option<SymbolId>) -> ScopeId {
-        self.scopes.push(Scope { parent, owner, names: NamesRef::Own(Names::new()) });
-        self.scopes.len() - 1
-    }
-
-    pub fn names(&self, scope: ScopeId) -> &Names {
-        match &self.scopes[scope].names {
-            NamesRef::Own(names) => names,
-            NamesRef::Exports(index) => &self.exports[*index],
-        }
-    }
-
-    pub(super) fn names_mut(&mut self, scope: ScopeId) -> &mut Names {
-        match self.scopes[scope].names {
-            NamesRef::Own(ref mut names) => names,
-            NamesRef::Exports(index) => &mut self.exports[index],
-        }
-    }
-
-    pub(super) fn symbol(&mut self, name: &str, kind: &str, origin: Origin<'a>, file: &str, scope: ScopeId) -> SymbolId {
-        self.symbols.push(Symbol {
-            name: name.into(), kind: kind.into(), origin, file: file.into(), scope,
-            visibility: "public".into(), flags: BTreeSet::new(), members: None, formals: Vec::new(),
-            constraint: None, default: None, constraint_scope: None, declared_type: None,
-            declaration_only: false,
-        });
-        self.symbols.len() - 1
-    }
-
-    pub(super) fn bootstrap(&mut self) {
+    fn builtin(&mut self, name: &str, kind: Kind) -> SymbolId {
         let builtins = self.builtins;
-        let add = |core: &mut Self, name: &str, kind: &str| {
-            let id = core.symbol(name, kind, Origin::Builtin, "<builtin>", builtins);
-            core.names_mut(builtins).insert(name, id);
-            id
-        };
+        let id = self.symbols.push(Symbol {
+            name: name.into(),
+            origin: Origin::Builtin,
+            scope: builtins,
+            visibility: Visibility::Public,
+            formals: Vec::new(),
+            entity: Entity::Builtin(kind),
+        });
+        self.bind(builtins, name, id);
+        id
+    }
+
+    fn bootstrap(&mut self) {
         for name in ["Integer", "Boolean", "Float64", "ExactNumber", "Text", "Bytes", "Unit"] {
-            add(self, name, "builtin_type");
+            self.builtin(name, Kind::BuiltinType);
         }
         for (name, arity) in [("identity", 1), ("list", 1), ("set", 1), ("object", 2), ("optional", 1), ("Patch", 1)] {
-            let id = add(self, name, "builtin_type");
+            let id = self.builtin(name, Kind::BuiltinType);
+            let tag = match name {
+                "identity" => ParameterKind::Target,
+                "Patch" => ParameterKind::Fields,
+                _ => ParameterKind::Type,
+            };
             for index in 0..arity {
-                let formal = self.symbol(&format!("T{index}"), "parameter", Origin::Builtin, "<builtin>", builtins);
-                let flag = if name == "identity" { "target" } else if name == "Patch" { "fields" } else { "type" };
-                self.symbols[formal].flags.insert(Some(flag.into()));
+                let formal = self.symbols.push(Symbol {
+                    name: format!("T{index}"),
+                    origin: Origin::Builtin,
+                    scope: self.builtins,
+                    visibility: Visibility::Public,
+                    formals: Vec::new(),
+                    entity: Entity::Formal(Formal {
+                        role: FormalRole::Tagged(tag),
+                        constraint: None,
+                        default: None,
+                        constraint_scope: self.builtins,
+                    }),
+                });
                 self.symbols[id].formals.push(formal);
             }
         }
-        add(self, "resource", "resource_kind");
+        self.builtin("resource", Kind::ResourceKind);
         for name in ["row", "context", "IdentityRoleTarget"] {
-            add(self, name, "constraint_constructor");
+            self.builtin(name, Kind::ConstraintConstructor);
         }
         for name in ["length", "trim", "matches", "present", "absent", "revision", "transaction_time"] {
-            add(self, name, "builtin_function");
+            self.builtin(name, Kind::BuiltinFunction);
         }
-        for (name, kind) in [("all_authorized", "projection"), ("key_ascending", "order"), ("declared_mutable_fields", "fields")] {
-            add(self, name, kind);
+        for (name, kind) in [("all_authorized", Kind::Projection), ("key_ascending", Kind::Order), ("declared_mutable_fields", Kind::Fields)] {
+            self.builtin(name, kind);
         }
     }
 
-    pub(super) fn scope_file(&self, scope: ScopeId) -> String {
-        let mut current = Some(scope);
-        while let Some(id) = current {
-            if let Some(owner) = self.scopes[id].owner {
-                return self.symbols[owner].file.clone();
-            }
-            if let Some(file) = self.files.iter().find(|f| f.scope == id) {
-                return file.path.clone();
-            }
-            current = self.scopes[id].parent;
-        }
-        "<input>".into()
-    }
-
-    pub(super) fn note(&self, symbol: SymbolId) -> Note {
-        let s = &self.symbols[symbol];
-        let (line, column) = match s.origin {
-            Origin::Node(node) => position(node),
-            Origin::Builtin => (1, 1),
-        };
-        Note { file: s.file.clone(), line, column, declaration: s.name.clone() }
-    }
-
-    /// Record a diagnostic exactly as `Resolver.error` does, then stop.
-    pub(super) fn error(&mut self, code: &'static str, message: String, at: &Value, scope: ScopeId, related: &[SymbolId]) -> Stop {
-        let file = self.scope_file(scope);
-        let (line, column) = position(at);
-        let mut notes = Vec::new();
-        for &symbol in related {
-            let note = self.note(symbol);
-            if !notes.contains(&note) {
-                notes.push(note);
-            }
-        }
-        let key = (code.to_owned(), message.clone(), file.clone(), line, column);
-        if let Some(&existing) = self.diagnostic_index.get(&key) {
-            for note in notes {
-                if !self.diagnostics[existing].related.contains(&note) {
-                    self.diagnostics[existing].related.push(note);
-                }
-            }
-        } else {
-            self.diagnostic_index.insert(key, self.diagnostics.len());
-            self.diagnostics.push(Diagnostic { code, message, file, line, column, related: notes });
-        }
-        Stop
-    }
-
-    pub(super) fn static_paths(&mut self, root: &'a Value, scope: ScopeId) {
+    /// Static path admission: every `path` of an owning rule must be a plain dotted name.
+    fn static_paths(&mut self, root: &'a Value, scope: ScopeId) {
+        let g = self.grammar;
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
-            let kind = self.kind(node);
-            let labelled = kind == "projection_item"
-                && Self::all_children(node).iter().any(|c| matches!(c, Value::Token(t) if t.text == "="));
-            if STATIC_PATH_OWNERS.contains(&kind) || labelled {
-                let role = kind.replace('_', " ");
-                for path in self.children_of(node, "path") {
-                    match self.static_names(path) {
+            let rule = g.rule(node);
+            let labelled = rule == "projection_item" && has_token(node, "=");
+            if owns_static_paths(rule) || labelled {
+                let role = rule.replace('_', " ");
+                for path in g.named(node, "path") {
+                    match static_names(g, path) {
                         Ok(Some(_)) => {}
                         Ok(None) => {
                             let _ = self.error("E_STATIC_PATH", format!("{role} requires a plain dotted name path"), path, scope, &[]);
                         }
-                        Err((message, at)) => {
-                            let _ = self.error("E_STATIC_PATH", format!("{role} {message}"), at, scope, &[]);
+                        Err(shape) => {
+                            let _ = self.error("E_STATIC_PATH", format!("{role} {}", shape.message), shape.at, scope, &[]);
                         }
                     }
                 }
             }
-            let mut children = self.children(node);
-            children.reverse();
-            pending.extend(children);
+            let start = pending.len();
+            pending.extend(nodes(node));
+            pending[start..].reverse();
         }
     }
 
-    pub(super) fn insert(&mut self, scope: ScopeId, symbol: SymbolId) {
-        let name = self.symbols[symbol].name.clone();
-        if let Some(existing) = self.names(scope).get(&name) {
-            let at = match self.symbols[symbol].origin { Origin::Node(n) => n, Origin::Builtin => self.files[0].root };
-            let _ = self.error("E_DUPLICATE", format!("duplicate declaration {name}"), at, scope, &[existing]);
-            return;
+    /// `Resolver._collect`: find the declaring nodes under `node` that belong to `scope`.
+    fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, visibility: Visibility, modifiers: Modifiers) -> Result<(), Malformed> {
+        let g = self.grammar;
+        let rule = g.rule(node);
+        let (mut visibility, mut modifiers) = (visibility, modifiers);
+        match rule {
+            "specialization_decl" => return Ok(()),
+            "declaration" => {
+                visibility = declared_visibility(g, node)?;
+                modifiers = modifiers.union(written_modifiers(g, node)?);
+            }
+            "signature_member" => {
+                // A wrapped signature field has its name and type in the field node.
+                if let Some(field) = g.first(node, "field_decl") {
+                    return self.collect(field, scope, file, Visibility::Public, Modifiers::NONE);
+                }
+            }
+            "shared_inherit" => {
+                // Direct sharing contributes members without declaring a local name.
+                if g.first(node, "name").is_none() {
+                    return Ok(());
+                }
+                visibility = declared_visibility(g, node)?;
+            }
+            _ => {}
         }
-        self.names_mut(scope).insert(&name, symbol);
-        self.declared.push(symbol);
-    }
-
-    pub(super) fn collect(&mut self, node: &'a Value, scope: ScopeId, path: &str, visibility: &str, flags: &BTreeSet<String>) {
-        let kind = self.kind(node);
-        let mut visibility = visibility.to_owned();
-        let mut flags = flags.clone();
-        if kind == "specialization_decl" {
-            return;
+        if let Some(kind) = definition(rule) {
+            return self.declare(node, rule, kind, scope, file, visibility, modifiers);
         }
-        if kind == "declaration" {
-            visibility = self.first(node, "visibility").map(|v| self.name_text(v)).unwrap_or_else(|| "private".into());
-            for modifier in self.children_of(node, "declaration_modifier") {
-                flags.insert(self.name_text(modifier));
+        if !skips_collection(rule) {
+            for child in nodes(node) {
+                self.collect(child, scope, file, visibility, modifiers)?;
             }
         }
-        if kind == "signature_member" {
-            if let Some(field) = self.first(node, "field_decl") {
-                self.collect(field, scope, path, "public", &BTreeSet::new());
-                return;
-            }
-        }
-        if kind == "shared_inherit" && self.first(node, "name").is_none() {
-            return;
-        }
-        if kind == "shared_inherit" {
-            visibility = self.first(node, "visibility").map(|v| self.name_text(v)).unwrap_or_else(|| "private".into());
-        }
-        if let Some(&(_, definition)) = DEFINITIONS.iter().find(|(k, _)| *k == kind) {
-            self.collect_definition(node, kind, definition, scope, path, visibility, flags);
-            return;
-        }
-        if !COLLECT_SKIP.contains(&kind) {
-            for child in self.children(node) {
-                self.collect(child, scope, path, &visibility, &flags);
-            }
-        }
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn collect_definition(&mut self, node: &'a Value, kind: &str, definition: &str, scope: ScopeId, path: &str,
-                          visibility: String, flags: BTreeSet<String>) {
-        let name = self.spelling(node);
-        if name.is_empty() {
-            return;
-        }
-        let symbol = self.symbol(&name, definition, Origin::Node(node), path, scope);
-        self.symbols[symbol].visibility = visibility;
-        self.symbols[symbol].flags = flags.into_iter().map(Some).collect();
-        let leading: Vec<&str> = Self::tokens(node).into_iter().take(2).collect();
-        if kind == "view_decl" && leading.first() == Some(&"contextual") {
-            self.symbols[symbol].flags.insert(Some("contextual".into()));
-        }
-        if kind == "host_requirement" && leading == ["requires", "value"] {
-            self.symbols[symbol].kind = "value".into();
-        } else if kind == "host_requirement" && leading == ["requires", "task"] {
-            self.symbols[symbol].kind = "task".into();
-        }
-        if kind == "signature_member" && leading.first() == Some(&"associated") {
-            self.symbols[symbol].kind = "target".into();
-            self.symbols[symbol].flags.insert(Some("associated".into()));
-            self.symbols[symbol].flags.insert(Some("extern".into()));
-        }
-        let members = self.scope(Some(scope), Some(symbol));
-        self.symbols[symbol].members = Some(members);
-        self.insert(scope, symbol);
-        if let Some(parameters) = self.first(node, "template_parameters") {
-            let mut prefix = self.scope(Some(scope), Some(symbol));
-            for formal_node in self.children(parameters) {
-                let formal_kind = self.kind(formal_node);
-                if formal_kind != "template_parameter" && formal_kind != "pack_parameter" {
-                    continue;
-                }
-                let formal = self.make_formal(formal_node, members, prefix, path);
-                let formal_name = self.symbols[formal].name.clone();
-                if self.names(members).contains(&formal_name) {
-                    let _ = self.error("E_DUPLICATE", format!("duplicate formal {formal_name}"), formal_node, members, &[]);
+    fn declare(&mut self, node: &'a Value, rule: &str, kind: Kind, scope: ScopeId, file: FileId,
+               visibility: Visibility, modifiers: Modifiers) -> Result<(), Malformed> {
+        let g = self.grammar;
+        let Some(view) = DeclarationView::decode(g, node, rule, kind)? else {
+            return Ok(()); // a non-static path name: static path admission reports it
+        };
+        let symbol = self.symbols.next_id();
+        let members = self.new_scope(Some(scope), ScopeRole::Owned(symbol));
+        self.symbols.push(Symbol {
+            name: view.name.clone(),
+            origin: Origin::Node { file, node },
+            scope,
+            visibility,
+            formals: Vec::new(),
+            entity: Entity::Declaration(Declaration {
+                kind: view.kind,
+                members,
+                modifiers: modifiers.union(view.marks),
+                declared_type: view.declared_type,
+                declaration_only: view.declaration_only,
+            }),
+        });
+        self.insert(scope, symbol, node);
+        if !view.formals.is_empty() {
+            let mut prefix = self.new_scope(Some(scope), ScopeRole::Owned(symbol));
+            for formal_view in &view.formals {
+                let formal = self.make_formal(formal_view, members, prefix, file);
+                let name = &formal_view.name;
+                if self.names(members).contains(name) {
+                    let _ = self.error("E_DUPLICATE", format!("duplicate formal {name}"), formal_view.node, members, &[]);
                 }
                 self.symbols[symbol].formals.push(formal);
-                self.names_mut(members).insert(&formal_name, formal);
-                let next = self.scope(Some(prefix), Some(symbol));
-                self.names_mut(next).insert(&formal_name, formal);
+                self.bind(members, name, formal);
+                let next = self.new_scope(Some(prefix), ScopeRole::Owned(symbol));
+                self.bind(next, name, formal);
                 prefix = next;
             }
         }
-        self.validate_clauses(node, false, scope);
-        self.symbols[symbol].declaration_only =
-            (kind == "module_decl" || kind == "world_decl") && self.first(node, "module_body").is_none();
-        let body = self.declaration_body(node);
-        if !std::ptr::eq(body, node) {
-            for child in self.children(body) {
-                self.collect(child, members, path, "public", &BTreeSet::new());
-            }
-        } else if CHILD_COLLECTING.contains(&kind) {
-            for child in self.children(node) {
-                let child_kind = self.kind(child);
-                if child_kind != "name" && child_kind != "template_parameters" {
-                    self.collect(child, members, path, "public", &BTreeSet::new());
-                }
-            }
+        self.validate_clauses(&view.requires, &view.requires_all, scope);
+        for &child in &view.members {
+            self.collect(child, members, file, Visibility::Public, Modifiers::NONE)?;
         }
-        if kind == "enum_decl" {
-            for variant in self.children_of(node, "enum_name") {
-                let variant_name: String = Self::tokens(variant).concat();
-                let id = self.symbol(&variant_name, "enum_variant", Origin::Node(variant), path, members);
-                self.insert(members, id);
-            }
+        for (name, variant) in &view.variants {
+            let id = self.symbols.push(Symbol {
+                name: name.clone(),
+                origin: Origin::Node { file, node: variant },
+                scope: members,
+                visibility: Visibility::Public,
+                formals: Vec::new(),
+                entity: Entity::EnumVariant,
+            });
+            self.insert(members, id, variant);
         }
-        let mut declared = if kind == "policy_decl" { None } else { self.after_token(node, ":") };
-        let symbol_kind = self.symbols[symbol].kind.clone();
-        if matches!(symbol_kind.as_str(), "source" | "view" | "target") {
-            declared = declared.or_else(|| self.after_token(node, "of"));
+        if view.kind == Kind::Deployment && self.scopes[scope].role == ScopeRole::File(file) {
+            let imports = ImportView::decode_all(g, node)?;
+            self.deployment_imports.insert(symbol, imports);
         }
-        if kind == "use_field" {
-            declared = self.children(node).first().copied();
-        }
-        if matches!(symbol_kind.as_str(), "type" | "intent" | "value_type" | "format") {
-            declared = declared.or_else(|| self.after_token(node, "="));
-        }
-        self.symbols[symbol].declared_type = declared;
-        if kind == "signature_member" {
-            if let Some(field) = self.first(node, "field_decl") {
-                self.collect(field, scope, path, "public", &BTreeSet::new());
-            }
-        }
+        Ok(())
     }
 
-    pub(super) fn make_formal(&mut self, node: &'a Value, scope: ScopeId, prefix: ScopeId, path: &str) -> SymbolId {
-        let pack = self.kind(node) == "pack_parameter";
-        let category = if pack { Some("pack".into()) } else { self.parameter_kind(node) };
-        let family = category.as_deref() == Some("module_family");
-        let flag = if family { Some("family".to_owned()) } else { category };
-        let marks: Vec<&str> = Self::all_children(node)
-            .iter()
-            .filter_map(|c| if let Value::Token(t) = c { Some(t.text.as_str()) } else { None })
-            .collect();
-        let constraint = if marks.contains(&":") { self.after_token(node, ":") } else { None };
-        let default = if marks.contains(&"=") { self.children(node).last().copied() } else { None };
-        let name = self.spelling(node);
-        let formal = self.symbol(&name, "parameter", Origin::Node(node), path, scope);
-        let public = Self::tokens(node).first() == Some(&"public");
-        let f = &mut self.symbols[formal];
-        f.visibility = if public { "public" } else { "private" }.into();
-        f.flags.insert(flag);
-        f.constraint = constraint;
-        f.default = default;
-        f.constraint_scope = Some(prefix);
-        if family {
-            let members = self.scope(Some(prefix), Some(formal));
-            self.symbols[formal].members = Some(members);
-            let mut inner = self.scope(Some(prefix), Some(formal));
-            if let Some(nested) = self.first(node, "template_parameters") {
-                let nested_formals: Vec<&'a Value> = self
-                    .children(nested)
-                    .into_iter()
-                    .filter(|c| matches!(self.kind(c), "template_parameter" | "pack_parameter"))
-                    .collect();
-                for child in nested_formals {
-                    let item = self.make_formal(child, members, inner, path);
-                    let item_name = self.symbols[item].name.clone();
-                    self.symbols[formal].formals.push(item);
-                    self.names_mut(members).insert(&item_name, item);
-                    let next = self.scope(Some(inner), Some(formal));
-                    self.names_mut(next).insert(&item_name, item);
-                    inner = next;
-                }
+    /// `Resolver.make_formal`: a formal of a header whose earlier formals are in `prefix`.
+    fn make_formal(&mut self, view: &FormalView<'a>, scope: ScopeId, prefix: ScopeId, file: FileId) -> SymbolId {
+        let formal = self.symbols.next_id();
+        let role = match view.category {
+            FormalCategory::Tagged(kind) => FormalRole::Tagged(kind),
+            FormalCategory::Module => FormalRole::Module,
+            FormalCategory::Pack => FormalRole::Pack,
+            FormalCategory::Family => FormalRole::Family { members: self.new_scope(Some(prefix), ScopeRole::Owned(formal)) },
+        };
+        self.symbols.push(Symbol {
+            name: view.name.clone(),
+            origin: Origin::Node { file, node: view.node },
+            scope,
+            visibility: if view.public { Visibility::Public } else { Visibility::Private },
+            formals: Vec::new(),
+            entity: Entity::Formal(Formal { role, constraint: view.constraint, default: view.default, constraint_scope: prefix }),
+        });
+        if let FormalRole::Family { members } = role {
+            let mut inner = self.new_scope(Some(prefix), ScopeRole::Owned(formal));
+            for nested in &view.nested {
+                let item = self.make_formal(nested, members, inner, file);
+                self.symbols[formal].formals.push(item);
+                self.bind(members, &nested.name, item);
+                let next = self.new_scope(Some(inner), ScopeRole::Owned(formal));
+                self.bind(next, &nested.name, item);
+                inner = next;
             }
-            self.symbols[formal].constraint_scope = Some(inner);
+            if let Entity::Formal(family) = &mut self.symbols[formal].entity {
+                family.constraint_scope = inner;
+            }
         }
         formal
     }
 
-    pub(super) fn validate_clauses(&mut self, node: &'a Value, specialization: bool, scope: ScopeId) {
-        for (kind, label) in [("template_requires_clause", "requires"), ("template_requires_all_clause", "requires all")] {
-            let clauses = self.children_of(node, kind);
+    /// At most one `requires` and one `requires all` clause per declaration.
+    fn validate_clauses(&mut self, requires: &[&'a Value], requires_all: &[&'a Value], scope: ScopeId) {
+        for (clauses, label) in [(requires, "requires"), (requires_all, "requires all")] {
             if clauses.len() > 1 {
-                let _ = self.error("E_TEMPLATE_REQUIREMENT", format!("a declaration may have only one {label} clause"), clauses[1], scope, &[]);
-            }
-            if specialization && kind == "template_requires_all_clause" && !clauses.is_empty() {
-                let _ = self.error("E_TEMPLATE_REQUIREMENT", "requires all is permitted only on a primary declaration".into(), clauses[0], scope, &[]);
+                let message = format!("a declaration may have only one {label} clause");
+                let _ = self.error("E_TEMPLATE_REQUIREMENT", message, clauses[1], scope, &[]);
             }
         }
     }

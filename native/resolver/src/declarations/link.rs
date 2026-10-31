@@ -1,193 +1,162 @@
-//! Linking: imports and exports.
+//! Linking: imports, exports and static path lookup. Linking works on the import and
+//! export views collection recorded and on IDs; it does not read the syntax tree.
+//!
+//! Recursion follows imports. A file is entered at most once on any chain (a second
+//! entry while it is busy is the cycle diagnostic), so nesting is bounded by the number
+//! of files, which sizes the resolution thread's stack. The chain of files being linked
+//! is one push/pop stack, read only to name a cycle.
 
 use garns_syntax::Value;
 
+use super::files::file_name;
+use super::kinds::{Kind, Visibility};
 use super::model::*;
-use super::syntax::DEFINITIONS;
-use super::{Core, FileState};
-
-/// `Path.parent / literal` then `.resolve()`, lexically (the reference resolves paths
-/// that exist on disk the same way; symbolic links are not followed here).
-fn join_resolved(base: &str, literal: &str) -> String {
-    let separator = if base.contains('\\') { '\\' } else { '/' };
-    let mut parts: Vec<&str> = base.split(['/', '\\']).collect();
-    parts.pop(); // the file name
-    let relative = literal.replace(['/', '\\'], &separator.to_string());
-    if relative.starts_with(separator) || relative.chars().nth(1) == Some(':') {
-        parts.clear();
-    }
-    for part in relative.split(separator) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                if parts.len() > 1 {
-                    parts.pop();
-                }
-            }
-            other => parts.push(other),
-        }
-    }
-    parts.join(&separator.to_string())
-}
-
-fn file_name(path: &str) -> &str {
-    path.rsplit(['/', '\\']).next().unwrap_or(path)
-}
+use super::syntax::{ExportView, ImportView};
+use super::{Core, LinkState};
 
 impl<'a> Core<'a> {
+    /// Link every file, in document order (`Resolver.run` calling `link_file`).
     pub fn link_all(&mut self) {
-        let paths: Vec<String> = self.files.iter().map(|f| f.path.clone()).collect();
-        for path in paths {
-            let _ = self.link_file(&path, &[]);
+        self.stack_top = crate::stack::position();
+        let files: Vec<FileId> = self.files.iter().map(|(id, _)| id).collect();
+        for file in files {
+            let _ = self.link_file(file);
         }
     }
 
-    pub(super) fn exports_for(&mut self, path: &str) -> usize {
-        if let Some(&index) = self.export_index.get(path) {
-            return index;
+    fn link_file(&mut self, file: FileId) -> Outcome<()> {
+        match self.files[file].state {
+            LinkState::Done(_) => return Ok(()),
+            LinkState::Busy(_) => {
+                let mut names: Vec<&str> = Vec::with_capacity(self.import_stack.len() + 1);
+                for &ancestor in &self.import_stack {
+                    self.counters.ancestry.bump();
+                    names.push(file_name(&self.files[ancestor].path));
+                }
+                names.push(file_name(&self.files[file].path));
+                let message = format!("import cycle: {}", names.join(" -> "));
+                let (root, scope) = (self.files[file].root, self.files[file].scope);
+                return Err(self.error("E_IMPORT_CYCLE", message, root, scope, &[]));
+            }
+            LinkState::Unlinked => {}
         }
-        self.exports.push(Names::new());
-        self.export_index.insert(path.to_owned(), self.exports.len() - 1);
-        self.exports.len() - 1
-    }
-
-    pub(super) fn link_file(&mut self, path: &str, chain: &[String]) -> Outcome<()> {
-        let state = self.file_state.get(path).copied();
-        if state == Some(FileState::Done) {
-            return Ok(());
+        self.counters.files_linked.bump();
+        self.counters.ancestry.bump();
+        self.import_stack.push(file);
+        self.deepest_link = self.deepest_link.max(self.import_stack.len());
+        self.link_stack_bytes = self.link_stack_bytes.max(self.stack_top.saturating_sub(crate::stack::position()));
+        let exports = self.exports.push(Names::new());
+        self.files[file].state = LinkState::Busy(exports);
+        let scope = self.files[file].scope;
+        let imports = self.files[file].imports.clone();
+        for import in &imports {
+            self.link_import(import, file, scope, Some(exports));
         }
-        let file = self.file_index[path];
-        let (scope, root) = (self.files[file].scope, self.files[file].root);
-        if state == Some(FileState::Busy) {
-            let mut names: Vec<&str> = chain.iter().map(|p| file_name(p)).collect();
-            names.push(file_name(path));
-            return Err(self.error("E_IMPORT_CYCLE", format!("import cycle: {}", names.join(" -> ")), root, scope, &[]));
-        }
-        self.file_state.insert(path.to_owned(), FileState::Busy);
-        let exports = self.exports_for(path);
-        for node in self.children_of(root, "import_decl") {
-            self.link_import(node, path, scope, chain, Some(exports));
-        }
-        let members: Vec<SymbolId> = self.names(scope).iter().map(|(_, s)| s).collect();
+        let members: Vec<SymbolId> = self.names(scope).iter().map(|(_, symbol)| symbol).collect();
         for member in members {
-            if self.symbols[member].kind == "deployment" && self.symbols[member].scope == scope {
-                if let (Origin::Node(node), Some(inner)) = (self.symbols[member].origin, self.symbols[member].members) {
-                    for import in self.children_of(node, "import_decl") {
-                        self.link_import(import, path, inner, chain, None);
-                    }
+            let symbol = &self.symbols[member];
+            let Some(declaration) = symbol.declaration() else { continue };
+            if declaration.kind != Kind::Deployment || symbol.scope != scope {
+                continue;
+            }
+            let inner = declaration.members;
+            if let Some(imports) = self.deployment_imports.get(&member).cloned() {
+                for import in &imports {
+                    self.link_import(import, file, inner, None);
                 }
             }
         }
-        for node in self.children(root) {
-            match self.kind(node) {
-                "exported_decl" => {
-                    let declaration = self.children(node).into_iter().find(|n| DEFINITIONS.iter().any(|(k, _)| *k == self.kind(n)));
-                    if let Some(declaration) = declaration {
-                        let name = self.spelling(declaration);
-                        if let Some(found) = self.names(scope).get(&name) {
-                            self.export_alias(exports, &name, found, node, scope);
-                        }
-                    }
-                }
-                "export_decl" => {
-                    for item in self.children_of(node, "export_item") {
-                        let parts: Vec<String> = self
-                            .first(item, "export_path")
-                            .map(|p| Self::tokens(p).into_iter().filter(|t| *t != ".").map(String::from).collect())
-                            .unwrap_or_default();
-                        let found = if Self::tokens(item).contains(&"builtin") {
-                            let found = parts.first().and_then(|n| self.names(self.builtins).get(n));
-                            if found.is_none() {
-                                let message = format!("unknown intrinsic {}", parts.first().cloned().unwrap_or_default());
-                                let _ = self.error("E_NAME", message, item, scope, &[]);
-                            }
-                            found
-                        } else {
-                            self.resolve_path(&parts, scope, item).ok()
-                        };
-                        if let Some(found) = found {
-                            let alias = {
-                                let spelled = self.spelling(item);
-                                if spelled.is_empty() { parts.last().cloned().unwrap_or_default() } else { spelled }
-                            };
-                            self.export_alias(exports, &alias, found, item, scope);
-                        }
-                    }
-                }
-                _ => {}
-            }
+        let views = self.files[file].exports.clone();
+        for view in &views {
+            self.link_export(view, exports, scope);
         }
-        self.file_state.insert(path.to_owned(), FileState::Done);
+        self.import_stack.pop();
+        self.files[file].state = LinkState::Done(exports);
         Ok(())
     }
 
-    pub(super) fn link_import(&mut self, node: &'a Value, path: &str, scope: ScopeId, chain: &[String], exports: Option<usize>) {
-        let literal = Self::all_children(node)
-            .iter()
-            .find_map(|c| match c {
-                Value::Token(t) if self.parser.symbol(t.kind) == "STRING" => Some(t.text.clone()),
-                _ => None,
-            })
-            .unwrap_or_default();
-        let decoded: String = serde_json::from_str(&literal).unwrap_or_default();
-        let target = join_resolved(path, &decoded);
-        if !self.file_index.contains_key(&target) {
-            let _ = self.error("E_IMPORT_MISSING", format!("missing import {literal}"), node, scope, &[]);
+    fn link_import(&mut self, import: &ImportView<'a>, file: FileId, scope: ScopeId, exports: Option<ExportsId>) {
+        let Some(target) = self.file_index.import(&self.files[file].path, &import.path) else {
+            let _ = self.error("E_IMPORT_MISSING", format!("missing import {}", import.literal), import.node, scope, &[]);
             return;
-        }
-        let mut next_chain = chain.to_vec();
-        next_chain.push(path.to_owned());
-        let _ = self.link_file(&target, &next_chain);
-        if self.file_state.get(&target) != Some(&FileState::Done) {
-            return;
-        }
-        let name = self.spelling(node);
-        let package = self.symbol(&name, "package", Origin::Node(node), path, scope);
-        let target_file = self.file_index[&target];
-        let target_scope = self.files[target_file].scope;
-        let target_exports = self.export_index[&target];
-        self.scopes.push(Scope { parent: Some(target_scope), owner: Some(package), names: NamesRef::Exports(target_exports) });
-        self.symbols[package].members = Some(self.scopes.len() - 1);
-        self.insert(scope, package);
-        for selection in self.children_of(node, "selection") {
-            let names: Vec<String> = self
-                .children_of(selection, "name")
-                .into_iter()
-                .map(|n| self.name_text(n))
-                .collect();
-            let Some(first_name) = names.first().cloned() else { continue };
-            let found = self.exports[target_exports].get(&first_name);
-            let Some(found) = found else {
-                let related: Vec<SymbolId> = self.names(target_scope).get(&first_name).into_iter().collect();
-                let message = format!("{} does not export {first_name}", file_name(&target));
-                let _ = self.error("E_NOT_EXPORTED", message, selection, scope, &related);
+        };
+        let _ = self.link_file(target);
+        let LinkState::Done(target_exports) = self.files[target].state else { return };
+        let target_scope = self.files[target].scope;
+        let package = self.symbols.next_id();
+        let members = self.scopes.push(Scope {
+            parent: Some(target_scope),
+            role: ScopeRole::Owned(package),
+            names: NamesRef::Exports(target_exports),
+        });
+        self.symbols.push(Symbol {
+            name: import.alias.clone(),
+            origin: Origin::Node { file, node: import.node },
+            scope,
+            visibility: Visibility::Public,
+            formals: Vec::new(),
+            entity: Entity::Package { members },
+        });
+        self.insert(scope, package, import.node);
+        for selection in &import.selections {
+            let Some(found) = self.exports[target_exports].get(&selection.name) else {
+                let related: Vec<SymbolId> = self.names(target_scope).get(&selection.name).into_iter().collect();
+                let message = format!("{} does not export {}", file_name(&self.files[target].path), selection.name);
+                let _ = self.error("E_NOT_EXPORTED", message, selection.node, scope, &related);
                 continue;
             };
-            let last = names.last().unwrap().clone();
-            self.bind_alias(scope, &last, found, selection);
-            if Self::tokens(selection).contains(&"export") {
+            self.bind_alias(scope, &selection.alias, found, selection.node);
+            if selection.export {
                 match exports {
                     None => {
-                        let _ = self.error("E_IMPORT_SCOPE_EXPORT", "file re-exports belong at file scope".into(), selection, scope, &[]);
+                        let message = "file re-exports belong at file scope".to_owned();
+                        let _ = self.error("E_IMPORT_SCOPE_EXPORT", message, selection.node, scope, &[]);
                     }
-                    Some(exports) => self.export_alias(exports, &last, found, selection, scope),
+                    Some(exports) => self.export_alias(exports, &selection.alias, found, selection.node, scope),
                 }
             }
         }
     }
 
-    pub(super) fn bind_alias(&mut self, scope: ScopeId, name: &str, symbol: SymbolId, node: &'a Value) {
-        if let Some(existing) = self.names(scope).get(name) {
-            let _ = self.error("E_DUPLICATE", format!("colliding alias {name}"), node, scope, &[existing]);
-        } else {
-            self.names_mut(scope).insert(name, symbol);
+    fn link_export(&mut self, view: &ExportView<'a>, exports: ExportsId, scope: ScopeId) {
+        match view {
+            ExportView::Declared { node, name: Some(name) } => {
+                if let Some(found) = self.names(scope).get(name) {
+                    self.export_alias(exports, name, found, node, scope);
+                }
+            }
+            ExportView::Declared { name: None, .. } => {}
+            ExportView::Item { node, path, builtin, alias } => {
+                let found = if *builtin {
+                    let found = self.names(self.builtins).get(&path[0]);
+                    if found.is_none() {
+                        let _ = self.error("E_NAME", format!("unknown intrinsic {}", path[0]), node, scope, &[]);
+                    }
+                    found
+                } else {
+                    self.resolve_path(path, scope, node).ok()
+                };
+                if let Some(found) = found {
+                    let alias = alias.as_deref().unwrap_or(&path[path.len() - 1]);
+                    self.export_alias(exports, alias, found, node, scope);
+                }
+            }
         }
     }
 
-    pub(super) fn export_alias(&mut self, exports: usize, name: &str, symbol: SymbolId, node: &'a Value, scope: ScopeId) {
+    fn bind_alias(&mut self, scope: ScopeId, name: &str, symbol: SymbolId, node: &'a Value) {
+        if let Some(existing) = self.names(scope).get(name) {
+            let _ = self.error("E_DUPLICATE", format!("colliding alias {name}"), node, scope, &[existing]);
+        } else {
+            self.bind(scope, name, symbol);
+        }
+    }
+
+    fn export_alias(&mut self, exports: ExportsId, name: &str, symbol: SymbolId, node: &'a Value, scope: ScopeId) {
         if let Some(existing) = self.exports[exports].get(name) {
             let _ = self.error("E_DUPLICATE_EXPORT", format!("duplicate export {name}"), node, scope, &[existing]);
         } else {
+            self.counters.bindings.bump();
             self.exports[exports].insert(name, symbol);
         }
     }
@@ -195,13 +164,14 @@ impl<'a> Core<'a> {
     /// Lookup of a static path from file or declaration scope. The core resolves names
     /// in the scope chain and members of packages; deeper member access (instances,
     /// inheritance) belongs to later phases and is recorded in `unsupported`.
-    pub(super) fn resolve_path(&mut self, parts: &[String], scope: ScopeId, node: &'a Value) -> Outcome<SymbolId> {
+    fn resolve_path(&mut self, parts: &[String], scope: ScopeId, node: &'a Value) -> Outcome<SymbolId> {
         let Some(first) = parts.first() else {
             return Err(self.error("E_STATIC_PATH", "missing static name path".into(), node, scope, &[]));
         };
         let mut current = Some(scope);
         let mut found = None;
         while let Some(id) = current {
+            self.counters.lookups.bump();
             if let Some(symbol) = self.names(id).get(first) {
                 found = Some(symbol);
                 break;
@@ -212,18 +182,18 @@ impl<'a> Core<'a> {
             return Err(self.error("E_NAME", format!("unresolved identifier {first}"), node, scope, &[]));
         };
         for part in &parts[1..] {
-            if self.symbols[symbol].kind == "package" {
-                let members = self.symbols[symbol].members.unwrap();
-                if let Some(member) = self.names(members).get(part) {
-                    symbol = member;
-                    continue;
-                }
-                let hidden = self.scopes[members].parent.and_then(|p| self.names(p).get(part));
-                let related = vec![hidden.unwrap_or(symbol)];
-                return Err(self.error("E_NOT_EXPORTED", format!("package does not export {part}"), node, scope, &related));
+            let &Entity::Package { members } = &self.symbols[symbol].entity else {
+                let s = &self.symbols[symbol];
+                self.unsupported.push(format!("member {part} of {} {}", s.kind().as_str(), s.name));
+                return Err(Stop);
+            };
+            if let Some(member) = self.names(members).get(part) {
+                symbol = member;
+                continue;
             }
-            self.unsupported.push(format!("member {part} of {} {}", self.symbols[symbol].kind, self.symbols[symbol].name));
-            return Err(Stop);
+            let hidden = self.scopes[members].parent.and_then(|p| self.names(p).get(part));
+            let related = vec![hidden.unwrap_or(symbol)];
+            return Err(self.error("E_NOT_EXPORTED", format!("package does not export {part}"), node, scope, &related));
         }
         Ok(symbol)
     }

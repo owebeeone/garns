@@ -15,7 +15,7 @@
 
 use garns_syntax::{Parser, Value};
 
-use crate::cst::{first_text, nodes, position, tokens, Syntax};
+use crate::cst::{child_tokens, first_text, nodes, position, Syntax};
 use crate::intern::{map, Interner, Map};
 use crate::packs::Packs;
 
@@ -213,12 +213,6 @@ pub struct Resolver<'a, 'p> {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-#[inline(never)]
-fn stack_position() -> usize {
-    let marker = 0u8;
-    std::hint::black_box(&marker) as *const u8 as usize
-}
-
 impl<'a, 'p> Resolver<'a, 'p> {
     pub fn new(parser: &'p Parser, max_depth: usize) -> Self {
         let syntax = Syntax::new(parser);
@@ -304,7 +298,7 @@ impl<'a, 'p> Resolver<'a, 'p> {
                 return Err(self.error("E_UNSUPPORTED", "unsupported formal".into(), parameter));
             }
             let kind_node = self.child(parameter, self.k.parameter_kind);
-            let kind = match kind_node.and_then(|n| tokens(n).next()).map(|t| t.kind) {
+            let kind = match kind_node.and_then(|n| child_tokens(n).next()).map(|t| t.kind) {
                 Some(kind) if kind == self.k.kw_type => FormalKind::Type,
                 Some(kind) if kind == self.k.kw_value => FormalKind::Value,
                 _ => return Err(self.error("E_UNSUPPORTED", "unsupported formal kind".into(), parameter)),
@@ -392,7 +386,7 @@ impl<'a, 'p> Resolver<'a, 'p> {
             let mut operands = nodes(value);
             let left = operands.next().ok_or(Stop)?;
             let mut total = self.integer(left, context)?;
-            let operators: Vec<String> = tokens(value).map(|t| t.text.clone()).collect();
+            let operators: Vec<String> = child_tokens(value).map(|t| t.text.clone()).collect();
             for (operator, operand) in operators.iter().zip(operands) {
                 let right = self.integer(operand, context)?;
                 total = match operator.as_str() {
@@ -644,7 +638,7 @@ impl<'a, 'p> Resolver<'a, 'p> {
         self.depth += 1;
         if self.depth > self.deepest {
             self.deepest = self.depth;
-            self.stack_bytes = self.top_marker.saturating_sub(stack_position());
+            self.stack_bytes = self.top_marker.saturating_sub(crate::stack::position());
         }
         self.in_progress.insert((instance, name), ());
         let result = self.member_body(instance, name, at);
@@ -676,7 +670,7 @@ impl<'a, 'p> Resolver<'a, 'p> {
     // ---- Entry ------------------------------------------------------------------------
 
     pub fn run(mut self, root: &'a Value) -> Outcome {
-        self.top_marker = stack_position();
+        self.top_marker = crate::stack::position();
         if !self.syntax.is(root, self.k.start) {
             let _ = self.error("E_INPUT", "not a GARNS document".into(), root);
         }
@@ -714,10 +708,7 @@ impl<'a, 'p> Resolver<'a, 'p> {
     }
 }
 
-/// Stack reserved per level of template depth when sizing the resolution thread. The
-/// Gate 0 measurement checks the real cost stays far below this.
-pub const STACK_BYTES_PER_LEVEL: usize = 16 * 1024;
-const STACK_MARGIN: usize = 16 * 1024 * 1024;
+pub use crate::stack::STACK_BYTES_PER_LEVEL;
 
 /// Parse and resolve `source` on a thread whose stack is sized from `max_depth` (R4).
 pub fn resolve(parser: &Parser, source: &str, max_depth: usize) -> Result<Outcome, String> {
@@ -726,14 +717,5 @@ pub fn resolve(parser: &Parser, source: &str, max_depth: usize) -> Result<Outcom
         garns_syntax::Failure::Internal(message) => format!("internal parser error: {message}"),
         garns_syntax::Failure::Limit => "syntax tree exceeds the depth limit".to_owned(),
     })?;
-    let stack = max_depth.saturating_mul(STACK_BYTES_PER_LEVEL).saturating_add(STACK_MARGIN);
-    std::thread::scope(|scope| {
-        std::thread::Builder::new()
-            .name("garns-resolver".into())
-            .stack_size(stack)
-            .spawn_scoped(scope, || Resolver::new(parser, max_depth).run(&root))
-            .map_err(|e| format!("cannot start the resolution thread: {e}"))?
-            .join()
-            .map_err(|_| "E_INTERNAL: resolver panicked".to_owned())
-    })
+    crate::stack::run(max_depth, || Resolver::new(parser, max_depth).run(&root))
 }
