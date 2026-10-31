@@ -351,9 +351,13 @@ def apply(r, template, actuals, node, scope, outer_env, argument_nodes=(), *, ap
 def canonical(r, ref, seen=None):
     seen = set() if seen is None else seen
     ref = r.dereference(ref, ref.symbol.scope, ref.symbol.node)
-    if ref.symbol.uid in seen:
+    # Guard by instance identity, not declaration: C[list[U]].R may legitimately
+    # follow C[U].R, the same declaration with different bindings. The step bound
+    # matches alias expansion, so a non-repeating chain still stops.
+    key = ref.identity()
+    if key in seen or len(seen) >= r.alias_expansion.limit:
         return ref
-    seen.add(ref.symbol.uid)
+    seen.add(key)
     if ref.symbol.kind == 'enum_variant':
         return Ref(ref.symbol.scope.owner, ref.env, ref.instance)
     if ref.symbol.kind in {'type', 'intent', 'format', 'value_type'} and ref.symbol.declared_type:
