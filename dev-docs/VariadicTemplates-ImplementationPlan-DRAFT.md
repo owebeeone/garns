@@ -465,44 +465,28 @@ The `'argument'` purpose is chosen because it already suppresses the implicit
 default application performed for `'instantiate'`/`'inherit'`/`'type'` (in
 `resolve_reference.omitted`). An unapplied family therefore stays a family.
 
-### H4. Recursion depth for pack-driven specialization (found in `ExpansionGuard`)
+### H4. Recursion depth (prerequisite: the resolver depth and performance project)
 
-`substitution_context.ExpansionGuard` limits nesting to 32. Peeling one element per
-specialization nests once per element, so a 40-field elaboration record would fail
-with a budget error. Closing requirement (operator decision, 30 October 2026):
+Variadic templates loop by recursion, so instantiation depth equals pack length.
+Probing the current resolver showed that its depth limits (12 and 32), crashes, cost
+and two correctness errors are problems in today's frontend, not in pack design.
+Operator decision (31 October 2026): fix them as a **separate project, completed and
+merged before any variadic implementation**. It is planned in
+ResolverDepthAndPerformance-Plan-DRAFT.md: linear cost per level, one
+`--max-template-depth N` setting (default 2\*\*16 = 65,536, operator decision of
+30 October 2026) replacing every existing limit, no crash at the default, and
+instance-identity cycle detection.
 
-- **Configurable depth, default 2\*\*16 = 65,536 levels.** One setting governs the
-  shared `ExpansionGuard` nesting for specialization, alias and concept expansion
-  in both routes. Alias and concept expansion therefore also move from 32 to the
-  configured value; cycle detection (a repeated key) is unchanged and still
-  reports immediately at any depth.
-- **Surface.** Add `--max-template-depth N` to `python -m garns parse`, `check` and
-  `analyze`, plus a `max_template_depth` keyword on the graph-API and candidate-route
-  entry points. Both routes read the same value. `N` must be a positive integer;
-  zero, a negative or a non-integer value is a usage error before any input is read.
-  `parse` accepts the option for a uniform CLI but does not need it.
-- **The default must be reachable without crashing.** The resolver is recursive
-  Python, and calls through C (`any()`, generators, context managers) use the native
-  stack, which `sys.setrecursionlimit` does not protect. Required design:
-  - Run semantic resolution on a dedicated worker thread whose stack size
-    (`threading.stack_size`) and recursion limit are derived from the configured
-    depth, using the per-level cost that Phase 0 measures.
-  - If the stack 65,536 levels need exceeds what the platform allows for one thread,
-    convert the recursive specialization-selection path to an explicit work loop.
-    That conversion then becomes part of this feature. Lowering the default is not
-    an acceptable fallback.
-  - A value set above what the platform can support is refused with a usage error
-    that names the supportable maximum. It must never become a stack overflow.
-- **Beyond the limit:** the existing hard budget diagnostic, positioned at the recursion
-  site, naming the configured limit and the option that raises it. It is never a Python
-  exception or a process crash. The budget is shared across capture, alias expansion
-  and nested applications and is never reset per element (amendment).
-- **Runaway recursion cost.** Recursion that grows its arguments never repeats a key,
-  so only the depth limit stops it. Phase 4/5 records the time and peak memory for a
-  growing-argument runaway to reach the default limit, in both routes. If either is
-  impractical, the cost per level is reduced; the default stays.
-- **Flat packs.** Capture is iterative over elements. Flat packs of 65,536 elements are
+Variadic adds only these requirements on top:
+- **No new recursion outside that design.** Pack capture, expansion, peeling and
+  indexing follow that project's scope rule; any instance crossing added here uses its
+  mechanism.
+- **Budget sharing.** One depth budget is shared across capture, alias expansion and
+  nested applications, and is never reset per element (amendment).
+- **Flat packs.** Capture is iterative over elements. A flat pack of 65,536 elements is
   captured and forwarded without recursing per element.
+- **Pack-driven depth tests.** Peeling recursion (`Pairs`, `FieldsFrom`) at 2, 40,
+  1,000 and 65,536 levels in both routes, with the linearity test of that project.
 
 ### H5. Every templatable kind and both routes
 
@@ -585,7 +569,7 @@ Expected editable components once implementation is authorized:
 
 - `garns/grammar.lark`, the generated `native/parser/table.json`, and the native
   runtime if the lexer needs it;
-- `garns/cst.py` and the CLI entry point `garns/__main__.py` (H4 option);
+- `garns/cst.py`;
 - the shared `frontend/template_core.py` and `substitution_context.py`;
 - the shared constant evaluator `values/evaluator.py` and `frontend/constant_values.py`
   (H6);
@@ -606,8 +590,8 @@ route may own its own sequence matching, ordering or classification algorithm.
 - Build the call-site matrix for parse/check/analyze and the candidate route:
   collection, binding, formation, candidate entry, family admission, selected-body
   entry, rollback, identity and publication.
-- Measure the guard entries, Python frames and native stack bytes used per specialization
-  level, in both routes (H4). Record the stack size needed for 65,536 levels.
+- Confirm the resolver depth and performance project (H4) is merged, and record its
+  depth and linearity results as the starting point.
 - Confirm the backends' runtime list-indexing rule (0-based, negative rejected) for H6
   rule 9, citing the code. Record any disagreement as a blocking finding.
 - Scan the corpus and tests for family formals that declare defaults, and record each
@@ -651,8 +635,8 @@ route may own its own sequence matching, ordering or classification algorithm.
   `expected_surface` bind from the completed list.
 - Deferral through `_dependent_application`, concept clauses with packs, and alias
   forwarding.
-- Implement the H4 depth setting, worker-thread stack sizing (or the work-loop
-  conversion if Phase 0 requires it) and the CLI/API option.
+- Pack capture, expansion and peeling use the resolver project's depth mechanism (H4);
+  no new recursion on the Python stack.
 
 **Phase 5 — Candidate route.**
 - `PackValue`/`DependentPack`, `argument_kind`, `check_kind`, `bind`, `deduce`, `match`,
@@ -661,7 +645,7 @@ route may own its own sequence matching, ordering or classification algorithm.
   implement family-parameter application (removing the "not yet supported"
   failure), apply completion against the formal's defaults, and support nested
   family constraints.
-- The same diagnostics and H4 limits as the promoted route.
+- The same diagnostics and the same H4 depth mechanism as the promoted route.
 
 **Phase 6 — Indexing and builtins.**
 - One shared indexing operation in the shared core (D5).
@@ -796,13 +780,13 @@ with matching diagnostics.
 
 ### 5.7 Limits
 
-- With the default, 65,536-level recursion succeeds and 65,537 gives the positioned
-  budget diagnostic, in both routes, with no Python exception or crash.
-- `--max-template-depth 100` changes the cutoff to 100 levels; `0`, `-1` and `abc` are
-  usage errors; a value above the supportable maximum is refused by name.
-- A repeated-key cycle is still reported immediately at the default limit.
-- Growing-argument runaway: time and peak memory to reach the limit are recorded.
-- A 65,536-element flat pack is captured and forwarded without per-element recursion.
+The depth setting and its general tests belong to the resolver project (H4). Variadic adds:
+- pack-peeling recursion (`Pairs`, `FieldsFrom`) at 2, 40, 1,000 and 65,536 levels in
+  both routes, meeting that project's linearity test; 65,537 gives the positioned budget
+  diagnostic;
+- one budget shared across capture, alias expansion and nested applications, never
+  reset per element;
+- a 65,536-element flat pack captured and forwarded without per-element recursion.
 
 ### 5.8 Elaboration seam
 
