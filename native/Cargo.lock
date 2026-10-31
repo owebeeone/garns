@@ -94,6 +94,8 @@ dependencies = [
  "garns_resolver",
  "garns_syntax",
  "pyo3",
+ "serde",
+ "serde_json",
  "sha2",
 ]
 
@@ -102,6 +104,7 @@ name = "garns_resolver"
 version = "0.1.0"
 dependencies = [
  "garns_syntax",
+ "serde_json",
 ]
 
 [[package]]

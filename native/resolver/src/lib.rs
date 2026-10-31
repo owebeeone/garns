@@ -8,3 +8,4 @@ pub mod cst;
 pub mod intern;
 pub mod packs;
 pub mod prototype;
+pub mod declarations;

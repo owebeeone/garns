@@ -183,6 +183,7 @@ fn _garns_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     // Gate 0 prototype of the Rust resolver (dev-docs/RustResolver-ImplementationPlan-DRAFT.md).
     module.add_class::<prototype::ResolvedPrototype>()?;
     module.add_function(wrap_pyfunction!(prototype::prototype_resolve, module)?)?;
+    module.add_function(wrap_pyfunction!(prototype::core_dump, module)?)?;
     module.add("API_VERSION", 2)?;
     Ok(())
 }

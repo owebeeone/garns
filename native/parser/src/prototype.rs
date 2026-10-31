@@ -123,3 +123,21 @@ pub fn prototype_resolve<'py>(py: Python<'py>, source: &str, max_depth: usize, m
     result.set_item("handoff_ms", tick.elapsed().as_secs_f64() * 1000.)?;
     Ok(result.into_any())
 }
+
+/// Phase 2 parity: parse, collect and link `files_json` (a JSON list of
+/// `{"path", "source"}` with resolved paths) and return the canonical core dump as JSON.
+#[pyfunction]
+pub fn core_dump(py: Python<'_>, files_json: &str) -> PyResult<String> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        path: String,
+        source: String,
+    }
+    let parser = parser()?;
+    let files: Vec<File> = serde_json::from_str(files_json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let files: Vec<(String, String)> = files.into_iter().map(|f| (f.path, f.source)).collect();
+    let dump = py
+        .detach(|| garns_resolver::declarations::core_dump(parser, &files))
+        .map_err(PyValueError::new_err)?;
+    Ok(dump.to_string())
+}

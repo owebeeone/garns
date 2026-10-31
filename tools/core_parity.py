@@ -140,7 +140,10 @@ def dump(programs_path, out_path, engine='python'):
     programs = json.load(open(programs_path, encoding='utf-8'))['programs']
     if engine == 'rust':
         import _garns_native
-        produce = lambda files: json.loads(_garns_native.core_dump(json.dumps(files)))
+        # The reference resolves document paths itself (Path.resolve); Rust receives
+        # them resolved, as the Python facade will pass them.
+        produce = lambda files: json.loads(_garns_native.core_dump(json.dumps(
+            [{'path': str(Path(f['path']).resolve()), 'source': f['source']} for f in files])))
     else:
         produce = python_dump
     failures = 0

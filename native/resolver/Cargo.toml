@@ -6,3 +6,4 @@ description = "GARNS resolver with variadic templates (pure Rust)"
 
 [dependencies]
 garns_syntax = { path = "../syntax" }
+serde_json = "1"
