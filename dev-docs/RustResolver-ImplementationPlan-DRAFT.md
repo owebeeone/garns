@@ -71,6 +71,7 @@ This plan replaces the Python implementation parts of two earlier plans:
 | Pack length / number of arguments | 256 and 1,024 |
 | Packs zipped or expanded together (output-driven) | output sizes 100 and 400 |
 | Declarations in a program | 1,024 and 4,096 |
+| Instances and creations in a program | 1,024 and 4,096 |
 | Specializations per family | 64 and 256 |
 | Nested argument terms (`Box[Box[…]]`) | 256 and 1,024 |
 | Files in an import chain | 64 and 256 |
@@ -89,8 +90,12 @@ baseline:
 - all existing tests pass unchanged, except the listed categories: retired candidate-
   route tests (Phase 0 inventory), tests that pin the old depth limits (they pass a
   small `--max-template-depth`), and the R8 correctness fixes;
-- `report_harness.py compare` reports 0 differences against the Python baseline,
-  except the listed R8 differences.
+- `report_harness.py compare` reports 0 differences against the Python baseline on
+  every promoted-route call, resolved-graph walk and analyzer report, except the listed
+  R8 differences. The baseline is taken after the Phase 0 report canonicalization, so
+  results that record work done rather than outcomes cannot differ merely because the
+  Rust resolver repeats less work. Candidate-route recordings are not compared; that
+  route is retired.
 
 Variadic is additive: no existing test or corpus program uses `...`, `F[]`, family-
 formal defaults or constant indexing (checked 31 October 2026). One test must stay as it
@@ -121,6 +126,9 @@ only for lookups whose iteration order never escapes. No randomness anywhere.
   implemented by an adapter over the Rust results.
 - `resolve_garns`, `from_documents`, the validator, the analyzer, and the report
   schema `garns.frontend.v1`.
+- The Python entry points keep their names and call shapes, including a
+  `Resolver(documents).run()` facade, so the harness records the Rust resolver without
+  changes.
 - The expression syntax the backends walk (the PostgreSQL probe uses `boolean_chain`,
   `reference_spine` and `ExpressionVisitor`).
 - Diagnostic codes, messages, positions and order.
@@ -133,8 +141,9 @@ is implemented as the corresponding area is built, with its acceptance tests.
   wrong from depth 2);
 - inheritance cycles are detected by instance identity, so terminating recursive
   inheritance is accepted and a true repeat is still `E_INHERITANCE_CYCLE`;
-- no crash: a panic never escapes to Python (it becomes a positioned internal-error
-  diagnostic), and stack overflow is prevented by R4.
+- no crash: a panic never escapes to Python. It becomes the existing `E_INTERNAL`
+  diagnostic (already emitted by `validator.py` and `analyzer.py` for unexpected
+  failures), and stack overflow is prevented by R4.
 
 ## 4. Architecture
 
@@ -153,8 +162,10 @@ is implemented as the corresponding area is built, with its acceptance tests.
     (an ordered sequence of term IDs), dependent pack, or sequence pattern (fixed
     children plus an optional tail, D4).
   - Environments are interned binding vectors.
-  - Instance identity is (declaration, environment ID), so two creations with the same
-    bindings compare as one integer.
+  - Instance identity is (declaration, environment ID, creation path, surface flag,
+    role owner), all interned, matching today's `Ref.identity`. Separate creations stay
+    separate instances (variadic plan section 8); the same instance reached twice
+    compares as one integer.
 - **Resolution.**
   - Ordinary recursive functions.
   - Memo tables keyed by (operation, instance or term ID, substitution mode): each
@@ -181,16 +192,36 @@ is implemented as the corresponding area is built, with its acceptance tests.
 - Root-cause the depth-2 member-reference error. Fix it in Python if the fix is small;
   otherwise record the exact expected difference.
 - Decide inheritance cycles by instance identity in Python the same way.
-- Record the harness baseline for the unit and corpus suites at a fixed commit.
-- Inventory every test that touches the candidate route (about 202 test methods in 15
-  files). Classify each as:
+- **Canonicalize the report** (a listed Python change, made before the baseline). Some
+  report fields record work done rather than outcomes, so a resolver that repeats less
+  work would differ:
+  - `resolutions` counts every name lookup (`resolver.py:436`); it becomes the number
+    of distinct resolved references;
+  - `dependent_obligations`, `external_bindings`, `relation_checks`,
+    `read_dependencies` and `representation_checks` are appended each time something
+    is checked; they are deduplicated and ordered by content.
+  The field set and schema name stay the same.
+- **Extend the harness** to record, besides each promoted-route `Resolver.run` report:
+  - a canonical walk of the resolved graph through the public API classes
+    (`resolve_garns` / `from_documents`), the contract the backends use;
+  - the analyzer report.
+- Inventory the 202 test methods in the 15 test files that touch the candidate route
+  (some of them also test the promoted route). Classify each as:
   - already covered by a promoted-route test: retire;
   - language behavior only checked through the candidate route: rewrite against the
     promoted route before the baseline is taken;
   - candidate-route internals: retire.
+- Record the harness baseline for the unit and corpus suites at a fixed commit, after
+  the steps above.
 - Freeze: no new features in the Python frontend from here on.
 
-**Phase 1: Prototype and Gate 0.**
+**Phase 1: Grammar, prototype and Gate 0.**
+- Grammar first, because the prototype needs pack syntax:
+  - apply the D1 grammar to `grammar.lark`;
+  - regenerate the table and rebuild the wheel, with zero LALR conflicts;
+  - add the CST roles `pack_parameter`, `pack_expansion` and `pack_index`, and empty
+    `bracket_arguments`; `module C[module Maker[]]` stays an error;
+  - keep the Python/native CST parity tests passing.
 - Create the workspace, interners and the depth-counted recursion thread.
 - Take one program shape end to end, from parse to a resolved graph usable from Python:
   alias chains and member references, including a pack-peeling variant.
@@ -204,19 +235,12 @@ is implemented as the corresponding area is built, with its acceptance tests.
   - a handoff that adds at most 20% to resolution time on the prototype programs.
   Missing a target means stopping to re-plan, not lowering the target quietly.
 
-**Phase 2: Grammar and syntax.**
-- Apply the D1 grammar to `grammar.lark`.
-- Regenerate the table and rebuild the wheel; zero LALR conflicts.
-- Keep the Python/native CST parity tests.
-- Add the CST roles `pack_parameter`, `pack_expansion` and `pack_index`, and empty
-  `bracket_arguments`. `module C[module Maker[]]` stays an error.
-
-**Phase 3: Core.**
+**Phase 2: Core.**
 - Loading and the import closure, collection, scopes, imports and exports, lookup,
   visibility, duplicates.
 - Pack formals marked at collection; D2/D3/D4 shape rules checked at declaration.
 
-**Phase 4: Templates.**
+**Phase 3: Templates.**
 - Pack-aware binding (fixed formals first, the rest to the pack).
 - Classification by syntax shape with receiver dispatch (H3).
 - Expansion: direct, elementwise, zipped, concatenated (D3).
@@ -226,28 +250,28 @@ is implemented as the corresponding area is built, with its acceptance tests.
   formal's defaults and signature-based ordering (H2).
 - Indexing `Pattern...[I]`, `pack_length` and `pack_element` (D5); consumption (D8, H1).
 
-**Phase 5: Evaluator, conditions and concepts.**
+**Phase 4: Evaluator, conditions and concepts.**
 - Constant evaluation including H6.
 - `requires` / `requires all`, `supports` / `evaluate`, concept application and
   ordering.
 
-**Phase 6: Composition and checks.**
+**Phase 5: Composition and checks.**
 - `create`, owned creation, inheritance and overrides, worlds and components,
   collections, protocols, associations, analysis and renamers: everything the promoted
   route checks today.
 
-**Phase 7: Graph and entry points.**
+**Phase 6: Graph and entry points.**
 - The graph adapter over the Rust results (R6), including expression views.
 - `resolve_garns`, `from_documents`, validator, analyzer, CLI and report.
 - The depth option (R4).
 
-**Phase 8: Switch-over.**
+**Phase 7: Switch-over.**
 - Entry points use the Rust resolver only. The Python promoted resolver may stay as a
   test oracle until Gate C, then is removed with the candidate route.
 - Tests updated per the Phase 0 inventory. Docs updated: TEMPLATES.md (variadic
   section), grammar reference, CST contract, graph API, FRONTEND_STRUCTURE.md.
 
-Progress through Phases 3–7 is reported as test files passing and harness differences
+Progress through Phases 2–6 is reported as test files passing and harness differences
 remaining. Complexity tests (R2) are added as each dimension becomes reachable.
 
 ## 6. Acceptance
@@ -270,16 +294,19 @@ blocking, at most two remediation rounds per gate, verbatim reports and a merged
 verdict.
 
 - **Gate 0:** Phases 0–1 and the go/no-go measurements.
-- **Gate A:** Phases 2–4.
-- **Gate B:** Phases 5–7.
-- **Gate C:** Phase 8 and all of section 6.
+- **Gate A:** Phases 2–3.
+- **Gate B:** Phases 4–6.
+- **Gate C:** Phase 7 and all of section 6.
 
 The operator approves sections 1–4 before Phase 0 starts.
 
 ## 8. Out of scope
 
 - Language changes beyond the variadic rules.
-- Changes to the backends, the resolved-graph API or the report schema.
+- Changes to the backends, the resolved-graph API or the report schema. The one
+  exception is the Phase 0 report canonicalization: the same fields and schema name,
+  with work-dependent logs deduplicated and ordered by content and `resolutions`
+  counting distinct references. It is made in Python before the baseline and listed.
 - Elaboration (Elaboration-DRAFT.md); its FieldsFrom seam is tested as in variadic
   section 5.8.
 

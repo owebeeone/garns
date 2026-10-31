@@ -473,28 +473,28 @@ The `'argument'` purpose is chosen because it already suppresses the implicit
 default application performed for `'instantiate'`/`'inherit'`/`'type'` (in
 `resolve_reference.omitted`). An unapplied family therefore stays a family.
 
-### H4. Recursion depth (prerequisite: the resolver depth and performance project)
+### H4. Recursion depth (RustResolver-ImplementationPlan-DRAFT.md, R4)
 
 Variadic templates loop by recursion, so instantiation depth equals pack length.
-Probing the current resolver showed that its depth limits (12 and 32), crashes, cost
-and two correctness errors are problems in today's frontend, not in pack design.
-Operator decision (31 October 2026): fix them as a **separate project, completed and
-merged before any variadic implementation**. It is planned in
-ResolverDepthAndPerformance-Plan-DRAFT.md: linear cost per level, one
-`--max-template-depth N` setting (default 2\*\*16 = 65,536, operator decision of
-30 October 2026) replacing every existing limit, no crash at the default, and
-instance-identity cycle detection.
+Probing the Python resolver showed depth limits (12 and 32), crashes, quadratic cost
+and two correctness errors (findings in ResolverDepthAndPerformance-Plan-DRAFT.md
+section 1). Operator decision (31 October 2026): the resolver is redeveloped in Rust,
+with variadic from the first commit. Depth is governed by that plan's R4:
+- one `--max-template-depth N` setting (default 2\*\*16 = 65,536, operator decision of
+  30 October 2026) replacing every existing limit;
+- resolution on a thread sized from the limit, with a depth counter that reports the
+  budget diagnostic before the stack can run out;
+- cycle detection by instance identity.
 
-Variadic adds only these requirements on top:
-- **No new recursion outside that design.** Pack capture, expansion, peeling and
-  indexing follow that project's scope rule; any instance crossing added here uses its
-  mechanism.
+Cost is governed by its R1 (no quadratic algorithms) and R2 (complexity tests).
+
+Variadic-specific requirements within that design:
 - **Budget sharing.** One depth budget is shared across capture, alias expansion and
   nested applications, and is never reset per element (amendment).
 - **Flat packs.** Capture is iterative over elements. A flat pack of 65,536 elements is
   captured and forwarded without recursing per element.
 - **Pack-driven depth tests.** Peeling recursion (`Pairs`, `FieldsFrom`) at 2, 40,
-  1,000 and 65,536 levels in both routes, with the linearity test of that project.
+  1,000 and 65,536 levels, meeting R2's linearity check.
 
 ### H5. Every templatable kind and both routes
 
@@ -569,7 +569,8 @@ Reused unchanged: `E_ARITY`, `E_ARGUMENT_KIND`, `E_CONSTRAINT`, `E_CONSTANT_*`
 `E_INDEX_TYPE` (non-Integer constant index, H6),
 `E_FAMILY_SIGNATURE`, `E_NO_SPECIALIZATION` (with retained rejection evidence),
 `E_SPECIALIZATION_AMBIGUOUS`, `E_TEMPLATE_REQUIREMENT`, the alias/concept cycle and
-budget diagnostics. Python and native frontends must produce identical codes and positions.
+budget diagnostics. For existing programs, the Rust resolver produces the same codes and positions as
+the Python reference (Rust plan R3).
 
 ## 4. Implementation plan
 
@@ -598,8 +599,7 @@ route may own its own sequence matching, ordering or classification algorithm.
 - Build the call-site matrix for parse/check/analyze and the candidate route:
   collection, binding, formation, candidate entry, family admission, selected-body
   entry, rollback, identity and publication.
-- Confirm the resolver depth and performance project (H4) is merged, and record its
-  depth and linearity results as the starting point.
+- (Superseded: depth and cost are handled by the Rust plan's R1, R2 and R4.)
 - Confirm the backends' runtime list-indexing rule (0-based, negative rejected) for H6
   rule 9, citing the code. Record any disagreement as a blocking finding.
 - Scan the corpus and tests for family formals that declare defaults, and record each
@@ -643,8 +643,7 @@ route may own its own sequence matching, ordering or classification algorithm.
   `expected_surface` bind from the completed list.
 - Deferral through `_dependent_application`, concept clauses with packs, and alias
   forwarding.
-- Pack capture, expansion and peeling use the resolver project's depth mechanism (H4);
-  no new recursion on the Python stack.
+- Pack capture, expansion and peeling follow the Rust plan's depth design (R4).
 
 **Phase 5 — Candidate route.**
 - `PackValue`/`DependentPack`, `argument_kind`, `check_kind`, `bind`, `deduce`, `match`,
@@ -788,9 +787,9 @@ with matching diagnostics.
 
 ### 5.7 Limits
 
-The depth setting and its general tests belong to the resolver project (H4). Variadic adds:
-- pack-peeling recursion (`Pairs`, `FieldsFrom`) at 2, 40, 1,000 and 65,536 levels in
-  both routes, meeting that project's linearity test; 65,537 gives the positioned budget
+The depth setting and its general tests belong to the Rust plan (R4). Variadic adds:
+- pack-peeling recursion (`Pairs`, `FieldsFrom`) at 2, 40, 1,000 and 65,536 levels,
+  meeting the Rust plan's R2 linearity check; 65,537 gives the positioned budget
   diagnostic;
 - one budget shared across capture, alias expansion and nested applications, never
   reset per element;
