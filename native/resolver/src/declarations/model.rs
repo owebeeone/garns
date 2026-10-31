@@ -370,4 +370,6 @@ pub struct Counters {
     pub ancestry: Counter,
     /// Names bound into scopes and export tables.
     pub bindings: Counter,
+    /// Names looked up against the packs in scope (declaration-time pack rules).
+    pub pack_lookups: Counter,
 }

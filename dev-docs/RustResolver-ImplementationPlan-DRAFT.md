@@ -150,6 +150,9 @@ is implemented as the corresponding area is built, with its acceptance tests.
 - **Crates.** A Cargo workspace under `native/`:
   - `garns_syntax`: the existing table-driven parser runtime and its CST types, shared;
   - `garns_resolver`: the resolver as a pure Rust library (no PyO3), testable on its own;
+  - `garns_values`: the compile-time constant evaluator (Phase 4, including H6), a pure
+    library over `garns_syntax` that the resolver depends on. It is a separate crate so
+    it can be built in parallel with Phases 2–3 (amended 31 October 2026);
   - `garns_python`: the PyO3 bindings, still building the single `_garns_native`
     extension and wheel.
 - **Syntax.** The resolver consumes the Rust CST directly. Python dict CSTs are still

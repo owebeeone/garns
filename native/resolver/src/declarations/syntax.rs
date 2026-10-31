@@ -2,14 +2,14 @@
 //! views (no second AST). Collection consumes `DeclarationView` and `FormalView`;
 //! linking consumes the `ImportView` and `ExportView` records collection keeps. A
 //! shape the grammar does not produce is a `Malformed` error, never a default value.
-//! Reference shapes the reference itself rejects (`CSTError`) are `ShapeError`s, which
-//! become `E_STATIC_PATH` diagnostics.
+//! Static reference names are decoded in `references`.
 
 use garns_syntax::Value;
 
 use super::kinds::{FormalCategory, Kind, Modifier, Modifiers, ParameterKind, Visibility};
 use super::model::Malformed;
-use crate::cst::{after_token, children, descendant_tokens, first_text, has_token, nodes, Grammar};
+use super::references::static_names;
+use crate::cst::{after_token, descendant_tokens, first_text, has_token, nodes, Grammar};
 
 /// The kind a grammar rule declares, for rules that declare a symbol.
 pub(super) fn definition(rule: &str) -> Option<Kind> {
@@ -99,12 +99,6 @@ fn members_are_children(rule: &str) -> bool {
     matches!(rule, "resource_decl" | "signature_decl" | "enum_decl" | "world_decl" | "build_decl" | "deployment_decl" | "profile_decl")
 }
 
-/// A reference shape the reference rejects with `CSTError`.
-pub(super) struct ShapeError<'a> {
-    pub message: &'static str,
-    pub at: &'a Value,
-}
-
 fn name_text(name: &Value) -> Result<&str, Malformed> {
     first_text(name).ok_or_else(|| Malformed::at(name, "empty name"))
 }
@@ -133,7 +127,7 @@ pub(super) fn written_modifiers(g: Grammar<'_>, node: &Value) -> Result<Modifier
 
 /// A declaration's name: its `name` child, or its static `path`. `None` when the path is
 /// not a plain dotted name (static path admission reports that).
-fn declared_name<'a>(g: Grammar<'a>, node: &'a Value) -> Result<Option<String>, Malformed> {
+pub(super) fn declared_name<'a>(g: Grammar<'a>, node: &'a Value) -> Result<Option<String>, Malformed> {
     if let Some(name) = g.first(node, "name") {
         return Ok(Some(name_text(name)?.to_owned()));
     }
@@ -160,6 +154,65 @@ fn declaration_body<'a>(g: Grammar<'a>, node: &'a Value) -> &'a Value {
         }
     }
     node
+}
+
+/// The child nodes whose declarations become members of the declaration `node`.
+pub(super) fn member_nodes<'a>(g: Grammar<'a>, node: &'a Value, rule: &str) -> Vec<&'a Value> {
+    let body = declaration_body(g, node);
+    if !std::ptr::eq(body, node) {
+        nodes(body).collect()
+    } else if members_are_children(rule) {
+        nodes(node).filter(|c| !g.is(c, "name") && !g.is(c, "template_parameters")).collect()
+    } else {
+        Vec::new()
+    }
+}
+
+/// The visibility and modifiers a declaring node inherits from its `declaration` wrapper.
+#[derive(Clone, Copy)]
+pub(super) struct Declaring {
+    pub visibility: Visibility,
+    pub modifiers: Modifiers,
+}
+
+/// The declaring nodes at or under `node` that belong to the scope `node` is in, in
+/// source order (the descent of `Resolver._collect`). Descent stops at a declaring
+/// node (its members belong to it) and at a specialization (registered separately).
+pub(super) fn declaring_nodes<'a>(g: Grammar<'a>, node: &'a Value, context: Declaring, out: &mut Vec<(&'a Value, Declaring)>) -> Result<(), Malformed> {
+    let rule = g.rule(node);
+    let mut context = context;
+    match rule {
+        "specialization_decl" => return Ok(()),
+        "declaration" => {
+            context.visibility = declared_visibility(g, node)?;
+            context.modifiers = context.modifiers.union(written_modifiers(g, node)?);
+        }
+        "signature_member" => {
+            // A wrapped signature field has its name and type in the field node.
+            if let Some(field) = g.first(node, "field_decl") {
+                let public = Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE };
+                return declaring_nodes(g, field, public, out);
+            }
+        }
+        "shared_inherit" => {
+            // Direct sharing contributes members without declaring a local name.
+            if g.first(node, "name").is_none() {
+                return Ok(());
+            }
+            context.visibility = declared_visibility(g, node)?;
+        }
+        _ => {}
+    }
+    if definition(rule).is_some() {
+        out.push((node, context));
+        return Ok(());
+    }
+    if !skips_collection(rule) {
+        for child in nodes(node) {
+            declaring_nodes(g, child, context, out)?;
+        }
+    }
+    Ok(())
 }
 
 /// One declaring node, decoded.
@@ -201,14 +254,7 @@ impl<'a> DeclarationView<'a> {
             Some(header) => FormalView::decode_header(g, header)?,
             None => Vec::new(),
         };
-        let body = declaration_body(g, node);
-        let members: Vec<&'a Value> = if !std::ptr::eq(body, node) {
-            nodes(body).collect()
-        } else if members_are_children(rule) {
-            nodes(node).filter(|c| !g.is(c, "name") && !g.is(c, "template_parameters")).collect()
-        } else {
-            Vec::new()
-        };
+        let members = member_nodes(g, node, rule);
         let mut variants = Vec::new();
         if rule == "enum_decl" {
             for variant in g.named(node, "enum_name") {
@@ -376,99 +422,4 @@ impl<'a> ExportView<'a> {
         }
         Ok(exports)
     }
-}
-
-/// One step after the root of a reference.
-enum ReferenceStep {
-    /// `. name`
-    Member(String),
-    /// An application, call, `without` or index: not part of a static name.
-    Other,
-}
-
-fn reference_step<'a>(g: Grammar<'a>, part: &'a Value) -> Result<ReferenceStep, ShapeError<'a>> {
-    let parts: Vec<&Value> = nodes(part).collect();
-    let first_token = children(part).iter().find_map(|c| match c {
-        Value::Token(t) => Some(t.text.as_str()),
-        Value::Tree(_) => None,
-    });
-    if parts.iter().any(|p| g.is(p, "bracket_arguments")) {
-        return Ok(ReferenceStep::Other);
-    }
-    if first_token == Some(".") && parts.len() == 1 && g.is(parts[0], "name") {
-        return Ok(ReferenceStep::Member(first_text(parts[0]).unwrap_or_default().to_owned()));
-    }
-    if matches!(first_token, Some("(") | Some("without")) || (first_token == Some("[") && parts.len() == 1) {
-        return Ok(ReferenceStep::Other);
-    }
-    Err(ShapeError { message: "unknown reference suffix", at: part })
-}
-
-/// Unwrap single-operand boolean and argument wrappers around a reference.
-fn scalar<'a>(g: Grammar<'a>, mut value: &'a Value) -> &'a Value {
-    loop {
-        let rule = g.rule(value);
-        let mut parts = nodes(value);
-        if matches!(rule, "boolean_sequence" | "argument_boolean")
-            && let (Some(only), None) = (parts.next(), parts.next())
-        {
-            value = only;
-            continue;
-        }
-        if rule == "argument"
-            && let Some(last) = parts.last()
-        {
-            value = last;
-            continue;
-        }
-        return value;
-    }
-}
-
-/// The reference's `static_names`: a plain dotted path, `Ok(None)` for other reference
-/// shapes, and `Err` where the reference raises `CSTError`.
-pub(super) fn static_names<'a>(g: Grammar<'a>, value: &'a Value) -> Result<Option<Vec<String>>, ShapeError<'a>> {
-    if g.is(value, "callable_path") {
-        let parts = children(value);
-        let first_is_name = matches!(parts.first(), Some(first @ Value::Token(_)) if g.rule(first) == "NAME");
-        if !first_is_name || parts.len() % 2 != 1 {
-            return Ok(None);
-        }
-        let mut result = vec![first_text(&parts[0]).unwrap_or_default().to_owned()];
-        for pair in parts[1..].chunks(2) {
-            let dot = matches!(&pair[0], Value::Token(t) if t.text == ".");
-            if !dot || !g.is(&pair[1], "name") {
-                return Ok(None);
-            }
-            result.push(first_text(&pair[1]).unwrap_or_default().to_owned());
-        }
-        return Ok(Some(result));
-    }
-    let value = scalar(g, value);
-    if g.is(value, "name") || g.is(value, "identifier") {
-        return Ok(Some(vec![first_text(value).unwrap_or_default().to_owned()]));
-    }
-    if !g.is(value, "path") && !g.is(value, "postfix") {
-        return Ok(None);
-    }
-    let mut parts = nodes(value);
-    let Some(root) = parts.next() else {
-        return Err(ShapeError { message: "missing reference receiver", at: value });
-    };
-    let mut names = Vec::new();
-    let mut plain = g.is(root, "name");
-    if plain {
-        names.push(first_text(root).unwrap_or_default().to_owned());
-    }
-    for part in parts {
-        match g.rule(part) {
-            "pack_index" => plain = false,
-            "postfix_part" => match reference_step(g, part)? {
-                ReferenceStep::Member(name) => names.push(name),
-                ReferenceStep::Other => plain = false,
-            },
-            _ => return Err(ShapeError { message: "unexpected reference syntax child", at: part }),
-        }
-    }
-    Ok(plain.then_some(names))
 }

@@ -4,11 +4,12 @@
 //! Behavior follows the Python reference up to the point where it starts checking
 //! (`Resolver.__init__` followed by `link_file` for every file). Responsibilities:
 //!
-//! - `syntax`: decodes CST shapes into views, the core's one syntax boundary;
+//! - `syntax`, `references`: decode CST shapes into views, the core's one syntax boundary;
 //! - `model`, `kinds`: typed IDs, symbols, scopes and closed vocabularies;
 //! - `files`: file identity and the path normalization contract;
 //! - `collect`: construction, static path admission and declaration collection;
 //! - `link`: imports, exports and static path lookup, on recorded views and IDs;
+//! - `packs`: the declaration-time pack rules (variadic D2, D3, D4);
 //! - `parity`: the entry points and the canonical dump compared with
 //!   `tools/core_parity.py`, a projection of the typed model to the reference's strings.
 
@@ -17,7 +18,9 @@ pub mod kinds;
 pub mod model;
 mod collect;
 mod link;
+mod packs;
 mod parity;
+mod references;
 mod syntax;
 
 use garns_syntax::Value;
@@ -162,8 +165,6 @@ impl<'a> Core<'a> {
 
     /// Record a diagnostic as `Resolver.error` does, then stop.
     fn error(&mut self, code: &'static str, message: String, at: &Value, scope: ScopeId, related: &[SymbolId]) -> Stop {
-        let file = self.scope_file(scope).to_owned();
-        let (line, column) = position(at);
         let mut notes: Vec<Note> = Vec::new();
         for &symbol in related {
             let note = self.note(symbol);
@@ -171,6 +172,14 @@ impl<'a> Core<'a> {
                 notes.push(note);
             }
         }
+        self.report(code, message, at, scope, notes)
+    }
+
+    /// Record a diagnostic with notes given directly, for syntax without a symbol (such
+    /// as a specialization's formals).
+    fn report(&mut self, code: &'static str, message: String, at: &Value, scope: ScopeId, notes: Vec<Note>) -> Stop {
+        let file = self.scope_file(scope).to_owned();
+        let (line, column) = position(at);
         self.diagnostics.record(Diagnostic { code, message, file, line, column, related: notes });
         Stop
     }

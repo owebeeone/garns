@@ -7,10 +7,8 @@ use garns_syntax::{Parser, Value};
 use super::files::FileIndex;
 use super::kinds::{FormalCategory, Kind, Modifiers, ParameterKind, Visibility};
 use super::model::*;
-use super::syntax::{
-    declared_visibility, definition, owns_static_paths, skips_collection, static_names, written_modifiers,
-    DeclarationView, ExportView, FormalView, ImportView,
-};
+use super::references::static_names;
+use super::syntax::{declaring_nodes, definition, owns_static_paths, DeclarationView, Declaring, ExportView, FormalView, ImportView};
 use super::{Core, File, LinkState};
 use crate::cst::{has_token, nodes, Grammar};
 use crate::intern::map;
@@ -52,7 +50,8 @@ impl<'a> Core<'a> {
             let exports = ExportView::decode_all(g, root).map_err(|e| malformed(path, e))?;
             core.files.push(File { path: path.clone(), root, scope, state: LinkState::Unlinked, imports, exports });
             core.static_paths(root, scope);
-            core.collect(root, scope, file, Visibility::Public, Modifiers::NONE).map_err(|e| malformed(path, e))?;
+            core.collect(root, scope, file, Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE }).map_err(|e| malformed(path, e))?;
+            core.check_packs(root, scope, file).map_err(|e| malformed(path, e))?;
         }
         Ok(core)
     }
@@ -138,46 +137,21 @@ impl<'a> Core<'a> {
         }
     }
 
-    /// `Resolver._collect`: find the declaring nodes under `node` that belong to `scope`.
-    fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, visibility: Visibility, modifiers: Modifiers) -> Result<(), Malformed> {
+    /// `Resolver._collect`: declare the declaring nodes under `node` that belong to `scope`.
+    fn collect(&mut self, node: &'a Value, scope: ScopeId, file: FileId, context: Declaring) -> Result<(), Malformed> {
         let g = self.grammar;
-        let rule = g.rule(node);
-        let (mut visibility, mut modifiers) = (visibility, modifiers);
-        match rule {
-            "specialization_decl" => return Ok(()),
-            "declaration" => {
-                visibility = declared_visibility(g, node)?;
-                modifiers = modifiers.union(written_modifiers(g, node)?);
-            }
-            "signature_member" => {
-                // A wrapped signature field has its name and type in the field node.
-                if let Some(field) = g.first(node, "field_decl") {
-                    return self.collect(field, scope, file, Visibility::Public, Modifiers::NONE);
-                }
-            }
-            "shared_inherit" => {
-                // Direct sharing contributes members without declaring a local name.
-                if g.first(node, "name").is_none() {
-                    return Ok(());
-                }
-                visibility = declared_visibility(g, node)?;
-            }
-            _ => {}
-        }
-        if let Some(kind) = definition(rule) {
-            return self.declare(node, rule, kind, scope, file, visibility, modifiers);
-        }
-        if !skips_collection(rule) {
-            for child in nodes(node) {
-                self.collect(child, scope, file, visibility, modifiers)?;
+        let mut found = Vec::new();
+        declaring_nodes(g, node, context, &mut found)?;
+        for (declaring, context) in found {
+            let rule = g.rule(declaring);
+            if let Some(kind) = definition(rule) {
+                self.declare(declaring, rule, kind, scope, file, context)?;
             }
         }
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn declare(&mut self, node: &'a Value, rule: &str, kind: Kind, scope: ScopeId, file: FileId,
-               visibility: Visibility, modifiers: Modifiers) -> Result<(), Malformed> {
+    fn declare(&mut self, node: &'a Value, rule: &str, kind: Kind, scope: ScopeId, file: FileId, context: Declaring) -> Result<(), Malformed> {
         let g = self.grammar;
         let Some(view) = DeclarationView::decode(g, node, rule, kind)? else {
             return Ok(()); // a non-static path name: static path admission reports it
@@ -188,12 +162,12 @@ impl<'a> Core<'a> {
             name: view.name.clone(),
             origin: Origin::Node { file, node },
             scope,
-            visibility,
+            visibility: context.visibility,
             formals: Vec::new(),
             entity: Entity::Declaration(Declaration {
                 kind: view.kind,
                 members,
-                modifiers: modifiers.union(view.marks),
+                modifiers: context.modifiers.union(view.marks),
                 declared_type: view.declared_type,
                 declaration_only: view.declaration_only,
             }),
@@ -216,7 +190,7 @@ impl<'a> Core<'a> {
         }
         self.validate_clauses(&view.requires, &view.requires_all, scope);
         for &child in &view.members {
-            self.collect(child, members, file, Visibility::Public, Modifiers::NONE)?;
+            self.collect(child, members, file, Declaring { visibility: Visibility::Public, modifiers: Modifiers::NONE })?;
         }
         for (name, variant) in &view.variants {
             let id = self.symbols.push(Symbol {
