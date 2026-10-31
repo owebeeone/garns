@@ -71,6 +71,7 @@ def _stable_text(text):
 
 # ---- Canonical form ----------------------------------------------------------------
 
+_BIG_INT_BITS = 4096   # well under the 4,300-digit decimal conversion limit
 _HEX_ID = re.compile(r'(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])')
 
 
@@ -80,6 +81,8 @@ def _blind(value):
         return '<uuid>'
     if isinstance(value, str):
         return repr(_HEX_ID.sub('<sha>', _stable_text(value)))
+    if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > _BIG_INT_BITS:
+        return 'bigint:' + hex(value)
     if isinstance(value, (int, float, bool)) or value is None:
         return repr(value)
     if isinstance(value, enum.Enum):
@@ -106,6 +109,9 @@ class Canonical:
                 text = _HEX_ID.sub(lambda m: self.hashes.setdefault(
                     m.group(0), f'sha#{len(self.hashes)}'), text)
             return text
+        if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > _BIG_INT_BITS:
+            # Decimal conversion of huge integers is refused by Python; hex is exact.
+            return {'__bigint__': hex(value)}
         if value is None or isinstance(value, (bool, int, float)):
             return value
         if isinstance(value, UUID):
@@ -400,6 +406,9 @@ def record(out_path, groups, pattern='test*.py'):
             out.write(json.dumps(entry, sort_keys=True) + '\n')
     print(f'recorded {len(recorder.entries)} frontend calls from {result.testsRun} tests '
           f'({len(result.failures)} failures, {len(result.errors)} errors) -> {out_path}')
+    for test, trace in [*result.failures, *result.errors]:
+        last = [line for line in trace.strip().splitlines() if line.strip()][-1]
+        print(f'  {test.id()}: {last[:200]}')
     return 0 if result.wasSuccessful() else 1
 
 
