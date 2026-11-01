@@ -1,0 +1,1848 @@
+{
+ "schema": "garns.candidate-carryover.v1",
+ "note": "Programs that only candidate-route tests checked, with the promoted resolver's diagnostic codes at the Rust plan Phase 0 baseline. routes_disagree marks programs where the two routes implement different rules (RustResolver-Phase0-Log.md). decision records, for every disagreeing case, the operator decision (P0-1) or why the case is not a rule conflict (RustResolver-Phase0-Log.md section 5); rust_expected_codes, when present, is the Rust resolver's expected outcome where it deliberately differs from the Python reference.",
+ "cases": [
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_concept_cycle_is_hard",
+   "source": "concept C[type T] = evaluate(C[T]) module M[type T] requires evaluate(C[T]) {} create M[Text] as x",
+   "promoted_codes": [
+    "E_CONCEPT_CYCLE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_concept_default_and_captured_forwarding",
+   "source": "concept Positive[value N:Integer = 1] = evaluate(N > 0) module M[type T] requires evaluate(Positive) {} create M[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_concept_default_and_captured_forwarding",
+   "source": "concept Positive[value N:Integer = 1] = evaluate(N > 0) module Outer[value N:Integer] {public concept Captured[value Extra:Integer = 0] = evaluate(Positive[N + Extra]) public module Inner[value Extra:Integer = 0] requires evaluate(Captured[Extra]) {} create Inner as inner} create Outer[2] as outer",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_dependent_member_wrong_boolean_type_rejects_specialization",
+   "source": "module Provider {public alias enabled = (1);} module Consumer[module M] {record Fallback {id:Integer}} specialize[module M] module Consumer[M] requires evaluate(M.enabled) {} create Consumer[Provider] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_dependent_supports_short_circuits",
+   "source": "module Provider {} concept HasKey[module M] = supports(M.Key) module Consumer[module M] requires evaluate(HasKey[M]) {} create Consumer[Provider] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_identical_patterns_filter_before_ordering",
+   "source": "module M[value N:Integer] {} specialize[value N:Integer] module M[N] requires evaluate(N > 0) {} specialize[value N:Integer] module M[N] requires evaluate(N < 0) {} create M[1] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_identical_patterns_filter_before_ordering",
+   "source": "module M[value N:Integer] {} specialize[value N:Integer] module M[N] requires evaluate(N > 0) {} specialize[value N:Integer] module M[N] requires evaluate(N >= 0) {} create M[1] as x",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_member_alias_support_does_not_test_its_truth",
+   "source": "module Provider {public alias enabled = (false);} module Consumer[module M] requires evaluate(M.enabled) {} create Consumer[Provider] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_member_alias_support_does_not_test_its_truth",
+   "source": "module Provider {public alias enabled = (false);} module Consumer[module M] requires supports(M.enabled) {} create Consumer[Provider] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_member_alias_support_does_not_test_its_truth",
+   "source": "module Provider {public alias enabled = (true);} module Consumer[module M] requires evaluate(M.enabled) {} create Consumer[Provider] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_member_alias_support_does_not_test_its_truth",
+   "source": "module Provider {public alias enabled = (true);} module Consumer[module M] requires supports(M.enabled) {} create Consumer[Provider] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_missing_dependent_lookup_alone_retains_primary_fallback",
+   "source": "module P {} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Missing) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_named_and_direct_guards",
+   "source": "concept Positive[value N:Integer] = evaluate(N > 0) module M[value N:Integer] requires evaluate(N > 0) {} create M[0] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_named_and_direct_guards",
+   "source": "concept Positive[value N:Integer] = evaluate(N > 0) module M[value N:Integer] requires evaluate(N > 0) {} create M[1] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_named_and_direct_guards",
+   "source": "concept Positive[value N:Integer] = evaluate(N > 0) module M[value N:Integer] requires evaluate(Positive[N]) {} create M[0] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_named_and_direct_guards",
+   "source": "concept Positive[value N:Integer] = evaluate(N > 0) module M[value N:Integer] requires evaluate(Positive[N]) {} create M[1] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_needed_nondependent_concept_typo_is_hard",
+   "source": "concept Broken[type T] = supports(Unknown.Member) module M[type T] {} specialize[type T] module M[T] requires evaluate(Broken[T]) {} create M[Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_primary_local_does_not_restrict_specialization",
+   "source": "module M[value N:Integer] requires all evaluate(N >= 0) requires evaluate(N > 0) {} specialize module M[0] {} create M[0] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_primary_local_does_not_restrict_specialization",
+   "source": "module M[value N:Integer] requires all evaluate(N >= 0) {} specialize module M[-1] {} create M[-1] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_primary_without_specializations_obeys_guard",
+   "source": "module M[type T] requires evaluate(false) {} create M[Text] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_primary_without_specializations_obeys_guard",
+   "source": "module M[type T] requires evaluate(true) {} create M[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_recursive_concept_terminates_at_full_specialization",
+   "source": "concept Countdown[value N:Integer] = evaluate(Countdown[N - 1]) specialize concept Countdown[0] = evaluate(true) module M[value N:Integer] requires evaluate(Countdown[N]) {} create M[3] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_selected_false_concept_does_not_retry_primary",
+   "source": "concept C[type T] = evaluate(true) specialize concept C[Text] = evaluate(false) module M[type T] requires evaluate(C[T]) {} create M[Text] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_dependent_mixed_kind_uses_active_probe_tokens",
+   "source": "module P {public alias enabled = (1);} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.enabled + \"x\") {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_division_checks_validity_without_constant_computation",
+   "source": "module F[type T] requires evaluate(1 / 0) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_UNSUPPORTED"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_division_checks_validity_without_constant_computation",
+   "source": "module F[type T] requires supports(1 / 0) {} create F[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_independent_malformed_operands_are_hard",
+   "source": "module F[type T] {} specialize[type T] module F[T] requires supports(1 + \"x\") {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_independent_malformed_operands_are_hard",
+   "source": "module F[type T] {} specialize[type T] module F[T] requires supports(1 < \"x\") {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_independent_malformed_operands_are_hard",
+   "source": "module F[type T] {} specialize[type T] module F[T] requires supports(1 and 2) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_independent_malformed_operands_are_hard",
+   "source": "module F[type T] {} specialize[type T] module F[T] requires supports(not 1) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate.CandidateConceptTests.test_supports_member_division_does_not_compute_operation",
+   "source": "module P {public alias enabled = (1);} module F[module M] requires supports(M.enabled / 0) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_accessibility_and_short_circuit_guarded_member_use",
+   "source": "module F[type T] requires evaluate(true) or supports(Unknown) {} create F[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_accessibility_and_short_circuit_guarded_member_use",
+   "source": "module P {private type Key=Integer} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Key) and evaluate(true) {record Selected {id:Integer}} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_accessibility_and_short_circuit_guarded_member_use",
+   "source": "module P {public type Key=Integer} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Key) and evaluate(true) {record Selected {id:Integer}} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_accessibility_and_short_circuit_guarded_member_use",
+   "source": "module P {} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Key) and evaluate(true) {record Selected {id:Integer}} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_accessibility_and_short_circuit_guarded_member_use",
+   "source": "module P {} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Missing) and evaluate(M.Missing) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_application_arguments_finish_independent_validation_after_rejection",
+   "source": "module P {} module Target[type T,type U=Unknown] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[M.Missing]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_application_arguments_finish_independent_validation_after_rejection",
+   "source": "module P {} module Target[type T,type U] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[M.Missing,Text,Unknown]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_application_arguments_finish_independent_validation_after_rejection",
+   "source": "module P {} module Target[type T,type U] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[M.Missing,Unknown]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_application_arguments_finish_independent_validation_after_rejection",
+   "source": "module P {} module Target[type T,type U] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[Text,M.Missing,Unknown]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_application_arguments_finish_independent_validation_after_rejection",
+   "source": "module P {} module Target[type T,type U] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[Unknown,M.Missing]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_arity_failure_depends_on_receiver_signature_not_argument_contents",
+   "source": "module P {public module Store[type T] {}} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Store) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_arity_failure_depends_on_receiver_signature_not_argument_contents",
+   "source": "module P {public module Store[type T] {}} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.Store[Text,Text]) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_arity_failure_depends_on_receiver_signature_not_argument_contents",
+   "source": "module P {} module Target[type T] {} alias Via[type T] = Target[T]; module F[module M] {} specialize[module M] module F[M] requires supports(Target[M,M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND",
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_arity_failure_depends_on_receiver_signature_not_argument_contents",
+   "source": "module P {} module Target[type T] {} alias Via[type T] = Target[T]; module F[module M] {} specialize[module M] module F[M] requires supports(Via[M,M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND",
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_arity_failure_depends_on_receiver_signature_not_argument_contents",
+   "source": "module P {} module Target[type T] {} alias Via[type T] = Target[T]; module F[module M] {} specialize[module M] module F[M] requires supports(list[M,M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND",
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_builtin_formation_uses_shared_sibling_validation",
+   "source": "module P {} module F[module M] {} specialize[module M] module F[M] requires supports(list[M.Missing,Unknown]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_builtin_formation_uses_shared_sibling_validation",
+   "source": "module P {} module F[module M] {} specialize[module M] module F[M] requires supports(object[1,M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_builtin_formation_uses_shared_sibling_validation",
+   "source": "module P {} module F[module M] {} specialize[module M] module F[M] requires supports(object[M,1]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_call_independent_invalid_argument_stays_hard",
+   "source": "module P {public predicate check(x:Integer)=true} module F[module M] {} specialize[module M] module F[M] requires supports(M.check(1+\"x\")) {} create F[P] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_callable_entity_alias_preserves_signature_and_failure_classification",
+   "source": "module P {public predicate check(x:Integer)=Unknown} alias Forward[module M] = M.check; module F[module M] requires supports((Forward[M])(\"x\")) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_callable_entity_alias_preserves_signature_and_failure_classification",
+   "source": "module P {public predicate check(x:Integer)=Unknown} alias Forward[module M] = M.check; module F[module M] requires supports((Forward[M])(1)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_canonical_matching_patterns_with_distinct_guards_remain_eligible",
+   "source": "module F[value N:Integer] {} specialize module F[1+1] requires evaluate(true) {} specialize module F[2] requires evaluate(false) {} create F[2] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_changing_argument_concept_recursion_is_bounded",
+   "source": "concept C[value N:Integer] = evaluate(C[N+1]) module F[value N:Integer] requires evaluate(C[N]) {} create F[0] as x",
+   "promoted_codes": [
+    "E_CONCEPT_LIMIT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_closed_full_duplicates_use_canonical_argument_identity",
+   "source": "alias Same=Text; module F[type T] {} specialize module F[Same] requires evaluate(true) {} specialize module F[Text] requires evaluate(true) {} module Unrelated {} create Unrelated as x",
+   "promoted_codes": [
+    "E_DUPLICATE_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_closed_full_duplicates_use_canonical_argument_identity",
+   "source": "module F[value N:Integer] {} specialize module F[1+1] requires evaluate(true) {} specialize module F[2] requires evaluate(true) {} module Unrelated {} create Unrelated as x",
+   "promoted_codes": [
+    "E_DUPLICATE_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_concept_partial_selection_defaults_and_unchanged_false",
+   "source": "concept C[type T=Integer] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type U] concept C[list[U]] = evaluate(C[U]) module F[type T] requires evaluate(C[T]) {} create F[Integer] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_concept_partial_selection_defaults_and_unchanged_false",
+   "source": "concept C[type T=Integer] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type U] concept C[list[U]] = evaluate(C[U]) module F[type T] requires evaluate(C[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_concept_partial_selection_defaults_and_unchanged_false",
+   "source": "concept C[type T=Integer] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type U] concept C[list[U]] = evaluate(C[U]) module F[type T] requires evaluate(C[T]) {} create F[list[Integer]] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_concept_partial_selection_defaults_and_unchanged_false",
+   "source": "concept C[type T=Integer] = evaluate(true) specialize concept C[Text] = evaluate(false) specialize[type U] concept C[list[U]] = evaluate(C[U]) module F[type T] requires evaluate(C[T]) {} create F[list[Text]] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_application_kind_and_arity_reject_without_allocation",
+   "source": "module P {} module Target[type T] {} alias Via[type T] = Target[T]; module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(Target[M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 1: an impossible probe is a hard declaration error (promoted rule)"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_application_kind_and_arity_reject_without_allocation",
+   "source": "module P {} module Target[type T] {} alias Via[type T] = Target[T]; module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(list[M]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 1: an impossible probe is a hard declaration error (promoted rule)"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_no_body_application_and_alias_preserve_fallback",
+   "source": "module Target[type T]; alias Via[type T] = Target[T]; module F[type T] {record Fallback {id:Integer}} specialize[type T] module F[T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_no_body_application_and_alias_preserve_fallback",
+   "source": "module Target[type T]; alias Via[type T] = Target[T]; module F[type T] {record Fallback {id:Integer}} specialize[type T] module F[T] requires supports(Via[T]) {} create F[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_dependent_wrong_signature_rejects_candidate",
+   "source": "module P {public predicate check(x:Integer)=Unknown} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.check(\"x\")) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "alias Bad=(1+\"x\"); concept Check[type T] = evaluate(Bad) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Bad) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "alias Bad=(1+\"x\"); concept Check[type T] = evaluate(Bad) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Check[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "alias Bad=(1+\"x\"); concept Check[type T] = evaluate(Bad) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Wrapped[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {record Bad {id:Unknown}} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Check[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {record Bad {id:Unknown}} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Wrapped[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {record Bad {id:Unknown}} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {} specialize module Target[Text] requires evaluate(true) {} specialize module Target[Text] requires evaluate(1>0) {} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Check[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {} specialize module Target[Text] requires evaluate(true) {} specialize module Target[Text] requires evaluate(1>0) {} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires evaluate(Wrapped[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_direct_named_and_alias_wrappers_preserve_hard_failures",
+   "source": "module Target[type T] {} specialize module Target[Text] requires evaluate(true) {} specialize module Target[Text] requires evaluate(1>0) {} concept Check[type T] = supports(Target[T]) alias Wrapped[type T] = Check[T];  module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_guarded_duplicate_definitions_rejected_without_family_use",
+   "source": "concept F[type T] = evaluate(true) specialize[type T] concept F[list[T]] requires evaluate(true) = evaluate(true) specialize[type U] concept F[list[U]] requires evaluate(true) = evaluate(false) module Unrelated {} create Unrelated as x",
+   "promoted_codes": [
+    "E_DUPLICATE_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_guarded_duplicate_definitions_rejected_without_family_use",
+   "source": "module F[type T] {} specialize module F[Text] requires evaluate(true) {} specialize module F[Text] requires evaluate(true) {} module Unrelated {} create Unrelated as x",
+   "promoted_codes": [
+    "E_DUPLICATE_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_indirect_concept_cycle_stays_hard",
+   "source": "concept First[type T] = evaluate(Second[T]) concept Second[type T] = evaluate(First[T]) module F[type T] {} specialize[type T] module F[T] requires evaluate(First[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_CONCEPT_CYCLE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public alias Item requires evaluate(false) =Integer; public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public alias Item requires evaluate(true) =Integer; public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public concept Item requires evaluate(false) =evaluate(true) public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public concept Item requires evaluate(true) =evaluate(true) public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public intent Item requires evaluate(false) :Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public intent Item requires evaluate(true) :Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public record Item requires evaluate(false) {id:Integer} public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public record Item requires evaluate(true) {id:Integer} public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public trait Item requires evaluate(false) {id:Integer} public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public trait Item requires evaluate(true) {id:Integer} public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public type Item requires evaluate(false) =Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public type Item requires evaluate(true) =Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public value Item requires evaluate(false) =Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_nontemplate_guarded_member_reference_uses_common_admission",
+   "source": "module M {public value Item requires evaluate(true) =Integer public alias Selected=Item;} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_pending_capture_is_rechecked_after_concrete_binding",
+   "source": "module Provider {public type Key=Integer} module Missing {} module Outer[module M] {public module Inner requires supports(M.Key) {}}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_probes_do_not_allocate_components_or_leak_nested_rejections",
+   "source": "module Target[type T] {} specialize[type T] module Target[T] requires evaluate(false) {} module F[type T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_receiver_captures_and_canonical_alias_identity",
+   "source": "module Box[value N:Integer] {} module Outer[value N:Integer] {public concept Positive = evaluate(N>0) public alias result=Positive; public alias A=Box[1+1]; public alias B=Box[2];} create Outer[1] as positive create Outer[-1] as negative",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_recovered_formal_keeps_later_expected_type_validation_hard",
+   "source": "module P {} module Target[type T,value V:T] {} module F[module M] {} specialize[module M] module F[M] requires supports(Target[M.Missing,1+\"x\"]) {} create F[P] as x",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_registration_defers_component_dependent_full_pattern_identity",
+   "source": "module Provider[public type Item] {} module Choose[type T] {} alias Later=future; specialize module Choose[Later.Item] requires evaluate(true) {} create Choose[Text] as chosen create Provider[Text] as future",
+   "promoted_codes": [],
+   "routes_disagree": true,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_registration_forms_closed_actuals_without_target_selection_or_effects",
+   "source": "alias Same=(1+1); module F[value N:Integer] requires evaluate(false) {} specialize module F[Same] requires evaluate(true) {} module Unrelated {} create Unrelated as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_rejected_outer_probe_does_not_publish_inner_application_references",
+   "source": "module Root {public module Target[type T] {public type Item=T} public module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) and evaluate(false) {} public alias Later=Target[Text]; create F[Text] as f} create Root as root",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_repeated_concept_application_identity_keeps_use_origins",
+   "source": "concept C[value N:Integer] = evaluate(N>0) module M {public alias A=C[2];\n public alias B=C[1+1];} create M as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_selected_schema_body_failure_and_nested_ambiguity_are_hard",
+   "source": "module Target[type T] {record Bad {field:Unknown}} module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_selected_schema_body_failure_and_nested_ambiguity_are_hard",
+   "source": "module Target[type T] {} specialize module Target[Text] requires evaluate(true) {} specialize module Target[Text] requires evaluate(1 > 0) {} module F[type T] {} specialize[type T] module F[T] requires supports(Target[T]) {} create F[Text] as x",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_signature_type_formation_checks_independent_later_types",
+   "source": "module P {} module Provider[module R] {public predicate check(x:R.Missing)=true} module F[module M] {record Fallback {id:Integer}} specialize[module M] module F[M] requires supports(M.check(1)) {} create F[Provider[P]] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_signature_type_formation_checks_independent_later_types",
+   "source": "module P {} module Provider[module R] {public predicate check(x:R.Missing,y:Unknown)=true} module F[module M] {} specialize[module M] module F[M] requires supports(M.check(\"x\",1)) {} create F[Provider[P]] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_signature_type_formation_checks_independent_later_types",
+   "source": "module P {} module Provider[module R] {requires pure function check(x:R.Missing):Unknown} module F[module M] {} specialize[module M] module F[M] requires supports(M.check(\"x\",1)) {} create F[Provider[P]] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_specialization_defaults_finish_independent_validation",
+   "source": "module P {} module F[module M] {record Fallback {id:Integer}} specialize[module X,type A=X.Missing,type B=Text] module F[X] {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_specialization_defaults_finish_independent_validation",
+   "source": "module P {} module F[module M] {record Fallback {id:Integer}} specialize[module X,type A=X.Missing,type B=Unknown] module F[X] {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_specialization_patterns_do_not_hide_independent_errors",
+   "source": "module P {} module F[module M,type A,type B] {record Fallback {id:Integer}} specialize[module X] module F[X,Unknown,X.Missing] {} create F[P,Text,Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_specialization_patterns_do_not_hide_independent_errors",
+   "source": "module P {} module F[module M,type A,type B] {record Fallback {id:Integer}} specialize[module X] module F[X,X.Missing,Text] {} create F[P,Text,Text] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_specialization_patterns_do_not_hide_independent_errors",
+   "source": "module P {} module F[module M,type A,type B] {record Fallback {id:Integer}} specialize[module X] module F[X,X.Missing,Unknown] {} create F[P,Text,Text] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports(M.S.f(1)) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports(M.f(1) and M.flag) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports(M.f(1)) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports(M.flag) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean requires value flag:Boolean public signature S {function f(x:Integer):Boolean}} module F[module M] requires supports(not M.flag) {} create F[P] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_declared_function_call_and_runtime_member",
+   "source": "module P {requires pure function f(x:Integer):Boolean} module F[module M] requires evaluate(M.f(1)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_CONSTANT_UNSUPPORTED"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(\"x\",1)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(1,\"x\")) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(1,x=2)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(x=1)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(x=1,x=2)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(x=1,z=\"x\")) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME",
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_static_predicate_calls_validate_signature_without_body",
+   "source": "module P {public predicate check(x:Integer,y:Text)=Unknown} module F[module M] requires supports(M.check(y=\"x\",x=1)) {} create F[P] as x",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the promoted route reports E_NAME for the predicate body =Unknown, which the candidate route never checks; the program is invalid and the promoted route is right"
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_true_or_skips_wrapper_but_does_not_hide_needed_invalid_alias",
+   "source": "module Root {public alias Bad=(1+\"x\"); public concept Broken[type T] = evaluate(Bad) public alias Via[type T] = Broken[T]; module F[type T] requires evaluate(true) or evaluate(Bad) {} create F[Text] as f} create Root as root",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_true_or_skips_wrapper_but_does_not_hide_needed_invalid_alias",
+   "source": "module Root {public alias Bad=(1+\"x\"); public concept Broken[type T] = evaluate(Bad) public alias Via[type T] = Broken[T]; module F[type T] requires evaluate(true) or evaluate(Broken[T]) {} create F[Text] as f} create Root as root",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_concepts_candidate_boundaries.CandidateConceptBoundaryTests.test_true_or_skips_wrapper_but_does_not_hide_needed_invalid_alias",
+   "source": "module Root {public alias Bad=(1+\"x\"); public concept Broken[type T] = evaluate(Bad) public alias Via[type T] = Broken[T]; module F[type T] requires evaluate(true) or evaluate(Via[T]) {} create F[Text] as f} create Root as root",
+   "promoted_codes": [
+    "E_CONSTANT_OPERAND_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_diagnostics.CreationDiagnosticTests.test_human_and_machine_reports_explain_every_rejected_candidate",
+   "source": "module Provider {} module Choose[component C,type R];\nspecialize[component X] module Choose[X,X.First] {}\nspecialize[component X] module Choose[X,X.Second] {}\ncreate Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [
+    "E_NO_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "NO_BODY"
+   ]
+  },
+  {
+   "origin": "test_creation_diagnostics.CreationDiagnosticTests.test_same_source_creation_under_two_parents_does_not_mix_candidates",
+   "source": "module Provider {} module Choose[component C,type R]; specialize[component X] module Choose[X,X.Item] {} module Parent[component P] {create Choose[P,Text] as child} create Provider as provider create Parent[provider] as first create Parent[provider] as second",
+   "promoted_codes": [
+    "E_NO_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "NO_BODY"
+   ]
+  },
+  {
+   "origin": "test_creation_diagnostics.CreationDiagnosticTests.test_successful_fallback_does_not_report_rejected_candidate_as_error",
+   "source": "module Provider {} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Item] {} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_alias_definition_failure_is_outside_immediate_context",
+   "source": "module Provider {public type Item=Unknown} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Item] {} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_bound_module_parameter_supports_dependent_public_member",
+   "source": "module Provider[public type Item] {} module Choose[module M,type R] {record Fallback {id:R}} specialize[module X] module Choose[X,X.Item] {record Selected {id:X.Item}} create Provider[Text] as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_discarded_deep_lookup_does_not_publish_usage",
+   "source": "module Provider {public record Container {id:Text}} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Container.Absent] {} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_equivalent_dependent_paths_allow_ordering_by_other_arguments",
+   "source": "module Provider[public type Item] {} module Choose[component C,type R,type S] {} specialize[component X,type V] module Choose[X,X.Item,V] {record General {id:Text}} specialize[component Y] module Choose[Y,Y.Item,Integer] {record Specific {id:Text}} create Provider[Text] as provider create Choose[provider,Text,Integer] as chosen",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "rust_expected_codes": [],
+   "decision": "P0-1 rule 2: equivalent dependent paths unify; Specific is selected (Rust only)"
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_existing_public_parameter_selects_candidate_without_an_alias",
+   "source": "module Provider[public type Item] {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Selected {id:X.Item}} create Provider[Text] as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_member_on_non_scope_and_wrong_member_category_reject_candidates",
+   "source": "module Choose[type T,type R] {record Fallback {id:R}} specialize[type X] module Choose[X,X.Item] {} create Choose[Text,Integer] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_member_on_non_scope_and_wrong_member_category_reject_candidates",
+   "source": "module Provider {public record Shape {Item:Text}} module Choose[type T,type R] {record Fallback {id:R}} specialize[type X] module Choose[X,X.Item] {} create Provider as provider create Choose[provider.Shape,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_missing_dependent_member_rejects_candidate_and_primary_is_used",
+   "source": "module Provider {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Selected {id:Text}} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_no_viable_candidate_preserves_all_rejection_reasons",
+   "source": "module Provider {} module Choose[component C,type R]; specialize[component X] module Choose[X,X.First] {} specialize[component X] module Choose[X,X.Second] {} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [
+    "E_NO_SPECIALIZATION"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "NO_BODY"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_non_dependent_typo_is_hard",
+   "source": "module Provider {} module Choose[component C,type R] {} specialize[component X] module Choose[X,Typo] {} create Provider as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_only_winning_candidate_publishes_reference_effects",
+   "source": "module Outer {public type Spare=Text create Choose[Boolean,Text] as chosen} module Choose[type T,type U] {} specialize[type X] module Choose[X,root.Spare] {} specialize module Choose[Integer,Text] {} create Outer as root",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_only_winning_candidate_publishes_reference_effects",
+   "source": "module Outer {public type Spare=Text create Choose[Integer,Text] as chosen} module Choose[type T,type U] {} specialize[type X] module Choose[X,root.Spare] {} specialize module Choose[Integer,Text] {} create Outer as root",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_private_parameter_rejects_candidate_instead_of_the_creation",
+   "source": "module Provider[type Item] {} module Choose[component C,type R] {} specialize[component X] module Choose[X,X.Item] {} create Provider[Text] as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_probe_cannot_allocate_a_not_yet_created_constant_component",
+   "source": "module Provider[public type Item] {} module Choose[type T] {} specialize module Choose[future.Item] {} create Choose[Text] as chosen create Provider[Text] as future",
+   "promoted_codes": [],
+   "routes_disagree": true,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_public_parameter_visibility_also_applies_outside_sfinae",
+   "source": "module Provider[public type Item] {} module Consumer {record Row {id:provider.Item}} create Provider[Text] as provider create Consumer as consumer",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_public_parameter_visibility_also_applies_outside_sfinae",
+   "source": "module Provider[type Item] {} module Consumer {record Row {id:provider.Item}} create Provider[Text] as provider create Consumer as consumer",
+   "promoted_codes": [
+    "E_VISIBILITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_public_primary_parameter_survives_partial_specialization",
+   "source": "module Provider[public type Item] {} specialize[type U] module Provider[list[U]] {} module Consumer {record Row {id:provider.Item}} create Provider[list[Text]] as provider create Consumer as consumer",
+   "promoted_codes": [
+    "E_MEMBER"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "rust_expected_codes": [],
+   "decision": "P0-1 rule 3: public primary formals are members of every instance (Rust only)"
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_selected_body_failure_is_hard_and_does_not_fall_back",
+   "source": "module Provider[public type Item] {} module Choose[component C,type R] {record Fallback {id:R}} specialize[component X] module Choose[X,X.Item] {record Broken {id:Unknown}} create Provider[Text] as provider create Choose[provider,Text] as chosen",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_undeducible_parameter_is_recorded_as_candidate_rejection",
+   "source": "module Choose[type T] {} specialize[type X] module Choose[X.Item] {} create Choose[Text] as chosen",
+   "promoted_codes": [
+    "E_UNBOUND_SPECIALIZATION_PARAMETER"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": [],
+   "decision": "P0-1 rule 4: an undeducible specialization parameter is a declaration error (promoted rule)"
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_unknown_requested_name_is_still_hard_outside_substitution",
+   "source": "module Provider {} module Consumer {record Row {id:provider.Absent}} create Provider as provider create Consumer as consumer",
+   "promoted_codes": [
+    "E_MEMBER"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_unsupported_candidate_syntax_is_not_silently_discarded",
+   "source": "module Choose[type T] {} specialize[type X] module Choose[optional[X]] {} create Choose[Text] as chosen",
+   "promoted_codes": [],
+   "routes_disagree": true,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
+  },
+  {
+   "origin": "test_creation_sfinae.CreationSfinaeTests.test_valid_but_losing_candidate_does_not_publish_usage",
+   "source": "module Provider {public type Item=Text} module Choose[component C,type R,type S] {} specialize[component X,type V] module Choose[X,X.Item,V] {} specialize[component X] module Choose[X,Text,Integer] {} create Provider as provider create Choose[provider,Text,Integer] as chosen",
+   "promoted_codes": [
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ],
+   "decision": "P0-1 rule 2 boundary: X.Item does not unify with Text, so the patterns are incomparable and the outcome stays E_SPECIALIZATION_AMBIGUOUS (both routes agree)"
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_duplicate_diagnostics_preserve_both_locations_and_continue",
+   "source": "module A {}\nmodule A {}\nmodule B {}",
+   "promoted_codes": [
+    "E_DUPLICATE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "E_COLLECT_DUPLICATE"
+   ]
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_duplicate_formals_report_instead_of_crashing_collection",
+   "source": "module Bad[type T,type T] {} module Good {}",
+   "promoted_codes": [
+    "E_DUPLICATE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "E_COLLECT_DUPLICATE"
+   ]
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_imports_exports_and_anonymous_rules_do_not_lift_reference_names",
+   "source": "import \"other.garns\" as Other export Other module M {record Row {id:Text rule:id==id rule:id==id} operation Echo(value:Text) {returns {value}}}",
+   "promoted_codes": [
+    "E_IMPORT_MISSING",
+    "E_NAME"
+   ],
+   "routes_disagree": true,
+   "candidate_outcome": null,
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): a collector-only test with a missing import file"
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_module_kinds_and_exported_creation_are_preserved",
+   "source": "world Root[type T] {public type Id=T} export create Root[Text] as selected build Code {world selected} deployment Hosting {world selected}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_nested_scopes_forward_references_order_and_source_locations",
+   "source": "export module Outer[public type T] {\n module Inner {record Row {id:T} create Later as child}\n module Later {}\n}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_specializations_are_collected_without_unsafe_syntactic_cache_keys",
+   "source": "specialize module Box[Text] {public type Result=Text} module Box[type T] {public type Result=T} specialize[type U] module Box[list[U]] {public type Result=U}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_module_collector.ModuleCollectorTests.test_visibility_modifiers_and_template_parameter_kinds_are_enums",
+   "source": "module M[public type T, module Maker[type U], component C] { public replaceable type Id=T private final type Hidden=T}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_alias_cycle_and_forward_component_dependency_are_distinguished",
+   "source": "module A {type X=Y type Y=X record Row {id:X}} create A as root",
+   "promoted_codes": [
+    "E_ALIAS_CYCLE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ],
+   "decision": "P0-1 rule 5: declared-type cycles are E_ALIAS_CYCLE (fixed in the Python reference)"
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_alias_cycle_and_forward_component_dependency_are_distinguished",
+   "source": "module A {} module B[component C] {} create B[a] as b create A as a",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_ambiguity_retains_both_declaration_origins",
+   "source": "module A[type T] {} specialize module A[Text] {} specialize module A[Text] {} create A[Text] as app",
+   "promoted_codes": [
+    "E_DUPLICATE_SPECIALIZATION",
+    "E_SPECIALIZATION_AMBIGUOUS"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_circular_binding_is_not_a_grounded_reference_cycle",
+   "source": "module A[component C] {} create A[b] as a create A[a] as b",
+   "promoted_codes": [
+    "E_INSTANCE_CYCLE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_component_to_module_projection_keeps_arguments_but_creates_fresh_child",
+   "source": "module A[type T] {record Row {id:T}} module B[module Definition] {create Definition as copy} create A[Text] as original create B[original] as consumer",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_creation_and_binding_origins_include_selected_definition",
+   "source": "module A[type T] {record Row {id:T}} create A[Text] as root",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_default_uses_preceding_bound_formal",
+   "source": "module A[type T, type U=T] {record Row {id:U}} create A[Text] as app",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_exact_and_partial_selection_and_no_inventory_for_unselected_body",
+   "source": "module Box[type T] {record Plain {id:T}} specialize[type U] module Box[list[U]] {record Many {id:U}} specialize module Box[Text] {record Exact {id:Text}} create Box[Text] as one create Box[list[Integer]] as many",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A {record Row {id:Missing}} create A as bad",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A {} create A[Text] as bad",
+   "promoted_codes": [
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A {} create Missing as bad",
+   "promoted_codes": [
+    "E_NAME"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A[component C] {} create A[Text] as bad",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A[type T] {} create A as bad",
+   "promoted_codes": [
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "MISSING_ARGUMENT"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_missing_extra_wrong_kind_unknown_names_and_unused_invalid_child",
+   "source": "module A[type T] {} module B {create A as never_used} create B as root",
+   "promoted_codes": [
+    "E_ARITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "MISSING_ARGUMENT"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_module_family_parameter_creates_fresh_supplied_definitions",
+   "source": "module A[type T] {record Row {id:T}} module B[module Maker[type T]] {create Maker[Text] as left create Maker[Text] as right} create B[A] as app",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_module_is_not_a_field_type_or_container_element_type",
+   "source": "module A {} module B {record Row {id:A}} create B as root",
+   "promoted_codes": [
+    "E_SCHEMA_TYPE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_module_is_not_a_field_type_or_container_element_type",
+   "source": "module A {} module B {record Row {id:list[A]}} create B as root",
+   "promoted_codes": [
+    "E_ARGUMENT_KIND"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_nested_capture_alias_resolves_per_enclosing_creation",
+   "source": "module B[type T] {type X=T module C {module A {record Row {id:X}} create A as a} create C as c} create B[Text] as text create B[Integer] as integer",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_owned_cycle_and_argument_changing_expansion_are_bounded",
+   "source": "module A {create A as child} create A as app",
+   "promoted_codes": [
+    "E_CREATION_CYCLE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "CYCLE"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_owned_cycle_and_argument_changing_expansion_are_bounded",
+   "source": "module A[type T] {create A[list[T]] as child} create A[Text] as app",
+   "promoted_codes": [
+    "E_CREATION_LIMIT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "LIMIT"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_owned_record_types_preserve_component_identity",
+   "source": "module A {public record Row {id:Text} record Link {row:Row}} create A as a create A as b",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_partial_order_prefers_exact_over_partial_and_repeated_variables_unify",
+   "source": "module A[type T,type U] {record Plain {id:T}} specialize[type V] module A[V,V] {record Same {id:V}} create A[Text,Integer] as different create A[Text,Text] as same",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_partial_order_prefers_exact_over_partial_and_repeated_variables_unify",
+   "source": "module A[type T] {record Plain {id:T}} specialize[type U] module A[list[U]] {record Many {id:U}} specialize module A[list[Text]] {record Exact {id:Text}} create A[list[Text]] as app",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_qualified_private_type_is_rejected_even_in_same_source_file",
+   "source": "module A {private record Row {id:Text}} module B {record Link {target:a.Row}} create A as a create B as b",
+   "promoted_codes": [
+    "E_VISIBILITY"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_qualified_record_references_allow_finite_mutual_reference_graph",
+   "source": "module A {public record Row {id:Text} record Link {target:b.Row}} module B {public record Row {id:Text} record Link {target:a.Row}} create A as a create B as b",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_successfully_terminating_argument_dependent_recursion",
+   "source": "module A[type T] {create A[Text] as child} specialize module A[Text] {record End {id:Text}} create A[Integer] as app",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_two_parents_create_four_children_with_identical_arguments",
+   "source": "module A[type T] {record Row {id:T}} module B[type T] {create A[T] as left create A[T] as right} export create B[Text] as east export create B[Text] as west",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_unsupported_forms_are_errors_not_successful_silent_gaps",
+   "source": "module A[type T] {record Row {id:optional[T]}} create A[Text] as root",
+   "promoted_codes": [],
+   "routes_disagree": true,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
+  },
+  {
+   "origin": "test_module_creation.ModuleCreationTests.test_unused_module_family_still_checks_declared_parameter_kinds",
+   "source": "module A[component C] {} module B[module Maker[type T]] {} create B[A] as bad",
+   "promoted_codes": [
+    "E_FAMILY_SIGNATURE"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_module_freezing.ModuleFreezingTests.test_collector_freezes_after_all_forward_declarations_are_present",
+   "source": "module Outer[type T] {module Inner {public type X=T} module Later {}}",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": null
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_guard_roles_and_capture",
+   "source": "module F[value N:Integer] requires all evaluate(N>0){} specialize module F[0]{} export create F[0] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_guard_roles_and_capture",
+   "source": "module F[value N:Integer] requires all evaluate(N>=0) requires evaluate(N>0){} specialize module F[0]{} export create F[0] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_guard_roles_and_capture",
+   "source": "module Outer[value N:Integer]{public concept C[value Extra:Integer=0] =evaluate(N+Extra>0); public module Inner requires evaluate(C[0]){} create Inner as inner} export create Outer[1] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires evaluate(Forward[M]) {} export create F[No] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires evaluate(Forward[M]) {} export create F[Yes] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires evaluate(HasKey[M]) {} export create F[No] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires evaluate(HasKey[M]) {} export create F[Yes] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires supports(M.Key) {} export create F[No] as x",
+   "promoted_codes": [
+    "E_TEMPLATE_REQUIREMENT"
+   ],
+   "routes_disagree": false,
+   "candidate_outcome": [
+    "RESOLUTION"
+   ]
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_named_concept_and_transparent_alias",
+   "source": "module Yes{public type Key=Integer} module No{} concept HasKey[module M] =supports(M.Key); alias Forward[module M] =HasKey[M]; module F[module M] requires supports(M.Key) {} export create F[Yes] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_native_candidate.NativeCandidateTests.test_partial_selection_and_raw_selected_body",
+   "source": "module F[type T]{} specialize[type U] module F[list[U]] requires evaluate(true) {} specialize module F[list[Text]] requires evaluate(false) {} export create F[list[Text]] as x",
+   "promoted_codes": [],
+   "routes_disagree": false,
+   "candidate_outcome": []
+  },
+  {
+   "origin": "test_target_naming.TargetNamingTests.test_candidate_resource_name_binding_retains_resource_semantics_limit",
+   "source": "\nmodule prefix {} module postfix {}\nmodule Tag[public value Name:Text,public module Position=prefix] {}\nmodule Schema[public value Name:Text,public module Position=prefix] {}\nmodule Name[public value Name:Text] {}\n\n        module Data[value Label:Text] {public record Row {Id:Integer}\n            public resource Rows of Row target_name Name[Label] {identity(Id) supplied}}\n        export create Data[\"Legacy\"] as selected\n        ",
+   "promoted_codes": [],
+   "routes_disagree": true,
+   "candidate_outcome": [
+    "UNSUPPORTED"
+   ],
+   "decision": "Not a rule conflict (RustResolver-Phase0-Log.md section 5): the candidate route reports UNSUPPORTED; the promoted route is right"
+  }
+ ]
+}

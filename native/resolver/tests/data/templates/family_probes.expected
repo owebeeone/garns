@@ -1,0 +1,6 @@
+present = Text
+absent = Integer
+formal_default = Text
+forwarded_default = Text
+pack = Text
+empty_pack = Text

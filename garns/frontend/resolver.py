@@ -6,10 +6,28 @@ from pathlib import Path
 import json
 
 from .model import (CALLABLE_KINDS, DEFINITIONS, TYPE_KINDS, ArgumentSite, Diagnostic, Ref, Scope,
-                    StopResolution, Symbol, children, first, spelling, tokens)
+                    StopResolution, Symbol, children, first, spelling, tokens, walk)
 from ..cst import (declaration_body, declared_syntax, parameter_kind, after_token,
                    declaration_clause, conformance_types, require_static_names,
                    static_path_uses, CSTError)
+
+
+PACK_ROLES = ('pack_parameter', 'pack_expansion', 'pack_index')
+
+
+def reject_pack_syntax(r):
+    """Fail closed on variadic pack syntax (D1) until the Rust resolver replaces this frontend.
+
+    The shared grammar accepts pack formals, expansions and pack indexing; this frontend
+    implements none of them. Each such node gets one positioned
+    E_UNSUPPORTED_REFERENCE_CONTEXT naming its role, so no pack form is silently dropped
+    or misread. Called after linking, so the linked state is unchanged.
+    """
+    for path, scope in r.files.items():
+        for node in walk(r.documents[path]['root']):
+            if node['node'] in PACK_ROLES:
+                r.attempt(r.error, 'E_UNSUPPORTED_REFERENCE_CONTEXT',
+                          'reference semantics not implemented for '+node['node'], node, scope)
 
 
 class Resolver:
@@ -817,6 +835,7 @@ class Resolver:
     def run(self):
         for path in self.files:
             self.attempt(self.link_file, path)
+        reject_pack_syntax(self)
         from .specialization import register_specializations
         register_specializations(self)
         from .semantics import check_symbol, surface_cycles

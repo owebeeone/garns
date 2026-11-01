@@ -146,6 +146,13 @@ def reference_spine(node):
     root = parts[0]
     steps = []
     for part in parts[1:]:
+        if part['node'] == 'pack_index':
+            # `Pattern...[I]`: the index expression is the only node child.
+            index = children(part)
+            if len(index) != 1:
+                raise CSTError('malformed pack index', part)
+            steps.append(ReferenceStep('pack_index', part, expression=index[0]))
+            continue
         if part['node'] != 'postfix_part':
             raise CSTError('unexpected reference syntax child', part)
         steps.append(_step(part))

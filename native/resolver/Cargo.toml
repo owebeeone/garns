@@ -1,0 +1,11 @@
+[package]
+name = "garns_resolver"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+description = "GARNS resolver with variadic templates (pure Rust)"
+
+[dependencies]
+garns_syntax = { path = "../syntax" }
+garns_values = { path = "../values" }
+serde_json = "1"

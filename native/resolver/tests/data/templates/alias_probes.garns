@@ -1,0 +1,47 @@
+module Provider {
+    public alias enabled = (1)
+    public type Key = Integer
+}
+module Missing {}
+module IndexedProvider { public alias enabled = [10, 20][1] }
+
+module Has[module M] { public alias Result = Integer }
+specialize[module M] module Has[M] requires supports(M.enabled) {
+    public alias Result = Text
+}
+
+module Mismatch[module M] { public alias Result = Integer }
+specialize[module M] module Mismatch[M] requires supports(M.enabled + "x") {
+    public alias Result = Text
+}
+
+module Forward[module M] { public alias Result = Integer }
+specialize[module M] module Forward[M] requires supports(Key) {
+    public alias Key = M.Key
+    public alias Result = Text
+}
+
+module Add[module M] { public alias Result = Integer }
+specialize[module M] module Add[M] requires supports(Computed) {
+    public alias Computed = M.enabled + 1
+    public alias Result = Text
+}
+
+module InvalidValue[module M] { public alias Result = Integer }
+specialize[module M] module InvalidValue[M] requires supports(Computed) {
+    public alias Computed = M.enabled + "x"
+    public alias Result = Text
+}
+
+module Test {
+    public alias present = Has[Provider].Result
+    public alias absent = Has[Missing].Result
+    public alias mismatch = Mismatch[Provider].Result
+    public alias forwarded_present = Forward[Provider].Result
+    public alias forwarded_absent = Forward[Missing].Result
+    public alias computed = Add[Provider].Result
+    public alias computed_value = Add[Provider].Computed
+    public alias computed_mismatch = InvalidValue[Provider].Result
+    public alias indexed_alias = Has[IndexedProvider].Result
+    public alias indexed_value = IndexedProvider.enabled
+}

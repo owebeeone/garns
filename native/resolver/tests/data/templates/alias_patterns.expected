@@ -1,0 +1,7 @@
+wrapped = Boolean
+identity = Boolean
+member_match = Text
+member_miss = Integer
+successor_match = Text
+successor_miss = Integer
+family_alias = Boolean

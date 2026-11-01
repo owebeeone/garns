@@ -1,0 +1,108 @@
+[
+  {
+    "name": "shared-child-current-caller",
+    "source": "module Child[value N:Integer] requires all evaluate(N > 0) {}\nmodule Parent[value X:Integer, value Tag:Integer] {public alias Result = Integer}\nspecialize[value X:Integer, value Tag:Integer] module Parent[X, Tag]\n    requires supports(Child[X]) {public alias Result = Text}\nmodule Literal[value X:Integer] {public alias Result = Integer}\nspecialize[value X:Integer] module Literal[X]\n    requires supports(Child[-1]) {public alias Result = Text}\nmodule Test {\n    public alias Yes = Parent[1, 0].Result\n    public alias YesPeer = Parent[1, 1].Result\n    public alias Soft = Parent[-1, 0].Result\n    public alias SoftPeer = Parent[-1, 1].Result\n    public alias Hard = Literal[1].Result\n    public alias DirectA = Child[-1]\n    public alias DirectB = Child[-1]\n}",
+    "orders": [
+      [
+        "Yes",
+        "YesPeer",
+        "Soft",
+        "SoftPeer",
+        "Hard",
+        "DirectA",
+        "DirectB",
+        "Yes",
+        "YesPeer",
+        "Soft",
+        "SoftPeer",
+        "Hard",
+        "DirectA",
+        "DirectB"
+      ],
+      [
+        "DirectB",
+        "DirectA",
+        "Hard",
+        "SoftPeer",
+        "Soft",
+        "YesPeer",
+        "Yes",
+        "DirectB",
+        "DirectA",
+        "Hard",
+        "SoftPeer",
+        "Soft",
+        "YesPeer",
+        "Yes"
+      ]
+    ]
+  },
+  {
+    "name": "pending-child-entry",
+    "source": "module Outer[value Flag:Boolean] {\n    public module Child[value N:Integer] requires all evaluate(Flag) {}\n    public module Parent[value X:Integer] {public alias Result = Integer}\n    specialize[value X:Integer] module Parent[X]\n        requires supports(Child[X]) {public alias Result = Text}\n    public alias Result = Parent[1].Result\n}\nmodule Test {\n    public alias Open = Outer.Result\n    public alias Yes = Outer[true].Result\n    public alias No = Outer[false].Result\n}",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ]
+  },
+  {
+    "name": "child-independent-default",
+    "source": "module Outer[value Flag:Boolean] {\n    public module Child[value N:Integer] requires all evaluate(Flag) {}\n    specialize[value K:Integer, value Next:Integer = MissingDefault] module Child[K] {}\n    public module Parent[value X:Integer] {public alias Result = Integer}\n    specialize[value X:Integer] module Parent[X]\n        requires supports(Child[X]) {public alias Result = Text}\n    public alias Result = Parent[1].Result\n}\nmodule Test {\n    public alias Open = Outer.Result\n    public alias Yes = Outer[true].Result\n    public alias No = Outer[false].Result\n}",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "No",
+        "Yes",
+        "Open"
+      ]
+    ]
+  },
+  {
+    "name": "closed-local-after-true-entry",
+    "source": "module Pick[value N:Integer] requires all evaluate(N > 0) requires evaluate(false) {}\n        module Choose[value X:Integer] {public alias Result = Integer}\n        specialize[value X:Integer] module Choose[X] requires supports(Pick[X]) {public alias Result = Text}\n        module Test {\n            public alias Soft = Choose[-1].Result\n            public alias Hard = Choose[1].Result\n            public alias Direct = Pick[1]\n            public alias Expected = Integer\n        }",
+    "orders": [
+      [
+        "Soft",
+        "Hard",
+        "Direct",
+        "Soft",
+        "Hard",
+        "Direct"
+      ],
+      [
+        "Direct",
+        "Hard",
+        "Soft",
+        "Direct",
+        "Hard",
+        "Soft"
+      ]
+    ],
+    "rust_test": "closed_local_failure_cannot_borrow_an_earlier_true_entry_cause",
+    "rust_test_file": "native/resolver/tests/g6au_retained_requirements.rs"
+  }
+]

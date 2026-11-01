@@ -1,0 +1,64 @@
+[
+  {
+    "name": "default-replay-guard",
+    "source": "module Outer[value Flag:Boolean] {\n        public module Pick[value A:Integer, value B:Integer] {public alias Result = 0}\n        specialize[value K:Integer, value Next:Integer = K + 1]\n            module Pick[K, K + 1] requires evaluate(Flag) {public alias Result = Next}\n        public alias Result = Pick[1, 2].Result\n    }\n    module Test {\n        public alias Open = Outer.Result\n        public alias Yes = Outer[true].Result\n        public alias No = Outer[false].Result\n        public alias Two = 2\n        public alias Three = 3\n        public alias Zero = 0\n    }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ]
+  },
+  {
+    "name": "default-replay-opposite",
+    "source": "module Outer[value Flag:Boolean] {\n        public module Pick[value A:Integer, value B:Integer] {public alias Result = 0}\n        specialize[value K:Integer, value Next:Integer = K + 1]\n            module Pick[K, K + 1] requires evaluate(Flag) {public alias Result = Next}\n        specialize[value K:Integer, value Next:Integer = K + 1]\n            module Pick[K, K + 1] requires not evaluate(Flag) {public alias Result = Next + 1}\n         public alias Result = Pick[1, 2].Result\n    }\n    module Test {\n        public alias Open = Outer.Result\n        public alias Yes = Outer[true].Result\n        public alias No = Outer[false].Result\n        public alias Two = 2\n        public alias Three = 3\n        public alias Zero = 0\n    }",
+    "orders": [
+      [
+        "Open",
+        "Yes",
+        "No",
+        "Open",
+        "No",
+        "Yes"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "Yes",
+        "No",
+        "Open"
+      ]
+    ]
+  },
+  {
+    "name": "caller-hard-soft",
+    "source": "module Sel[type X, type Y] {}\nspecialize[type Y] module Sel[Integer,Y] {}\nspecialize[type Y] module Sel[Text,Y] {}\nmodule Choose[type M] {public alias R=Integer}\nspecialize[type M] module Choose[M] requires supports(Sel[M,Integer].Key) {public alias R=Text}\nmodule Test {public alias Soft=Choose[Boolean].R; public alias Hard=Sel[Boolean,Integer].Key; public alias I=Integer}",
+    "orders": [
+      [
+        "Soft",
+        "Hard",
+        "Soft",
+        "Hard"
+      ],
+      [
+        "Hard",
+        "Soft",
+        "Hard",
+        "Soft"
+      ]
+    ]
+  }
+]

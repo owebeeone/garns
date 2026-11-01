@@ -1,0 +1,10 @@
+fixed = Integer
+variadic = Text
+incompatible = error E_NO_SPECIALIZATION
+captured_family = Text
+captured_application = Integer
+applied_family = Box
+applied_item = Integer
+reapplied_family = Box[Text]
+applied_pack = 2
+incompatible_application = error E_NO_SPECIALIZATION

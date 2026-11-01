@@ -1,0 +1,24 @@
+module Pair[type A, type B] {}
+module Names { public alias I = Integer }
+
+module Container[type X, type Y = X] {
+    public alias Item = Pair[X, Y]
+}
+
+module Supplied[type X, type Y = Text] {
+    public alias Result = Pair[X, Y]
+}
+
+module Takes[module M[type A, type B = Integer]] {
+    public alias Result = M[Boolean].Result
+}
+
+module Outer[module F[type A, type B = Integer]] {
+    public alias Result = Takes[F].Result
+}
+
+module Test {
+    public alias dependent_default = Container[Names.I].Item
+    public alias formal_default = Takes[Supplied].Result
+    public alias forwarded_contract = Outer[Supplied].Result
+}

@@ -1,0 +1,431 @@
+[
+  {
+    "name": "nested-values-and-validity",
+    "rust_test": "nested_values_defaults_and_false_specialization_are_stable",
+    "source": "concept Leaf[value N:Integer] = evaluate(N>0)\n        concept Mid[value N:Integer] = evaluate(Leaf[N])\n        concept Choose[value N:Integer=1] = evaluate(Mid[N])\n        specialize concept Choose[2] = evaluate(false)\n        concept Bare[value N:Integer] = evaluate(Choose)\n        concept Valid[value N:Integer] = supports(Choose[N])\n        module Test {public alias Positive=Choose[1]; public alias Negative=Choose[0]; public alias SelectedFalse=Choose[2]; public alias Default=Choose[]; public alias Implicit=Bare[99]; public alias ValidFalse=Valid[2]}",
+    "orders": [
+      [
+        "Positive",
+        "Negative",
+        "SelectedFalse",
+        "Default",
+        "Implicit",
+        "ValidFalse",
+        "Positive",
+        "Negative",
+        "SelectedFalse",
+        "Default",
+        "Implicit",
+        "ValidFalse"
+      ],
+      [
+        "ValidFalse",
+        "Implicit",
+        "Default",
+        "SelectedFalse",
+        "Negative",
+        "Positive",
+        "ValidFalse",
+        "Implicit",
+        "Default",
+        "SelectedFalse",
+        "Negative",
+        "Positive"
+      ]
+    ],
+    "expectation_basis": "normative-native-acceptance-not-python-reference",
+    "direct_outcomes": {
+      "Positive": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": true
+        }
+      },
+      "Negative": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": false
+        }
+      },
+      "SelectedFalse": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": false
+        }
+      },
+      "Default": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": true
+        }
+      },
+      "Implicit": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": true
+        }
+      },
+      "ValidFalse": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": true
+        }
+      }
+    },
+    "causal_controls": [
+      {
+        "kind": "nested-concept-value",
+        "concept_chain": [
+          "Choose",
+          "Mid",
+          "Leaf"
+        ],
+        "leaf_formal": "N",
+        "leaf_value_reads": [
+          "value"
+        ],
+        "aliases": [
+          "Positive",
+          "Negative"
+        ],
+        "control": "nested evaluate preserves the selected Boolean value"
+      },
+      {
+        "kind": "selected-false-is-valid",
+        "false_alias": "SelectedFalse",
+        "validity_alias": "ValidFalse",
+        "selected_concept": "Choose",
+        "control": "false specialization is retained; supports checks validity without retrying the true primary"
+      },
+      {
+        "kind": "default-application-sharing",
+        "aliases": [
+          "Positive",
+          "Default",
+          "Implicit"
+        ],
+        "control": "explicit, empty-bracket and bare-default applications share the demanded concept result"
+      },
+      {
+        "kind": "warm-reuse",
+        "query_passes": 2,
+        "retained_work_must_not_increase_on_second_pass": true,
+        "expected_demanded_concept_bodies": 9,
+        "missing_observation": "unresolved"
+      }
+    ]
+  },
+  {
+    "name": "ambient-pending-body",
+    "rust_test": "pending_concept_guards_rebind_without_entering_a_possible_body",
+    "source": "module Outer[value Flag:Boolean] {\n        public concept Leaf[value N:Integer] = evaluate(Flag)\n        public concept Mid[value N:Integer] = evaluate(Leaf[N])\n        public module Parent[value N:Integer] {public alias Result=Integer}\n        specialize[value K:Integer] module Parent[K] requires evaluate(Mid[K]) {public alias Result=MissingBody}\n        public alias Value=Mid[1]\n        public alias Result=Parent[1].Result\n    }\n    module Test {public alias OpenValue=Outer.Value; public alias YesValue=Outer[true].Value; public alias NoValue=Outer[false].Value; public alias Open=Outer.Result; public alias Yes=Outer[true].Result; public alias No=Outer[false].Result; public alias Expected=Integer}",
+    "orders": [
+      [
+        "OpenValue",
+        "YesValue",
+        "NoValue",
+        "Open",
+        "Yes",
+        "No",
+        "OpenValue",
+        "YesValue",
+        "NoValue",
+        "Open",
+        "Yes",
+        "No"
+      ],
+      [
+        "No",
+        "Yes",
+        "Open",
+        "NoValue",
+        "YesValue",
+        "OpenValue",
+        "No",
+        "Yes",
+        "Open",
+        "NoValue",
+        "YesValue",
+        "OpenValue"
+      ]
+    ],
+    "expectation_basis": "normative-native-acceptance-not-python-reference",
+    "direct_outcomes": {
+      "OpenValue": {
+        "kind": "pending"
+      },
+      "YesValue": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": true
+        }
+      },
+      "NoValue": {
+        "kind": "success",
+        "constant": {
+          "kind": "boolean",
+          "value": false
+        }
+      },
+      "Open": {
+        "kind": "pending"
+      },
+      "Yes": {
+        "kind": "hard",
+        "codes": [
+          "E_NAME"
+        ],
+        "source_line": 5,
+        "origin": "authored-body"
+      },
+      "No": {
+        "kind": "success",
+        "builtin": "Integer"
+      }
+    },
+    "causal_controls": [
+      {
+        "kind": "ambient-lexical-dependence",
+        "owner": "Outer",
+        "formal": "Flag",
+        "concept_chain": [
+          "Mid",
+          "Leaf"
+        ],
+        "open_aliases": [
+          "OpenValue",
+          "Open"
+        ],
+        "bound_aliases": [
+          "YesValue",
+          "NoValue",
+          "Yes",
+          "No"
+        ],
+        "control": "open context stays pending; true and false bindings re-evaluate the pending obligation in distinct environments"
+      },
+      {
+        "kind": "pending-body-barrier",
+        "aliases": [
+          "OpenValue",
+          "Open"
+        ],
+        "forbidden_body_fragment": "MissingBody",
+        "required_obligation": "authored unknown operation with lexical scope/environment; do not fabricate a concrete Flag input binding"
+      },
+      {
+        "kind": "selected-body-error",
+        "alias": "Yes",
+        "body_fragment": "MissingBody",
+        "source_line": 5,
+        "control": "only the true bound selection reaches this authored body error"
+      },
+      {
+        "kind": "warm-reuse",
+        "query_passes": 2,
+        "retained_work_must_not_increase_on_second_pass": true,
+        "expected_demanded_concept_bodies": 6,
+        "missing_observation": "unresolved"
+      }
+    ]
+  },
+  {
+    "name": "truth-versus-validity-causes",
+    "rust_test": "concept_truth_and_validity_proofs_keep_distinct_causes",
+    "source": "concept Leaf[value N:Integer] = evaluate(N>0)\n        module EvalParent[value N:Integer] {public alias Missing=Integer}\n        specialize[value K:Integer] module EvalParent[K] requires evaluate(Leaf[K]) {}\n        module ValidParent[value N:Integer] {public alias Missing=Integer}\n        specialize[value K:Integer] module ValidParent[K] requires supports(Leaf[K]) {}\n        module EvalProbe[value N:Integer] {public alias Result=Integer}\n        specialize[value K:Integer] module EvalProbe[K] requires supports(EvalParent[K].Missing) {public alias Result=Text}\n        module ValidProbe[value N:Integer] {public alias Result=Integer}\n        specialize[value K:Integer] module ValidProbe[K] requires supports(ValidParent[K].Missing) {public alias Result=Text}\n        module Test {public alias EvalConsumer=EvalProbe[1].Result; public alias EvalDirect=EvalParent[1].Missing; public alias ValidConsumer=ValidProbe[1].Result; public alias ValidDirect=ValidParent[1].Missing; public alias Expected=Integer}",
+    "orders": [
+      [
+        "EvalConsumer",
+        "EvalDirect",
+        "ValidConsumer",
+        "ValidDirect",
+        "EvalConsumer",
+        "EvalDirect",
+        "ValidConsumer",
+        "ValidDirect"
+      ],
+      [
+        "ValidDirect",
+        "ValidConsumer",
+        "EvalDirect",
+        "EvalConsumer",
+        "ValidDirect",
+        "ValidConsumer",
+        "EvalDirect",
+        "EvalConsumer"
+      ]
+    ],
+    "expectation_basis": "normative-native-acceptance-not-python-reference",
+    "direct_outcomes": {
+      "EvalConsumer": {
+        "kind": "success",
+        "builtin": "Integer"
+      },
+      "EvalDirect": {
+        "kind": "hard",
+        "codes": [
+          "E_MEMBER"
+        ],
+        "source_line": 10,
+        "origin": "current-caller"
+      },
+      "ValidConsumer": {
+        "kind": "hard",
+        "codes": [
+          "E_MEMBER"
+        ],
+        "source_line": 9,
+        "origin": "current-caller"
+      },
+      "ValidDirect": {
+        "kind": "hard",
+        "codes": [
+          "E_MEMBER"
+        ],
+        "source_line": 10,
+        "origin": "current-caller"
+      }
+    },
+    "causal_controls": [
+      {
+        "kind": "truth-versus-validity",
+        "concept": "Leaf",
+        "formal": "N",
+        "evaluate_parent": "EvalParent",
+        "supports_parent": "ValidParent",
+        "evaluate_value_dependence": "the actual N value may explain the true evaluated condition",
+        "supports_value_dependence": "successful concept validity must not borrow the Boolean value cause"
+      },
+      {
+        "kind": "caller-hard-soft",
+        "dependent_consumer": "EvalConsumer",
+        "direct_caller": "EvalDirect",
+        "validity_consumers": [
+          "ValidConsumer",
+          "ValidDirect"
+        ],
+        "control": "evaluate-dependent missing member can reject the outer candidate; direct use and validity-only dependence keep E_MEMBER hard"
+      },
+      {
+        "kind": "shared-semantic-child",
+        "concept": "Leaf",
+        "application_arguments": [
+          1
+        ],
+        "control": "both parent modes and caller orders reuse the same completed concept body without retaining the first caller permission"
+      },
+      {
+        "kind": "warm-reuse",
+        "query_passes": 2,
+        "retained_work_must_not_increase_on_second_pass": true,
+        "expected_demanded_concept_bodies": 1,
+        "missing_observation": "unresolved"
+      }
+    ]
+  },
+  {
+    "name": "authored-concept-body-error",
+    "rust_test": "selected_concept_body_errors_remain_hard_for_every_caller",
+    "source": "concept Add[value N] = evaluate(N + 1 > 0)\n        module Evaluate[value N] {public alias Result=Integer}\n        specialize[value K] module Evaluate[K] requires evaluate(Add[K]) {public alias Result=Text}\n        module Probe[value N] {public alias Result=Integer}\n        specialize[value K] module Probe[K] requires supports(Add[K]) {public alias Result=Text}\n        module Closed[value N] {public alias Result=Integer}\n        specialize[value K] module Closed[K] requires supports(Add[false]) {public alias Result=Text}\n        module Test {public alias Direct=Add[false]; public alias Evaluated=Evaluate[false].Result; public alias Probed=Probe[false].Result; public alias Literal=Closed[1].Result; public alias Good=Evaluate[1].Result; public alias Expected=Text}",
+    "orders": [
+      [
+        "Direct",
+        "Evaluated",
+        "Probed",
+        "Literal",
+        "Good",
+        "Direct",
+        "Evaluated",
+        "Probed",
+        "Literal",
+        "Good"
+      ],
+      [
+        "Good",
+        "Literal",
+        "Probed",
+        "Evaluated",
+        "Direct",
+        "Good",
+        "Literal",
+        "Probed",
+        "Evaluated",
+        "Direct"
+      ]
+    ],
+    "expectation_basis": "normative-native-acceptance-not-python-reference",
+    "direct_outcomes": {
+      "Direct": {
+        "kind": "hard",
+        "codes": [
+          "E_CONSTANT_OPERAND_TYPE"
+        ],
+        "source_line": 1,
+        "origin": "authored-body"
+      },
+      "Evaluated": {
+        "kind": "hard",
+        "codes": [
+          "E_CONSTANT_OPERAND_TYPE"
+        ],
+        "source_line": 1,
+        "origin": "authored-body"
+      },
+      "Probed": {
+        "kind": "hard",
+        "codes": [
+          "E_CONSTANT_OPERAND_TYPE"
+        ],
+        "source_line": 1,
+        "origin": "authored-body"
+      },
+      "Literal": {
+        "kind": "hard",
+        "codes": [
+          "E_CONSTANT_OPERAND_TYPE"
+        ],
+        "source_line": 1,
+        "origin": "authored-body"
+      },
+      "Good": {
+        "kind": "success",
+        "builtin": "Text"
+      }
+    },
+    "causal_controls": [
+      {
+        "kind": "authored-body-boundary",
+        "concept": "Add",
+        "body_fragment": "N + 1 > 0",
+        "source_line": 1,
+        "aliases": [
+          "Direct",
+          "Evaluated",
+          "Probed",
+          "Literal"
+        ],
+        "control": "selected concept body failure stays hard for dependent evaluate, dependent supports, literal supports and direct callers"
+      },
+      {
+        "kind": "healthy-after-hard",
+        "alias": "Good",
+        "expected_builtin": "Text",
+        "control": "a prior failed application does not poison the distinct valid concept application"
+      },
+      {
+        "kind": "warm-reuse",
+        "query_passes": 2,
+        "retained_work_must_not_increase_on_second_pass": true,
+        "expected_demanded_concept_bodies": 2,
+        "missing_observation": "unresolved"
+      }
+    ]
+  }
+]

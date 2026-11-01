@@ -19,6 +19,8 @@ complete result:
 Canonical form: dataclasses and plain objects become field maps; shared or cyclic
 objects become numbered back-references; random UUIDs and 64-hex hash IDs are
 renumbered by first appearance; sets and dict keys are ordered without depending on UUID values.
+Inside the order-free report logs, each hash ID instead becomes the content identity of
+the relation reference it names (`ContentIdentities`), which is the same in every entry.
 PYTHONHASHSEED is pinned so set iteration inside the frontend is reproducible.
 """
 import dataclasses
@@ -150,21 +152,121 @@ class Canonical:
         return {'__opaque__': type(value).__name__}
 
 
+class HarnessError(Exception):
+    """A result the harness cannot record without hiding a difference."""
+
+
+# The fields `selected` hashes into a relation reference ID
+# (garns/frontend/collection_types.py).
+_IDENTITY_FIELDS = ('declaration', 'instance', 'surface', 'recursive', 'arguments',
+                    'bindings', 'role_owner')
+
+
+def _texts(value):
+    """Every string inside nested lists and mappings, keys included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for key, item in value.items():
+            yield from _texts(key)
+            yield from _texts(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _texts(item)
+
+
+class ContentIdentities:
+    """Report-wide, order-independent identities for the hash IDs of one report.
+
+    A relation reference ID is the SHA-256 of an exact reference's declaration uid,
+    instance and surface and of the IDs of its arguments, bindings and role owner
+    (`selected`). The uids hold absolute paths, so one reference has another ID in
+    another checkout or temporary directory. Its content identity hashes the same fields
+    with paths made stable and nested IDs replaced by their own content identities, so
+    it is equal across runs and resolvers exactly when the referenced instance is equal.
+    A `recursive` reference carries no nested IDs, which ends every cycle. A hash ID that
+    is not a key of the report's `relation_references` is a harness error.
+    """
+
+    def __init__(self, references):
+        self.references = references if isinstance(references, Mapping) else {}
+        self.known = {}
+
+    def replace(self, text, field):
+        """`text` with each 64-hex run replaced by its content identity."""
+        if len(text) < 64:
+            return text
+        return _HEX_ID.sub(lambda match: self.identity(match.group(0), field), text)
+
+    def identity(self, reference_id, field):
+        # Nested IDs first, without recursion: reference chains can be deeper than
+        # Python's recursion limit.
+        pending, active = [(reference_id, False)], set()
+        while pending:
+            current, expanded = pending.pop()
+            if current in self.known:
+                continue
+            entry = self.references.get(current)
+            if not isinstance(entry, Mapping):
+                raise HarnessError(f'{field}: hash ID {current} is not a key of the '
+                                   f'report\'s relation_references')
+            identity = {name: entry[name] for name in _IDENTITY_FIELDS if name in entry}
+            if not expanded:
+                if current in active:
+                    raise HarnessError(f'{field}: relation reference {current} contains itself')
+                active.add(current)
+                pending.append((current, True))
+                for text in _texts(identity):
+                    pending.extend((match.group(0), False)
+                                   for match in _HEX_ID.finditer(_stable_text(text)))
+                continue
+            active.discard(current)
+            content = json.dumps(self._content(identity), sort_keys=True)
+            self.known[current] = hashlib.sha256(content.encode()).hexdigest()
+        return self.known[reference_id]
+
+    def _content(self, value):
+        if isinstance(value, str):
+            text = _stable_text(value)
+            return _HEX_ID.sub(lambda match: self.known[match.group(0)], text) if (
+                len(text) >= 64) else text
+        if isinstance(value, Mapping):
+            return {self._content(key): self._content(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self._content(item) for item in value]
+        return value
+
+
+class _OrderFreeCanonical(Canonical):
+    """One entry of an order-free log: hash IDs become their content identities."""
+
+    def __init__(self, identities, field):
+        super().__init__()
+        self.identities, self.field = identities, field
+
+    def __call__(self, value):
+        if isinstance(value, str):
+            return self.identities.replace(_stable_text(value), self.field)
+        return super().__call__(value)
+
+
 # Report logs that record work as it happened. A resolver that repeats less work, or
 # visits instances in another order, produces the same entries with fewer duplicates
 # or in another order. Parity compares them as deduplicated, content-ordered sets.
 # Tests that rely on a log's order (for example `relation_checks[-1]`) still check it.
+# `dependent_obligations` is not one of them: the CLI emits one E_INCOMPLETE record per
+# obligation in report order (R6), so it is compared as the exact list.
 ORDER_FREE_REPORT_FIELDS = frozenset({
     'selection_trace', 'template_applications', 'candidate_rejections',
-    'dependent_obligations', 'external_bindings', 'relation_checks',
-    'read_dependencies', 'representation_checks',
+    'external_bindings', 'relation_checks', 'read_dependencies', 'representation_checks',
 })
 
 
-def _order_free(entries):
+def _order_free(entries, field, identities):
     if not isinstance(entries, (list, tuple)):
-        return Canonical()(entries)
-    unique = {json.dumps(Canonical()(entry), sort_keys=True) for entry in entries}
+        return _OrderFreeCanonical(identities, field)(entries)
+    unique = {json.dumps(_OrderFreeCanonical(identities, field)(entry), sort_keys=True)
+              for entry in entries}
     return {'__set__': sorted(unique)}
 
 
@@ -172,8 +274,9 @@ def fingerprint(result):
     """Whole-result hash plus per-field hashes, for a readable comparison."""
     canonical = Canonical()
     if isinstance(result, dict):
-        fields = {name: (_order_free(result[name]) if name in ORDER_FREE_REPORT_FIELDS
-                         else canonical(result[name]))
+        identities = ContentIdentities(result.get('relation_references'))
+        fields = {name: (_order_free(result[name], name, identities)
+                         if name in ORDER_FREE_REPORT_FIELDS else canonical(result[name]))
                   for name in sorted(result)}
     elif dataclasses.is_dataclass(result) or hasattr(result, '__dict__'):
         names = ([f.name for f in dataclasses.fields(result)] if dataclasses.is_dataclass(result)
@@ -287,6 +390,13 @@ class Recorder:
         self.test = '<import>'
         self.index = 0
         self.pending = []
+        self.harness_errors = []
+
+    def harness_error(self, entry, error):
+        """Keep a harness error in the recording; the recording then fails."""
+        entry['harness_error'] = str(error)
+        self.harness_errors.append(f"{entry['test']} call {entry['index']} "
+                                   f"({entry['route']}): {error}")
 
     def hook(self, route, original):
         recorder = self
@@ -301,7 +411,12 @@ class Recorder:
                 entry['raised'] = f'{type(failure).__name__}: {str(failure)[:200]}'
                 recorder.entries.append(entry)
                 raise
-            entry['hash'], entry['fields'] = fingerprint(result)
+            try:
+                entry['hash'], entry['fields'] = fingerprint(result)
+            except HarnessError as error:
+                recorder.harness_error(entry, error)
+                recorder.entries.append(entry)
+                raise
             entry['diagnostics'] = readable_diagnostics(result)
             recorder.entries.append(entry)
             return result
@@ -331,7 +446,11 @@ class Recorder:
             if deferred:
                 recorder.pending.append((entry, select(result), measure))
             else:
-                entry['hash'], entry['fields'] = measure(select(result))
+                try:
+                    entry['hash'], entry['fields'] = measure(select(result))
+                except HarnessError as error:
+                    recorder.harness_error(entry, error)
+                    raise
                 entry['diagnostics'] = readable_diagnostics(select(result))
             return result
 
@@ -409,7 +528,9 @@ def record(out_path, groups, pattern='test*.py'):
     for test, trace in [*result.failures, *result.errors]:
         last = [line for line in trace.strip().splitlines() if line.strip()][-1]
         print(f'  {test.id()}: {last[:200]}')
-    return 0 if result.wasSuccessful() else 1
+    for error in recorder.harness_errors:
+        print(f'  harness error: {error}')
+    return 0 if result.wasSuccessful() and not recorder.harness_errors else 1
 
 
 # ---- Comparison --------------------------------------------------------------------
@@ -435,6 +556,10 @@ def compare(base_path, new_path, limit=20):
             print(f'OUTCOME {test}: {before} -> {after}')
     if added:
         print(f'{len(added)} test(s) added since the baseline (passing; not compared)')
+    for label, entries in (('baseline', base), ('new', new)):
+        for key in sorted(key for key, entry in entries.items() if entry.get('harness_error')):
+            problems += 1
+            print(f'HARNESS ERROR in {label} {key}: {entries[key]["harness_error"]}')
     missing = sorted(set(base) - set(new))
     added_tests = set(added)
     extra = sorted(key for key in set(new) - set(base) if key[0] not in added_tests)
@@ -518,7 +643,9 @@ def record_corpus(out_path):
             out.write(json.dumps(entry, sort_keys=True) + '\n')
     print(f'recorded {len(recorder.entries)} frontend calls from {len(outcomes)} applications '
           f'({sum(v != "ok" for v in outcomes.values())} errors) -> {out_path}')
-    return 0 if all(v == 'ok' for v in outcomes.values()) else 1
+    for error in recorder.harness_errors:
+        print(f'  harness error: {error}')
+    return 0 if all(v == 'ok' for v in outcomes.values()) and not recorder.harness_errors else 1
 
 
 def main(argv=None):

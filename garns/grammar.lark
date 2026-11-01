@@ -150,6 +150,7 @@ parameter: name ":" type_expr [field_block] [KW_DEFAULT expr] [KW_BOUNDED NUMBER
 template_parameters: "[" template_parameter ("," template_parameter)* "]"
 template_parameter: [KW_PUBLIC] parameter_kind name [":" type_expr] ["=" expr]
                   | [KW_PUBLIC] KW_MODULE name _module_parameter_tail
+                  | [KW_PUBLIC] ELLIPSIS name -> pack_parameter
 _module_parameter_tail: template_parameters [":" type_expr] | [":" type_expr] ["=" expr]
 parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_COMPONENT | KW_VALUE | KW_RECORD | KW_ROLE | KW_PROJECTION | KW_ORDER | KW_FIELDS | KW_ASSIGNMENTS
 // Neutral expression category, kind admission belongs to the owning context.
@@ -158,8 +159,9 @@ parameter_kind: KW_TYPE | KW_INTENT | KW_TARGET | KW_POLICY | KW_COMPONENT | KW_
 prefix_optional: KW_OPTIONAL (expr | prefix_optional)
 // A reference has the same postfix spine in type and expression contexts.
 type_ref: path
-bracket_arguments: "[" template_argument ("," template_argument)* "]"
+bracket_arguments: "[" [template_argument ("," template_argument)*] "]"
 ?template_argument: type_expr
+                  | type_expr ELLIPSIS -> pack_expansion
 operation_body: "{" (operation_section ";"?)* "}"
 ?operation_section: input_section
     | authority_section
@@ -206,7 +208,7 @@ _comparison_operator: "==" | "!=" | "<" | "<=" | ">" | ">="
       | path KW_FOR path -> selector_expr
       | path SELECT_BY "(" binding ("," binding)* ")" postfix_part* -> keyed_selector
 ?postfix: path | nonref_atom postfix_part*
-postfix_part: "." name | bracket_arguments | "(" [argument ("," argument)*] ")" | KW_WITHOUT "{" name_list "}"
+postfix_part: "." name | bracket_arguments | PACK_INDEX_OPEN expr "]" -> pack_index | "(" [argument ("," argument)*] ")" | KW_WITHOUT "{" name_list "}"
 argument: [name "="] expr
 ?nonref_atom: KW_FROM -> identifier
      | NUMBER -> number
@@ -782,6 +784,9 @@ resource_body: "{" (resource_member ";"?)* "}"
 
 SELECT_BY.2: /by(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\((?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*[A-Za-z_][A-Za-z0-9_]*(?:(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\.(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*[A-Za-z_][A-Za-z0-9_]*)*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*=(?!=))/
 WILDCARD_SUFFIX: ".*"
+// Packs: `...` declares and expands; `...[` (one terminal, no inner space) indexes.
+ELLIPSIS: "..."
+PACK_INDEX_OPEN: "...["
 FOR_LOOP.2: /for(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+each(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+in(?![A-Za-z0-9_]))/
 
 HOST_REQUIRES.2: /requires(?![A-Za-z0-9_])(?=(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:pure(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+(?:function|grammar)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\(|(?:context|value)(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*:|task(?![A-Za-z0-9_])(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))+[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/(?!\/)[^\n]*(?:\n|$))*\())/

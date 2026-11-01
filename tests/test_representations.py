@@ -1,6 +1,26 @@
 """Numeric representation admission from declarations, independent of application names."""
 import unittest
+
+from garns.frontend.substitution_context import ExpansionGuard
 import test_frontend as fixtures
+
+PRIMITIVES = ('public primitive Instant {epoch unix; unit microsecond; precision exact; '
+              'minimum -1000; maximum 1000} '
+              'public primitive Physical {epoch unix; unit microsecond; precision exact; '
+              'minimum -1000; maximum 1000} ')
+
+
+def mapped(logical):
+    """A catalogue mapping the logical type to D.Physical, which checks its numeric domain."""
+    return ('representation_catalogue Catalogue {backend storage {'
+            'default representation for '+logical+'=D.Physical}}')
+
+
+def counted(step):
+    """C[N].T is the declared type `step` (written in terms of N); C[0].T is D.Instant."""
+    return ('module D {'+PRIMITIVES+'} module C[value N:Integer]; '
+            'specialize module C[0] {public type T = D.Instant} '
+            'specialize[value N:Integer] module C[N] {public type T = '+step+'} ')
 
 
 class RepresentationTests(unittest.TestCase):
@@ -61,6 +81,26 @@ class RepresentationTests(unittest.TestCase):
         self.rejected(base+'representation_catalogue C {backend wrong {'
                       'default representation for D.Instant=chosen}}',
                       'E_REPRESENTATION_BACKEND')
+
+    def test_domain_follows_instances_not_declarations(self):
+        # C[N].T = C[N-1].T: the same declaration with other bindings is a further step
+        # of the numeric domain, not a cycle; a true repeat still is one.
+        for depth in (2, 5, 30):
+            with self.subTest(depth=depth):
+                self.accepted(counted('C[N-1].T')+mapped('C[%d].T' % depth))
+        self.rejected(counted('C[N].T')+mapped('C[2].T'), 'E_REPRESENTATION_DOMAIN')
+
+    def test_distinct_numeric_chains_are_not_capped(self):
+        # As in templates.canonical: only steps that revisit a declaration count toward
+        # the alias-expansion limit (32).
+        limit = ExpansionGuard().limit
+        chain = ' '.join(['public type A0 = Instant'] +
+                         ['public type A%d = A%d' % (step, step - 1) for step in range(1, 41)])
+        for steps in (limit, limit + 1, 40):
+            with self.subTest(distinct=steps):
+                self.accepted('module D {'+PRIMITIVES+chain+'} '+mapped('D.A%d' % steps))
+        self.accepted(counted('C[N-1].T')+mapped('C[%d].T' % limit))
+        self.rejected(counted('C[N-1].T')+mapped('C[%d].T' % (limit + 1)), 'E_REPRESENTATION_DOMAIN')
 
     def test_overlay_and_copy_field_resolution(self):
         base = self.program() + ('module M {public record Shape {id:Text} public resource R of Shape {identity(id) supplied}} create M as app world Root {public shared inherit app} create Root as W deployment P {world W store main=backend("storage", "test") authority main for app.R ')
